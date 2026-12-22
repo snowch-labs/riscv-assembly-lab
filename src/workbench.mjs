@@ -49,7 +49,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   // What belongs to the program in the editor. `ran` is the source that ran last.
   let stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
-  let missed = null, here = '';
+  let missed = null, here = '', reported = false;
   const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
@@ -151,15 +151,18 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     problem(help.line, told ? '' : help.text, reply.out, reply.stage);
     return 'build-failed';
   }
+  // What the program did stays on the page while the lesson checks it.
+  function running() { ui.stop.hidden = false; if (!reported) say('Running.'); }
   async function work(task) {
     if (busy) return;
     setBusy(true);
     // A machine that is ready at once needs no words.
     let waiting = '', long = false;
-    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else { ui.stop.hidden = false; say('Running.'); } }, 250);
+    reported = false;
+    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else running(); }, 250);
     try {
       await onMachine(async (ask, stage) => {
-        if (long) { ui.stop.hidden = false; say('Running.'); }
+        if (long) running();
         waiting = '';
         missed = null;
         ui.problem.hidden = true; error = 0;
@@ -195,7 +198,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
-    shown = true; stale(false);
+    shown = reported = true; stale(false);
     drawRegisters(result.regs, [], null, result.crash?.past); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
@@ -207,7 +210,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     let result = await ask('step', {restart: again});
     // There is nowhere to type yet, so a program that reads finds the end of its input.
     if (result.waiting) result = await ask('end');
-    shown = true; stale(false);
+    shown = reported = true; stale(false);
     const names = (result.changed ?? []).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past || !result.ran); last = result.regs; }
     drawOutput(result);

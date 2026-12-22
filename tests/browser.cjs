@@ -678,6 +678,25 @@ const layout = () => {
       assert.equal(await main(page), 'Next: what happened');
       await context.close();
     });
+    await check('what the program did stays on the page while a slow device checks it', async () => {
+      const {page, context, errors, go} = await open(live);
+      // The check asks for its trials 600 ms late.
+      await page.addInitScript(() => {
+        const post = MessagePort.prototype.postMessage;
+        MessagePort.prototype.postMessage = function (message, ...rest) { message?.cmd === 'trials' ? setTimeout(() => { window.checked = true; post.call(this, message, ...rest); }, 600) : post.call(this, message, ...rest); };
+      });
+      await go('chapter-1/add/'); await openStep(page, 'fix');
+      for (let i = 0; i < 2; i++) {
+        await page.evaluate(() => { window.checked = false; });
+        await page.click('[data-run]');
+        await page.waitForFunction(() => window.checked);
+        assert.equal(await text(page, 'status'), 'The program ran to its end.');
+        await settled(page);
+        assert.equal(await text(page, 'status'), 'The program ran to its end.');
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('a step past the last line says so, and names no register that is not in the program', async () => {
       const {page, context, errors, go} = await open(live);
       const past = async last => {
