@@ -6,17 +6,24 @@ import {available, mountRunner} from './machine.mjs';
 import {buildHint, trials, verdict} from './check.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
-import {mountWorkbench, rich} from './workbench.mjs';
+import {lookAt, mountWorkbench, rich} from './workbench.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {id, question, fix, registers, action} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false}, saved = read(id);
-const record = {...FIRST};
-for (const name of ['example', 'fix', 'choice']) if (typeof saved[name] === 'string') record[name] = saved[name];
-for (const name of ['answered', 'done']) if (saved[name] === true) record[name] = true;
+// The learner's work in a stored record. Its other fields are the place among the steps.
+function workIn(stored) {
+  const work = {example: undefined, fix: undefined, choice: '', answered: false, done: false};
+  for (const name of ['example', 'fix', 'choice']) if (typeof stored[name] === 'string') work[name] = stored[name];
+  for (const name of ['answered', 'done']) if (stored[name] === true) work[name] = true;
+  return work;
+}
+const record = {...FIRST, ...workIn(saved)};
+// The work as it was stored when this page last saw it.
+let known = workIn(saved);
 
 const same = (a, b) => a.trimEnd() === b.trimEnd();
 const work = mode => record.mode === mode ? code.value : record[mode] ?? given[mode];
@@ -25,12 +32,30 @@ const asGiven = () => !fixing() && same(code.value, given.example);
 // Something that a learner would miss. A look around the steps is not work.
 const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
-let steps = null, bench = null, elsewhere = false;
+let steps = null, bench = null;
+// Takes in what another tab has stored since. Where both changed the same thing, this page's change stays.
+function join() {
+  const theirs = workIn(read(id)), {mode} = record;
+  record[mode] = code.value;
+  let news = false;
+  for (const name of Object.keys(theirs)) {
+    if (theirs[name] === known[name] || record[name] !== known[name] && !(known[name] === undefined && same(record[name] ?? given[name], given[name]))) continue;
+    if (name === mode && bench.busy) continue;
+    record[name] = theirs[name];
+    news = true;
+  }
+  known = theirs;
+  if (!news) return false;
+  const source = record[mode] ?? given[mode];
+  if (source !== code.value) { bench.load(source); $('fix-feedback').hidden = redo.parentNode.hidden = true; }
+  return true;
+}
 function save(told = false) {
+  const news = join();
   if (!worthKeeping() && !Object.keys(read(id)).length) return;
-  record[record.mode] = code.value;
-  elsewhere = false;
   const kept = write(id, {...record, ...steps?.record()}), note = $('storage');
+  if (kept) known = workIn(read(id));
+  if (news) { draw(); steps?.render(); }
   note.classList.toggle('is-problem', !kept);
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
   else if (told) note.textContent = 'Your changes are kept in this browser.';
@@ -48,6 +73,7 @@ function draw() {
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
+  $('run').hidden = Boolean(stepOnly) && !fixing();
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
   const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;
@@ -105,6 +131,7 @@ function startAgain() {
   const what = isLesson ? 'lesson' : 'task';
   if (worthKeeping() && !confirm(`Start this ${what} again? This clears ${isLesson ? 'your guess, ' : ''}your program and the done mark. Other lessons stay as they are.`)) return;
   forget(id);
+  known = workIn({});
   for (const name of Object.keys(record)) delete record[name];
   Object.assign(record, FIRST);
   bench.forget();
@@ -126,14 +153,20 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers, on: {
+  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() { $('fix-feedback').hidden = redo.parentNode.hidden = true; },
     edited() { save(true); draw(); steps?.render(); },
-    buildFailed: (source, reply) => fixing() ? buildHint(fix, source, reply) : undefined,
+    // Where the other hints are, and in view: the program and its marked line are below it.
+    buildFailed(source, reply, help) {
+      if (!fixing()) return false;
+      feedback($('fix-feedback'), false, lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
+      $('fix-feedback').hidden = false;
+      return true;
+    },
     stepped({ran, line, live}) {
       // A line can take more than one step. The answer comes when all of it has run.
-      if (live && asGiven() && question.until !== 'end' && (!question.line || (ran === question.line && line !== ran))) answered(`Line ${ran} has run`);
+      if (live && asGiven() && !question.until && (!question.line || (ran === question.line && line !== ran))) answered(`Line ${ran} has run`);
     },
     async ended(result, ask) {
       if (fixing()) {
@@ -144,7 +177,8 @@ function mount() {
         redo.parentNode.hidden = !outcome.pass;
         if (outcome.pass) { record.done = true; save(); }
         draw();
-      } else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'It ran to its end');
+      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered('It ran past its last line'); }
+      else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'It ran to its end');
     },
   }});
   redo = button('Try again', isLesson ? ' with this program' : '', fixAgain);
@@ -164,8 +198,12 @@ function mount() {
     // Not into the editor: a phone would open its keyboard.
     if (steps) steps.focus(); else $('run').focus();
   });
-  // Another tab has newer work. This one does not write over it until the learner changes something here.
-  addEventListener('storage', event => { if (event.key === key(id)) elsewhere = true; });
+  // Another tab has saved this lesson. While a program runs here, the next save takes it in.
+  addEventListener('storage', event => {
+    if (event.key !== key(id) && event.key !== null || bench.busy || !join()) return;
+    draw();
+    steps?.changed();
+  });
 
   bench.load(record[record.mode] ?? given[record.mode], record.mode);
   draw();
@@ -198,7 +236,7 @@ function mount() {
     get failed() { return bench.failed; },
     get missed() { return bench.missed && {mode: bench.missed}; },
   };
-  steps = mountSteps(lesson, {bring, moved() { if (!elsewhere) save(); }});
+  steps = mountSteps(lesson, {bring, moved: () => save()});
   steps.start(place);
 }
 

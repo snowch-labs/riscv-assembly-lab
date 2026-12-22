@@ -14,8 +14,8 @@ const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the s
 const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
-const isTask = unit => unit.id.endsWith('.task');
-const name = unit => isTask(unit) ? `Chapter task: ${unit.title}` : unit.question ? `${unit.id} ${unit.title}` : `More practice: ${unit.title}`;
+const isTask = unit => unit.kind === 'task';
+const name = unit => isTask(unit) ? `Chapter task: ${unit.title}` : unit.kind === 'lesson' ? `${unit.number} ${unit.title}` : `More practice: ${unit.title}`;
 
 function page(course, {title, up, body, script}) {
   return `<!doctype html>
@@ -53,7 +53,7 @@ ${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
 }
 
 const list = (chapter, base) => `<ol class="lessons">
-${units(chapter).map(unit => `<li data-lesson="${unit.id}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.id}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
+${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
 </ol>
 <ul class="extras">
 ${[[chapter.practice, 'More practice: '], [chapter.extra, '']].filter(([unit]) => unit).map(([unit, before]) => `<li><a href="${base}${unit.folder}/">${before}${esc(unit.title)}</a> <span class="objective">${rich(unit.objective)}</span></li>`).join('\n')}
@@ -106,14 +106,14 @@ function choice({value, label, output}) {
 }
 
 export function lessonPage(course, chapter, unit) {
-  const all = units(chapter), at = all.indexOf(unit), before = all[at - 1], after = at < 0 ? undefined : all[at + 1];
-  const {question, fix, id} = unit, lesson = Boolean(question);
+  const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : all[at + 1];
+  const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
-  const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}>Run</button>` :
+  const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {id, fix, registers: unit.registers, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
-  const next = after ? {href: `../${after.folder}/`, text: `Next: ${name(after)}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
+  const data = {key, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const step = (name, title, body) => `<li class="step" data-step="${name}">
 <h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
 <div class="step-body">
@@ -130,15 +130,15 @@ ${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p clas
 <div class="needs-runtime">
 <div class="controls">${order.map(button).join('')}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
 <p class="status" data-status role="status"></p>
-<div class="problem" data-problem hidden></div>
-${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></div>\n'}${unit.registers.length ? `<h3 id="registers-title">Registers</h3>
+${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></div>\n'}<div class="problem" data-problem hidden></div>
+${unit.registers.length || fix.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers" data-registers aria-labelledby="registers-title"></dl>
-<p class="small" data-others hidden></p>
+<p class="small" data-others hidden></p></div>
 ` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
 </section>`;
-  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${id} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
+  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
   const form = lesson ? `<div class="lesson-form is-steps">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
@@ -184,7 +184,7 @@ ${run}
 ${done}
 </div>`;
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lesson.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>${place}</span></p>
-<article data-lesson="${id}">
+<article data-lesson="${key}">
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
 <div class="intro">
 ${blocks(unit.intro)}
