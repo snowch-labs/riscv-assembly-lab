@@ -271,7 +271,7 @@ const layout = () => {
       await page.waitForSelector('[data-done]:not([hidden])');
       assert.ok((await text(page, 'fix-feedback')).includes(plainText(unit.fix.pass)));
       await rest(page);
-      if (unit.id === 'task') assert.equal(await page.locator('[data-done] a').innerText(), 'Next: write a whole program (optional)');
+      if (unit.id === 'task') { const {title} = COURSE.chapters.find(item => item.task?.key === unit.key).practice; assert.equal(await page.locator('[data-done] a').innerText(), `Next: ${title[0].toLowerCase()}${title.slice(1)} (optional)`); }
       if (unit.question) { assert.match(await main(page), /^Next: /); assert.ok(await inView(page, '[data-done] a')); assert.ok(await inView(page, '[data-fix-feedback]')); }
       // A reload brings the work, the step and the done mark back.
       await go(`${unit.key}/`);

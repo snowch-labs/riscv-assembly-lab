@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT
+import {asm, ENDING} from '../system.mjs';
+
+export default {
+  id: 'branch',
+  title: 'Choose what runs next',
+  objective: 'Let the program take one of two ways.',
+  intro: [
+    'So far each program ran from its first line to its last. A branch can change that. It compares two registers, and then the processor may go on at another place.',
+    'The instruction `blt` is short for branch if less than. It names two registers and a label. If the first register holds less than the second, the processor goes to the label. Here `t2` should get the smaller number.',
+  ],
+  program: asm`
+.text
+.globl _start
+_start:
+    li t0, 7
+    li t1, 5
+    blt t0, t1, first
+
+    # The second one is smaller
+    mv t2, t1
+    j done
+
+first:
+    mv t2, t0
+done:
+${ENDING}`,
+  action: 'step',
+  registers: ['t0', 't1', 't2'],
+  question: {
+    line: 6,
+    text: 'Which line runs after this one?',
+    choices: [
+      {value: 'Line 9', right: true,
+        head: 'You chose line 9. That is right.',
+        text: 'The branch asks if 7 is less than 5. It is not, so the processor goes on with the next instruction.'},
+      {value: 'Line 13',
+        mistake: 'A branch always goes to its label',
+        head: 'You chose line 13, but line 9 runs.',
+        text: 'A branch goes to its label only when the answer is yes. Here 7 is not less than 5, so the next instruction runs.'},
+      {value: 'none', label: 'None. The program ends',
+        mistake: 'A condition that is false ends the program',
+        head: 'You chose none, but line 9 runs.',
+        text: 'When the answer is no, a branch does nothing at all. The processor goes on with the next instruction.'},
+    ],
+    none: {head: 'Line 9 runs.', text: 'The branch asks if 7 is less than 5. It is not, so the processor goes on with the next instruction.'},
+  },
+  run: 'Choose Step until line 6 has run. The page then says which line is next. Step on to the end, and see which lines never run.',
+  why: [
+    'The branch did not jump, so line 9 copied the 5. The instruction `mv` is short for move, and it copies one register to another.',
+    'Line 10 is `j` and it always jumps. Without it, the processor would go on past line 10 into line 13, and copy the 7 as well. A label does not stop it.',
+    {list: [
+      'The branch `beq` jumps when two registers are equal, and `bne` when they are not.',
+      'And `bge` jumps when the first is greater, or equal.',
+      'All of them compare signed numbers. For unsigned ones there are `bltu` and `bgeu` too.',
+    ]},
+  ],
+  tries: ['Change the 7 on line 4 to 3 and step through it again. Which lines run now?'],
+  takeaway: 'A branch jumps when the answer to its question is yes. If not, the next instruction runs.',
+  fix: {
+    goal: ['A shop sends parcels free from 50 up. The price is in `t0` and this program should put the cost of sending in `t2` too. That is 0 from 50 up, and 4 below it. A price of exactly 50 should be free.'],
+    program: asm`
+.text
+.globl _start
+_start:
+    li t0, 50
+    li t1, 50
+
+    # Free from 50 up
+    li t2, 0
+    blt t1, t0, done
+    li t2, 4
+
+done:
+${ENDING}`,
+    registers: ['t0', 't1', 't2'],
+    expect: {t0: 50, t2: 0},
+    again: [
+      {name: 'above', register: 't0', from: 50, to: 70, expect: {t0: 70, t2: 0}},
+      {name: 'below', register: 't0', from: 50, to: 49, expect: {t0: 49, t2: 4}},
+      {name: 'far below', register: 't0', from: 50, to: 10, expect: {t0: 10, t2: 4}},
+    ],
+    hints: [
+      {phase: 'registers', wrong: ['t0'], text: 'The price in `t0` has changed. It should only be read.'},
+      {phase: 'registers', regs: {t2: 4}, text: 'The branch did not jump, so line 10 ran. It asks if 50 is less than the price. What should it ask when the price is exactly 50?'},
+      {phase: 'again', fails: ['above'], text: 'A price of 50 is free now, but 70 is not. Every price above 50 should be free too.'},
+      {phase: 'again', fails: ['below', 'far below'], text: 'Now every price is free. A price below 50 should cost 4 to send.'},
+      {phase: 'again', text: 'It is right for 50, but the page tried other prices and some came out wrong. Compare `t0` with the 50 in `t1` and think about when to jump over line 10.'},
+    ],
+    general: 'The cost should be 0 or 4. Line 8 puts 0 there, and line 10 puts 4 there unless the branch jumps over it.',
+    pass: 'The branch jumps from exactly 50 up. The page also tried prices above and below that.',
+  },
+};

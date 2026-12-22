@@ -18,6 +18,7 @@ const S = String.raw;
 const HI = 'Hi from RISC-V!\n';
 const YOURS = '# Your code here';
 const FAR = 'addi t1, t0, 3000';
+const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
 const LATE = ['_start:\n', ''];
 
 export const ATTEMPTS = {
@@ -306,6 +307,249 @@ export const ATTEMPTS = {
       [[['sub t2, t0, t1', 'addi t2, t1, 2']], 'right for these readings only'],
       [[['    sub t2, t0, t1\n', '']], 'Nothing is in'],
       [[['sub t2, t0, t1', 'mv t2, t1']], 'How far it counted is'],
+    ],
+  },
+  'chapter-2/carry': {
+    example: {regs: {t0: -1, t1: 0, t2: 1}, status: 0, lines: [5, 6, 9, 12, 13, 14]},
+    tries: [{change: [['0xffffffffffffffff', '6']], regs: {t1: 7, t2: 0}, status: 0}],
+    fault: {regs: {t2: 4, t3: 0}, status: 0, hint: 'if `t0` is less than the sum'},
+    right: [
+      [['t3, t0, t2', 't3, t2, t0']], [['t3, t0, t2', 't3, t2, t1']],
+      [['sltu t3, t0, t2', 'sgtu t3, t0, t2']],
+      [['sltu t3, t0, t2', 'li t3, 0\n    bgeu t2, t0, ok\n    li t3, 1\nok:']],
+    ],
+    wrong: [
+      [[['t3, t0, t2', 't3, t0, t1']], 'What is less than what'],
+      [[['t3, t0, t2', 't3, t1, t0']], 'wrong for other numbers'],
+      [[['sltu t3, t0, t2', 'li t3, 1']], 'wrong for other numbers'],
+      [[['sltu t3, t0, t2', 'slt t3, t2, t0']], 'reads the numbers as signed'],
+      [[['sltu t3, t0, t2', 'slt t3, t0, t2']], 'wrong for other numbers'],
+      [[['sltu t3, t0, t2', 'sltu t2, t2, t0']], 'has changed'],
+      [[['sltu t3, t0, t2', 'sltu t3, t2, 0\n    addi t3, t3, 5']], 'Which register holds the sum'],
+      [[['sltu t3', 'sltv t3']], 'does not know `sltv`'],
+    ],
+  },
+  'chapter-2/words': {
+    example: {regs: {t0: 0x7fffffff, t1: 1, t2: -0x80000000}, status: 0},
+    tries: [{change: [['addw', 'add']], regs: {t2: 0x80000000}, status: 0}],
+    fault: {regs: {t2: -0x80000001}, status: 0, hint: 'has more than 32 bits'},
+    right: [
+      [['sub t2', 'subw t2']], [['sub t2, t0, t1', 'sub t2, t0, t1\n    addiw t2, t2, 0']],
+      [['sub t2, t0, t1', 'negw t2, t1\n    addw t2, t0, t2']],
+    ],
+    wrong: [
+      [[['sub t2', 'addw t2']], 'the sum of the two numbers'],
+      [[['sub t2, t0, t1', 'addiw t2, t0, -1']], 'another number in `t1`'],
+      [[['sub t2, t0, t1', 'li t2, 0x7fffffff']], 'for these two numbers only'],
+      [[['sub t2, t0, t1', 'subw t2, t1, t0']], 'the wrong way round'],
+    ],
+  },
+  'chapter-2/test-bit': {
+    example: {regs: {t0: 0xb4, t1: 0x20}, status: 0, lines: [5, 8, 11, 12, 13]},
+    tries: [{change: [['li t0, 0xb4', 'li t0, 0x94']], regs: {t1: 0}, status: 0}],
+    fault: {regs: {t0: 0xb5, t2: 0xb6}, status: 0, hint: 'carried into the next bit'},
+    right: [
+      [['addi t2, t0, 1', 'ori t2, t0, 1']], [['addi t2, t0, 1', 'li t1, 1\n    or t2, t0, t1']],
+      [['addi t2, t0, 1', 'andi t2, t0, -2\n    addi t2, t2, 1']],
+    ],
+    wrong: [
+      [[['addi t2, t0, 1', 'andi t2, t0, 1']], 'loses all the others'],
+      [[['addi t2, t0, 1', 'xori t2, t0, 1']], 'turns a bit round'],
+      [[['addi t2, t0, 1', 'mv t2, t0']], 'when bit 0 is on already'],
+      [[['addi t2, t0, 1', 'li t2, 0xb5']], 'when bit 0 is on already'],
+      [[['addi t2, t0, 1', 'andi t2, t0, 0xff\n    ori t2, t2, 1']], 'one with more bits'],
+      [[['addi t2, t0, 1', 'ori t0, t0, 2\n    mv t2, t0']], 'should only be read'],
+      [[['addi t2, t0, 1', 'ori t2, t0, 0x20\n    addi t2, t2, 9']], 'Which instruction in this lesson'],
+      [[['addi t2, t0, 1', 'ori t2, t0, t1']], 'a register where the number should be'],
+    ],
+  },
+  'chapter-2/flip-bit': {
+    example: {regs: {t0: 0xb4, t1: 0x94}, status: 0, lines: [5, 8, 11, 12, 13]},
+    tries: [{change: [['xori t1, t0, 0x20\n', 'xori t1, t0, 0x20\n    xori t1, t1, 0x20\n']], regs: {t1: 0xb4}, status: 0}],
+    fault: {regs: {t0: 0x1b4, t2: 0x94}, status: 0, hint: 'has a ninth bit'},
+    right: [
+      [['t0, 0xdf', 't0, ~0x20']], [['t0, 0xdf', 't0, -33']],
+      [['andi t2, t0, 0xdf', 'li t1, 0x20\n    not t1, t1\n    and t2, t0, t1']],
+      [['andi t2, t0, 0xdf', 'ori t2, t0, 0x20\n    xori t2, t2, 0x20']],
+      [['andi t2, t0, 0xdf', 'andi t1, t0, 0x20\n    sub t2, t0, t1']],
+    ],
+    wrong: [
+      [[['andi t2, t0, 0xdf', 'xori t2, t0, 0x20']], 'where it is off already'],
+      [[['andi t2, t0, 0xdf', 'addi t2, t0, -0x20']], 'where it is off already'],
+      [[['t0, 0xdf', 't0, 0x1df']], 'not those above it'],
+      [[['t0, 0xdf', 't0, 0x20']], 'loses the others'],
+      [[['andi t2, t0, 0xdf', 'li t2, 0x194']], 'not those above it'],
+      [[['andi t2, t0, 0xdf', 'ori t2, t0, 0x20']], 'needs a 0 in bit 5'],
+      [[['andi t2, t0, 0xdf', 'andi t0, t0, ~0x20\n    mv t2, t0']], 'should only be read'],
+    ],
+  },
+  'chapter-2/shift': {
+    example: {regs: {t0: -8, t1: 0x3ffffffffffffffen}, status: 0, lines: [5, 8, 11, 12, 13]},
+    tries: [{change: [['-8', '8']], regs: {t1: 2}, status: 0}, {change: [['-8', '8'], ['srli', 'slli']], regs: {t1: 32}, status: 0}],
+    fault: {regs: {t0: -40}, status: 0, hint: 'zeros came in from the left'},
+    right: [
+      [['srli', 'srai']], [['srli t2, t0, 3', 'srai t2, t0, 1\n    srai t2, t2, 2']],
+      [['srli t2, t0, 3', 'li t1, 3\n    sra t2, t0, t1']], [['srli t2, t0, 3', 'li t1, 8\n    div t2, t0, t1']],
+    ],
+    wrong: [
+      [[['srli', 'slli']], 'moved to the left'], [[['srli t2, t0, 3', 'srai t2, t0, 2']], 'That is a quarter'],
+      [[['srli t2, t0, 3', 'srai t2, t0, 1']], 'That is a half'], [[['srli t2, t0, 3', 'srai t2, t0, 8']], 'moved too far'],
+      [[['srli t2, t0, 3', 'srai t2, t0, 4']], 'moved too far'],
+      [[['srli t2, t0, 3', 'li t2, -5']], 'right for -40 only'],
+      [[['srli t2, t0, 3', 'neg t2, t0\n    srli t2, t2, 3']], 'the sign is lost'],
+      [[['srli t2, t0, 3', 'neg t2, t0\n    srli t2, t2, 3\n    neg t2, t2']], 'right for -40 only'],
+    ],
+  },
+  'chapter-2/compare': {
+    example: {regs: {t0: -0x8000000000000000, t1: 5, t2: 1}, status: 0},
+    tries: [{change: [['slt t2', 'sltu t2']], regs: {t2: 0}, status: 0}],
+    fault: {regs: {t0: -3, t1: 12, t2: 0}, status: 0, hint: 'reads -3 as a very large number'},
+    right: [
+      [['sltu', 'slt']], [['sltu t2, t0, t1', 'sgt t2, t1, t0']],
+      [['sltu t2, t0, t1', 'li t2, 0\n    bge t0, t1, ok\n    li t2, 1\nok:']],
+      [['sltu t2, t0, t1', 'sub t2, t0, t1\n    slt t2, t2, x0']],
+    ],
+    wrong: [
+      [[['sltu t2, t0, t1', 'slt t2, t1, t0']], 'the order of the registers'],
+      [[['sltu t2, t0, t1', 'sltu t2, t1, t0']], 'only by luck'],
+      [[['sltu t2, t0, t1', 'li t2, 1']], 'wrong for other temperatures'],
+      [[['sltu t2, t0, t1', 'slt t2, t0, x0']], 'wrong for other temperatures'],
+      [[['sltu t2, t0, t1', 'sub t2, t0, t1']], 'reads its two numbers as signed'],
+      [[['li t0, -3', 'li t0, 3']], 'should only be read'],
+    ],
+  },
+  'chapter-2/overflow': {
+    example: {regs: {t0: 0x7fffffffffffffffn, t1: 1, t2: -0x8000000000000000, t3: 1}, status: 0},
+    tries: [{change: [['0x7fffffffffffffff', '100']], regs: {t2: 101, t3: 0}, status: 0}],
+    fault: {regs: {t2: 2, t3: 1, t4: 1, t5: 1}, status: 0, hint: 'they agree and the sum fits'},
+    right: [
+      [['or t5', 'xor t5']], [['or t5, t3, t4', 'xor t5, t4, t3']],
+      [['or t5, t3, t4', 'sub t5, t3, t4\n    sltu t5, x0, t5']],
+      [['or t5, t3, t4', 'li t5, 0\n    beq t3, t4, ok\n    li t5, 1\nok:']],
+    ],
+    wrong: [
+      [[['or t5', 'and t5']], 'they agree and the sum fits'], [[['or t5', 'sub t5']], 'right for this sum'],
+      [[['or t5, t3, t4', 'li t5, 0']], 'right for this sum'], [[['or t5', 'sltu t5']], 'right for this sum'],
+      [[['or t5', 'add t5']], 'Which instruction gives 0'],
+      [[['add t2, t0, t1', 'sub t2, t0, t1']], 'should stay as line 7'],
+    ],
+  },
+  'chapter-2/branch': {
+    example: {regs: {t0: 7, t1: 5, t2: 5}, status: 0, lines: [4, 5, 6, 9, 10, 16, 17, 18]},
+    tries: [{change: [['li t0, 7', 'li t0, 3']], regs: {t2: 3}, status: 0, lines: [4, 5, 6, 13, 16, 17, 18]}],
+    fault: {regs: {t0: 50, t2: 4}, status: 0, hint: 'exactly 50'},
+    right: [
+      [['blt t1, t0', 'ble t1, t0']], [['blt t1, t0', 'bge t0, t1']], [['li t1, 50', 'li t1, 49']],
+      [['    li t2, 0\n    blt t1, t0, done\n    li t2, 4\n', '    li t2, 4\n    blt t0, t1, done\n    li t2, 0\n']],
+      [['    li t2, 0\n    blt t1, t0, done\n    li t2, 4\n', '    slt t2, t0, t1\n    slli t2, t2, 2\n']],
+    ],
+    wrong: [
+      [[['blt t1, t0', 'beq t1, t0']], 'but 70 is not'], [[['blt t1, t0, done', 'j done']], 'every price is free'],
+      [[['    li t2, 4\n', '']], 'every price is free'], [[['blt t1, t0', 'blt t0, t1']], 'did not jump'],
+      [[['blt t1, t0', 'bge t1, t0']], 'some came out wrong'], [[['blt t1, t0', 'bne t1, t0']], 'did not jump'],
+      [[['li t0, 50', 'li t0, 51']], 'should only be read'], [[['blt t1, t0', 'blt t1, 50']], 'number where a register should be'],
+      [[['blt t1, t0, done', 'blt t1, t0, dome']], 'nothing in the program has that name'],
+      [[['li t2, 4', 'li t2, 5'], ['li t2, 0', 'li t2, 7']], 'The cost should be 0 or 4'],
+    ],
+  },
+  'chapter-2/jump': {
+    example: {regs: {t1: 15}, status: 0, lines: [4, 5, 11, 12, 6, 7, 16, 17, 18]},
+    tries: [{change: [['    jal t0, twice\n', '    jal t0, twice\n    jal t0, twice\n']], regs: {t1: 29}, status: 0}],
+    fault: {crash: true, hint: 'nothing has put one there yet'},
+    right: [
+      [['    j twice', '    jal t0, twice']],
+      [['    j twice\n    jal t0, twice\n', '    jal t2, twice\n    jal t2, twice\n'], ['jr t0', 'jr t2']],
+      [['    j twice\n    jal t0, twice\n', '    add t1, t1, t1\n    add t1, t1, t1\n']],
+      [['    j twice\n    jal t0, twice\n', '    jal twice\n    jal twice\n'], ['jr t0', 'ret']],
+    ],
+    wrong: [
+      [[['    j twice\n', '']], 'only once'], [[['    j twice\n    jal t0, twice\n', '']], 'Nothing was made twice'],
+      [[['    j twice', '    jal t1, twice']], 'The way back is in `t1`'],
+      [[['    j twice\n    jal t0, twice\n', '    jal t0, twice\n    j twice\n']], 'goes round and round'],
+      [[['    j twice', '    jal twice']], 'nothing has put one there yet'],
+      [[['    j twice', '    jal t0, twice\n    jal t0, twice']], 'three times'],
+      [[['    j twice', '    jal t0, twice'], ['    addi t1, t1, 1\n', '']], 'The 1 is missing'],
+      [[['    j twice\n    jal t0, twice\n    addi t1, t1, 1\n', '    li t1, 13\n']], 'right for 3 only'],
+      [[['jr t0', 'j done']], 'come back both times'],
+    ],
+  },
+  'chapter-2/loop': {
+    example: {regs: {t0: 3, t1: 4, t2: 6}, status: 0, lines: [4, 5, 6, 9, 10, 11, 12, 9, 10, 11, 12, 9, 10, 11, 12, 9, 16, 17, 18]},
+    tries: [{change: [['li t0, 3', 'li t0, 0']], regs: {t2: 0}, status: 0, never: 10}],
+    fault: {regs: {t2: 64}, status: 0, hint: 'once too often'},
+    right: [
+      [['bge t0, x0', 'bne t0, x0']], [['bge t0, x0', 'blt x0, t0']], [['bge t0, x0, loop', 'bnez t0, loop']],
+      [['bge t0, x0, loop', 'li t1, 1\n    bge t0, t1, loop']],
+      [['loop:\n    add t2, t2, t2\n    addi t0, t0, -1\n    bge t0, x0, loop\n', 'loop:\n    beq t0, x0, done\n    add t2, t2, t2\n    addi t0, t0, -1\n    j loop\ndone:\n']],
+      [['loop:\n    add t2, t2, t2\n    addi t0, t0, -1\n    bge t0, x0, loop\n', '    sll t2, t2, t0\n']],
+    ],
+    wrong: [
+      [[['bge t0, x0', 'beq t0, x0']], 'ran only once'], [[['bge t0, x0', 'blt t0, x0']], 'ran only once'],
+      [[['    addi t0, t0, -1\n', '']], 'goes round for ever'], [[['bge t0, x0, loop', 'j loop']], 'goes round for ever'],
+      [[['t0, t0, -1', 't0, t0, 1']], 'goes round for ever'],
+      [[['li t0, 5', 'li t0, 4']], 'right for 5 times only'], [[['bge t0, x0, loop\n', 'bge t0, x0, loop\n    li t2, 32\n']], 'right for 5 times only'],
+      [[['bge t0, x0, loop', 'li t1, 1\n    blt t1, t0, loop']], 'once too few'],
+      [[['add t2, t2, t2', 'addi t2, t2, 2']], 'as many times as'],
+    ],
+  },
+  'chapter-2/multiply': {
+    example: {regs: {t0: -2, t1: 3, t2: -6, t3: -1}, status: 0, lines: [5, 6, 9, 10, 13, 14, 15]},
+    tries: [{change: [['-2', '2']], regs: {t2: 6, t3: 0}, status: 0}],
+    fault: {regs: {t2: -10, t3: -1}, status: 0, hint: 'reads the bits in `t0` as -1'},
+    right: [[['mulh ', 'mulhu ']], [['mulh t3, t0, t1', 'mulhu t3, t1, t0']]],
+    wrong: [
+      [[['mulh ', 'mul ']], 'the lower half again'], [[['mulh t3, t0, t1', 'mulhsu t3, t1, t0']], 'first number as signed'],
+      [[['mulh t3, t0, t1', 'li t3, 9']], 'these two numbers only'], [[['mulh t3, t0, t1', 'mulhsu t3, t0, t1']], 'reads the bits in `t0` as -1'],
+      [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at the instruction'],
+    ],
+  },
+  'chapter-2/divide': {
+    example: {regs: {t0: -7, t1: 3, t2: -2, t3: -1}, status: 0, lines: [5, 6, 9, 10, 13, 14, 15]},
+    tries: [{change: [['-7\n', '7\n']], regs: {t2: 2, t3: 1}, status: 0}, {change: [['-7\n', '7\n'], ['t1, 3', 't1, 0']], regs: {t2: -1, t3: 7}, status: 0}],
+    fault: {regs: {t0: 135, t2: 2, t3: 1}, status: 0, hint: 'share 135 by 2'},
+    right: [
+      [['t3, t0, t2', 't3, t0, t1']], [['rem t3, t0, t2', 'remu t3, t0, t1']],
+      [['rem t3, t0, t2', 'mul t3, t2, t1\n    sub t3, t0, t3']],
+    ],
+    wrong: [
+      [[['rem t3, t0, t2', 'rem t3, t1, t0']], 'share 60 by 135'], [[['rem t3, t0, t2', 'li t3, 15']], 'right for 135 minutes only'],
+      [[['div t2, t0, t1', 'div t0, t0, t1']], 'have changed'], [[['div t2', 'rem t2'], ['rem t3', 'div t3']], 'The 2 hours were right'],
+      [[['rem t3, t0, t2', 'mul t3, t2, t1']], 'the remainder when you share'], [[['rem t3, t0, t2', 'sub t3, t0, t1']], 'the remainder when you share'],
+    ],
+  },
+  'chapter-2/task': {
+    fault: {regs: {t0: 4096, t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
+    right: [
+      [[YOURS, COUNT]],
+      [[YOURS, 'mv t1, t0\n    li t2, 1\n    li t3, 10\nloop:\n    bltu t1, t3, done\n    divu t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']],
+      [[YOURS, 'li t2, 1\n    li t1, 10\n    divu t3, t0, t1\nloop:\n    beq t3, x0, done\n    addi t2, t2, 1\n    divu t3, t3, t1\n    j loop\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, 'li t2, 4']], 'right for 4096 only'],
+      [[[YOURS, COUNT.replace('divu', 'div')]], 'read it as -1'],
+      [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    divu t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'said that it has no digits'],
+      [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    div t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'The page also tried 0, which has one digit'],
+      [[[YOURS, COUNT.replace('mv t1, t0\n    ', '').replaceAll('t1', 't0')]], 'is gone'],
+      [[[YOURS, COUNT.replace('    li t2, 0\n', '').replace('li t2, 0\n    ', '')]], 'Give the count its first number'],
+      [[[YOURS, COUNT.replace('li t2, 0', 'li t2, 1')]], 'one too many'],
+      [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bgeu t1, t3, loop']], 'one too few'],
+      [[[YOURS, COUNT.replace('bne', 'beq')]], 'ran only once'],
+      [[[YOURS, COUNT.replace('bne t1, x0, loop', 'j loop')]], 'never ends'],
+      [[[YOURS, COUNT.replace(/    divu.*\n/, '')]], 'never ends'],
+    ],
+  },
+  'chapter-2/more-practice': {
+    fault: {regs: {t0: 0xb4, t1: 5, t2: 0}, status: 0, hint: 'Move it to the right end first'},
+    right: [
+      [[YOURS, 'srl t2, t0, t1\n    andi t2, t2, 1']],
+      [[YOURS, 'li t2, 1\n    sll t2, t2, t1\n    and t2, t2, t0\n    sltu t2, x0, t2']],
+      [[YOURS, 'li t3, 63\n    sub t3, t3, t1\n    sll t2, t0, t3\n    srli t2, t2, 63']],
+    ],
+    wrong: [
+      [[[YOURS, 'andi t2, t0, 0x20']], 'still in its own place'], [[[YOURS, 'srl t2, t0, t1']], 'came along'],
+      [[[YOURS, 'li t2, 1']], 'bit 5 of 0xb4 only'], [[[YOURS, 'srli t2, t0, 5\n    andi t2, t2, 1']], 'bit 5 of 0xb4 only'],
+      [[[YOURS, 'andi t2, t0, 1']], 'Move it to the right end first'], [[[YOURS, 'srl t0, t0, t1\n    andi t2, t0, 1']], 'should only be read'],
+      [[[YOURS, 'sll t2, t0, t1']], 'Two steps are enough'],
     ],
   },
 };

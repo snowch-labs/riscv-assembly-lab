@@ -52,19 +52,26 @@ export function buildHelp(source, build) {
   return {line, text: 'The assembler could not read this line.'};
 }
 
+const all = (shape, ...names) => Object.fromEntries(names.map(name => [name, shape]));
+const SMALL = ['addi', 'addiw', 'andi', 'ori', 'xori', 'slti', 'sltiu'];
 const SHAPE = {
-  addi: ['register', 'register', 'number'], add: ['register', 'register', 'register'],
+  ...all(['register', 'register', 'number'], ...SMALL, 'slli', 'srli', 'srai'),
+  ...all(['register', 'register', 'register'], 'add', 'addw', 'sub', 'subw', 'and', 'or', 'xor', 'slt', 'sltu', 'sgt', 'sgtu', 'sll', 'srl', 'sra',
+    'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
+  ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
+  ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
   li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
 };
 const NEEDS = {
-  addi: 'two registers and then a number', add: 'three registers',
-  li: 'a register and then a number', lui: 'a register and then a number', mv: 'two registers', la: 'a register and then the name of a label',
+  'register register number': 'two registers and then a number', 'register register register': 'three registers',
+  'register register name': 'two registers and then the name of a label', 'register number': 'a register and then a number',
+  'register register': 'two registers', 'register name': 'a register and then the name of a label', register: 'one register',
 };
 function operands(op, code, rows) {
   const shape = SHAPE[op];
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
-  const needs = `After \`${op}\` the assembler needs ${NEEDS[op]}.`;
+  const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
   if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma between them.`;
   for (const [i, kind] of shape.entries()) {
@@ -77,7 +84,7 @@ function operands(op, code, rows) {
     }
     if (kind === 'number') {
       if (part in REGISTER) return `${needs} There is a register where the number should be.`;
-      if (op === 'addi' && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return 'The number in an `addi` has to be from -2048 to 2047.';
+      if (SMALL.includes(op) && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return `The number after \`${op}\` has to be from -2048 to 2047.`;
       if (!NUMBER.test(part)) return /^[_a-z.]\w*$/i.test(part) && !rows.some(row => new RegExp(`^\\s*(${part}\\s*:|\\.equ\\s+${part}\\b)`).test(row))
         ? `Nothing in the program says what \`${part}\` is. Check the spelling, or write a number.` : 'The assembler could not work out the number on this line. Look at the lines that it depends on.';
     }

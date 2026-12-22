@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+import {asm, ENDING} from '../system.mjs';
+
+export default {
+  id: 'overflow',
+  title: 'Notice that a signed sum did not fit',
+  objective: 'Go past the largest signed number.',
+  hex: true,
+  intro: [
+    'Lesson {carry} found out when an unsigned sum did not fit. Signed numbers have another limit, because half of the patterns are used for negative numbers.',
+    'The largest signed number has a 0 on the left and then 63 ones. Here the program adds 1 to it.',
+  ],
+  program: asm`
+.text
+.globl _start
+_start:
+    # The largest signed number
+    li t0, 0x7fffffffffffffff
+    li t1, 1
+
+    # Add, and look at the answer
+    add t2, t0, t1
+    slt t3, t2, t0
+
+${ENDING}`,
+  action: 'step',
+  registers: ['t0', 't1', 't2', 't3'],
+  question: {
+    line: 9,
+    text: 'What does this line put in `t2` if you read it as a signed number?',
+    choices: [
+      {value: '0', label: '0',
+        mistake: 'Every sum that does not fit wraps to 0',
+        head: 'You chose 0, but it is the lowest number.',
+        text: 'The sum fits in 64 bits, so no bit is lost. It is a 1 and then 63 zeros. Read as signed, that is the lowest number there is.'},
+      {value: 'the next larger number', label: 'The next larger number',
+        mistake: 'A sum of two positive numbers is always positive',
+        head: 'You chose the next larger number, but it is the lowest one.',
+        text: 'There is no larger signed number. The sum is a 1 and then 63 zeros. Read as signed, that is the lowest number there is.'},
+      {value: 'the lowest number', label: 'The lowest number there is', right: true,
+        head: 'You chose the lowest number. That is right.',
+        text: 'The sum is a 1 and then 63 zeros. The leftmost bit is 1, so it is negative, and it is the lowest number there is.'},
+    ],
+    none: {head: 'It is the lowest number there is.', text: 'The sum is a 1 and then 63 zeros. The leftmost bit is 1, so it is negative.'},
+  },
+  run: 'Choose Step until line 10 has run. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
+  why: [
+    'Two positive numbers gave a negative one. This is called signed overflow. It is not the same as the carry of lesson {carry}. No bit was lost here.',
+    'Adding a number that is not negative should never make the answer smaller. Line 10 put 1 in `t3` so the sum did not fit.',
+    'If the second number is negative, the answer should be smaller. So a program asks two questions. Is the second number negative? Is the answer smaller than the first number? The sum fits when both have the same answer.',
+    'The instruction `xor` compares two registers bit by bit. It gives 1 where exactly one of them has a 1, as `xori` does.',
+  ],
+  tries: ['Change the number on line 5 to 100 and step through it again. What does line 10 say about a sum that fits?'],
+  takeaway: 'A signed sum can fail to fit when no bit is lost. It needs a check of its own.',
+  fix: {
+    goal: ['This program should put 1 in `t5` when the signed sum in `t2` does not fit, and 0 when it does. The sum of 5 and -3 fits, but the program says 1. The two questions on lines 10 and 11 are right.'],
+    program: asm`
+.text
+.globl _start
+_start:
+    # Add two signed numbers
+    li t0, 5
+    li t1, -3
+    add t2, t0, t1
+
+    # Negative? Smaller?
+    slt t3, t1, x0
+    slt t4, t2, t0
+
+    # Did the sum fit?
+    or t5, t3, t4
+
+${ENDING}`,
+    registers: ['t2', 't3', 't4', 't5'],
+    expect: {t2: 2, t5: 0},
+    again: [
+      {name: 'below', register: 't0', from: 5, to: '-9223372036854775808', expect: {t2: '9223372036854775805', t5: 1}},
+      {name: 'above', register: 't1', from: -3, to: '9223372036854775807', expect: {t2: '-9223372036854775804', t5: 1}},
+      {name: 'fits', register: 't1', from: -3, to: 4, expect: {t2: 9, t5: 0}},
+    ],
+    hints: [
+      {phase: 'registers', wrong: ['t2'], text: 'The sum in `t2` has changed. It should stay as line 7 worked it out.'},
+      {phase: 'registers', regs: {t3: 1, t4: 1, t5: 1}, text: 'Both questions have the answer 1, so they agree and the sum fits. Line 14 should give 1 only when they do not agree.'},
+      {phase: 'again', text: 'It is right for this sum. The page also tried sums that do not fit, and others that do. Work out `t5` from the two answers on lines 10 and 11.'},
+    ],
+    general: 'The sum fits when `t3` and `t4` agree. Which instruction gives 0 for two equal bits, and 1 for two different ones?',
+    pass: 'The program now notices when a signed sum goes past either end.',
+  },
+};

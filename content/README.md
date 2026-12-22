@@ -51,6 +51,8 @@ Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
 8. **Check what the program does, not how it is written.** Every right way passes. Say
    in `again` which numbers the page changes, for each number that the answer depends
    on, so that a typed answer fails.
+   If the program counts down, let `to` be less than `from`, because the page changes the
+   number again when it comes back. Write a number of more than 53 bits as text, in decimal.
 9. **Write the hints from real mistakes.** A hint says what the learner can see and
    where to look. It does not give the answer. Try what the lesson has just told the
    learner to do, also where it does not belong. Read each hint beside the program that the

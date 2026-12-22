@@ -16,6 +16,20 @@ import linux from './chapter-1/linux.mjs';
 import hexadecimal from './chapter-2/hexadecimal.mjs';
 import negative from './chapter-2/negative.mjs';
 import wrap from './chapter-2/wrap.mjs';
+import carry from './chapter-2/carry.mjs';
+import words from './chapter-2/words.mjs';
+import testBit from './chapter-2/test-bit.mjs';
+import flipBit from './chapter-2/flip-bit.mjs';
+import shift from './chapter-2/shift.mjs';
+import compare from './chapter-2/compare.mjs';
+import overflow from './chapter-2/overflow.mjs';
+import branch from './chapter-2/branch.mjs';
+import jump from './chapter-2/jump.mjs';
+import loop from './chapter-2/loop.mjs';
+import multiply from './chapter-2/multiply.mjs';
+import divide from './chapter-2/divide.mjs';
+import digits from './chapter-2/task.mjs';
+import anyBit from './chapter-2/practice.mjs';
 
 const course = {
   name: 'RISC-V Assembly',
@@ -50,7 +64,9 @@ const course = {
     title: 'Numbers and decisions',
     summary: 'Read numbers as bits, compare them, and repeat lines in a loop.',
     lead: 'First you see how a register holds a number. Then your programs begin to choose what they do next, and to repeat it.',
-    lessons: [hexadecimal, negative, wrap],
+    lessons: [hexadecimal, negative, wrap, carry, words, testBit, flipBit, shift, compare, overflow, branch, jump, loop, multiply, divide],
+    task: digits,
+    practice: anyBit,
   }],
 };
 
