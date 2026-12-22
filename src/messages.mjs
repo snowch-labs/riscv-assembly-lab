@@ -17,6 +17,7 @@ export function buildHelp(source, build) {
   const rows = source.split('\n').map(plain);
   const first = build.messages.find(item => item.kind !== 'warning');
   if (build.stage === 'size') return {line: 0, text: 'The program is too long for this page. Make it shorter.'};
+  if (build.stage === 'memory') return {line: 0, text: 'The program is too large to build here. Make it smaller.'};
   // A lost quotation mark makes the assembler read on to the end of the program, so
   // its own message is about something else.
   const open = rows.findIndex(row => row.replace(/""/g, '').includes('"'));
@@ -88,6 +89,7 @@ function operands(op, code, rows) {
 export function endHelp({end, crash}) {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
+  if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped it.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
   if (crash?.past) return {line: 0, text: 'The program ran past its last line, so the system stopped it. A program has to ask the system to end it.'};
   const line = crash?.line ?? 0, here = line ? 'This line' : 'The program';
