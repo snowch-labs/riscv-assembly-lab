@@ -43,9 +43,10 @@ const layout = () => {
     const box = node.getBoundingClientRect();
     if (box.height < 43.5 || box.width < 43.5) small.push(`${node.textContent.trim().slice(0, 25)} ${box.width.toFixed()}x${box.height.toFixed()}`);
   }
+  const header = document.querySelector('.site-header'), rows = new Set([...header.querySelectorAll('a, button')].filter(node => node.checkVisibility()).map(node => { const box = node.getBoundingClientRect(); return Math.round((box.top + box.bottom) / 10); })).size;
   const ids = [...document.querySelectorAll('[id]')].map(node => node.id), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   const unnamed = [...document.querySelectorAll('button, a, input, textarea')].filter(node => node.checkVisibility() && !(node.getAttribute('aria-label') || node.textContent.trim() || node.labels?.length)).length;
-  return {wide, small, twice, unnamed};
+  return {wide, small, twice, unnamed, rows};
 };
 
 (async () => {
@@ -78,9 +79,10 @@ const layout = () => {
         await go(address);
         for (const width of WIDTHS) {
           await page.setViewportSize({width, height: height(width)});
-          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          const {wide, small, twice, unnamed, rows} = await page.evaluate(layout);
           assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
           assert.deepEqual([small, twice, unnamed], [[], [], 0], `${address} at ${width}`);
+          assert.equal(rows, 1, `${address} at ${width}: the header takes ${rows} rows`);
           const code = page.locator('[data-code]');
           if (await code.count()) assert.ok(await code.evaluate(node => node.scrollWidth <= node.clientWidth), `${address} at ${width}: a program line is cut`);
         }
@@ -279,7 +281,7 @@ const layout = () => {
     });
   }
 
-  if (shots) for (const [name, address] of [['home', ''], ['lesson-1.1', 'chapter-1/lesson-1/'], ['lesson-1.2', 'chapter-1/lesson-2/'], ['lesson-1.7', 'chapter-1/lesson-7/']]) for (const width of [390, 820]) {
+  if (shots) for (const [name, address] of [['home', ''], ['lesson-1.1', 'chapter-1/lesson-1/'], ['lesson-1.2', 'chapter-1/lesson-2/'], ['lesson-1.5', 'chapter-1/lesson-5/'], ['lesson-1.7', 'chapter-1/lesson-7/']]) for (const width of [390, 820]) {
     const {page, context, go} = await open(live ?? plain, {viewport: {width, height: height(width)}, colorScheme: 'light'});
     await go(address);
     await page.screenshot({path: path.join(shots, `${name}-${width}.png`), fullPage: true});

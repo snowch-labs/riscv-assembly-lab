@@ -6,7 +6,7 @@
   const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   addEventListener('DOMContentLoaded', () => {
     const button = document.querySelector('[data-theme-button]');
-    const show = () => button.setAttribute('aria-label', `Theme: change to ${dark() ? 'light' : 'dark'}`);
+    const show = () => button.setAttribute('aria-label', `Switch to ${dark() ? 'light' : 'dark'} theme`);
     button.hidden = false;
     show();
     button.addEventListener('click', () => {

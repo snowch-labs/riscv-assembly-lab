@@ -26,6 +26,7 @@ test('every page says that programs cannot run yet, and asks nothing of other si
     const text = fs.readFileSync(name, 'utf8');
     if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
     for (const [, address] of text.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(address), address);
+    if (!/chapter-1\/index|on-linux/.test(name)) assert.equal(text.split('Use trusted code only. Keep secrets out').length, 2, name);
     assert.ok(!/ style="|<style|onclick=/.test(text), name);
   }
 });
