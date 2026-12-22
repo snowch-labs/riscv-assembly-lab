@@ -52,6 +52,25 @@ ${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
 `;
 }
 
+// The whole site while the course is offline. It is also the page for every lesson's address,
+// so it names no file beside it.
+export const offlinePage = course => `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>${esc(course.name)} is not available now</title>
+<style>:root{color-scheme:light dark}body{max-width:34rem;margin:0 auto;padding:3rem 1.25rem;font:1.0625rem/1.6 system-ui,sans-serif}h1{line-height:1.25}a{display:inline-flex;min-height:44px;align-items:center}</style>
+<main>
+<h1>${esc(course.name)} is not available now</h1>
+<p>The course was taken offline. Nothing is wrong with your device.</p>
+<p>What you did in the lessons is still kept in this browser, unless you clear its data.</p>
+<p><a href="${course.repository}">The course repository</a><br><a href="${REPORT}">Report a licence concern</a></p>
+</main>
+</html>
+`;
+
 const list = (chapter, base) => `<ol class="lessons">
 ${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
 </ol>

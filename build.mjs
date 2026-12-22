@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: MIT
-// node build.mjs: writes the site to out/site.
+// node build.mjs            writes the site to out/site
+// node build.mjs offline    writes the one page that stands there while the course is offline
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {offlinePage} from './layout.mjs';
 import {fileURLToPath} from 'node:url';
 import {COURSE} from './content/course.mjs';
 import {chapterPage, extraPage, homePage, lessonPage, playgroundPage} from './layout.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-// The committed pin, and the source block of the same release. Both are there or neither is.
-function pinned() {
-  const pin = JSON.parse(fs.readFileSync(path.join(root, 'runtime.json'))), file = path.join(root, 'runtime-block.html');
+// The committed pin, and the source block of the same release. Without a pin the block is not
+// used, so emptying runtime.json is enough to take the course offline.
+export function pinned(folder = root) {
+  const pin = JSON.parse(fs.readFileSync(path.join(folder, 'runtime.json'))), file = path.join(folder, 'runtime-block.html');
   const block = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   const names = /data-runtime="([^"]+)"/.exec(block)?.[1], tag = pin.runtimes[0]?.tag;
-  if (tag !== names) throw Error(`runtime.json pins ${tag ?? 'nothing'}, but runtime-block.html is for ${names ?? 'nothing'}. README.md says how to fill in both.`);
+  if (!tag) return {pin, block: ''};
+  if (tag !== names) throw Error(`runtime.json pins ${tag}, but runtime-block.html is for ${names ?? 'nothing'}. README.md says how to fill in both.`);
   return {pin, block};
 }
 // The same two, from a release that was only built, not published: the output folder of
@@ -50,7 +54,14 @@ export function build(out, {pin, block} = pinned()) {
   }
 }
 
+// GitHub Pages shows 404.html for every address that has no file.
+export function offline(out) {
+  fs.rmSync(out, {recursive: true, force: true});
+  fs.mkdirSync(out, {recursive: true});
+  for (const name of ['index.html', '404.html']) fs.writeFileSync(path.join(out, name), offlinePage(COURSE));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  build(path.join(root, 'out/site'));
+  (process.argv[2] === 'offline' ? offline : build)(path.join(root, 'out/site'));
   console.log('out/site');
 }
