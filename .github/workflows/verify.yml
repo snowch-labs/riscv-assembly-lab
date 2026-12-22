@@ -28,8 +28,9 @@ jobs:
         run: for f in *.mjs src/*.mjs src/*.js src/shell/*.mjs content/*.mjs content/*/*.mjs tests/*.mjs tests/*.cjs; do node --check "$f" || exit 1; done
       - name: Check that the shared project's files are unchanged
         run: node shell.mjs check .work/shared
-      # There is no released runtime yet, so the tests that run programs are skipped
-      # here, and say so. README.md says how to run them with a release build.
+      # The tests that run programs need the files of a runtime release, so they are skipped
+      # here, and say so. README.md says how to run them. A deploy does every lesson on the
+      # live site.
       - name: Check the lessons
         run: node --test tests/*.test.mjs
       - name: Build the site

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {build, rehearsal} from '../build.mjs';
+import {build, offline, pinned, rehearsal} from '../build.mjs';
 import {plan} from '../src/home.mjs';
 import {label} from '../src/machine.mjs';
 
@@ -40,6 +40,21 @@ test('every page has its own Source and licences: the two warnings first, then t
     assert.ok(section.includes(block), name);
     assert.match(text, /<header[^]*<a href="#source-and-licences"[^>]*>Source and licences<\/a>[^]*<\/header>/, name);
   }
+});
+test('with an empty pin the course goes offline: one page, at every address, that needs no other file', () => {
+  const folder = path.join(out, 'offline');
+  offline(folder);
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['404.html', 'index.html']);
+  const [missing, text] = ['404.html', 'index.html'].map(name => fs.readFileSync(path.join(folder, name), 'utf8'));
+  assert.equal(missing, text);
+  assert.match(text, /<h1>RISC-V Assembly is not available now<\/h1>/);
+  assert.ok(!/<script|<link| src=|href="(?!https:)/.test(text));
+  // Emptying runtime.json is enough. The block of the last release may still be there.
+  fs.writeFileSync(path.join(folder, 'runtime.json'), '{"runtimes": []}');
+  fs.writeFileSync(path.join(folder, 'runtime-block.html'), '<div data-runtime="a-release"></div>');
+  assert.deepEqual(pinned(folder), {pin: {runtimes: []}, block: ''});
+  fs.writeFileSync(path.join(folder, 'runtime.json'), '{"runtimes": [{"tag": "another"}]}');
+  assert.throws(() => pinned(folder), /pins another, but runtime-block\.html is for a-release/);
 });
 const release = process.env.RISCV_RELEASE;
 test('with a release pinned, the pages pass the runtime release contract', {skip: !release && 'RISCV_RELEASE is not set'}, () => {
