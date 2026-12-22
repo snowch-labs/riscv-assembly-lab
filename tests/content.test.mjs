@@ -9,7 +9,7 @@ import {ATTEMPTS} from './attempts.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'blank', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name']);
+const SKIP = new Set(['program', 'blank', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -75,6 +75,8 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     assert.equal(lesson.program.split('\n').length <= 21, true);
+    // The example must not be the answer: that can be copied without a thought.
+    for (const change of ATTEMPTS[lesson.id].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
 });
 
@@ -89,4 +91,16 @@ test('hints are for the learner, and never hold the answer', () => {
 test("the system's numbers are in one place", () => {
   for (const file of fs.readdirSync(new URL('../content/chapter-1/', import.meta.url)))
     assert.ok(!new RegExp(`a7, (${WRITE}|${EXIT})\\b`).test(fs.readFileSync(new URL(`../content/chapter-1/${file}`, import.meta.url), 'utf8')), file);
+});
+
+test('numbers follow the order, and saved work does not depend on it', () => {
+  const keys = units.map(unit => unit.key).filter(Boolean);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const chapter of COURSE.chapters) for (const [i, lesson] of chapter.lessons.entries()) {
+    assert.equal(lesson.number, `${chapter.number}.${i + 1}`);
+    assert.ok(!/\d/.test(lesson.id), `${lesson.id}: a name with a number in it goes wrong when lessons move`);
+  }
+  // Text names a lesson as {name}. A number that somebody typed would stay behind.
+  for (const name of fs.readdirSync(new URL('../content/', import.meta.url), {recursive: true}).filter(name => name.endsWith('.mjs')))
+    assert.ok(!/[Ll]essons? \d/.test(fs.readFileSync(new URL(`../content/${name}`, import.meta.url), 'utf8')), name);
 });

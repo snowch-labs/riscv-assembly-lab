@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Done marks beside the lessons, and the card that starts or continues the course.
-import {isRecord, read} from './records.mjs';
+import {isRecord, read, works} from './records.mjs';
 import {available} from './machine.mjs';
 
 // The first lesson that is not done is the one to continue with.
@@ -22,7 +22,7 @@ function show() {
   const word = {start: 'Start', continue: 'Continue', finished: 'Go through it again'}[state];
   part('label').textContent = {start: 'Start', continue: 'Continue where you left off', finished: 'Every lesson is done'}[state];
   part('title').textContent = title;
-  part('progress').textContent = (count ? `${count} of ${items.length} done. ` : '') + 'Your progress is kept in this browser.';
+  part('progress').textContent = (count ? `${count} of ${items.length} done. ` : '') + (works() ? 'Your progress is kept in this browser.' : 'This browser does not keep your progress. Its settings may not allow it.');
   link.textContent = word;
   link.setAttribute('aria-label', `${word}: ${title}`);
   link.href = target.querySelector('a').getAttribute('href');

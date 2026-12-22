@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING, WRITE} from '../system.mjs';
 
-const DATA = asm`
+const program = asm`
 # The message
 .section .rodata
 message:
@@ -10,26 +10,27 @@ message:
 
 .text
 .globl _start
-`;
-const SHOW = `    # Show the message
+_start:
+    # Show the message
     li a0, 1
     la a1, message
     li a2, length
     li a7, ${WRITE}
     ecall
-`;
+
+${ENDING}`;
 
 export default {
-  id: '1.4',
-  folder: 'lesson-4',
+  id: 'start',
   title: 'Where a program starts',
   objective: 'Find the first instruction that runs.',
   intro: [
-    'This is the program from lesson 1.1 again. It has 20 lines, and the processor has to begin at one of them.',
+    'This is the program from lesson {first-program} again. It has 20 lines, and the processor has to begin at one of them.',
     'Two lines hold a name with a colon after it. That is a label. A label gives a name to a place in the program.',
   ],
-  program: DATA + '_start:\n' + SHOW + '\n' + ENDING,
+  program,
   action: 'step',
+  stepOnly: true,
   output: true,
   registers: [],
   question: {
@@ -58,16 +59,29 @@ export default {
   tries: ['Add the line below just above the label on line 9. Then step through the whole program. Does your new line ever run?', {code: '    li a0, 5'}],
   takeaway: 'A program begins at its start label, wherever that is in the file.',
   fix: {
-    goal: ['This program should show the message. It ends without showing anything.'],
-    program: DATA + SHOW + '\n_start:\n' + ENDING,
-    expect: {out: 'Hi from RISC-V!'},
+    goal: ['This program should put 3 in `t0` and then add 4 to it. That makes 7 in `t1` at the end. But it leaves 4 there.'],
+    program: asm`
+.text
+.globl _start
+    addi t0, x0, 3
+_start:
+    addi t1, t0, 4
+
+${ENDING}`,
+    registers: ['t0', 't1'],
+    expect: {t1: 7},
+    again: [
+      {name: 't0', register: 't0', from: 3, to: 10, expect: {t1: 14}},
+    ],
     hints: [
       {phase: 'build', message: 'already defined', text: 'The label `_start` is there twice. A name can mark only one place. Which of the two is in the wrong place?'},
       {phase: 'build', message: "_start' not defined", source: String.raw`^(?![^]*_start\s*:)`, text: 'The label `_start` is gone and the tools cannot find the beginning. Put it back, in a better place.'},
-      {phase: 'crash', text: 'The processor began where there are no instructions. The label belongs below line 7, which says that instructions come next.'},
-      {phase: 'output', text: 'The lines that show the message did not all run. Choose Step once. Which line ran first? Which lines did it leave out?'},
+      {phase: 'crash', text: 'The program ran past its last line. Is the label above every instruction, and are the last three lines as they were?'},
+      {phase: 'registers', regs: {t0: 0, t1: 4}, text: 'Line 3 did not run, so `t0` did not hold 3. Choose Step once. Which line ran first?'},
+      {phase: 'registers', regs: {t0: 3, t1: 0}, text: 'Now 3 is in `t0` but nothing was added to it. Which instruction did not run?'},
+      {phase: 'again', text: 'The answer is 7, but it does not come from the number in `t0` now. Leave both `addi` lines as they were. Only the start is in the wrong place.'},
     ],
     general: 'Choose Step once and see which line runs first. Which lines should come after the start?',
-    pass: 'The processor begins at the label, and now the lines that show the message come after it.',
+    pass: 'The processor begins at the label, and now both `addi` lines come after it.',
   },
 };

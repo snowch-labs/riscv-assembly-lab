@@ -5,7 +5,7 @@ import {available, mountRunner} from './machine.mjs';
 import {REGISTER, buildHint, trials, verdict} from './check.mjs';
 import {KEY, arrived, change, fileName, freeName, read} from './programs.mjs';
 import {saveFile} from './save-file.mjs';
-import {feedback, mountWorkbench} from './workbench.mjs';
+import {feedback, lookAt, mountWorkbench} from './workbench.mjs';
 
 const root = document.querySelector('[data-playground]'), $ = name => document.querySelector(`[data-${name}]`);
 const {blank, lessons, challenges} = JSON.parse($('playground-data').textContent);
@@ -19,15 +19,21 @@ function named(source) {
   return ORDER.filter(name => found.has(REGISTER[name]));
 }
 
-let current, bench, passed = false, lost = false;
+// `seen` is the open program's text as this page last read or stored it.
+let current, seen, bench, passed = false, lost = false;
 
 function save() {
   const kept = change(all => {
     const at = all.programs.findIndex(item => item.id === current.id);
-    if (at < 0) all.programs.push(current); else all.programs[at] = current;
+    const there = all.programs[at];
+    // Another tab has changed this program too. Both are kept.
+    if (there && there.source !== seen && there.source !== current.source) all.programs.push({...there, id: newId(), name: freeName(there.name, all.programs)});
+    if (there) all.programs[at] = current;
+    else all.programs.push(current = {...current, name: freeName(current.name, all.programs)});
     all.open = current.id;
   });
   lost = !kept;
+  if (kept) seen = current.source;
   const note = $('storage');
   note.classList.toggle('is-problem', !kept);
   note.textContent = kept ? 'Your changes are kept in this browser.' : 'This browser does not keep your programs. Download a program before you leave.';
@@ -59,8 +65,9 @@ function reveal() {
   if (by > 0) scrollBy({top: by, behavior: 'instant'});
 }
 function settle() { passed = false; $('fix-feedback').hidden = true; }
-function show(program) {
+function show(program, stored = program.source) {
   current = program;
+  seen = stored;
   settle();
   $('name-form').hidden = true;
   const challenge = challengeOf(program), lesson = lessons[program.from], goal = $('goal');
@@ -95,7 +102,14 @@ function mount() {
     busy() { main(); if (!bench.busy) reveal(); },
     start() { settle(); main(); },
     edited() { current = {...current, source: $('code').value}; settle(); save(); draw(); },
-    buildFailed: (source, reply) => challengeOf(current) && buildHint(challengeOf(current).fix, source, reply),
+    // In a challenge the hint for a program that does not build stands where the other hints are.
+    buildFailed(source, reply, help) {
+      const challenge = challengeOf(current);
+      if (!challenge) return false;
+      feedback($('fix-feedback'), false, lookAt(help.line), buildHint(challenge.fix, source, reply) ?? help.text);
+      $('fix-feedback').hidden = false;
+      return true;
+    },
     async ended(result, ask) {
       const challenge = challengeOf(current);
       if (!challenge || result.ran !== undefined || result.end.stopped) return;
@@ -142,7 +156,7 @@ function mount() {
   });
   $('reset').addEventListener('click', () => {
     if (wait() || !confirm('Put the program back as it was, and lose your changes?')) return;
-    show({...current, source: challengeOf(current).fix.program}); save(); draw();
+    show({...current, source: challengeOf(current).fix.program}, seen); save(); draw();
     $('run').focus();
   });
   for (const item of document.querySelectorAll('[data-challenge]')) item.querySelector('button').addEventListener('click', () => {

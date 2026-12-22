@@ -256,7 +256,7 @@ export function mountSteps(lesson, {bring, moved}) {
     offerReset();
     if (came && form.announce) form.announce.textContent = (current === 'fix' ? 'The program to fix' : 'The example') + ' is in the editor now.';
     // Step: between two instructions the code and its marked line stay where they are.
-    if (ended && !lesson.live) showOutput();
+    if (ended && !lesson.live) { showOutput(); showNext(); }
     if (checked) showResult();
   }
 
@@ -269,6 +269,13 @@ export function mountSteps(lesson, {bring, moved}) {
     const top = run.querySelector('.controls').getBoundingClientRect().top - frame.top - 8;
     const over = lesson.output.getBoundingClientRect().bottom - frame.bottom + 8;
     bench.scrollTop += top < 0 ? top : Math.max(0, room ? top : Math.min(over, top));
+  }
+
+  // Step: on a phone, how a program ended can take more room than Run it made when it opened.
+  function showNext() {
+    if (wide.matches || current !== 'run' || onward.hidden) return;
+    const over = onward.getBoundingClientRect().bottom - height() + 8;
+    if (over > 0) glide(Math.min(over, run.querySelector('.controls').getBoundingClientRect().top - 8));
   }
 
   // Only as tall as it takes to keep the page from sliding when a step gets

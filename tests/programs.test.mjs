@@ -31,6 +31,7 @@ const summary = result => `${registers(result)} | out ${JSON.stringify(result.ou
 
 function matches(result, expected) {
   for (const [name, value] of Object.entries(expected.regs ?? {})) assert.equal(signed(result.regs[REGISTER[name]]), BigInt(value), name);
+  assert.equal(Boolean(result.end.signal), Boolean(expected.crash), JSON.stringify(result.end));
   if (expected.out !== undefined) assert.equal(result.out, expected.out);
   if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});
 }

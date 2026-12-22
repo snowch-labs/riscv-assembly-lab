@@ -4,9 +4,10 @@
 //
 // mountWorkbench(root, {registers, on}) finds its parts in root by their data-
 // names. It calls on.busy(), on.start(), on.edited(), on.stepped(state) and
-// on.ended(result, ask), and asks on.buildFailed(source, reply) for better words than the
-// usual ones. A page with two programs changes between them with swap(). `registers` is a
-// list of names, or a function that gives them for a program.
+// on.ended(result, ask). It calls on.buildFailed(source, reply, {line, text}), which
+// returns true when the page itself has shown what is wrong. A page with two programs
+// changes between them with swap(). `registers` is a list of names, or a function that
+// gives them for the program in the editor.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {buildHelp, endHelp} from './messages.mjs';
@@ -31,6 +32,7 @@ export function feedback(node, right, head, text) {
   node.replaceChildren(strong, ' ', words);
   node.classList.toggle('is-wrong', !right);
 }
+export const lookAt = line => line ? `Look at line ${line}.` : 'Look at the whole program.';
 const element = (name, className, text = '') => {
   const node = document.createElement(name);
   if (className) node.className = className;
@@ -41,7 +43,7 @@ const element = (name, className, text = '') => {
 export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'),
-    status: part('status'), problem: part('problem'), registers: part('registers'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, built = null, builds = 0;
   // What belongs to the program in the editor. `ran` is the source that ran last.
@@ -57,23 +59,26 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   function drawEditor() {
     const count = text().replace(/\n$/, '').split('\n').length, line = next || error;
     ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n');
-    // The end of the text is a line of its own. Without room for it, the first line goes out of view.
+    // The end of the text is a line of its own. Without room for it, the text moves up when the
+    // cursor goes there, and the numbers and the bar are then beside the wrong lines.
     ui.code.style.height = text().split('\n').length * LINE + (ui.code.scrollWidth > ui.code.clientWidth ? 16 : 0) + 'px';
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
     ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
   }
-  function drawRegisters(regs, changed = [], before = null) {
+  // `past`: the processor went on past the program, and what it did there is not the learner's.
+  function drawRegisters(regs, changed = [], before = null, past = false) {
     if (!ui.registers) return;
     const value = (from, name) => String(signed(from[REGISTER[name]]));
     const names = watched();
+    if (ui.registersBox) ui.registersBox.hidden = !names.length;
     ui.registers.replaceChildren(...names.map(name => {
       const cell = element('div', 'register' + (changed.includes(name) ? ' is-changed' : '')), dd = element('dd', '', regs ? value(regs, name) : '\u2013');
       dd.append(element('span', 'was', changed.includes(name) ? `was ${before ? value(before, name) : 0}` : name === 'x0' ? 'always 0' : ''));
       cell.append(element('dt', '', name), dd);
       return cell;
     }));
-    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n) : [];
+    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n && (!past || new RegExp(`\\b${name}\\b`).test(text()))) : [];
     ui.others.hidden = !others.length;
     rich(ui.others, 'Also in use: ' + others.map(name => `\`${name}\` holds ${value(regs, name)}`).join(', '));
   }
@@ -91,7 +96,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   }
   function problem(line, words, source, stage) {
     error = line;
-    const nodes = [element('strong', '', line ? `Look at line ${line}.` : 'Look at the whole program.'), element('p', '', words)];
+    const nodes = !words ? [] : [...line || source ? [element('strong', '', lookAt(line))] : [], element('p', '', words)];
     if (source) {
       const details = document.createElement('details'), pre = document.createElement('pre');
       pre.textContent = source.replace(/\/work\//g, '').trim();
@@ -142,8 +147,8 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (reply.stage === 'stopped') { missed = here; say('You stopped it.'); drawEditor(); return 'stopped'; }
     failed = true;
     say('The program did not build, so nothing ran.');
-    const help = buildHelp(source, reply), own = on.buildFailed?.(source, reply);
-    problem(help.line, own ?? help.text, reply.out, reply.stage);
+    const help = buildHelp(source, reply), told = on.buildFailed?.(source, reply, help);
+    problem(help.line, told ? '' : help.text, reply.out, reply.stage);
     return 'build-failed';
   }
   async function work(task) {
@@ -151,7 +156,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     setBusy(true);
     // A machine that is ready at once needs no words.
     let waiting = '', long = false;
-    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else ui.stop.hidden = false; }, 600);
+    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else ui.stop.hidden = false; }, 250);
     try {
       await onMachine(async (ask, stage) => {
         if (long) ui.stop.hidden = false;
@@ -191,7 +196,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
     shown = true; stale(false);
-    drawRegisters(result.regs); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -204,14 +209,15 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (result.waiting) result = await ask('end');
     shown = true; stale(false);
     const names = (result.changed ?? []).map(number => NAME[number]);
-    if (result.regs) { drawRegisters(result.regs, names, again ? null : last); last = result.regs; }
+    if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past); last = result.regs; }
     drawOutput(result);
     if (result.live) {
       stepping = true; next = result.line;
       ui.restart.hidden = false;
       drawExit(null); drawEditor();
-      const seen = names.filter(name => watched().includes(name) || OWN.includes(name));
-      say(`Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('')}` + (next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.'));
+      // What a request gives back is not something that the line itself says.
+      const asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
+      say(`Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + (next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.'));
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
