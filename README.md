@@ -74,7 +74,7 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 
 | Folder or file | What it holds |
 | --- | --- |
-| `content/` | The lessons, as data. Its README describes the fields |
+| `content/` | The lessons, as data. Its README is the guide for authors |
 | `layout.mjs`, `build.mjs` | Turn the lessons into pages |
 | `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the code runner and the runtime. They know nothing about lessons |
 | `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
