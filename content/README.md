@@ -92,6 +92,7 @@ page with more practice.
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
+| `hex` | The page also writes each register in hexadecimal |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |

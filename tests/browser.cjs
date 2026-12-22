@@ -54,8 +54,8 @@ const layout = () => {
 
 (async () => {
   const {COURSE} = await import('../content/course.mjs');
-  const chapter = COURSE.chapters[0], units = [...chapter.lessons, chapter.task, chapter.practice];
-  const pages = ['', 'chapter-1/', ...units.map(unit => `chapter-1/${unit.folder}/`), `chapter-1/${chapter.extra.folder}/`];
+  const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice].filter(Boolean));
+  const pages = ['', ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`];
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
   if (!live) console.log('skip everything that runs a program: RISCV_RELEASE is not set');
@@ -69,7 +69,7 @@ const layout = () => {
     page.on('response', reply => { if (reply.status() >= 400) errors.push(`${reply.status()} ${reply.url()}`); });
     const go = async address => {
       await page.goto(base + address, {waitUntil: 'networkidle'});
-      if (/chapter-1\/./.test(address) && !/on-linux/.test(address)) await page.waitForSelector('article[data-ready]');
+      if (/chapter-\d+\/./.test(address) && !/on-linux/.test(address)) await page.waitForSelector('article[data-ready]');
     };
     return {page, context, errors, go};
   };
@@ -123,8 +123,8 @@ const layout = () => {
   });
   await check('without scripts every lesson can be read whole', async () => {
     const {page, context} = await open(plain, {javaScriptEnabled: false});
-    for (const lesson of chapter.lessons) {
-      await page.goto(`${plain}chapter-1/${lesson.folder}/`);
+    for (const lesson of units.filter(unit => unit.question)) {
+      await page.goto(`${plain}${lesson.key}/`);
       const seen = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
       for (const words of ['Programs cannot run here yet', lesson.takeaway.replaceAll('`', ''), lesson.question.none.head.replaceAll('`', ''), 'Fix a program and check it']) assert.ok(seen.includes(words), `${lesson.id}: ${words}`);
       assert.equal(await page.locator('[data-run]').isVisible(), false);
@@ -134,7 +134,7 @@ const layout = () => {
   await check('without a runtime no control or text offers to run a program', async () => {
     const {page, context, go} = await open(plain);
     for (const unit of units) {
-      await go(`chapter-1/${unit.folder}/`);
+      await go(`${unit.key}/`);
       const seen = await page.locator('main').innerText();
       assert.equal(/.*Choose (Run|Step).*/.exec(seen), null, unit.id);
       for (const button of ['run', 'step-button', 'reset']) assert.equal(await page.locator(`[data-${button}]:visible`).count(), 0, `${unit.id}: ${button}`);
@@ -217,10 +217,10 @@ const layout = () => {
     };
     const inView = (page, selector) => page.locator(selector).first().evaluate(node => { const box = node.getBoundingClientRect(); return box.height > 0 && box.top >= -1 && box.bottom <= innerHeight + 1; });
 
-    for (const unit of units.filter(unit => unit !== chapter.practice)) for (const width of [390, 820]) await check(`${unit.number ?? unit.id} at ${width} px: guess, run, read, fix a wrong and a right way`, async () => {
+    for (const unit of units.filter(unit => unit.kind !== 'practice')) for (const width of [390, 820]) await check(`${unit.number ?? unit.id} at ${width} px: guess, run, read, fix a wrong and a right way`, async () => {
       const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}});
       page.on('dialog', dialog => dialog.accept());
-      await go(`chapter-1/${unit.folder}/`);
+      await go(`${unit.key}/`);
       if (unit.question) {
         const shown = (await page.locator('.choice').allInnerTexts()).map(words => words.replace(/\s+/g, ' ').trim());
         assert.deepEqual(shown, unit.question.choices.map(choice => plainText(`${/^[A-Z]$/.test(choice.value) ? `${choice.value} ` : ''}${choice.output ?? choice.label ?? choice.value}`)));
@@ -274,14 +274,14 @@ const layout = () => {
       if (unit.id === 'task') assert.equal(await page.locator('[data-done] a').innerText(), 'Next: write a whole program (optional)');
       if (unit.question) { assert.match(await main(page), /^Next: /); assert.ok(await inView(page, '[data-done] a')); assert.ok(await inView(page, '[data-fix-feedback]')); }
       // A reload brings the work, the step and the done mark back.
-      await go(`chapter-1/${unit.folder}/`);
+      await go(`${unit.key}/`);
       assert.equal(await page.inputValue('[data-code]'), source);
       assert.ok(await page.locator('[data-done]').isVisible());
       if (unit.question) assert.match(await main(page), /^Next: /);
       await go('');
       assert.equal(await page.locator(`li[data-lesson="${unit.key}"] [data-state]`).innerText(), 'Done');
       // Start again puts it all back.
-      await go(`chapter-1/${unit.folder}/`);
+      await go(`${unit.key}/`);
       await page.click(`text=Start this ${unit.question ? 'lesson' : 'task'} again`);
       await rest(page);
       assert.equal(await page.inputValue('[data-code]'), unit.question ? unit.program : unit.fix.program);

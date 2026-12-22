@@ -13,6 +13,9 @@ import end from './chapter-1/end.mjs';
 import task from './chapter-1/task.mjs';
 import practice from './chapter-1/practice.mjs';
 import linux from './chapter-1/linux.mjs';
+import hexadecimal from './chapter-2/hexadecimal.mjs';
+import negative from './chapter-2/negative.mjs';
+import wrap from './chapter-2/wrap.mjs';
 
 const course = {
   name: 'RISC-V Assembly',
@@ -41,6 +44,13 @@ const course = {
     task,
     practice,
     extra: linux,
+  }, {
+    number: 2,
+    folder: 'chapter-2',
+    title: 'Numbers and decisions',
+    summary: 'Read numbers as bits, compare them, and repeat lines in a loop.',
+    lead: 'First you see how a register holds a number. Then your programs begin to choose what they do next, and to repeat it.',
+    lessons: [hexadecimal, negative, wrap],
   }],
 };
 

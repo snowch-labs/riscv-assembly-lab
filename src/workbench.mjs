@@ -33,7 +33,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -67,6 +67,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (ui.registersBox) ui.registersBox.hidden = !names.length;
     ui.registers.replaceChildren(...names.map(name => {
       const cell = element('div', 'register' + (changed.includes(name) ? ' is-changed' : '')), dd = element('dd', '', regs ? value(regs, name) : '\u2013');
+      if (hex && regs) dd.append(element('span', 'hex', '0x' + regs[REGISTER[name]].toString(16)));
       dd.append(element('span', 'was', changed.includes(name) ? `was ${before ? value(before, name) : 0}` : name === 'x0' ? 'always 0' : ''));
       cell.append(element('dt', '', name), dd);
       return cell;

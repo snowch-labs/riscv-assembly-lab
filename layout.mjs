@@ -112,7 +112,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, hex: unit.hex, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const step = (name, title, body) => `<li class="step" data-step="${name}">
 <h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
@@ -132,7 +132,7 @@ ${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p clas
 <p class="status" data-status role="status"></p>
 ${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></div>\n'}<div class="problem" data-problem hidden></div>
 ${unit.registers.length || fix.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
-<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
+<dl class="registers${unit.hex ? ' has-hex' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
 ` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
