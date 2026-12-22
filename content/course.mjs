@@ -46,13 +46,19 @@ const course = {
 
 // Gives every page its number, its folder and the name its saved work has. None but the
 // number depends on the order. In text, {end} stands for the number of the lesson `end`.
-// Programs and patterns are left as they are.
+// Programs and patterns are left as they are. So a lesson's name is the only one of its
+// kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'answer', 'code', 'source', 'message', 'out', 'output', 'id']);
-function numbered({chapters, ...rest}) {
+export function numbered({chapters, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
-    for (const [i, {id}] of chapter.lessons.entries()) numbers[id] = `${chapter.number}.${i + 1}`;
+    for (const [i, {id}] of chapter.lessons.entries()) {
+      if (numbers[id]) throw Error(`Two lessons are called ${id}: ${numbers[id]} and ${chapter.number}.${i + 1}. Give one of them another name.`);
+      numbers[id] = `${chapter.number}.${i + 1}`;
+    }
+    const names = [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean).map(unit => unit.id), twice = names.find((name, i) => names.indexOf(name) !== i);
+    if (twice) throw Error(`Two pages of chapter ${chapter.number} are called ${twice}. Give one of them another name.`);
     return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id])), task: page(chapter.task, 'task'),
       practice: page(chapter.practice, 'practice'), extra: page(chapter.extra, 'extra')};
   });

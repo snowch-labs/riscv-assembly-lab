@@ -259,13 +259,13 @@ const layout = () => {
       }
       await press(page, 'run');
       const complaint = await text(page, 'fix-feedback');
-      assert.ok(complaint.includes(plainText(ATTEMPTS[unit.id].fault.hint)), complaint);
+      assert.ok(complaint.includes(plainText(ATTEMPTS[unit.key].fault.hint)), complaint);
       assert.equal(await page.locator('[data-registers-box]').isVisible(), Boolean(unit.registers.length || unit.fix.registers));
       await rest(page);
       if (unit.question) assert.ok(await inView(page, '[data-fix-feedback]'), 'what is wrong is in view');
       assert.equal(await page.locator('[data-done]').isVisible(), false);
       if (unit.question) await is(page, 'fix', 'Run and check');
-      const source = mend(unit.fix.program, ATTEMPTS[unit.id].right[0]);
+      const source = mend(unit.fix.program, ATTEMPTS[unit.key].right[0]);
       await page.fill('[data-code]', source);
       await press(page, 'run');
       await page.waitForSelector('[data-done]:not([hidden])');
@@ -480,12 +480,31 @@ const layout = () => {
       assert.equal(await main(page), 'Next: what happened');
       await context.close();
     });
+    await check('a step past the last line says so, and names no register that is not in the program', async () => {
+      const {page, context, errors, go} = await open(live);
+      const past = async last => {
+        for (let i = 0; i < 20 && !new RegExp(`^Line ${last} ran`).test(await text(page, 'status')); i++) await press(page, 'step-button');
+        assert.match(await text(page, 'status'), /There is no line after it\.$/);
+        await press(page, 'step-button');
+        assert.equal(await text(page, 'status'), 'The processor went on past the last line. What it runs now is not part of your program.');
+        assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
+        for (let i = 0; i < 60 && !await page.locator('[data-problem]').isVisible(); i++) { assert.ok(!/Line 0/.test(await text(page, 'status'))); await press(page, 'step-button'); }
+        assert.match(await text(page, 'problem'), /^The program ran past its last line/);
+      };
+      await go('chapter-1/end/'); await openStep(page, 'run'); await past(11);
+      // In step 4 too, when the learner has taken the request away.
+      await openStep(page, 'fix'); await page.fill('[data-code]', chapter.lessons.at(-1).program); await past(11);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('an endless program ends by itself, and the page works again', async () => {
       const {page, context, go} = await open(live), given = chapter.lessons[1];
       await go('chapter-1/stepping/');
       await page.fill('[data-code]', given.program.replace('    # End', 'again:\n    j again\n    # End'));
       await openStep(page, 'run');
-      await press(page, 'run');
+      await page.click('[data-run]');
+      await page.waitForFunction(() => document.querySelector('[data-status]').textContent === 'Running.');
+      await settled(page);
       assert.match(await text(page, 'problem'), /still running after 5 seconds/);
       await page.fill('[data-code]', given.program);
       await press(page, 'run');
@@ -506,7 +525,7 @@ const layout = () => {
     });
     await check('a guess in an old tab keeps the work that another tab has finished', async () => {
       for (const asleep of [false, true]) {
-        const {page, context, go} = await open(live), other = await context.newPage(), unit = chapter.lessons[1], right = mend(unit.fix.program, ATTEMPTS.stepping.right[0]);
+        const {page, context, go} = await open(live), other = await context.newPage(), unit = chapter.lessons[1], right = mend(unit.fix.program, ATTEMPTS['chapter-1/stepping'].right[0]);
         // A tab that sleeps does not hear of the other one's work.
         if (asleep) await page.addInitScript(() => addEventListener('storage', event => event.stopImmediatePropagation(), true));
         await go('chapter-1/stepping/');

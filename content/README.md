@@ -4,6 +4,25 @@ A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
 numbers and the last lines that every program shares.
 
+## How to plan a chapter
+
+1. **Say what the learner can do at the end of it.** One sentence, about something the
+   learner does. "Reads a loop and says how often it runs", not "knows about branches".
+2. **Choose the task first.** It asks for exactly that, with a program that the learner
+   has not seen.
+3. **Work back from the task.** List each thing that it needs and that the learner cannot
+   do yet. Each one is a lesson. Leave out what the task does not need.
+4. **Put the lessons in order.** Write one line for each: what it adds, and which earlier
+   lesson it stands on. If a line needs something that comes later, move it.
+5. **Write the example and the question of every lesson before the text of any.** Gaps and
+   repeats show here, and they are cheap to mend.
+
+To add the chapter, make a folder such as `chapter-2` with one file for each lesson, for
+the task and for the practice page. Then import them in `course.mjs` and add the chapter to
+its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
+numbers come from that. A lesson's name is used once in the whole course, and the build
+stops if it is used again. The task of every chapter is called `task`.
+
 ## How to write a lesson
 
 Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
@@ -22,7 +41,10 @@ Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
    point is lost when the whole program runs at once.
 6. **Explain what happened.** Two to four short pieces that name the lines. The
    sentence to remember must be true for the whole course, also for instructions that
-   come later. "An `addi` reads" is safe where "an instruction reads" is not.
+   come later. "An `addi` reads" is safe where "an instruction reads" is not. Check each
+   statement about the processor, Linux or the tools with ordinary tools, not from memory:
+   `riscv64-linux-gnu-as`, `ld` and `objdump -d` show what the assembler made, and
+   `qemu-riscv64` runs it.
 7. **Give a program to mend that the example does not solve.** Use other numbers and
    other registers, or put the fault in another line. Copying the example must fail. A
    learner who has the idea needs one small change.
@@ -30,12 +52,32 @@ Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
    in `again` which numbers the page changes, for each number that the answer depends
    on, so that a typed answer fails.
 9. **Write the hints from real mistakes.** A hint says what the learner can see and
-   where to look. It does not give the answer.
+   where to look. It does not give the answer. Try what the lesson has just told the
+   learner to do, also where it does not belong. Read each hint beside the program that the
+   learner has then.
 10. **Put it all in `tests/attempts.mjs`:** several right ways, the wrong ways that you
     can think of, and copying the example. Run them on the real runtime.
 
-Read the page as a beginner on a phone before you ask for a review. Most lessons should
-take three to five minutes.
+Before you ask for a review:
+
+- Read the page as a beginner on a phone. Most lessons should take three to five minutes.
+- Step through every program to its end, and one step more: the example, each "Try it" and
+  the program to fix.
+- Run the checks.
+
+## How to run the checks
+
+`node --test tests/*.test.mjs` checks the text, the numbers and the pages. It runs no program
+unless it has a runtime. This also runs every program and every attempt:
+
+```sh
+RISCV_RELEASE=FOLDER node --test tests/*.test.mjs
+node serve.mjs --release FOLDER
+```
+
+FOLDER is a release of the runtime that was built but not published. The main README says how
+to get one. The second command shows the pages on your own computer.
+`tests/browser.cjs` tries them in a browser. Its first lines say how.
 
 A chapter ends with a task, where the learner writes the calculation, and an optional
 page with more practice.
@@ -64,3 +106,24 @@ In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block
 hint is used when everything it names is true. The first one that fits is shown, so
 put the particular ones first. `tests/attempts.mjs` holds right and wrong answers for
 every program to mend. Add to it whenever a hint is added.
+
+## The kinds of hint
+
+A hint names in `phase` how far the learner's program came. The page tries them in this order
+and stops at the first that is not right:
+
+| `phase` | When | What it can also name |
+| --- | --- | --- |
+| `build` | The assembler or the linker stopped | `message`, a pattern for their words |
+| `endless` | The program did not end | |
+| `crash` | The program broke off, or ran past its last line | |
+| `status` | It ended, but not with exit status 0 | |
+| `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
+| `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
+| `start` | It is right only when the registers hold 0 before it starts | |
+| `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
+
+Every kind can also name `source`, a pattern for the program without its comments, and `regs`
+once the program has ended. `endless`, `crash`, `status` and `start` have words of their own
+when no hint fits. The others then show `general`, and `build` shows plain words for the
+assembler's message. After every check has passed the page shows `pass`.

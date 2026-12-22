@@ -19,6 +19,7 @@ export default {
   objective: 'Ask the system to end the program.',
   intro: [
     'Every program so far has ended with the same three lines. This one has only the first two of them, on lines 10 and 11. They put numbers in the registers `a0` and `a7` which are registers like the others.',
+    'The page may speak of the system. That is the software that starts programs and does jobs for them.',
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),
   action: 'run',
@@ -46,7 +47,7 @@ export default {
   },
   run: 'Choose Run. The page says how the program ended.',
   why: [
-    'The system stopped this program. The system is the software that starts programs and does jobs for them. A program has to ask it to end.',
+    'The system stopped this program. A program has to ask it to end.',
     'The missing line is `ecall` and it makes that request. The name is short for environment call.',
     {list: [
       `The system reads \`a7\` to see which job you want. The number ${EXIT} means: end this program.`,
@@ -68,6 +69,7 @@ export default {
       {phase: 'crash', source: String.raw`\becall\b[^]*\bli\s+a7`, text: 'The request came too early. The system reads `a7` when the request is made. So the lines that fill `a0` and `a7` have to come before it.'},
       {phase: 'crash', source: String.raw`\becall\b`, text: 'The request did not end the program. Compare `a7` with the number that means: end this program.'},
       {phase: 'crash', text: 'The program ran on past its last line. Which instruction makes the request?'},
+      {phase: 'status', source: String.raw`\becall\b[^]*\becall\b`, text: 'There are two requests now, and the first one still comes too early. The system puts its answer in `a0` and that is not 0. Keep only the request at the end.'},
       {phase: 'status', text: 'The program asked to end, but the exit status is not 0. Look at the number in `a0` when it asks.'},
       {phase: 'registers', text: 'The ending works now. But `t2` should hold 42, as line 7 worked out to begin with.'},
       {phase: 'again', text: 'The ending works now. But `t2` should come from line 7, which adds the two registers.'},

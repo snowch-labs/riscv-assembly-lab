@@ -10,7 +10,7 @@
 // gives them for the program in the editor.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
-import {buildHelp, endHelp} from './messages.mjs';
+import {PAST, buildHelp, endHelp} from './messages.mjs';
 
 const LINE = 24;                          // the editor's line height in course.css
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
@@ -149,10 +149,10 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     setBusy(true);
     // A machine that is ready at once needs no words.
     let waiting = '', long = false;
-    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else ui.stop.hidden = false; }, 250);
+    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else { ui.stop.hidden = false; say('Running.'); } }, 250);
     try {
       await onMachine(async (ask, stage) => {
-        if (long) ui.stop.hidden = false;
+        if (long) { ui.stop.hidden = false; say('Running.'); }
         waiting = '';
         missed = null;
         ui.problem.hidden = true; error = 0;
@@ -202,7 +202,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (result.waiting) result = await ask('end');
     shown = true; stale(false);
     const names = (result.changed ?? []).map(number => NAME[number]);
-    if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past); last = result.regs; }
+    if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past || !result.ran); last = result.regs; }
     drawOutput(result);
     if (result.live) {
       stepping = true; next = result.line;
@@ -210,7 +210,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(`Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + (next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.'));
+      say(!result.ran ? PAST : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + (next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.'));
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
