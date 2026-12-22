@@ -201,4 +201,5 @@ footer h2{display:inline;font-size:1rem;margin:0}
 .tick{flex:none;display:grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;border:1.5px solid var(--line);font-size:.85rem}
 .is-done .tick{background:var(--done);border-color:var(--done);color:var(--card)}.is-done .tick::before{content:"\2713"}
 .extras{list-style:none;padding:0}.extras li{margin:.4rem 0}.extras a{display:inline-flex;min-height:44px;align-items:center}
+#code-runner-dialog .start-times{margin-top:.8rem}.start-times p{margin:.1rem 0}
 @media print{.site-header,.pager,.controls,.done,.again{display:none}}

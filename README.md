@@ -60,6 +60,28 @@ node serve.mjs --release FOLDER
 RISCV_RELEASE=FOLDER node --test tests/*.test.mjs
 ```
 
+## Measure the start on a phone
+
+Each page starts a machine of its own, so the start has to be fast on an ordinary phone.
+The shared project's rule SE-31 sets the limits: ready within 2 seconds, and the first
+result within 3 seconds of Run. The phone is at least three years old, the files are on it
+already, and each time is the middle of five page openings. Measure again for each new
+version of the runtime.
+
+1. On the phone, open [lesson 1](https://snowch-labs.github.io/riscv-assembly-lab/chapter-1/first-program/).
+2. Go to step 2 and choose Run. This opening downloads the runtime, so it does not count.
+   Close the introduction if it opens.
+3. Wait ten seconds, so that the phone can keep the files.
+4. Load the page again and choose Run. Do this five times, in the same tab.
+5. Choose Code runner in the header. The two times are at the end of the panel. If it says
+   that there are fewer than five openings, do step 4 again.
+
+Write the result here, also when it is over a limit. The panel rounds up.
+
+| Date | Phone and its age | Browser | Runtime | Ready (limit 2 s) | First result (limit 3 s) |
+| --- | --- | --- | --- | --- | --- |
+| Not measured yet | | | | | |
+
 ## The shared header
 
 This command takes the shared files from another revision of the shared project. It
@@ -78,6 +100,7 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 | `content/` | The lessons, as data. Its README is the guide for authors |
 | `layout.mjs`, `build.mjs` | Turn the lessons into pages |
 | `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the code runner and the runtime. They know nothing about lessons |
+| `src/start-times.mjs` | The start times at the end of the Code runner panel |
 | `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
 | `src/header.mjs` | Puts the shared header and Settings on every page |
 | `src/steps.mjs` | Shows a lesson as four steps |
