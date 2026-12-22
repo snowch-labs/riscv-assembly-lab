@@ -22,6 +22,9 @@ _start:
 
 ${ENDING}`;
 
+// The two numbers that the third challenge starts with are not both in the program.
+const START = String.raw`^(?![\s\S]*\b(?:li|addi)\s+t0\s*,(?:\s*(?:x0|zero)\s*,)?\s*3\b)|^(?![\s\S]*\b(?:li|addi)\s+t1\s*,(?:\s*(?:x0|zero)\s*,)?\s*8\b)`;
+
 export default {
   folder: 'playground',
   title: 'Playground',
@@ -139,10 +142,12 @@ ${ENDING}`,
           {name: 't1', register: 't1', from: 8, to: 30, expect: {t0: 30, t1: 3}},
         ],
         hints: [
+          {phase: 'registers', source: START, text: 'The program now starts with other numbers. Put 3 in `t0` and 8 in `t1` again, as on the first two lines before. Then write lines after them that make the numbers change places.'},
           {phase: 'registers', regs: {t0: 3, t1: 8}, text: 'Both numbers are still where they began. Adding 0 to a number gives the same number, so an `add` with `x0` makes a copy.'},
           {phase: 'registers', regs: {t0: 8, t1: 8}, text: 'Now both hold 8, and the 3 is gone. Writing to a register loses what was there. Where could the 3 wait?'},
           {phase: 'registers', regs: {t0: 3, t1: 3}, text: 'Now both hold 3, and the 8 is gone. Writing to a register loses what was there. Where could the 8 wait?'},
           {phase: 'start', text: 'Nearly. This works only if another register holds 0 to begin with. On another computer it may not. Only `x0` is always 0.'},
+          {phase: 'again', source: START, text: 'The program now starts with other numbers. Put 3 in `t0` and 8 in `t1` again, as on the first two lines before. Then write lines after them that make the numbers change places.'},
           {phase: 'again', text: 'The two numbers are right this time only. The page began with others, and they did not change places. Copy the registers, whatever they hold.'},
         ],
         general: 'You want to swap two full glasses, and you have a third one that is empty. What do you pour first?',
@@ -180,7 +185,7 @@ ${ENDING}`,
           {phase: 'again', text: 'The number 20 is right for 4 only. The page tried 9, and the answer did not follow. Read `t0` itself, whatever it holds.'},
         ],
         general: 'Step through your lines. After each one, work out how many times the first number is in `t1` now.',
-        pass: 'Your program multiplies by five. The page also tried another number, and the answer was right.',
+        pass: 'Your program multiplies by five. The page also tried another number, and the answer was right. With additions only, three lines are enough: twice the number, four times, and then once more.',
       },
     },
   ],

@@ -144,6 +144,7 @@ function mount() {
     $('storage').textContent = `This program is called ${current.name}.`;
     $('rename').focus();
   });
+  $('name-form').addEventListener('keydown', event => { if (event.key === 'Escape') { $('name-form').hidden = true; $('rename').focus(); } });
   $('download').addEventListener('click', () => saveFile(fileName(current.name), current.source));
   $('delete').addEventListener('click', () => {
     if (wait() || !confirm(`Delete ${current.name}? You cannot get it back.`)) return;
@@ -166,9 +167,11 @@ function mount() {
   addEventListener('storage', event => {
     if (event.key !== KEY && event.key !== null) return;
     const mine = read().programs.find(item => item.id === current.id);
-    if (mine && mine.source !== current.source && !bench.busy) show(mine);
+    if (mine && mine.source !== current.source && !bench.busy) { show(mine); $('storage').textContent = 'You changed this program in another tab, so the editor now shows that text.'; }
     else { if (mine) current = {...current, name: mine.name}; draw(); }
   });
+
+  addEventListener('beforeunload', event => { if (lost) event.preventDefault(); });
 
   const brought = arrived(location.hash), {programs, open} = read();
   // The program is here now, so loading the page again must not bring it again.

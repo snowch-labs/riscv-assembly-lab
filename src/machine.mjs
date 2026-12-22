@@ -10,7 +10,8 @@ import {preferenceKeys} from './shell/code-runner-settings.mjs';
 import {seconds, startTimes} from './start-times.mjs';
 
 const root = new URL('../', import.meta.url), client = {};
-let pin, runner, frame, times;
+const TITLE = 'The machine that runs your programs';
+let pin, runner, frame, early, times;
 
 // The pinned runtime, or null when there is none yet.
 export const available = () => pin ??= fetch(new URL('runtime.json', root), {cache: 'no-cache'})
@@ -32,7 +33,7 @@ const OTHER = 'Something went wrong on this page, not in your program. Load the 
 const plain = error => Object.assign(Error(WORDS[error.detail?.frameCode ?? error.code] ?? OTHER), {reload: false, cause: error});
 const READY = 'Getting ready\u2026';
 
-// `open` gives the runtime's frame, and `times` hears of each start.
+// `open` gives the runtime's frame, connected, and `times` hears of each start.
 export function machine(open, times) {
   let asked = false, running = false, quiet, frame;
   return {
@@ -40,7 +41,6 @@ export function machine(open, times) {
       try {
         times?.starting();
         frame = await open();
-        await frame.retry();
         quiet = frame.onEvent(({event, state}) => {
           if (event === 'network' && !running) stage(state === 'waiting' ? 'The network is slow. Still trying\u2026' : READY, 'starting');
           if (event === 'crash' && running) { running = false; crash(Error(WORDS.crash)); }
@@ -67,7 +67,26 @@ export function machine(open, times) {
   };
 }
 // The page's one frame. Opening it starts nothing.
-const openFrame = async () => frame = openRuntimeFrame((await available()).runtime_url, {title: 'The machine that runs your programs'});
+const openFrame = async () => { const {runtime_url} = await available(); return frame ??= openRuntimeFrame(runtime_url, {title: TITLE}); };
+// The frame for a run, connected. One that was opened early may hang, or be about to fail,
+// because the connection was bad at that time. The learner does not wait for it: the run
+// drops it and opens a fresh one. Two at once would not do, because a browser can hold
+// back a second request for a file until the first one ends.
+const PATIENCE = 1500;
+async function connect() {
+  const opened = await openFrame(), first = opened === early;
+  early = null;
+  if (first && !opened.isReady) {
+    const over = Symbol(), state = await Promise.race([opened.ready.catch(() => {}), new Promise(done => setTimeout(done, PATIENCE, over))]);
+    if (state === over) {
+      frame = opened.another();
+      frame.frame.title = TITLE;
+      opened.close();
+    }
+  }
+  await frame.retry();
+  return frame;
+}
 
 // What each source file of the runtime is, by the start of its name.
 const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD.md': 'How to build the runtime', 'gcc-objects': 'The parts of GCC in it',
@@ -83,8 +102,8 @@ const NAMES = {appId: 'riscv-assembly-lab', introVersion: 1};
 function openEarly() {
   try { if (localStorage.getItem(preferenceKeys(NAMES).intro) !== '1') return; } catch { return; }
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
-  // A frame that does not come is tried again at the first run, which then says why.
-  quiet(() => openFrame().catch(() => {}));
+  // A frame that does not come is opened again at the first run, which then says why.
+  quiet(() => openFrame().then(opened => early = opened).catch(() => {}));
 }
 
 const AGAIN = 'Run or Step starts it again.';
@@ -94,7 +113,7 @@ export function mountRunner(place = 'lesson') {
   const here = words => typeof words === 'string' ? words.replaceAll('the lesson', `the ${place}`) : words;
   runner = mountCodeRunner({
     ...NAMES, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
-    createBackend: machineBackend(() => machine(openFrame, times), {stages: {booting: READY}}),
+    createBackend: machineBackend(() => machine(connect, times), {stages: {booting: READY}}),
     text: {
       recoveryPlace: place, introBack: `Back to ${place}`,
       memoryLabel: 'Memory in use', timeLabel: 'Last run',

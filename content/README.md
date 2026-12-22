@@ -108,6 +108,11 @@ hint is used when everything it names is true. The first one that fits is shown,
 put the particular ones first. `tests/attempts.mjs` holds right and wrong answers for
 every program to mend. Add to it whenever a hint is added.
 
+In `again` the page changes the number `from` in `register` to `to` and expects `expect`. If
+the register should still hold `to` at the end, the learner may also have brought the number
+there from another register. If it should hold something else, only `register` itself counts.
+So a program that should move numbers cannot pass by typing them somewhere else.
+
 ## The kinds of hint
 
 A hint names in `phase` how far the learner's program came. The page tries them in this order

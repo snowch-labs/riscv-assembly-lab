@@ -317,6 +317,11 @@ export const ATTEMPTS = {
       [[[YOURS, 'add t0, t1, x0\n    add t1, t0, x0']], 'both hold 8'],
       [[[YOURS, 'add t1, t0, x0\n    add t0, t1, x0']], 'both hold 3'],
       [[[YOURS, 'li t0, 8\n    li t1, 3']], 'right this time only'],
+      // Typed the other way round where the program starts, so nothing changes places.
+      [[['li t0, 3', 'li t0, 8'], ['li t1, 8', 'li t1, 3']], 'starts with other numbers'],
+      [[['    li t0, 3\n    li t1, 8\n', '    li t1, 3\n    li t0, 8\n']], 'starts with other numbers'],
+      [[['li t0, 3', 'addi t0, x0, 8'], ['li t1, 8', 'addi t1, x0, 3']], 'starts with other numbers'],
+      [[['li t0, 3', 'li t0, 8'], ['li t1, 8', 'li t1, 3'], [YOURS, 'mv t2, t0\n    mv t0, t1\n    mv t1, t2']], 'starts with other numbers'],
       [[[YOURS, 'add t2, t0, t4\n    add t0, t1, t4\n    add t1, t2, t4']], 'Only `x0` is always 0'],
       [[[YOURS, 'add t2, t0, x0\n    add t0, t2, x0\n    add t1, t2, t1']], 'two full glasses'],
     ],

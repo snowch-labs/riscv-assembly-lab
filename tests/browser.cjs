@@ -41,7 +41,7 @@ const contrast = () => {
 };
 const layout = () => {
   const wide = document.documentElement.scrollWidth - innerWidth, small = [];
-  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .choice, .brand, .header-actions a, .extras a, summary')) {
+  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .choice, .brand, .header-actions a, .extras a, [data-to-playground], summary')) {
     if (!node.checkVisibility()) continue;
     const box = node.getBoundingClientRect();
     if (box.height < 43.5 || box.width < 43.5) small.push(`${node.textContent.trim().slice(0, 25)} ${box.width.toFixed()}x${box.height.toFixed()}`);
@@ -469,6 +469,27 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    // The learner had the introduction before, but the files are gone from this device, as after a tidy.
+    for (const [how, bad] of [['is refused', route => route.abort('connectionrefused')], ['hangs', () => { /* It never answers. */ }]]) await check(`the network ${how} while a page opens, and is back at Run: the first run works, soon`, async () => {
+      const {page, context} = await open(live);
+      let down = true, tries = 0;
+      await context.route('**/frame.html', route => { tries++; return down ? bad(route) : route.continue(); });
+      await page.goto(`${live}playground/`); await page.waitForSelector('[data-playground][data-ready]');
+      for (let i = 0; i < 50 && !tries; i++) await page.waitForTimeout(100);
+      assert.equal(tries, 1, 'the page opens its frame early');
+      down = false;
+      await page.fill('[data-code]', PLAY.blank.replace('# Your code here', 'li t0, 7'));
+      const begin = Date.now();
+      await press(page, 'run');
+      const took = Date.now() - begin;
+      assert.match(await text(page, 'status'), /^The program ran to its end/);
+      assert.ok(took < 15000, `${took} ms`);
+      assert.equal(tries, 2);
+      assert.equal(await page.locator('iframe').count(), 1);
+      await press(page, 'run'); assert.equal(tries, 2, 'the same frame goes on');
+      console.log(`     first result after ${took} ms`);
+      await context.close();
+    });
     await check('playground: write, step, stop, name, switch, reload, delete', async () => {
       const {page, context, errors, go, mine, named, onlyMain} = await play(390);
       let accept = false;
@@ -494,6 +515,10 @@ const layout = () => {
       await press(page, 'run');
       assert.equal(await text(page, 'exit-value'), '0');
       assert.equal(await page.locator('[data-fix-feedback]').isVisible(), false, 'only a challenge is checked');
+      await page.click('[data-rename]'); await page.keyboard.type('Not this'); await page.keyboard.press('Escape');
+      assert.equal(await page.locator('[data-name-form]').isVisible(), false);
+      assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-rename')), true);
+      assert.notEqual(await named(), 'Not this');
       await page.click('[data-rename]');
       await page.keyboard.type('  Forty   two '); await page.keyboard.press('Enter');
       assert.equal(await named(), 'Forty two');
@@ -565,6 +590,7 @@ const layout = () => {
       await other.goto(`${live}playground/`); await other.waitForSelector('[data-playground][data-ready]');
       await page.fill('[data-code]', `${PLAY.blank}# three\n`);
       await other.waitForFunction(() => /# three/.test(document.querySelector('[data-code]').value));
+      assert.match(await text(other, 'storage'), /^You changed this program in another tab/);
       await other.evaluate(() => { window.deaf = true; });
       await page.fill('[data-code]', `${PLAY.blank}# four\n`);
       await other.waitForFunction(() => /# four/.test(localStorage.getItem('riscv-assembly:playground')));
@@ -578,6 +604,9 @@ const layout = () => {
       await page.click('[data-new]');
       assert.match(await asked, /lose your changes/);
       assert.match(await page.inputValue('[data-code]'), /# lost/);
+      const leaving = page.waitForEvent('dialog').then(dialog => dialog.accept().then(() => dialog.type()));
+      await page.reload();
+      assert.equal(await leaving, 'beforeunload');
       await context.close();
     });
     await check('playground by keyboard alone', async () => {
@@ -797,7 +826,8 @@ const layout = () => {
       await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
       await openStep(page, 'run');
       await page.click('[data-run]');
-      await page.waitForFunction(() => /Getting ready/.test(document.querySelector('[data-status]').textContent));
+      // A fast start is over before the page says that it is getting ready.
+      await page.waitForFunction(() => /Getting ready|Running/.test(document.querySelector('[data-status]').textContent));
       await page.locator('[data-stop]').click({timeout: 60000});
       await settled(page);
       assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./);
