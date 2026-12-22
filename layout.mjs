@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
-// Turns the content into pages. This layout is a stand-in: every step is open. The
-// shared step-by-step layout takes its place when it is ready. The names step,
-// data-step, lesson-code and lesson-run are already that layout's names.
+// Turns the content into pages. A lesson's four steps are all open here, so the page
+// is whole without scripts or a runtime. src/steps.mjs then shows one at a time. The
+// names step, data-step, lesson-code and lesson-run are the ones it looks for.
 const esc = text => String(text).replace(/[&<>"]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[char]));
 // Text with `code` in it.
 const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)}</code>` : esc(part)).join('');
 const plain = text => `<pre class="plain" tabindex="0"><code>${esc(text)}</code></pre>`;
 const bullets = lines => `<ul>\n${lines.map(line => `<li>${rich(line)}</li>`).join('\n')}\n</ul>`;
 const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : plain(item.code)).join('\n');
-// Both warnings stand once on every page that a program can start from, and on the home page.
-const WARNINGS = '<p class="small" data-warnings>Use trusted code only. Keep secrets out of the programs you run.</p>';
+// Both warnings stand once on every page that a program can start from, and on the home page. Their
+// words are fixed: runtime_pin.py looks for them. The home page says what the guest is.
+const WARNINGS = 'Use trusted code only. Keep secrets out of the guest';
+const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.id.endsWith('.task');
 const name = unit => isTask(unit) ? `Chapter task: ${unit.title}` : unit.question ? `${unit.id} ${unit.title}` : `More practice: ${unit.title}`;
@@ -20,14 +22,14 @@ function page(course, {title, up, body, script}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${esc(title)}</title>
 <link rel="icon" href="${up}app/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}app/course.css">
 <script src="${up}app/theme.js"></script>
 <script type="module" src="${up}app/${script}"></script>
 <a class="skip" href="#main">Skip to the content</a>
-<!-- The shared header takes this header's place, with Settings, when the course has a runtime. -->
+<!-- The shared header takes this header's place, with Settings. -->
 <header class="site-header">
 <a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span class="brand-name">${esc(course.name)}</span></a>
 <div class="header-actions"><button type="button" data-theme-button hidden>Theme</button><a href="#source-and-licences">Source and licences</a></div>
@@ -36,11 +38,13 @@ function page(course, {title, up, body, script}) {
 ${body}
 </main>
 <footer>
+<details class="source-details">
+<summary><h2 id="source-title">Source and licences</h2></summary>
 <section id="source-and-licences" tabindex="-1" aria-labelledby="source-title">
-<h2 id="source-title">Source and licences</h2>
-<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. Its source is in the <a href="${course.repository}">course repository</a>.</p>
-<p><a href="https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern">Report a licence concern</a></p>
-</section>
+${course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. Its source is in the <a href="${course.repository}">course repository</a>. The page code that opens the runtime is from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence.</p>
+${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
+`}</section>
+</details>
 </footer>
 </html>
 `;
@@ -67,7 +71,7 @@ ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 <p class="small" data-next-progress>Your progress is kept in this browser.</p></div>
 <a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
-${WARNINGS}
+<p class="small">${WARNINGS}, the small computer that runs your programs here.</p>
 <h2>Contents</h2>
 ${course.chapters.map(chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
 <p class="eyebrow">Chapter ${chapter.number}</p>
@@ -107,74 +111,85 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {id, fix, registers: unit.registers, question: question && {line: question.line, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {id, fix, registers: unit.registers, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   const next = after ? {href: `../${after.folder}/`, text: `Next: ${name(after)}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
-  const steps = [];
-  if (lesson) steps.push(`<li class="step" data-step="read">
-<h2>What do you think?</h2>
+  const step = (name, title, body) => `<li class="step" data-step="${name}">
+<h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
+<div class="step-body">
+${body}
+</div>
+</li>`;
+  const program = `<section class="lesson-card lesson-code" aria-label="Program">
+<div class="bar"><label for="program">program.s</label><button type="button" data-reset hidden>Reset</button></div>
+${editor(lesson ? unit.program : fix.program)}
+${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
+</section>`;
+  const run = `<section class="lesson-card lesson-run" aria-label="Run">
+<p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${lesson ? ' You can still read what this one does.' : ''}</p>
+<div class="needs-runtime">
+<div class="controls">${order.map(button).join('')}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
+<p class="status" data-status role="status"></p>
+<div class="problem" data-problem hidden></div>
+${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></div>\n'}${unit.registers.length ? `<h3 id="registers-title">Registers</h3>
+<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
+<p class="small" data-others hidden></p>
+` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
+${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
+<div class="small beside"><p>${WARNINGS}.</p><a href="#source-and-licences">Source and licences</a></div>
+</section>`;
+  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${id} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
+  const form = lesson ? `<div class="lesson-form is-steps">
+<ol class="steps">
+${step('read', 'Read the program and guess', `${program}
+<div class="lesson-predict">
 <div id="question">${question.line ? `<p>Line ${question.line}:</p>
 ${plain(unit.program.split('\n')[question.line - 1].trim())}
 ` : ''}<p class="question">${rich(question.text)}</p></div>
 <fieldset data-choices aria-labelledby="question">
 ${question.choices.map(choice).join('\n')}
 </fieldset>
-<p class="small">A guess is optional.</p>
-</li>`);
-  steps.push(`<li class="step lesson-run" data-step="run">
-<h2>${lesson ? 'Run it' : 'Run and check'}</h2>
-<p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${lesson ? ' You can read below what this one does.' : ''}</p>
-<div class="needs-runtime">
-${unit.run ? `<p data-how>${rich(unit.run)}</p>\n` : ''}<div class="controls">${order.map(button).join('')}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
-<p class="status" data-status role="status"></p>
-<div class="problem" data-problem hidden></div>
-<div class="feedback" data-fix-feedback role="status" hidden></div>
-${unit.registers.length ? `<h3 id="registers-title">Registers</h3>
-<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
-<p class="small" data-others hidden></p>
-` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
-<pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
-${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
-${WARNINGS}
-</li>`);
-  if (lesson) steps.push(`<li class="step" data-step="why">
-<h2>What happened</h2>
-<p class="needs-runtime" data-wait>Run the program as it was given. Then the answer is here.</p>
-<div data-explain>
-<div class="feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
+</div>`)}
+${step('run', 'Run it', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
+${step('why', 'What happened', `<div class="feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
+<div class="lesson-explain" data-explain>
 ${blocks(unit.why)}
-<div class="needs-runtime"><h3>Try it</h3>
-${blocks(unit.tries)}
-</div>
 <p class="takeaway"><strong>Remember:</strong> ${rich(unit.takeaway)}</p>
 </div>
-</li>`, `<li class="step" data-step="fix">
-<h2>Fix a program</h2>
+<details class="lesson-try needs-runtime" open>
+<summary>Try it (optional)</summary>
+${blocks(unit.tries)}
+</details>`)}
+${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fix-section aria-label="Fix a program">
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<details class="no-runtime"><summary>The program to fix</summary>
-${plain(fix.program)}
-</details>
-<div class="controls needs-runtime"><button type="button" data-fix-open>Open this program</button><button type="button" data-fix-back hidden>Back to the example</button></div>
-</li>`);
+<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>
+<div data-fix-source>${plain(fix.program)}</div>
+<div class="feedback" data-fix-feedback role="status" hidden></div>
+</section>
+${done}`)}
+</ol>
+<p class="visually-hidden" data-announce role="status"></p>
+</div>` : `<div class="lesson-form">
+<div class="card write">
+<div data-fix-goal>
+${blocks(fix.goal)}
+</div>
+${program}
+</div>
+<div class="card">
+${run}
+</div>
+${done}
+</div>`;
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lesson.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>${place}</span></p>
-<article data-lesson="${id}" data-mode="${lesson ? 'example' : 'fix'}">
+<article data-lesson="${id}">
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
-<div class="intro" data-intro>
+<div class="intro">
 ${blocks(unit.intro)}
 </div>
-<div class="lesson-form">
-<section class="card lesson-code" data-code-card tabindex="-1" aria-label="Program">
-<div class="goal" data-goal${lesson ? ' hidden' : ''}>${lesson ? '' : `\n${blocks(fix.goal)}\n`}</div>
-<div class="bar"><label for="program">program.s</label><button type="button" data-reset hidden>Reset</button></div>
-${editor(lesson ? unit.program : fix.program)}
-${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
-</section>
-<ol class="steps">
-${steps.join('\n')}
-</ol>
-<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${id} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>
-</div>
+${form}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a></nav>`});

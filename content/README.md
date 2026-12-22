@@ -13,7 +13,7 @@ numbers and the last lines that every program shares.
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
 | `noStep` | The lesson shows no Step button yet |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, or with `until: 'end'` when the program has ended |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `pass` |
 

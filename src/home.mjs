@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Done marks beside the lessons, and the card that starts or continues the course.
 import {isRecord, read} from './records.mjs';
-import {address} from './machine.mjs';
+import {available} from './machine.mjs';
 
 // The first lesson that is not done is the one to continue with.
 export function plan(done) {
@@ -31,5 +31,5 @@ function show() {
 if (globalThis.document) {
   show();
   addEventListener('storage', event => { if (isRecord(event.key)) show(); });
-  address().then(found => document.documentElement.classList.toggle('can-run', Boolean(found)));
+  available().then(found => document.documentElement.classList.toggle('can-run', Boolean(found)));
 }

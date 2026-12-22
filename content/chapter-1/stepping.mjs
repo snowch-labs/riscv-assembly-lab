@@ -28,6 +28,7 @@ export default {
   registers: ['x0', 't0', 't1', 't2'],
   question: {
     line: 6,
+    until: 'end',
     text: 'What does `t1` hold after this line?',
     choices: [
       {value: '4', label: '4', right: true,

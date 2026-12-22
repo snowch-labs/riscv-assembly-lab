@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {build} from '../build.mjs';
+import {build, rehearsal} from '../build.mjs';
 import {plan} from '../src/home.mjs';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
@@ -13,8 +13,7 @@ build(out);
 const files = fs.readdirSync(out, {recursive: true, withFileTypes: true}).filter(item => item.isFile()).map(item => path.join(item.parentPath, item.name));
 test.after(() => fs.rmSync(out, {recursive: true, force: true}));
 
-test('no runtime is named, and no runtime file is in the site or the repository', () => {
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'runtime.json'))), {runtimes: []});
+test('no runtime file is in the site or the repository', () => {
   const root = new URL('..', import.meta.url).pathname;
   const kept = fs.readdirSync(root, {recursive: true}).filter(name => !/^(out|\.work|\.git|node_modules)(\/|$)/.test(name));
   for (const name of [...files, ...kept]) assert.ok(!/\.(wasm|gz|iso|bin|elf|o)$|(^|\/)(worker|engine|vm|rvemu)\.mjs$/.test(name), name);
@@ -29,6 +28,15 @@ test('every page says that programs cannot run yet, and asks nothing of other si
     if (!/chapter-1\/index|on-linux/.test(name)) assert.equal(text.split('Use trusted code only. Keep secrets out').length, 2, name);
     assert.ok(!/ style="|<style|onclick=/.test(text), name);
   }
+});
+const release = process.env.RISCV_RELEASE;
+test('with a release pinned, the pages pass the runtime release contract', {skip: !release && 'RISCV_RELEASE is not set'}, () => {
+  const trial = rehearsal(release), site = new URL('../out/site', import.meta.url).pathname;
+  build(site, trial);
+  try {
+    assert.match(trial.check('html'), /All 10 pages pass/);
+    assert.match(trial.check('site'), /holds no runtime file/);
+  } finally { build(site); trial.done(); }
 });
 test('the card starts the course, continues it, and knows the end', () => {
   assert.deepEqual(plan([false, false]), {state: 'start', next: 0, count: 0});

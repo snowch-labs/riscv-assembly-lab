@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Opens the real runtime in Node, from a folder outside this repository.
+// Opens the real runtime in Node, from a release that was built outside this repository.
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export async function open(folder) {
+export async function open(release) {
+  const {version} = JSON.parse(fs.readFileSync(path.join(release, 'report.json'))), folder = path.join(release, 'site/runtime-riscv', version);
   const at = name => path.join(path.resolve(folder), name);
   globalThis.require = createRequire(import.meta.url);
   globalThis.__dirname = path.resolve(folder);

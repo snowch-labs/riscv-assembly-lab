@@ -51,7 +51,7 @@ test('no part of a lesson is given twice, so none is lost', () => {
 test('a phone shows every program line whole', () => {
   for (const unit of units) for (const program of [unit.program, unit.fix?.program].filter(Boolean)) {
     assert.ok(program.endsWith('\n') && !program.includes('\t'));
-    for (const line of program.split('\n')) assert.ok(line.length <= 36, `${unit.title}: ${line}`);
+    for (const line of program.split('\n')) assert.ok(line.length <= 33, `${unit.title}: ${line}`);
   }
 });
 

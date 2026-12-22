@@ -3,8 +3,9 @@
 // lessons, so a page with only a free editor can use it as it is.
 //
 // mountWorkbench(root, {registers, on}) finds its parts in root by their data-
-// names. It calls on.start(), on.edited(), on.stepped(state) and on.ended(result),
-// and asks on.buildFailed(source, reply) for better words than the usual ones.
+// names. It calls on.busy(), on.start(), on.edited(), on.stepped(state) and
+// on.ended(result), and asks on.buildFailed(source, reply) for better words than the
+// usual ones. A page with two programs changes between them with swap().
 import {ask, progress} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {buildHelp, endHelp} from './messages.mjs';
@@ -34,7 +35,12 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'),
     status: part('status'), problem: part('problem'), registers: part('registers'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
-  let busy = false, built = null, stepping = false, shown = false, next = 0, error = 0, last = null;
+  let busy = false, built = null, builds = 0;
+  // What belongs to the program in the editor. `ran` is the source that ran last.
+  let stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
+  // The program whose last run was stopped, or did not end by itself.
+  let missed = null, here = '';
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
   const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
@@ -68,7 +74,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = false; last = null;
+    next = error = 0; stepping = shown = failed = false; last = null; ran = undefined;
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
   }
@@ -85,21 +91,42 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     ui.problem.hidden = false;
     drawEditor();
   }
+  // Another program comes into the editor. This one's results are kept, and come back with it.
+  function swap(name, source) {
+    kept.set(here, {source: text(), nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, stepping, shown, next, error, last, ran, failed});
+    const back = kept.get(here = name);
+    ui.code.value = source;
+    clear();
+    if (!back || back.source !== source) return;
+    ({stepping, shown, next, error, last, ran, failed} = back);
+    for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
+    ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
+    stale(back.stale);
+    // The machine has gone on to the other program, so this one cannot go on from its line.
+    if (stepping && back.builds !== builds) {
+      stepping = false; next = 0; ui.restart.hidden = true;
+      say('Step starts this program again from its first line.');
+    }
+    drawEditor();
+  }
   function setBusy(is) {
     busy = is;
     for (const button of [ui.run, ui.step, ui.restart]) button?.setAttribute('aria-disabled', String(is));
     ui.code.readOnly = is;
     if (!is) ui.stop.hidden = true;
+    on.busy?.();
   }
 
   async function build() {
     if (built === text()) return true;
     built = null;
     const source = text(), reply = await ask('build', {source});
-    if (reply.ok) { built = source; return true; }
+    if (reply.ok) { built = source; builds++; failed = false; return true; }
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
-    if (reply.stage === 'stopped') { say('You stopped it.'); drawEditor(); return false; }
+    if (reply.stage === 'stopped') { missed = here; say('You stopped it.'); drawEditor(); return false; }
+    failed = true;
     say('The program did not build, so nothing ran.');
     const help = buildHelp(source, reply), own = on.buildFailed?.(source, reply);
     problem(help.line, own ?? help.text, reply.out, reply.stage);
@@ -110,16 +137,19 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     setBusy(true);
     let ready = false;
     const slow = setTimeout(() => { if (ready) ui.stop.hidden = false; else say('Getting ready\u2026'); }, 600);
-    progress.listener = share => { if (!ready) say(`Getting ready\u2026 ${Math.min(99, Math.round(share * 100))}%`); };
+    progress.part = share => { if (!ready) say(`Getting ready\u2026 ${Math.min(99, Math.round(share * 100))}%`); };
+    progress.late = is => { if (!ready) say(is ? 'The network is slow. Still trying\u2026' : 'Getting ready\u2026'); };
     try {
       await ask('start');
       ready = true;
+      missed = null;
       ui.problem.hidden = true; error = 0;
       on.start?.();
       await task();
     } catch (reason) {
-      built = null; stepping = false;
-      say(`Something went wrong on this page, not in your program. Load the page again. (${reason.message})`);
+      built = null; stepping = false; missed = here;
+      ui.restart.hidden = true; next = 0; drawEditor();
+      say(reason.message);
     } finally {
       clearTimeout(slow);
       setBusy(false);
@@ -127,6 +157,8 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   }
   function finished(result) {
     stepping = false; next = 0; ui.restart.hidden = true;
+    ran = built;
+    if (result.end.stopped || result.end.timeout) missed = here;
     const help = endHelp(result);
     drawExit(result);
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text); return; }
@@ -167,7 +199,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
-  ui.stop.addEventListener('click', () => ask('stop'));
+  ui.stop.addEventListener('click', () => ask('interrupt').catch(() => { /* The request that it was for says why. */ }));
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
@@ -175,14 +207,18 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     drawEditor();
     on.edited?.();
   });
-  // The first touch starts the machine, so the first run does not wait.
-  ui.code.addEventListener('focus', () => { if (document.documentElement.classList.contains('can-run')) ask('start').catch(() => {}); }, {once: true});
   new ResizeObserver(drawEditor).observe(ui.code.parentElement);
   clear();
   return {
     get busy() { return busy; },
-    load(source) { ui.code.value = source; clear(); },
-    // Adds a sentence to what the status line says.
-    add(text) { ui.status.append(' ' + text); },
+    // Between two instructions of the program in the editor.
+    get live() { return stepping; },
+    get ran() { return ran; },
+    get failed() { return failed; },
+    get missed() { return missed; },
+    get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
+    load(source, name = here) { here = name; kept.delete(name); missed = null; ui.code.value = source; clear(); },
+    swap,
+    forget() { kept.clear(); missed = null; },
   };
 }

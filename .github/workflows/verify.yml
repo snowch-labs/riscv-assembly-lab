@@ -23,9 +23,11 @@ jobs:
           path: .work/shared
           persist-credentials: false
       - name: Check that every script parses
-        run: for f in *.mjs src/*.mjs src/*.js content/*.mjs content/*/*.mjs tests/*.mjs tests/*.cjs; do node --check "$f" || exit 1; done
+        run: for f in *.mjs src/*.mjs src/*.js src/shell/*.mjs content/*.mjs content/*/*.mjs tests/*.mjs tests/*.cjs; do node --check "$f" || exit 1; done
+      - name: Check that the shared project's file is unchanged
+        run: cmp src/shell/runtime-frame.mjs .work/shared/platform/shell/src/runtime-frame.mjs
       # There is no released runtime yet, so the tests that run programs are skipped
-      # here, and say so. README.md says how to run them with a runtime.
+      # here, and say so. README.md says how to run them with a release build.
       - name: Check the lessons
         run: node --test tests/*.test.mjs
       - name: Build the site

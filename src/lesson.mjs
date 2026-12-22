@@ -1,34 +1,39 @@
 // SPDX-License-Identifier: MIT
-// One lesson: the guess, what happened, and the program to fix. The workbench runs
-// the programs. The page works as text when there is no runtime.
-import {address, ask} from './machine.mjs';
+// One lesson, or one program to write: the guess, what happened, the program to mend,
+// and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
+// lesson as four steps. Without a runtime the page stays as it is: text, all open.
+import {ask, available} from './machine.mjs';
 import {buildHint, trials, verdict} from './check.mjs';
-import {read, write} from './records.mjs';
+import {forget, key, read, write} from './records.mjs';
+import {mountSteps, placeOf} from './steps.mjs';
 import {mountWorkbench, rich} from './workbench.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {id, question, fix, registers} = JSON.parse($('lesson-data').textContent);
-// A chapter task has no question: it is only a program to complete.
-const lesson = Boolean(question);
-const code = $('code'), given = {example: code.defaultValue, fix: fix.program};
-const saved = read(id), record = {mode: lesson ? 'example' : 'fix', choice: '', answered: false, done: false};
+const {id, question, fix, registers, action} = JSON.parse($('lesson-data').textContent);
+// A chapter task has no question and no steps: it is only a program to complete.
+const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
+const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false}, saved = read(id);
+const record = {...FIRST};
 for (const name of ['example', 'fix', 'choice']) if (typeof saved[name] === 'string') record[name] = saved[name];
 for (const name of ['answered', 'done']) if (saved[name] === true) record[name] = true;
-if (saved.mode === 'fix') record.mode = 'fix';
 
-const canRun = Boolean(await address());
-if (lesson && !canRun) record.mode = 'example';
-document.documentElement.classList.toggle('can-run', canRun);
-
-const fixing = () => record.mode === 'fix';
 const same = (a, b) => a.trimEnd() === b.trimEnd();
+const work = mode => record.mode === mode ? code.value : record[mode] ?? given[mode];
+const fixing = () => record.mode === 'fix';
 const asGiven = () => !fixing() && same(code.value, given.example);
+// Something that a learner would miss. A look around the steps is not work.
+const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
+let steps = null, bench = null, elsewhere = false;
 function save(told = false) {
+  if (!worthKeeping() && !Object.keys(read(id)).length) return;
   record[record.mode] = code.value;
-  if (!write(id, record)) $('storage').textContent = 'This browser does not keep your changes. Copy your program before you leave.';
-  else if (told) $('storage').textContent = 'Your changes are kept in this browser.';
+  elsewhere = false;
+  const kept = write(id, {...record, ...steps?.record()}), note = $('storage');
+  note.classList.toggle('is-problem', !kept);
+  if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
+  else if (told) note.textContent = 'Your changes are kept in this browser.';
 }
 function feedback(node, right, head, text) {
   const strong = document.createElement('strong'), words = document.createElement('span');
@@ -36,74 +41,168 @@ function feedback(node, right, head, text) {
   node.replaceChildren(strong, ' ', words);
   node.classList.toggle('is-wrong', !right);
 }
+const say = text => { if (isLesson) $('announce').textContent = text; };
 
 function draw() {
-  article.dataset.mode = record.mode;
   $('reset').hidden = same(code.value, given[record.mode]);
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
-  if (!lesson) return;
+  if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
-  const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none, waiting = canRun && !record.answered;
+  const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;
   feedback($('guess-feedback'), !choice || choice.right, told.head, told.text);
-  $('wait').hidden = !waiting;
-  $('explain').hidden = waiting;
-  // While fixing, the goal is beside the program, and the example's parts are away.
-  $('goal').hidden = $('fix-back').hidden = !fixing();
-  for (const name of ['intro', 'fix-goal', 'fix-open', 'how', 'note']) if ($(name)) $(name).hidden = fixing();
+  for (const node of [$('guess-feedback'), $('explain'), ...article.querySelectorAll('[data-ask]')]) node.hidden = !record.answered;
+  if ($('note')) $('note').hidden = fixing();
 }
-function answered() {
+function answered(words) {
   if (record.answered) return;
   record.answered = true;
+  steps.answered(words);
   save(); draw();
-  bench.add('The answer is below, in What happened.');
+  say(steps.current === 'why' ? $('guess-feedback').textContent : 'The answer is in step 3.');
 }
-function open(mode) {
-  if (bench.busy) return;
-  save();
+// The example or the program to mend comes into the editor, with its last results.
+function bring(mode) {
+  if (record.mode === mode) return;
+  record[record.mode] = code.value;
   record.mode = mode;
-  bench.load(record[mode] ?? given[mode]);
-  $('fix-feedback').hidden = true;
+  bench.swap(mode, record[mode] ?? given[mode]);
+  draw();
+}
+const button = (words, more, act) => {
+  const node = document.createElement('button'), line = document.createElement('p');
+  node.type = 'button';
+  node.className = 'quiet';
+  node.textContent = words;
+  if (more) node.append(Object.assign(document.createElement('span'), {className: 'visually-hidden', textContent: more}));
+  node.addEventListener('click', act);
+  line.className = 'again';
+  line.append(node);
+  return node;
+};
+function askAgain() {
+  if (bench.busy || !asGivenExample() && !confirm('Answer this question again? Your changes to the example will be cleared.')) return;
+  bring('example');
+  Object.assign(record, {choice: '', answered: false});
+  bench.load(given.example);
+  draw();
+  steps.ask();
+  save();
+  $('choices').querySelector('input').focus();
+}
+const asGivenExample = () => same(work('example'), given.example);
+function fixAgain() {
+  if (bench.busy) return;
+  bench.load(given.fix);
+  $('fix-feedback').hidden = redo.parentNode.hidden = true;
   save(); draw();
-  $('code-card').focus({preventScroll: true});
-  $('code-card').scrollIntoView({block: 'start'});
+  steps?.changed();
+  steps?.focus();
+}
+function startAgain() {
+  if (bench.busy) { wait.textContent = 'Wait until the program has ended. Then start again.'; return; }
+  const what = isLesson ? 'lesson' : 'task';
+  if (worthKeeping() && !confirm(`Start this ${what} again? This clears ${isLesson ? 'your guess, ' : ''}your program and the done mark. Other lessons stay as they are.`)) return;
+  forget(id);
+  for (const name of Object.keys(record)) delete record[name];
+  Object.assign(record, FIRST);
+  bench.forget();
+  bench.load(given[record.mode], record.mode);
+  $('fix-feedback').hidden = redo.parentNode.hidden = true;
+  $('storage').textContent = '';
+  say('');
+  draw();
+  steps?.restart(placeOf(null));
+  const title = article.querySelector('h1');
+  title.tabIndex = -1;
+  title.focus({preventScroll: true});
+  scrollTo(0, 0);
+  steps?.reserve();
+}
+let redo, wait;
+
+function mount() {
+  // The program that was open. Its place among the steps comes with it.
+  const place = placeOf(saved);
+  if (isLesson && place.step === 'fix') record.mode = 'fix';
+  bench = mountWorkbench(article, {registers, on: {
+    busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
+    start() { $('fix-feedback').hidden = redo.parentNode.hidden = true; },
+    edited() { save(true); draw(); steps?.render(); },
+    buildFailed: (source, reply) => fixing() ? buildHint(fix, source, reply) : undefined,
+    stepped({ran, line, live}) {
+      // A line can take more than one step. The answer comes when all of it has run.
+      if (live && asGiven() && question.until !== 'end' && (!question.line || (ran === question.line && line !== ran))) answered(`Line ${ran} has run`);
+    },
+    async ended(result) {
+      if (fixing()) {
+        if (result.ran !== undefined || result.end.stopped) return;
+        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
+        feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'That is right.') : 'Not right yet.', outcome.text);
+        $('fix-feedback').hidden = false;
+        redo.parentNode.hidden = !outcome.pass;
+        if (outcome.pass) { record.done = true; save(); }
+        draw();
+      } else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'It ran to its end');
+    },
+  }});
+  redo = button('Try again', isLesson ? ' with this program' : '', fixAgain);
+  $('fix-feedback').after(redo.parentNode);
+  redo.parentNode.hidden = true;
+  const restart = button(`Start this ${isLesson ? 'lesson' : 'task'} again`, '', startAgain);
+  wait = Object.assign(document.createElement('p'), {className: 'small'});
+  wait.setAttribute('role', 'status');
+  article.append(restart.parentNode, wait);
+
+  $('reset').addEventListener('click', () => {
+    if (bench.busy || !confirm('Put the program back as it was, and lose your changes?')) return;
+    bench.load(given[record.mode]);
+    $('fix-feedback').hidden = redo.parentNode.hidden = true;
+    save(); draw();
+    steps?.changed();
+    // Not into the editor: a phone would open its keyboard.
+    if (steps) steps.focus(); else $('run').focus();
+  });
+  // Another tab has newer work. This one does not write over it until the learner changes something here.
+  addEventListener('storage', event => { if (event.key === key(id)) elsewhere = true; });
+
+  bench.load(record[record.mode] ?? given[record.mode], record.mode);
+  draw();
+  if (!isLesson) return;
+  const right = question.choices.find(item => item.right).value;
+  $('fix-source').hidden = true;
+  $('choices').addEventListener('change', event => { record.choice = event.target.value; save(); draw(); steps.render(); });
+  for (const place of [$('guess-feedback'), $('choices')]) {
+    const again = button('Try again', ' with this question', askAgain).parentNode;
+    again.dataset.ask = '';
+    place.after(again);
+  }
+  draw();
+  const form = {
+    section: $('fix-section'), explain: $('explain'), feedback: $('guess-feedback'), fixFeedback: $('fix-feedback'), donebar: $('done'), choices: $('choices'),
+    announce: $('announce'), redo, fix: {faulty: given.fix}, answer: right, answerText: right,
+  };
+  const lesson = {
+    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step',
+    get output() { return bench.result; },
+    get busy() { return bench.busy; },
+    get mode() { return record.mode; },
+    get example() { return work('example'); },
+    get fix() { return fixing() ? code.value : record.fix ?? null; },
+    get marked() { return record.answered; },
+    get choice() { return record.choice; },
+    get done() { return record.done; },
+    get live() { return bench.live && !fixing(); },
+    get shown() { return bench.ran; },
+    get failed() { return bench.failed; },
+    get missed() { return bench.missed && {mode: bench.missed}; },
+  };
+  steps = mountSteps(lesson, {bring, moved() { if (!elsewhere) save(); }});
+  steps.start(place);
 }
 
-const bench = mountWorkbench(article, {registers, on: {
-  start() { $('fix-feedback').hidden = true; },
-  edited() { $('fix-feedback').hidden = true; save(true); draw(); },
-  buildFailed: (source, reply) => fixing() ? buildHint(fix, source, reply) : undefined,
-  stepped({ran, line}) {
-    // A line can take more than one step. The answer comes when all of it has run.
-    if (asGiven() && (!question.line || (ran === question.line && line !== ran))) answered();
-  },
-  async ended(result) {
-    if (fixing()) {
-      if (result.ran !== undefined || result.end.stopped) return;
-      const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
-      feedback($('fix-feedback'), outcome.pass, outcome.pass ? (lesson ? 'Fixed.' : 'That is right.') : 'Not right yet.', outcome.text);
-      $('fix-feedback').hidden = false;
-      if (outcome.pass) { record.done = true; save(); }
-      draw();
-    } else if (asGiven()) { if (result.end.status === 0) answered(); }
-    else if (!record.answered) bench.add('The question is about the program as it was given. Reset example brings it back.');
-  },
-}});
-
-$('reset').addEventListener('click', () => {
-  if (bench.busy || !confirm('Put the program back as it was, and lose your changes?')) return;
-  bench.load(given[record.mode]);
-  $('fix-feedback').hidden = true;
-  save(); draw();
-  code.focus();
-});
-if (lesson) {
-  $('goal').append(...[...$('fix-goal').childNodes].map(node => node.cloneNode(true)));
-  $('choices').addEventListener('change', event => { record.choice = event.target.value; save(); draw(); });
-  $('fix-open').addEventListener('click', () => open('fix'));
-  $('fix-back').addEventListener('click', () => open('example'));
-}
-if (record[record.mode] !== undefined || fixing()) bench.load(record[record.mode] ?? given[record.mode]);
-draw();
+const canRun = Boolean(await available());
+document.documentElement.classList.toggle('can-run', canRun);
+if (canRun) mount();
 article.dataset.ready = '';

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Runs every program of the course on the real runtime.
-//   RISCV_RUNTIME=DIR node --test tests/programs.test.mjs
-// DIR holds the runtime's files. They are never part of this repository. Without DIR
+//   RISCV_RELEASE=DIR node --test tests/programs.test.mjs
+// DIR is the output folder of runtime-riscv's tools/release/make.py. It is never part of
+// this repository. Without DIR
 // the tests are skipped, and say so. RESULTS=FILE also writes what each program did.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ import {buildHelp} from '../src/messages.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
-const folder = process.env.RISCV_RUNTIME;
+const folder = process.env.RISCV_RELEASE;
 const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean));
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
@@ -51,7 +52,7 @@ async function check(engine, fix, source) {
   return {...verdict(fix, source, results), first: results[0]};
 }
 
-test('every program on the real runtime', {skip: folder ? false : 'RISCV_RUNTIME is not set, so no program ran'}, async t => {
+test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
   const engine = await open(folder);
   for (const unit of units) {
     const known = ATTEMPTS[unit.id];
