@@ -43,7 +43,7 @@ ${ENDING}`,
     ],
     none: {head: 'It is 0xffffffff80000000.', text: 'The leftmost of the 32 bits is a 1, because the digit 8 is 1000. The processor copies that bit into the whole upper half.'},
   },
-  run: 'Choose Step until line 10 has run. Then compare the two halves of the number in hexadecimal.',
+  run: 'Choose Step until line 10 has run. Line 6 takes two steps, because its number is long. Then compare the two halves of the number in hexadecimal.',
   why: [
     'As a signed number of 32 bits, 0x80000000 means -2147483648. The whole register means the same number now. That is what the copies are for: they keep the value.',
     'So 1 more than the largest 32-bit number became the lowest one. The sum wrapped, but at 32 bits and not at 64.',

@@ -330,7 +330,7 @@ export const ATTEMPTS = {
     ],
   },
   'chapter-2/words': {
-    example: {regs: {t0: 0x7fffffff, t1: 1, t2: -0x80000000}, status: 0},
+    example: {regs: {t0: 0x7fffffff, t1: 1, t2: -0x80000000}, status: 0, lines: [6, 6, 7, 10, 13, 14, 15]},
     tries: [{change: [['addw', 'add']], regs: {t2: 0x80000000}, status: 0}],
     fault: {regs: {t2: -0x80000001}, status: 0, hint: 'has more than 32 bits'},
     right: [
@@ -401,7 +401,7 @@ export const ATTEMPTS = {
     ],
   },
   'chapter-2/compare': {
-    example: {regs: {t0: -0x8000000000000000, t1: 5, t2: 1}, status: 0},
+    example: {regs: {t0: -0x8000000000000000, t1: 5, t2: 1}, status: 0, lines: [5, 5, 8, 9, 12, 13, 14]},
     tries: [{change: [['slt t2', 'sltu t2']], regs: {t2: 0}, status: 0}],
     fault: {regs: {t0: -3, t1: 12, t2: 0}, status: 0, hint: 'reads -3 as a very large number'},
     right: [
@@ -419,7 +419,7 @@ export const ATTEMPTS = {
     ],
   },
   'chapter-2/overflow': {
-    example: {regs: {t0: 0x7fffffffffffffffn, t1: 1, t2: -0x8000000000000000, t3: 1}, status: 0},
+    example: {regs: {t0: 0x7fffffffffffffffn, t1: 1, t2: -0x8000000000000000, t3: 1}, status: 0, lines: [5, 5, 5, 6, 9, 10, 13, 14, 15]},
     tries: [{change: [['0x7fffffffffffffff', '100']], regs: {t2: 101, t3: 0}, status: 0}],
     fault: {regs: {t2: 2, t3: 1, t4: 1, t5: 1}, status: 0, hint: 'they agree and the sum fits'},
     right: [
@@ -455,7 +455,7 @@ export const ATTEMPTS = {
   'chapter-2/jump': {
     example: {regs: {t1: 15}, status: 0, lines: [4, 5, 11, 12, 6, 7, 16, 17, 18]},
     tries: [{change: [['    jal t0, twice\n', '    jal t0, twice\n    jal t0, twice\n']], regs: {t1: 29}, status: 0}],
-    fault: {crash: true, hint: 'nothing has put one there yet'},
+    fault: {crash: true, help: 'jumped to address 0,', hint: 'nothing has put one there yet'},
     right: [
       [['    j twice', '    jal t0, twice']],
       [['    j twice\n    jal t0, twice\n', '    jal t2, twice\n    jal t2, twice\n'], ['jr t0', 'jr t2']],

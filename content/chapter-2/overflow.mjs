@@ -43,7 +43,7 @@ ${ENDING}`,
     ],
     none: {head: 'It is the lowest number there is.', text: 'The sum is a 1 and then 63 zeros. The leftmost bit is 1, so it is negative.'},
   },
-  run: 'Choose Step until line 10 has run. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
+  run: 'Choose Step until line 10 has run. Line 5 takes three steps, because its number is long. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
   why: [
     'Two positive numbers gave a negative one. This is called signed overflow. It is not the same as the carry of lesson {carry}. No bit was lost here.',
     'Adding a number that is not negative should never make the answer smaller. Line 10 put 1 in `t3` so the sum did not fit.',

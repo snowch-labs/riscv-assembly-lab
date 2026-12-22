@@ -101,6 +101,8 @@ export function endHelp({end, crash}) {
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped it.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
+  // The program starts at 0x10000 and is small. Far from there, only a jump can have brought it.
+  if (crash?.past && (crash.address < 0x10000 || crash.address >= 0x200000)) return {line: 0, text: `The program jumped to address ${crash.address}, and it has no instruction there. So the system stopped it.`};
   if (crash?.past) return {line: 0, text: 'The program ran past its last line, so the system stopped it. A program has to ask the system to end it.'};
   const line = crash?.line ?? 0, here = line ? 'This line' : 'The program';
   if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped it.`};

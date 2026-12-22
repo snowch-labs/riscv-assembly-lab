@@ -38,7 +38,7 @@ ${ENDING}`,
     ],
     none: {head: 'Yes, it is less.', text: 'The leftmost bit is 1, and `slt` reads signed numbers. So this is a negative number, and the lowest one there is.'},
   },
-  run: 'Choose Step until line 9 has run. How does the page write the number in `t0` in decimal?',
+  run: 'Choose Step until line 9 has run. Line 5 takes two steps, because its number is long. How does the page write the number in `t0` in decimal?',
   why: [
     'The bits in `t0` have two meanings. Signed, they are the lowest number there is. Unsigned, they are 9223372036854775808, a very large one. Line 9 chose the signed meaning.',
     'An `add` is the same for both, as you saw in lesson {wrap}. A comparison is not. So there are two of them, and you have to choose.',

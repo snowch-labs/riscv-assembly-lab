@@ -45,6 +45,7 @@ ${ENDING}`,
   run: 'Choose Step until line 10 has run.',
   why: [
     'The remainder is -1. You can check the two answers: 3 times -2 is -6, and -1 more is -7 again. This is always true.',
+    'A shift with `srai` goes down instead. It makes -4 out of -7 when the bits move one place.',
     'For unsigned numbers there are `divu` and `remu` too.',
     'Dividing by 0 does not stop a RISC-V program. The answer of `div` is then -1, and the remainder is the first number. If that matters, test for 0 first.',
   ],

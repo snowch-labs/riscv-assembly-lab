@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE} from '../content/course.mjs';
 import {REGISTER, buildHint, signed, trials, verdict} from '../src/check.mjs';
-import {buildHelp} from '../src/messages.mjs';
+import {buildHelp, endHelp} from '../src/messages.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
@@ -80,6 +80,11 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       assert.equal(result.phase === 'build', Boolean(fault.build));
       assert.equal(result.phase === 'crash', Boolean(fault.crash));
       if (result.first) matches(result.first, fault);
+      if (fault.help) {
+        await engine.build({source: unit.fix.program});
+        const {text} = endHelp(await engine.run({}));
+        assert.ok(text.includes(fault.help), text);
+      }
       assert.ok(result.text.includes(fault.hint), result.text);
       note(unit.key, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
