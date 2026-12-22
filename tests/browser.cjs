@@ -76,6 +76,11 @@ const layout = () => {
   const settled = page => page.waitForFunction(() => document.querySelector('[data-run]').getAttribute('aria-disabled') !== 'true');
   const press = async (page, name) => { await page.click(`[data-${name}]`); await settled(page); };
   const text = (page, name) => page.locator(`[data-${name}]`).innerText();
+  // Runs the example to its end. Some lessons have only Step for that.
+  const through = async page => {
+    if (await page.locator('[data-run]').isVisible()) return press(page, 'run');
+    do await press(page, 'step-button'); while (!/ended/.test(await text(page, 'status')));
+  };
 
   for (const [kind, base] of [['no runtime', plain], ['runtime', live]].filter(([, base]) => base)) for (const theme of ['light', 'dark']) {
     await check(`every page, ${kind}, ${theme}: fits ${WIDTHS.join(', ')} px, targets, contrast, names`, async () => {
@@ -181,11 +186,6 @@ const layout = () => {
   if (live) {
     const {ATTEMPTS} = await import('./attempts.mjs');
     const mend = (source, change) => change.reduce((text, [from, to]) => { assert.ok(text.includes(from)); return text.replace(from, () => to); }, source);
-    // Runs the example to its end. Some lessons have only Step for that.
-    const through = async page => {
-      if (await page.locator('[data-run]').isVisible()) return press(page, 'run');
-      do await press(page, 'step-button'); while (!/ended/.test(await text(page, 'status')));
-    };
     const rest = page => page.waitForTimeout(400);
     const openStep = async (page, id) => { await page.click(`[data-step=${id}] .step-title button`); await rest(page); };
     const next = async (page, id) => { await page.click(`[data-next=${id}]`); await rest(page); };
@@ -236,6 +236,7 @@ const layout = () => {
         await through(page);
         if (unit.output) assert.equal((await text(page, 'output')).trim(), unit.id === 'end' ? '' : 'Hi from RISC-V!');
         if (unit.id === 'end') assert.match(await text(page, 'problem'), /^The program ran past its last line/);
+        if (unit.id === 'end') assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
         await is(page, 'run', 'Next: what happened');
         await rest(page);
         assert.ok(await inView(page, '[data-next=why]'), 'Next is in view after the run');

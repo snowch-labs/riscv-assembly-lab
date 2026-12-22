@@ -59,7 +59,8 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
     ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
   }
-  function drawRegisters(regs, changed = [], before = null) {
+  // `past`: the processor went on past the program, and what it did there is not the learner's.
+  function drawRegisters(regs, changed = [], before = null, past = false) {
     if (!ui.registers) return;
     const value = (from, name) => String(signed(from[REGISTER[name]]));
     const names = watched();
@@ -70,7 +71,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
       cell.append(element('dt', '', name), dd);
       return cell;
     }));
-    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n) : [];
+    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n && (!past || new RegExp(`\\b${name}\\b`).test(text()))) : [];
     ui.others.hidden = !others.length;
     rich(ui.others, 'Also in use: ' + others.map(name => `\`${name}\` holds ${value(regs, name)}`).join(', '));
   }
@@ -188,7 +189,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
     shown = true; stale(false);
-    drawRegisters(result.regs); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -201,7 +202,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     if (result.waiting) result = await ask('end');
     shown = true; stale(false);
     const names = (result.changed ?? []).map(number => NAME[number]);
-    if (result.regs) { drawRegisters(result.regs, names, again ? null : last); last = result.regs; }
+    if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past); last = result.regs; }
     drawOutput(result);
     if (result.live) {
       stepping = true; next = result.line;

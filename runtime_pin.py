@@ -370,9 +370,9 @@ def block(pin, rows):
 
 
 def site_pages():
-    """The home page, and every page with a control that starts the runtime."""
-    pages = [page for page in sorted(SITE.rglob('*.html'))
-             if page == SITE/'index.html' or re.search(r'\bdata-run[ >]', page.read_text())]
+    """Every page. Each lesson, and any other page that comes to have a program,
+    starts the runtime by itself. So none is left out by what its HTML looks like."""
+    pages = sorted(SITE.rglob('*.html'))
     require(len(pages) > 1, 'site/ holds no page')
     return pages
 
@@ -484,7 +484,7 @@ def runtime_links(pin, hrefs):
 
 def check_html(pin, rows, pages):
     """Check 5, the static HTML rules (contract section 5, "Its own HTML"),
-    on each page that can start the runtime. The page is read as shared's
+    on every page of the site. The page is read as shared's
     pipeline.py Visible class reads it, so text in script, style, template
     or a hidden element does not count.
 

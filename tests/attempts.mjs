@@ -188,7 +188,7 @@ export const ATTEMPTS = {
     ],
   },
   end: {
-    example: {crash: true, out: ''},
+    example: {regs: {t2: 12, a0: 0, a7: 93}, crash: true, out: ''},
     tries: [
       {change: [['li a7, 93\n', 'li a7, 93\n    ecall\n']], regs: {t2: 12}, out: '', status: 0},
       {change: [['li a7, 93\n', 'li a7, 93\n    ecall\n'], ['li a0, 0', 'li a0, 3']], regs: {t2: 12}, out: '', status: 3},
