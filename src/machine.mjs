@@ -6,6 +6,7 @@
 import {machineBackend} from './shell/backends.mjs';
 import {mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
+import {preferenceKeys} from './shell/code-runner-settings.mjs';
 import {seconds, startTimes} from './start-times.mjs';
 
 const root = new URL('../', import.meta.url), client = {};
@@ -75,11 +76,22 @@ const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD
 export const label = file => SOURCES[Object.keys(SOURCES).find(start => file.startsWith(start))];
 const labels = () => Object.fromEntries([...document.querySelectorAll('.source-files a')].map(link => link.textContent.trim()).filter(label).map(file => [file, label(file)]));
 
+const NAMES = {appId: 'riscv-assembly-lab', introVersion: 1};
+// Opens the runtime's frame while the learner reads, so that the first run waits for less.
+// This starts no machine, and it fetches none of the machine's files. Nothing at all is
+// fetched until the learner has closed the introduction, which holds the warnings.
+function openEarly() {
+  try { if (localStorage.getItem(preferenceKeys(NAMES).intro) !== '1') return; } catch { return; }
+  const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
+  // A frame that does not come is tried again at the first run, which then says why.
+  quiet(() => openFrame().catch(() => {}));
+}
+
 const AGAIN = 'Run or Step starts it again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 export function mountRunner() {
   runner = mountCodeRunner({
-    appId: 'riscv-assembly-lab', introVersion: 1, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
+    ...NAMES, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
     createBackend: machineBackend(() => machine(openFrame, times), {stages: {booting: READY}}),
     text: {
       recoveryPlace: 'lesson',
@@ -124,6 +136,7 @@ export function mountRunner() {
   more.append(link);
   document.getElementById('code-runner-dialog').append(more);
   available().then(showTimes);
+  openEarly();
 }
 // The times go at the end of the Code runner panel. The page passes no judgement on them.
 function showTimes({tag, version}) {
