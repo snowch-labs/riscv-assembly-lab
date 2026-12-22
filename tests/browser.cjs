@@ -43,7 +43,7 @@ const layout = () => {
     const box = node.getBoundingClientRect();
     if (box.height < 43.5 || box.width < 43.5) small.push(`${node.textContent.trim().slice(0, 25)} ${box.width.toFixed()}x${box.height.toFixed()}`);
   }
-  const header = document.querySelector('.site-header'), rows = new Set([...header.querySelectorAll('a, button')].filter(node => node.checkVisibility()).map(node => { const box = node.getBoundingClientRect(); return Math.round((box.top + box.bottom) / 10); })).size;
+  const header = document.querySelector('.site-header'), middles = [...header.querySelectorAll('a, button')].filter(node => node.checkVisibility()).map(node => { const box = node.getBoundingClientRect(); return (box.top + box.bottom) / 2; }), rows = Math.max(...middles) - Math.min(...middles) < 8 ? 1 : 2;
   const ids = [...document.querySelectorAll('[id]')].map(node => node.id), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   const unnamed = [...document.querySelectorAll('button, a, input, textarea')].filter(node => node.checkVisibility() && !(node.getAttribute('aria-label') || node.textContent.trim() || node.labels?.length)).length;
   return {wide, small, twice, unnamed, rows};
@@ -135,6 +135,16 @@ const layout = () => {
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       const {wide} = await page.evaluate(layout);
       assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
+    }
+    await context.close();
+  });
+  await check('a device with a wider font still gets a header of one row', async () => {
+    const {page, context, go} = await open(plain, {viewport: {width: 320, height: 844}});
+    for (const address of pages) {
+      await go(address);
+      await page.evaluate(() => { document.documentElement.style.letterSpacing = '.09em'; });
+      const {wide, rows} = await page.evaluate(layout);
+      assert.deepEqual([wide <= 0, rows], [true, 1], address);
     }
     await context.close();
   });
@@ -243,7 +253,8 @@ const layout = () => {
       await page.click('[data-run]');
       await page.waitForSelector('[data-stop]:not([hidden])');
       await page.click('[data-stop]'); await settled(page);
-      assert.match(await text(page, 'problem'), /You stopped the program/);
+      // On a slow computer Stop can come while the program is still being built.
+      assert.match(await page.locator('[data-step=run]').innerText(), /You stopped (it|the program)/);
       await press(page, 'run');
       assert.match(await text(page, 'problem'), /still running after 5 seconds/);
       await page.fill('[data-code]', chapter.lessons[1].program);
