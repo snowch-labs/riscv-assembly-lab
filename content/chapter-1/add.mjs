@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+import {asm, ENDING} from '../system.mjs';
+
+const program = line => asm`
+.text
+.globl _start
+_start:
+    # Add two numbers
+    li t0, 7
+    li t1, 5
+    ${line}
+
+${ENDING}`;
+
+export default {
+  id: '1.5',
+  folder: 'lesson-5',
+  title: 'Add two numbers',
+  objective: 'Add two registers and see which one changes.',
+  intro: [
+    'With `addi` the number to add is written in the line. Often both numbers are in registers already. Then you use `add` and name three registers. Two hold the numbers, and one gets the sum.',
+  ],
+  program: program('add t2, t0, t1'),
+  action: 'step',
+  registers: ['t0', 't1', 't2'],
+  question: {
+    line: 7,
+    text: 'Which registers does this line change?',
+    choices: [
+      {value: 'A', text: 'Only `t1` which becomes 12',
+        mistake: 'The answer goes in the last register named, as in "add this to that"',
+        head: 'You chose A, but the sum goes to the first register named.',
+        text: 'That is `t2` here. The other two are only read, so `t1` still holds 5.'},
+      {value: 'B', text: 'Only `t2` which becomes 12', right: true,
+        head: 'You chose B. That is right.',
+        text: 'The first register named gets the sum. The other two are only read.'},
+      {value: 'C', text: 'All three: the numbers move out of `t0` and `t1` into `t2`',
+        mistake: 'Reading a register uses up its number',
+        head: 'You chose C, but only one register changes.',
+        text: 'Reading a register does not empty it. So `t0` still holds 7 and `t1` still holds 5.'},
+    ],
+    none: {head: 'Only one register changes, as in B.', text: 'The first register named gets the sum. The other two are only read.'},
+  },
+  run: 'Choose Step until line 7 has run. Which registers changed?',
+  why: [
+    'Line 7 read the 7 and the 5. Reading does not change a register, so both numbers are still there.',
+    'The sum went to `t2` because it is the first register in the line. That is the same order as `addi` uses.',
+  ],
+  tries: ['Change line 7 so that it adds `t0` to itself. What should the answer be? Decide first, then run it.'],
+  takeaway: 'The first register named gets the answer. The others keep their numbers.',
+  fix: {
+    goal: ['This program names the right registers in the wrong order. It should:', {list: [
+      'keep the 7 in `t0` and the 5 in `t1`',
+      'put their sum in `t2`',
+    ]}],
+    program: program('add t0, t1, t2'),
+    expect: {t0: 7, t1: 5, t2: 12},
+    again: [
+      {name: 't0', register: 't0', from: 7, to: 19, expect: {t0: 19, t1: 5, t2: 24}},
+      {name: 't1', register: 't1', from: 5, to: 6, expect: {t0: 7, t1: 6, t2: 13}},
+    ],
+    hints: [
+      {phase: 'registers', regs: {t0: 5}, text: 'Line 7 changed `t0` because it is named first. Which register should get the sum?'},
+      {phase: 'registers', wrong: ['t0', 't1'], text: 'A register that should only be read has changed. The first one named is the one that changes. Which should that be?'},
+      {phase: 'registers', regs: {t2: 14}, text: 'The sum goes to the right place now. But 14 is 7 + 7, so one register is read twice.'},
+      {phase: 'registers', regs: {t2: 10}, text: 'The sum goes to the right place now. But 10 is 5 + 5, so one register is read twice.'},
+      {phase: 'again', fails: ['t0', 't1'], text: 'The number 12 is right for 7 and 5 only. The page put other numbers in the registers, and your answer did not follow. Let the processor add the two registers.'},
+      {phase: 'again', fails: ['t0'], text: 'Nearly. The page put 19 in `t0` and your answer did not follow. Read `t0` itself, whatever number it holds.'},
+      {phase: 'again', fails: ['t1'], text: 'Nearly. The page put 6 in `t1` and your answer did not follow. Read `t1` itself, whatever number it holds.'},
+    ],
+    general: 'The first register in the line gets the sum. The two after it are read.',
+    pass: 'The register that gets the sum comes first. The page also put other numbers in `t0` and `t1` and the sum was right each time.',
+  },
+};

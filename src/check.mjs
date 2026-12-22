@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: MIT
+// Decides whether a program does what its goal asks. It reads results, never the
+// text of the program, except to choose a hint. No page code, so tests can use it.
+//
+// The page runs the program as written, and then again with something changed:
+//   start    every register but sp starts with another number. This finds a program
+//            that works only because a register happened to hold 0;
+//   again    a number is changed in one register, as the lesson says. This finds an
+//            answer that was typed in, or worked out from the wrong register.
+// Where the changed register must also end with the new number, a second run changes
+// the first register that gets the number, whichever it is. So a program may make a
+// number in one register and copy it to another. Either run may show that it is right.
+export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 7, s0: 8, s1: 9,
+  ...Object.fromEntries(Array.from({length: 8}, (_, n) => ['a' + n, 10 + n])),
+  ...Object.fromEntries(Array.from({length: 10}, (_, n) => ['s' + (n + 2), 18 + n])),
+  t3: 28, t4: 29, t5: 30, t6: 31, ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['x' + n, n]))};
+
+export const signed = value => BigInt.asIntN(64, value);
+export const shown = out => out.replace(/\n$/, '');
+const code = source => source.replace(/#.*/g, '');
+const copies = again => again.register in again.expect;
+
+// The runs to ask the runtime for, in the order that verdict() reads them.
+export function trials(fix) {
+  const list = [{}, {start: 1000}];
+  for (const again of fix.again ?? []) {
+    const {register, from, to} = again;
+    list.push({change: {register, from, to}});
+    if (copies(again)) list.push({change: {any: true, from, to}});
+  }
+  return list;
+}
+
+const wrongIn = (result, expect) => Object.keys(expect).filter(name => name !== 'out')
+  .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
+const good = (result, expect) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length
+  && (expect.out === undefined || shown(result.out) === expect.out);
+
+const USUAL = {
+  timeout: 'The program did not end. Its last three lines should end it. Put them back as they were, and look for a line that sends the program round for ever.',
+  crash: 'The program did not end as it should. Its last three lines end it. Put them back as they were.',
+  status: 'The last three lines end the program, and one of them has changed. Put them back as they were.',
+  start: 'Nearly. This works only if a register holds 0 before the program puts anything in it. On another computer it may not.',
+};
+
+function hint(fix, phase, facts) {
+  const {source = '', message = '', out = '', result, wrong = [], fails = []} = facts;
+  const found = (fix.hints ?? []).find(item => item.phase === phase
+    && (!item.message || new RegExp(item.message).test(message))
+    && (!item.source || new RegExp(item.source).test(code(source)))
+    && (item.out === undefined || new RegExp(item.out).test(out))
+    && Object.entries(item.regs ?? {}).every(([name, value]) => result?.regs && signed(result.regs[REGISTER[name]]) === BigInt(value))
+    && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
+    && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join()));
+  return found?.text;
+}
+
+// A hint for a program that was not built, or undefined. The assembler's own words
+// still show, with the page's plain words for them.
+export const buildHint = (fix, source, build) =>
+  hint(fix, 'build', {source, message: build.messages.map(item => item.text).join('\n') + '\n' + build.out});
+
+// Returns {pass, phase, text}. `usual` is true when the text is not the lesson's own.
+export function verdict(fix, source, results) {
+  const [first, start, ...rest] = results;
+  const fail = (phase, facts = {}) => {
+    const own = hint(fix, phase, {source, result: first, ...facts});
+    return {pass: false, phase, text: own ?? USUAL[phase] ?? fix.general, usual: !own};
+  };
+  if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
+  if (first.end.timeout) return fail('timeout');
+  if (!first.regs || first.end.signal) return fail('crash');
+  if (first.end.status !== 0) return fail('status');
+  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out) return fail('output', {out: shown(first.out)});
+  const wrong = wrongIn(first, fix.expect);
+  if (wrong.length) return fail('registers', {wrong});
+  if (!good(start, fix.expect)) return fail('start');
+  const fails = [];
+  for (const again of fix.again ?? []) {
+    const runs = [rest.shift()];
+    if (copies(again)) runs.push(rest.shift());
+    if (!runs.some(result => good(result, again.expect))) fails.push(again.name);
+  }
+  if (fails.length) return fail('again', {fails});
+  return {pass: true, phase: 'pass', text: fix.pass};
+}
