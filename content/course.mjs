@@ -13,6 +13,7 @@ import total from './chapter-1/total.mjs';
 import task from './chapter-1/task.mjs';
 import practice from './chapter-1/practice.mjs';
 import linux from './chapter-1/linux.mjs';
+import playground from './playground.mjs';
 
 export const COURSE = {
   name: 'RISC-V Assembly',
@@ -31,6 +32,7 @@ export const COURSE = {
     ],
     plan: 'Chapters 1 to 6 are the main course, and they end with a project. The chapters after that are optional.',
   },
+  playground,
   chapters: [{
     number: 1,
     folder: 'chapter-1',

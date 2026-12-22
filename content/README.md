@@ -2,7 +2,8 @@
 
 A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
-numbers and the last lines that every program shares.
+numbers and the last lines that every program shares. `playground.mjs` holds the
+blank program and the challenges of the playground page. A challenge is a `fix` with a title.
 
 | Field | What it holds |
 | --- | --- |

@@ -10,7 +10,8 @@ export default {
     'Your program is an ordinary text file. The tools that this course uses are free, and you can run them on your own Linux computer. You cannot do this on a phone. Nothing later depends on it.',
   ],
   download: {from: first.id, file: 'hello.s', program: first.program,
-    text: 'This is the program from lesson 1.1, with your changes if this browser has any.'},
+    text: 'This is the program from lesson 1.1, with your changes if this browser has any.',
+    more: 'You can do the same with any program that you write in the playground. Download it there. In the commands below, put its name where you see hello.'},
   parts: [
     {title: 'On an ordinary computer', text: [
       'Most computers have another kind of processor. An emulator is a program that acts as a RISC-V processor. On Debian or Ubuntu, this installs the tools and an emulator called QEMU:',

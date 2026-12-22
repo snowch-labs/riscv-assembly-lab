@@ -7,9 +7,9 @@ import {COURSE} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean));
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name']);
+const SKIP = new Set(['program', 'blank', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -79,7 +79,7 @@ test('every lesson has all its parts', () => {
 });
 
 test('hints are for the learner, and never hold the answer', () => {
-  for (const unit of units.filter(unit => unit.fix)) if (unit.program) for (const change of ATTEMPTS[unit.id].right) for (const [, answer] of change) {
+  for (const unit of units.filter(unit => unit.fix)) if (unit.id !== '1.practice') for (const change of ATTEMPTS[unit.id].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
     for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.id}: ${text}`);

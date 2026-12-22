@@ -14,7 +14,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
 const folder = process.env.RISCV_RELEASE;
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean));
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)), ...COURSE.playground.challenges];
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 

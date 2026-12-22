@@ -21,7 +21,7 @@ test('no runtime file is in the site or the repository', () => {
 });
 test('every page says that programs cannot run yet, and asks nothing of other sites', () => {
   const pages = files.filter(name => name.endsWith('.html'));
-  assert.equal(pages.length, 12);
+  assert.equal(pages.length, 13);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
     if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
@@ -35,7 +35,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
   build(site, trial);
   try {
     for (const {href, file} of [...trial.block.matchAll(/href="([^"]+)">([^<]+)<\/a>, /g)].map(([, href, file]) => ({href, file}))) assert.ok(label(file), `${file} has no plain name: ${href}`);
-    assert.match(trial.check('html'), /All 10 pages pass/);
+    assert.match(trial.check('html'), /All 11 pages pass/);
     assert.match(trial.check('site'), /holds no runtime file/);
   } finally { build(site); trial.done(); }
 });

@@ -4,7 +4,7 @@
 // runner owns the machine: it starts it at the first run, shows the introduction with
 // the warnings and the source links, and stops it when nobody uses it.
 import {machineBackend} from './shell/backends.mjs';
-import {mountCodeRunner} from './shell/code-runner-host.mjs';
+import {defaultText, mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
 
 const root = new URL('../', import.meta.url), client = {};
@@ -68,19 +68,22 @@ const labels = () => Object.fromEntries([...document.querySelectorAll('.source-f
 
 const AGAIN = 'Run or Step starts it again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
-export function mountRunner() {
+// `place` is what the page is called.
+export function mountRunner(place = 'lesson') {
+  const here = words => typeof words === 'string' ? words.replaceAll('the lesson', `the ${place}`) : words;
   runner = mountCodeRunner({
     appId: 'riscv-assembly-lab', introVersion: 1, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
     createBackend: machineBackend(createMachine, {stages: {booting: READY}}),
     text: {
-      recoveryPlace: 'lesson',
+      recoveryPlace: place, introBack: `Back to ${place}`,
       memoryLabel: 'Memory in use', timeLabel: 'Last run',
       measureNote: 'The runtime does not report its memory yet. The time is from Run or Step to the result, and includes getting ready.',
       timeoutHelp: 'It stops after this time without a run, and frees its memory. Each page starts it again. Saved in this browser.',
       stopNote: 'Your programs are kept.',
       introPurpose: 'A small RISC-V computer runs your programs. It is made of software, and it is called the guest. It uses the processor and memory of your device.',
       introPolicy: name => `It stops after <span data-intro-minutes></span> minutes without a run. Use <strong>${name}</strong> in the header to change the time, or to stop it sooner. Your programs are kept.`,
-      introStatus: {
+      introStatus: Object.fromEntries(Object.entries({
+        ...defaultText.introStatus,
         preparing: () => 'The code runner is getting ready. This does not run your program.',
         starting: 'The code runner is getting ready. Then your program starts.',
         building: 'Your program is getting ready to run.',
@@ -90,7 +93,7 @@ export function mountRunner() {
         finished: 'Your program has done one step. Go back to the lesson to see what changed.',
         'program-failed': 'Your program has ended. Go back to the lesson to see how it ended.',
         prepared: 'The code runner is ready. Go back to the lesson, and then choose Run.',
-      },
+      }).map(([phase, words]) => [phase, here(words)])),
     },
     messages: {
       idle: 'It starts by itself when you choose Run or Step.',

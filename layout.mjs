@@ -81,6 +81,8 @@ ${course.chapters.map(chapter => `<section class="chapter" aria-labelledby="chap
 ${list(chapter, `${chapter.folder}/`)}
 </section>`).join('\n')}
 <p>More chapters are on the way.</p>
+<h2 id="playground">${esc(course.playground.title)}</h2>
+<ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
 <h2>What you will learn</h2>
 <p>${rich(course.goal.text)}</p>
 ${bullets(course.goal.list)}
@@ -93,6 +95,7 @@ export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${
 <p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
 ${list(chapter, '')}`});
 
+const toPlayground = up => `<p class="again needs-runtime"><a href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. This page stays as it is.</span></p>`;
 function editor(source) {
   const rows = source.replace(/\n$/, '').split('\n').length;
   return `<div class="editor"><div class="marker" data-marker hidden></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
@@ -104,6 +107,21 @@ function choice({value, label, output}) {
   const shown = output !== undefined ? `<code class="shown">${esc(output)}</code>` : `<span>${rich(label ?? value)}</span>`;
   return `<label class="choice"><input type="radio" name="guess" value="${esc(value)}" autocomplete="off">${/^[A-Z]$/.test(value) ? `<span class="letter">${value}</span>` : ''}${shown}</label>`;
 }
+
+// The buttons, and what a run shows. `check` adds the place for what the check says.
+const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
+<p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${sentence}</p>
+<div class="needs-runtime">
+<div class="controls">${order}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
+<p class="status" data-status role="status"></p>
+<div class="problem" data-problem hidden></div>
+${check ? `<div class="feedback" data-fix-feedback role="status" hidden></div>\n${extra}` : ''}${unit.registers.length ? `<h3 id="registers-title">Registers</h3>
+<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
+<p class="small" data-others hidden></p>
+` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
+${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
+</section>`;
 
 export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = all[at - 1], after = at < 0 ? undefined : all[at + 1];
@@ -125,19 +143,7 @@ ${body}
 ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
 </section>`;
-  const run = `<section class="lesson-card lesson-run" aria-label="Run">
-<p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${lesson ? ' You can still read what this one does.' : ''}</p>
-<div class="needs-runtime">
-<div class="controls">${order.map(button).join('')}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
-<p class="status" data-status role="status"></p>
-<div class="problem" data-problem hidden></div>
-${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></div>\n'}${unit.registers.length ? `<h3 id="registers-title">Registers</h3>
-<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
-<p class="small" data-others hidden></p>
-` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
-<pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
-${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
-</section>`;
+  const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this one does.' : '', check: !lesson});
   const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${id} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
   const form = lesson ? `<div class="lesson-form is-steps">
 <ol class="steps">
@@ -190,6 +196,7 @@ ${done}
 ${blocks(unit.intro)}
 </div>
 ${form}
+${toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a></nav>`});
@@ -203,6 +210,56 @@ ${blocks(extra.intro)}
 ${plain(extra.download.file)}
 <pre class="plain" tabindex="0" data-program data-from="${extra.download.from}" data-file="${esc(extra.download.file)}"><code>${esc(extra.download.program)}</code></pre>
 <p><button type="button" data-download hidden>Download the file</button></p>
+${toPlayground('../../')}
+<p class="needs-runtime">${rich(extra.download.more)}</p>
 ${extra.parts.map(part => `${part.title ? `<h2>${esc(part.title)}</h2>\n` : ''}${blocks(part.text)}
 ${plain(part.code)}`).join('\n')}
 <nav class="pager" aria-label="Lessons"><a href="../">Back to Chapter ${chapter.number}</a></nav>`});
+
+// Every program on this page is the learner's own. The challenges are here whole, so they can be read without scripts.
+export function playgroundPage(course) {
+  const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean).map(unit => {
+    const title = isTask(unit) ? `Chapter ${chapter.number} task` : unit.question ? `Lesson ${unit.id}` : `Chapter ${chapter.number} more practice`;
+    return [unit.id, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`}];
+  })));
+  const run = runCard({registers: ['named'], output: true, status: true}, {check: true, sentence: ' You can read the challenges.',
+    extra: '<p class="onward"><button type="button" class="primary" data-next hidden>Next challenge</button></p>\n',
+    order: '<button type="button" data-run class="primary">Run</button><button type="button" data-step-button>Step</button>'});
+  const goal = ({fix}) => blocks(fix.goal);
+  return page(course, {title: `${play.title} · ${course.name}`, up: '../', script: 'playground.mjs', body: `<p class="place"><a href="../">Contents</a> <span class="needs-runtime" data-back hidden><a href="../"></a></span></p>
+<h1>${esc(play.title)}</h1>
+<p class="lead">${rich(play.lead)}</p>
+<div class="play" data-playground>
+<div class="play-file needs-runtime"><label for="programs">Program</label> <select id="programs" data-programs></select><button type="button" data-new>New</button></div>
+<section class="play-goal needs-runtime" data-goal tabindex="-1" aria-label="Challenge" hidden></section>
+<div class="card play-code needs-runtime">
+<section class="lesson-code" aria-label="Program">
+<div class="bar"><label for="program">program.s</label><button type="button" data-reset hidden>Reset</button></div>
+${editor(play.blank)}
+<p class="small" data-storage role="status"></p>
+</section>
+</div>
+<div class="card play-run">
+${run}
+</div>
+<div class="play-keep needs-runtime">
+<div class="controls"><button type="button" data-rename>Rename</button><button type="button" data-download>Download</button><button type="button" data-delete>Delete</button></div>
+<form class="controls" data-name-form hidden><label for="name">Name</label><input id="name" data-name maxlength="40" autocomplete="off"><button type="submit">Keep this name</button></form>
+</div>
+</div>
+<h2>Challenges</h2>
+<p>These need only what Chapter 1 teaches. Do them in any order.</p>
+<ul class="lessons challenges">
+${play.challenges.map(item => `<li data-challenge="${item.id}"><span class="tick" aria-hidden="true"></span><span class="what"><strong>${esc(item.title)}</strong> <span class="objective">${rich(item.objective)}</span></span><span class="state" data-state></span><button type="button" class="needs-runtime">Open<span class="visually-hidden"> ${esc(item.title)}</span></button></li>`).join('\n')}
+</ul>
+<div class="no-runtime">
+${play.challenges.map(item => `<h3>${esc(item.title)}</h3>\n${goal(item)}\n${plain(item.fix.program)}`).join('\n')}
+</div>
+<h2>What it can do</h2>
+<p>The playground can:</p>
+${bullets(play.can)}
+<p>It cannot do these things yet:</p>
+${bullets(play.cannot)}
+${play.challenges.map(item => `<template id="${item.id}"><h2>${esc(item.title)}</h2>\n${goal(item)}</template>`).join('\n')}
+<script type="application/json" data-playground-data>${JSON.stringify({blank: play.blank, lessons, challenges: play.challenges.map(({id, title, fix}) => ({id, title, fix}))}).replace(/</g, '\\u003c')}</script>`});
+}

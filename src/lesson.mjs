@@ -4,9 +4,10 @@
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
 import {available, mountRunner} from './machine.mjs';
 import {buildHint, trials, verdict} from './check.mjs';
+import {address} from './programs.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
-import {mountWorkbench, rich} from './workbench.mjs';
+import {feedback, mountWorkbench} from './workbench.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -35,12 +36,6 @@ function save(told = false) {
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
   else if (told) note.textContent = 'Your changes are kept in this browser.';
 }
-function feedback(node, right, head, text) {
-  const strong = document.createElement('strong'), words = document.createElement('span');
-  rich(strong, head); rich(words, text);
-  node.replaceChildren(strong, ' ', words);
-  node.classList.toggle('is-wrong', !right);
-}
 const say = text => { if (isLesson) $('announce').textContent = text; };
 
 function draw() {
@@ -48,6 +43,7 @@ function draw() {
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
+  $('to-playground').href = address($('to-playground'), id, code.value);
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
   const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;
