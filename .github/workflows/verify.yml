@@ -16,16 +16,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - id: shell
+        run: echo "revision=$(node -p 'require("./shell.json").revision')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 3fca33537c201764da5394b41bb6e81fd0e6149a
+          ref: ${{ steps.shell.outputs.revision }}
           path: .work/shared
           persist-credentials: false
       - name: Check that every script parses
         run: for f in *.mjs src/*.mjs src/*.js src/shell/*.mjs content/*.mjs content/*/*.mjs tests/*.mjs tests/*.cjs; do node --check "$f" || exit 1; done
-      - name: Check that the shared project's file is unchanged
-        run: cmp src/shell/runtime-frame.mjs .work/shared/platform/shell/src/runtime-frame.mjs
+      - name: Check that the shared project's files are unchanged
+        run: node shell.mjs check .work/shared
       # There is no released runtime yet, so the tests that run programs are skipped
       # here, and say so. README.md says how to run them with a release build.
       - name: Check the lessons

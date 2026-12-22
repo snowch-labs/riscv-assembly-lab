@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {build, rehearsal} from '../build.mjs';
 import {plan} from '../src/home.mjs';
+import {label} from '../src/machine.mjs';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 build(out);
@@ -25,7 +26,6 @@ test('every page says that programs cannot run yet, and asks nothing of other si
     const text = fs.readFileSync(name, 'utf8');
     if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
     for (const [, address] of text.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(address), address);
-    if (!/chapter-1\/index|on-linux/.test(name)) assert.equal(text.split('Use trusted code only. Keep secrets out').length, 2, name);
     assert.ok(!/ style="|<style|onclick=/.test(text), name);
   }
 });
@@ -34,6 +34,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
   const trial = rehearsal(release), site = new URL('../out/site', import.meta.url).pathname;
   build(site, trial);
   try {
+    for (const {href, file} of [...trial.block.matchAll(/href="([^"]+)">([^<]+)<\/a>, /g)].map(([, href, file]) => ({href, file}))) assert.ok(label(file), `${file} has no plain name: ${href}`);
     assert.match(trial.check('html'), /All 10 pages pass/);
     assert.match(trial.check('site'), /holds no runtime file/);
   } finally { build(site); trial.done(); }

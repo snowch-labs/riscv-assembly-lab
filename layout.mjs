@@ -8,9 +8,10 @@ const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)
 const plain = text => `<pre class="plain" tabindex="0"><code>${esc(text)}</code></pre>`;
 const bullets = lines => `<ul>\n${lines.map(line => `<li>${rich(line)}</li>`).join('\n')}\n</ul>`;
 const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : plain(item.code)).join('\n');
-// Both warnings stand once on every page that a program can start from, and on the home page. Their
-// words are fixed: runtime_pin.py looks for them. The home page says what the guest is.
-const WARNINGS = 'Use trusted code only. Keep secrets out of the guest';
+// Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
+// Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
+const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
+const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.id.endsWith('.task');
@@ -25,14 +26,15 @@ function page(course, {title, up, body, script}) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${esc(title)}</title>
 <link rel="icon" href="${up}app/icon.svg" type="image/svg+xml">
+${SHELL.map(file => `<link rel="stylesheet" href="${up}app/shell/${file}">`).join('\n')}
 <link rel="stylesheet" href="${up}app/course.css">
 <script src="${up}app/theme.js"></script>
+<script type="module" src="${up}app/header.mjs"></script>
 <script type="module" src="${up}app/${script}"></script>
 <a class="skip" href="#main">Skip to the content</a>
-<!-- The shared header takes this header's place, with Settings. -->
 <header class="site-header">
 <a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span class="brand-name">${esc(course.name)}</span></a>
-<div class="header-actions"><button type="button" data-theme-button hidden>Theme</button><a href="#source-and-licences">Source and licences</a></div>
+<div class="header-actions"><a href="#source-and-licences" data-source-link>Source and licences</a></div>
 </header>
 <main id="main" tabindex="-1">
 ${body}
@@ -41,7 +43,7 @@ ${body}
 <details class="source-details">
 <summary><h2 id="source-title">Source and licences</h2></summary>
 <section id="source-and-licences" tabindex="-1" aria-labelledby="source-title">
-${course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. Its source is in the <a href="${course.repository}">course repository</a>. The page code that opens the runtime is from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence.</p>
+${course.block && WARNINGS + course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. Its source is in the <a href="${course.repository}">course repository</a>. The header and the code runner are from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence. The header's icons are Material Symbols by Google, under the <a href="${up}app/shell/header-controls.LICENSE.txt">Apache License 2.0</a>.</p>
 ${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
 `}</section>
 </details>
@@ -71,7 +73,6 @@ ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 <p class="small" data-next-progress>Your progress is kept in this browser.</p></div>
 <a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
-<p class="small">${WARNINGS}, the small computer that runs your programs here.</p>
 <h2>Contents</h2>
 ${course.chapters.map(chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
 <p class="eyebrow">Chapter ${chapter.number}</p>
@@ -136,7 +137,6 @@ ${lesson ? '' : '<div class="feedback" data-fix-feedback role="status" hidden></
 ` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
-<div class="small beside"><p>${WARNINGS}.</p><a href="#source-and-licences">Source and licences</a></div>
 </section>`;
   const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${id} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
   const form = lesson ? `<div class="lesson-form is-steps">

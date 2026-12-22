@@ -59,14 +59,26 @@ node serve.mjs --release FOLDER
 RISCV_RELEASE=FOLDER node --test tests/*.test.mjs
 ```
 
+## The shared header
+
+This command takes the shared files from another revision of the shared project. It
+stops if they need a file that the course does not take yet.
+
+```sh
+node shell.mjs import REVISION
+```
+
+A deploy stops while `shell.json` names a revision that is not on that project's main.
+
 `tests/browser.cjs` tests the pages in Chromium with Playwright. Its first lines say how.
 
 | Folder or file | What it holds |
 | --- | --- |
 | `content/` | The lessons, as data. Its README describes the fields |
 | `layout.mjs`, `build.mjs` | Turn the lessons into pages |
-| `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the runtime. They know nothing about lessons |
-| `src/shell/` | A file of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged. It opens the runtime |
+| `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the code runner and the runtime. They know nothing about lessons |
+| `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
+| `src/header.mjs` | Puts the shared header and Settings on every page |
 | `src/steps.mjs` | Shows a lesson as four steps |
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
 | `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |

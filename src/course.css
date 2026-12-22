@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT */
-:root{--paper:#faf8f2;--ink:#182f2e;--accent:#ad3b13;--on-accent:#fffefa;--line:#7d8b86;--soft:#cdd4cb;--card:#fffefa;--muted:#4b5f5e;--done:#2f6b4f;--warn:#8a5a00;
+:root{--page:#fffefa;--paper:#faf8f2;--ink:#182f2e;--accent:#ad3b13;--on-accent:#fffefa;--line:#7d8b86;--soft:#cdd4cb;--card:#fffefa;--muted:#4b5f5e;--done:#2f6b4f;--warn:#8a5a00;
 --good-bg:#eef5ef;--warn-bg:#fbf3e2;--code-bg:#122727;--code-ink:#e2f6d6;--code-dim:#8fae9f;--code-next:#2c5750;--code-error:#6b2f1f;--mark:#ffd27a;
 font:106%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-:root[data-theme=dark]{--paper:#122122;--ink:#edf4e7;--accent:#ffad84;--on-accent:#1c1009;--line:#7f9894;--soft:#3c5452;--card:#1c302f;--muted:#b9cbc6;--done:#86d0a8;--warn:#f0c46c;
+:root[data-theme=dark]{--page:#1c302f;--paper:#122122;--ink:#edf4e7;--accent:#ffad84;--on-accent:#1c1009;--line:#7f9894;--soft:#3c5452;--card:#1c302f;--muted:#b9cbc6;--done:#86d0a8;--warn:#f0c46c;
 --good-bg:#1e3b32;--warn-bg:#3b3220;--code-bg:#0b1717;color-scheme:dark}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){--paper:#122122;--ink:#edf4e7;--accent:#ffad84;--on-accent:#1c1009;--line:#7f9894;--soft:#3c5452;--card:#1c302f;--muted:#b9cbc6;--done:#86d0a8;--warn:#f0c46c;
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--page:#1c302f;--paper:#122122;--ink:#edf4e7;--accent:#ffad84;--on-accent:#1c1009;--line:#7f9894;--soft:#3c5452;--card:#1c302f;--muted:#b9cbc6;--done:#86d0a8;--warn:#f0c46c;
 --good-bg:#1e3b32;--warn-bg:#3b3220;--code-bg:#0b1717;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -26,8 +26,8 @@ ul{padding-left:1.3rem;margin:.5rem 0}li{margin:.2rem 0}
 button,.button{min-height:48px;border:1px solid var(--line);color:inherit;background:var(--card);border-radius:.5rem;font:inherit;font-weight:600;padding:.5rem .95rem;cursor:pointer;touch-action:manipulation}
 button:hover,.button:hover{text-decoration:underline}
 button[aria-disabled=true]{opacity:.55;cursor:default;text-decoration:none}
-button.primary,.button,.is-checking [data-run]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.button{display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;text-align:center}
+button.primary,a.button,.is-checking [data-run]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+a.button{display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;text-align:center}
 .controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .quiet{border:0;background:none;color:var(--accent);padding:0 .3rem;min-height:44px;text-decoration:underline;font-size:.95rem}
@@ -39,10 +39,8 @@ button.primary,.button,.is-checking [data-run]{background:var(--accent);color:va
 .brand{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;color:var(--ink);text-decoration:none;font-size:1.1rem;font-weight:700}
 .brand:hover{text-decoration:underline}
 .brand>span:first-child{font:bold 1.05rem ui-monospace,monospace;background:var(--accent);color:var(--on-accent);padding:.25rem .5rem;border-radius:.45rem}
-.header-actions{display:flex;flex-wrap:wrap;align-items:center;margin-left:auto}
-.header-actions a,.header-actions button{display:inline-flex;align-items:center;min-height:48px;padding:0 .6rem;color:var(--ink);font-weight:600;border:0;background:none}
-/* One row, whatever the device's font: the link takes two lines when it must. */
-@media(max-width:29.99rem){.site-header,.header-actions{flex-wrap:nowrap;column-gap:0;min-width:0}.header-actions a,.header-actions button{padding:0 .4rem;font-size:.92rem;line-height:1.2}.brand{min-width:44px}.brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.header-actions{display:flex;align-items:center;margin-left:auto}
+.header-actions a{display:inline-flex;align-items:center;min-height:48px;padding:0 .6rem;color:var(--ink);font-weight:600}
 .place{margin:.6rem 0 0;font-size:.95rem}
 .place a{display:inline-flex;align-items:center;min-height:44px;margin-right:.6rem}
 
@@ -120,7 +118,6 @@ pre.plain{background:var(--code-bg);color:var(--code-ink);border-radius:.55rem;p
 @media not print{
 .is-waiting:not(.is-wide) .lesson-code,.is-waiting .lesson-predict,.is-waiting [data-fix-goal],.is-waiting .step-how,.is-waiting .lesson-try,.is-waiting .step-more{display:none}
 }
-.beside{display:flex;align-items:center;gap:.8rem;margin:.5rem 0 0}.beside p{flex:1;margin:0;line-height:1.35}.beside a{display:inline-flex;align-items:center;min-height:44px;max-width:45%}
 .step-more,.lesson-try{margin-top:.6rem}
 .step-more>summary,.lesson-try>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:.95rem}
 .step-more>summary::before,.lesson-try>summary::before{content:"\25B8";content:"\25B8" / ""}

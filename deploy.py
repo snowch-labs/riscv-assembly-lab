@@ -4,7 +4,8 @@
 They follow C Foundry's deploy.py. Merging a pull request is the approval, and
 reverting it is the way back.
 
-  deploy.py gate   only main's head, protected, and with its check passed
+  deploy.py gate   only main's head, protected, with its check passed, and with
+                   the shared project's files from a revision on that project's main
   deploy.py live   Pages serves exactly the files of out/site
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +21,7 @@ import urllib.parse
 import urllib.request
 
 REPO = 'snowch-labs/riscv-assembly-lab'
+SHARED = 'snowch-labs/course-and-lab-shared'
 ROOT = 'https://snowch-labs.github.io/riscv-assembly-lab/'
 SITE = Path('out/site')
 CHECK = 'course'
@@ -45,6 +47,9 @@ def gate(env):
     runs = [run for run in api(f'repos/{REPO}/commits/{commit}/check-runs?check_name={CHECK}&filter=latest')['check_runs']
             if run['app']['slug'] == 'github-actions']
     require(runs and all(run['conclusion'] == 'success' for run in runs), f'the {CHECK} check has not passed for this commit')
+    revision = json.loads(Path('shell.json').read_text())['revision']
+    require(api(f'repos/{SHARED}/compare/main...{revision}')['status'] in ('behind', 'identical'),
+            'shell.json names a revision that is not on main of ' + SHARED)
     print('This commit may be deployed')
 
 

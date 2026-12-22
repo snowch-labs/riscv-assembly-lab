@@ -2,7 +2,7 @@
 // One lesson, or one program to write: the guess, what happened, the program to mend,
 // and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
-import {ask, available} from './machine.mjs';
+import {available, mountRunner} from './machine.mjs';
 import {buildHint, trials, verdict} from './check.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
@@ -135,7 +135,7 @@ function mount() {
       // A line can take more than one step. The answer comes when all of it has run.
       if (live && asGiven() && question.until !== 'end' && (!question.line || (ran === question.line && line !== ran))) answered(`Line ${ran} has run`);
     },
-    async ended(result) {
+    async ended(result, ask) {
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
         const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
@@ -204,5 +204,5 @@ function mount() {
 
 const canRun = Boolean(await available());
 document.documentElement.classList.toggle('can-run', canRun);
-if (canRun) mount();
+if (canRun) { mountRunner(); mount(); }
 article.dataset.ready = '';

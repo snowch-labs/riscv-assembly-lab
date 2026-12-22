@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
-// The page's link to the runtime. Nothing else knows where it is or how it answers.
-// runtime.json names the released runtime, or none. The runtime runs in its own frame,
-// opened by the shared project's shell/runtime-frame.mjs at the first run.
+// The page's link to the machine that runs programs. Nothing else knows where it is or
+// how it answers. runtime.json names the released runtime, or none. The shared code
+// runner owns the machine: it starts it at the first run, shows the introduction with
+// the warnings and the source links, and stops it when nobody uses it.
+import {machineBackend} from './shell/backends.mjs';
+import {mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
 
-const root = new URL('../', import.meta.url);
-let pin, frame, starting;
-// What the page may show while the machine gets ready: how far it is, and a late network.
-export const progress = {part() {}, late() {}};
+const root = new URL('../', import.meta.url), client = {};
+let pin, runner, frame;
 
 // The pinned runtime, or null when there is none yet.
 export const available = () => pin ??= fetch(new URL('runtime.json', root), {cache: 'no-cache'})
@@ -17,35 +18,114 @@ export const available = () => pin ??= fetch(new URL('runtime.json', root), {cac
 const WORDS = {
   network: 'The part that runs programs did not arrive. Check your connection, and then try again.',
   'offline-missing': 'You are offline, and the part that runs programs is not on this device yet. Connect to the internet, and then try again.',
-  'frame-load': 'The part that runs programs did not load. Check your connection, and then load this page again.',
+  'frame-load': 'The part that runs programs did not load. Check your connection, and then try again.',
   withdrawn: 'This version of the part that runs programs was withdrawn, so programs cannot run here now. You can still read the lessons.',
   damaged: 'The copy on this device of the part that runs programs is damaged, so programs cannot run here now.',
   crash: 'The machine that runs your programs broke down. Your program is kept. Try again.',
   'not-started': 'The machine that runs your programs has stopped. Your program is kept. Try again.',
 };
 const OTHER = 'Something went wrong on this page, not in your program. Load the page again.';
+// The words stand beside the program, where the learner can try again. So the shared
+// dialog that offers to load the page again is not needed.
+const plain = error => Object.assign(Error(WORDS[error.detail?.frameCode ?? error.code] ?? OTHER), {reload: false, cause: error});
+const READY = 'Getting ready\u2026';
 
-async function start() {
-  const {runtime_url: address} = await available();
-  if (!frame) {
-    frame = openRuntimeFrame(address, {title: 'The machine that runs your programs'});
-    frame.onEvent(({event, state}) => {
-      if (event === 'crash') starting = undefined;
-      if (event === 'network') progress.late(state === 'waiting');
-    });
-  }
-  await frame.call('start', {}, (done, all) => progress.part(done / all));
-  const {features} = await frame.call('hello');
-  if (!['assembly', 'interrupt'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
+function createMachine() {
+  let asked = false, running = false, quiet;
+  return {
+    async boot({stage, crash}) {
+      try {
+        frame = openRuntimeFrame((await available()).runtime_url, {title: 'The machine that runs your programs'});
+        await frame.retry();
+        quiet = frame.onEvent(({event, state}) => {
+          if (event === 'network' && !running) stage(state === 'waiting' ? 'The network is slow. Still trying\u2026' : READY, 'starting');
+          if (event === 'crash' && running) { running = false; crash(Error(WORDS.crash)); }
+        });
+        asked = true;
+        await frame.call('start', {}, (done, all) => stage(`${READY} ${Math.min(99, Math.round(done / all * 100))}%`, 'starting'));
+        const {features} = await frame.call('hello');
+        if (!['assembly', 'interrupt'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
+        running = true;
+      } catch (error) { throw plain(error); }
+    },
+    async exec({task}, {stage}) {
+      try { return {outcome: await task((name, data = {}) => frame.call(name, data), stage)}; } catch (error) { throw plain(error); }
+    },
+    async destroy() {
+      quiet?.();
+      running = false;
+      if (asked) await frame.call('stop').catch(() => { /* It has ended already. */ });
+    },
+  };
 }
-// ask('start') only gets the machine ready. Every other name is one of the runtime's commands.
-export async function ask(name, data = {}) {
-  try {
-    await (starting ??= start().catch(error => { starting = undefined; throw error; }));
-    return name === 'start' ? undefined : await frame.call(name, data);
-  } catch (error) {
-    const code = error.detail?.frameCode ?? error.code;
-    if (code === 'crash' || code === 'not-started') starting = undefined;
-    throw Object.assign(Error(WORDS[code] ?? OTHER), {code, cause: error});
-  }
+
+// What each source file of the runtime is, by the start of its name.
+const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD.md': 'How to build the runtime', 'gcc-objects': 'The parts of GCC in it',
+  tinyemu: 'Source of the emulator', linux: 'Source of Linux', busybox: 'Source of BusyBox', binutils: 'Source of the assembler and linker', musl: 'Source of the C library',
+  gcc: 'Source of GCC', emscripten: 'Source of the compiler for the emulator'};
+export const label = file => SOURCES[Object.keys(SOURCES).find(start => file.startsWith(start))];
+const labels = () => Object.fromEntries([...document.querySelectorAll('.source-files a')].map(link => link.textContent.trim()).filter(label).map(file => [file, label(file)]));
+
+const AGAIN = 'Run or Step starts it again.';
+// Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
+export function mountRunner() {
+  runner = mountCodeRunner({
+    appId: 'riscv-assembly-lab', introVersion: 1, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
+    createBackend: machineBackend(createMachine, {stages: {booting: READY}}),
+    text: {
+      recoveryPlace: 'lesson',
+      memoryLabel: 'Memory in use', timeLabel: 'Last run',
+      measureNote: 'The runtime does not report its memory yet. The time is from Run or Step to the result, and includes getting ready.',
+      timeoutHelp: 'It stops after this time without a run, and frees its memory. Each page starts it again. Saved in this browser.',
+      stopNote: 'Your programs are kept.',
+      introPurpose: 'A small RISC-V computer runs your programs. It is made of software, and it is called the guest. It uses the processor and memory of your device.',
+      introPolicy: name => `It stops after <span data-intro-minutes></span> minutes without a run. Use <strong>${name}</strong> in the header to change the time, or to stop it sooner. Your programs are kept.`,
+      introStatus: {
+        preparing: () => 'The code runner is getting ready. This does not run your program.',
+        starting: 'The code runner is getting ready. Then your program starts.',
+        building: 'Your program is getting ready to run.',
+        running: 'Your program is running.',
+        done: 'Your program ran to its end. Go back to the lesson to see what it did.',
+        // The reply to one step says nothing of an end.
+        finished: 'Your program has done one step. Go back to the lesson to see what changed.',
+        'program-failed': 'Your program has ended. Go back to the lesson to see how it ended.',
+        prepared: 'The code runner is ready. Go back to the lesson, and then choose Run.',
+      },
+    },
+    messages: {
+      idle: 'It starts by itself when you choose Run or Step.',
+      startFailed: error => error, waiting: READY,
+      idleStopped: minutes => `It stopped after ${minutes} minutes without a run. Your programs are kept.`,
+      released: `It has stopped, and its memory is free. ${AGAIN}`,
+      runStopped: `You stopped the code runner. Your program is kept. ${AGAIN}`,
+      failed: `The code runner stopped. ${AGAIN}`,
+      prepared: () => 'Ready to run your programs.', ready: 'Ready for another run.',
+      crashed: `The code runner stopped. ${AGAIN}`, crashError: WORDS.crash,
+      timeLimit: 'The code runner stopped because it did not answer.',
+      timedOut: () => 'The code runner did not answer, so it was stopped. Your program is kept. Try again.',
+      startTimedOut: () => 'The code runner did not get ready in time. Your program is kept. Try again.',
+      cannotStart: `The code runner could not start. ${AGAIN}`,
+    },
+  });
+  // The panel can start the machine too, and it covers most of a phone.
+  const more = document.createElement('p'), link = document.createElement('a');
+  more.className = 'runner-setting-note runner-sources';
+  link.href = '#source-and-licences';
+  link.textContent = 'Source and licences';
+  more.append(link);
+  document.getElementById('code-runner-dialog').append(more);
 }
+
+// Runs task(ask, stage) on the machine, which starts if it has to. ask(name, data) is one
+// of the runtime's commands. The task returns how the program ended, in the shared code
+// runner's words. tell(words, phase) hears how far it is.
+export const work = (task, tell) => new Promise((done, fail) => runner.execute(client, '', {type: 'run', task}, reply => {
+  if (reply.cancelled) fail(Error(reply.stage));
+  else if (reply.stage) tell(reply.stage, reply.phase);
+  else if (reply.error) fail(Error(reply.error));
+  else done();
+}));
+// Ends the program that runs. The machine goes on.
+export const interrupt = () => frame.call('interrupt').catch(() => { /* The request that it was for says why. */ });
+// The machine has gone, and with it the program that it held.
+export const onGone = act => runner.addEventListener('change', () => { if (runner.state === 'stopped') act(); });

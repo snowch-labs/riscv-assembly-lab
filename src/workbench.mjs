@@ -4,9 +4,9 @@
 //
 // mountWorkbench(root, {registers, on}) finds its parts in root by their data-
 // names. It calls on.busy(), on.start(), on.edited(), on.stepped(state) and
-// on.ended(result), and asks on.buildFailed(source, reply) for better words than the
+// on.ended(result, ask), and asks on.buildFailed(source, reply) for better words than the
 // usual ones. A page with two programs changes between them with swap().
-import {ask, progress} from './machine.mjs';
+import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {buildHelp, endHelp} from './messages.mjs';
 
@@ -118,34 +118,42 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     on.busy?.();
   }
 
-  async function build() {
-    if (built === text()) return true;
+  // Returns nothing when the program is built, and otherwise how it went wrong.
+  async function build(ask, stage) {
+    if (built === text()) return;
     built = null;
+    stage('Building\u2026', 'compiling');
     const source = text(), reply = await ask('build', {source});
-    if (reply.ok) { built = source; builds++; failed = false; return true; }
+    stage('Running\u2026', 'running');
+    if (reply.ok) { built = source; builds++; failed = false; return; }
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
-    if (reply.stage === 'stopped') { missed = here; say('You stopped it.'); drawEditor(); return false; }
+    if (reply.stage === 'stopped') { missed = here; say('You stopped it.'); drawEditor(); return 'stopped'; }
     failed = true;
     say('The program did not build, so nothing ran.');
     const help = buildHelp(source, reply), own = on.buildFailed?.(source, reply);
     problem(help.line, own ?? help.text, reply.out, reply.stage);
-    return false;
+    return 'build-failed';
   }
   async function work(task) {
     if (busy) return;
     setBusy(true);
-    let ready = false;
-    const slow = setTimeout(() => { if (ready) ui.stop.hidden = false; else say('Getting ready\u2026'); }, 600);
-    progress.part = share => { if (!ready) say(`Getting ready\u2026 ${Math.min(99, Math.round(share * 100))}%`); };
-    progress.late = is => { if (!ready) say(is ? 'The network is slow. Still trying\u2026' : 'Getting ready\u2026'); };
+    // A machine that is ready at once needs no words.
+    let waiting = '', long = false;
+    const slow = setTimeout(() => { long = true; if (waiting) say(waiting); else ui.stop.hidden = false; }, 600);
     try {
-      await ask('start');
-      ready = true;
-      missed = null;
-      ui.problem.hidden = true; error = 0;
-      on.start?.();
-      await task();
+      await onMachine(async (ask, stage) => {
+        if (long) ui.stop.hidden = false;
+        waiting = '';
+        missed = null;
+        ui.problem.hidden = true; error = 0;
+        on.start?.();
+        return task(ask, stage);
+      }, (words, phase) => {
+        if (phase !== 'starting') return;
+        waiting = words;
+        if (long) say(words);
+      });
     } catch (reason) {
       built = null; stepping = false; missed = here;
       ui.restart.hidden = true; next = 0; drawEditor();
@@ -165,16 +173,21 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
     say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
   }
-  const run = () => work(async () => {
-    if (!await build()) return;
+  // How the program ended, for the code runner. Nothing after a step that was not the last.
+  const outcome = ({end}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 ? 'done' : 'program-failed';
+  const run = () => work(async (ask, stage) => {
+    const wrong = await build(ask, stage);
+    if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
     shown = true; stale(false);
     drawRegisters(result.regs); drawOutput(result); finished(result);
-    await on.ended?.(result);
+    await on.ended?.(result, ask);
+    return outcome(result);
   });
-  const step = (restart = false) => work(async () => {
+  const step = (restart = false) => work(async (ask, stage) => {
     const again = restart || !stepping || built !== text();
-    if (!await build()) return;
+    const wrong = await build(ask, stage);
+    if (wrong) return wrong;
     let result = await ask('step', {restart: again});
     // There is nowhere to type yet, so a program that reads finds the end of its input.
     if (result.waiting) result = await ask('end');
@@ -193,19 +206,28 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
     }
     on.stepped?.(result);
-    if (!result.live) await on.ended?.(result);
+    if (!result.live) await on.ended?.(result, ask);
+    return outcome(result);
   });
 
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
-  ui.stop.addEventListener('click', () => ask('interrupt').catch(() => { /* The request that it was for says why. */ }));
+  ui.stop.addEventListener('click', interrupt);
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
     if (shown) { stale(true); say('You have changed the program. Run it to see what it does now.'); }
     drawEditor();
     on.edited?.();
+  });
+  onGone(() => {
+    built = null; builds++;
+    if (busy || !stepping) return;
+    stepping = false; next = 0; ui.restart.hidden = true;
+    say('The code runner has stopped. Step starts this program again from its first line.');
+    drawEditor();
+    on.busy?.();
   });
   new ResizeObserver(drawEditor).observe(ui.code.parentElement);
   clear();

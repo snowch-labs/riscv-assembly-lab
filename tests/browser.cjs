@@ -30,7 +30,7 @@ const contrast = () => {
   const parse = text => (text.match(/[\d.]+/g) ?? []).map(Number), found = [];
   const light = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
   for (const node of document.querySelectorAll('body *')) {
-    if (!node.checkVisibility() || ![...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())) continue;
+    if (!node.checkVisibility() || node.getClientRects()[0]?.width <= 1 || ![...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())) continue;
     let under = node, back;
     for (; under; under = under.parentElement) { back = parse(getComputedStyle(under).backgroundColor); if (back[3] !== 0 && back.length) break; }
     if (!under) back = parse(getComputedStyle(document.documentElement).backgroundColor);
@@ -59,8 +59,10 @@ const layout = () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
   if (!live) console.log('skip everything that runs a program: RISCV_RELEASE is not set');
-  const open = async (base, options = {}) => {
+  // The introduction to the code runner covers the page at the first run. Only the check of it sees it.
+  const open = async (base, {intro = false, ...options} = {}) => {
     const context = await browser.newContext({viewport: {width: 390, height: 844}, reducedMotion: 'reduce', ...options});
+    if (!intro) await context.addInitScript(() => { try { localStorage.setItem('riscv-assembly-lab:code-runner-intro:1', '1'); } catch { /* Not a page. */ } });
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -82,6 +84,8 @@ const layout = () => {
         await go(address);
         for (const width of WIDTHS) {
           await page.setViewportSize({width, height: height(width)});
+          // The page hears of a new width a moment later.
+          await page.waitForFunction(() => { const form = document.querySelector('[data-current]'); return !form || form.classList.contains('is-wide') === matchMedia('(min-width: 48rem)').matches; });
           const {wide, small, twice, unnamed, rows} = await page.evaluate(layout);
           assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
           assert.deepEqual([small, twice, unnamed], [[], [], 0], `${address} at ${width}`);
@@ -134,7 +138,7 @@ const layout = () => {
     await context.close();
   });
   await check('text at 200% still fits, at 390 and 1280 px', async () => {
-    const {page, context, go} = await open(plain);
+    const {page, context, go} = await open(live ?? plain);
     for (const address of pages) for (const width of [390, 1280]) {
       await page.setViewportSize({width, height: height(width)});
       await go(address);
@@ -145,7 +149,7 @@ const layout = () => {
     await context.close();
   });
   await check('a device with a wider font still gets a header of one row', async () => {
-    const {page, context, go} = await open(plain, {viewport: {width: 320, height: 844}});
+    const {page, context, go} = await open(live ?? plain, {viewport: {width: 320, height: 844}});
     for (const address of pages) {
       await go(address);
       await page.evaluate(() => { document.documentElement.style.letterSpacing = '.09em'; });
@@ -159,11 +163,18 @@ const layout = () => {
     for (const address of pages) { await go(address); assert.equal(await page.evaluate(() => document.getAnimations().length), 0); }
     await context.close();
   });
-  await check('the Theme button works and is kept', async () => {
-    const {page, context, go} = await open(plain, {colorScheme: 'light'});
-    await go(''); await page.click('[data-theme-button]');
+  await check('Settings keeps a theme, goes back to the device\'s, and says that nothing is saved for offline use', async () => {
+    const {page, context, go} = await open(plain, {colorScheme: 'light'}), theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    await go(''); await page.click('#app-status-open'); await page.getByLabel('Dark').check();
+    assert.match(await page.locator('#app-status-dialog').innerText(), /cannot be saved on your device yet/);
+    assert.deepEqual(await page.evaluate(contrast), []);
     await go('chapter-1/');
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    assert.equal(await theme(), 'dark');
+    await page.click('#app-status-open'); await page.getByLabel('Same as device').check();
+    await page.keyboard.press('Escape');
+    assert.ok(await page.evaluate(() => document.activeElement.id === 'app-status-open'));
+    await go('');
+    assert.equal(await theme(), 'light');
     await context.close();
   });
 
@@ -527,6 +538,79 @@ const layout = () => {
       await context.close();
     });
   }
+  if (live) {
+    for (const width of [320, 390, 1280]) await check(`the first run at ${width} px opens the introduction, with both warnings and every source link`, async () => {
+      const {page, context, errors, go} = await open(live, {intro: true, viewport: {width, height: width === 320 ? 568 : height(width)}});
+      const intro = page.locator('#code-runner-intro-dialog'), phase = () => page.locator('[data-intro-phase]').getAttribute('data-intro-phase');
+      const shown = selector => page.locator(selector).evaluate(node => { const box = node.getBoundingClientRect(), over = document.elementFromPoint(box.left + 5, box.top + box.height / 2); return box.top >= 0 && box.bottom <= innerHeight && node.contains(over); });
+      await go('chapter-1/lesson-1/'); await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(400);
+      assert.equal(await intro.isVisible(), false);
+      await page.click('[data-run]'); await intro.waitFor();
+      assert.equal(await page.locator('#runner-intro-warnings').innerText(), 'Use trusted code only. Keep secrets out of the guest.');
+      for (const part of ['#runner-intro-warnings', '[data-intro-sources] summary', '[data-intro-back]']) assert.ok(await shown(part), part);
+      await page.waitForFunction(() => document.querySelector('[data-intro-phase]').dataset.introPhase === 'done');
+      assert.match(await page.locator('[data-intro-status]').innerText(), /ran to its end/);
+      const links = selector => page.$$eval(selector, nodes => nodes.map(node => node.href));
+      assert.deepEqual(await links('[data-intro-sources] a'), await links('#source-and-licences a'));
+      await page.click('[data-intro-sources] summary');
+      assert.match(await page.locator('[data-intro-sources]').innerText(), /Source of the emulator \(tinyemu/);
+      assert.deepEqual(await page.evaluate(contrast), []);
+      const {wide, twice, unnamed} = await page.evaluate(layout);
+      assert.deepEqual([wide <= 0, twice, unnamed], [true, [], 0]);
+      if (shots && width === 390) { await page.click('[data-intro-sources] summary'); await page.screenshot({path: path.join(shots, 'first-run-390.png')}); }
+      // A reload does not count as seen. Closing it does.
+      await page.reload(); await page.waitForSelector('article[data-ready]');
+      await page.click('[data-run]'); await intro.waitFor(); await page.click('[data-intro-back]');
+      assert.ok(await page.evaluate(() => document.activeElement.matches('[data-run]')), 'the focus goes back to Run');
+      await settled(page);
+      await go('chapter-1/lesson-2/'); await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(400);
+      await press(page, 'step-button');
+      assert.equal(await intro.isVisible(), false);
+      assert.equal(await phase(), 'finished');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('the introduction says it when the runtime does not arrive, and shows again until it is closed', async () => {
+      const {page, context, go} = await open(live, {intro: true, serviceWorkers: 'block'});
+      page.setDefaultTimeout(150000);
+      await context.route('**/machine.gz', route => route.abort());
+      await go('chapter-1/lesson-1/'); await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(400);
+      await page.click('[data-run]');
+      await page.waitForFunction(() => document.querySelector('[data-intro-phase]').dataset.introPhase === 'start-failed');
+      assert.equal(await page.locator('dialog[open]').count(), 1);
+      await page.keyboard.press('Escape');
+      assert.match(await text(page, 'status'), /^The part that runs programs did not arrive/);
+      await context.close();
+    });
+    await check('Code runner in the header stops the machine, and the lesson says so and goes on', async () => {
+      const {page, context, errors, go} = await open(live), panel = page.locator('#code-runner-dialog');
+      await go('chapter-1/lesson-2/'); await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(400);
+      await press(page, 'step-button'); await press(page, 'step-button');
+      await page.click('#code-runner-open');
+      assert.deepEqual(await page.evaluate(contrast), []);
+      await panel.locator('[data-runner-free]').click(); await page.keyboard.press('Escape');
+      assert.match(await text(page, 'status'), /^The code runner has stopped\. Step starts this program again/);
+      await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 5 ran\. Now t0 holds 3/);
+      // While a program runs.
+      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await page.click('[data-run]'); await page.waitForSelector('[data-stop]:visible');
+      await page.click('#code-runner-open'); await panel.locator('[data-runner-stop]').click(); await settled(page);
+      assert.match(await text(page, 'status'), /^You stopped the code runner\. Your program is kept/);
+      await page.keyboard.press('Escape');
+      await page.fill('[data-code]', chapter.lessons[1].program); await press(page, 'run');
+      assert.match(await text(page, 'status'), /ran to its end/);
+      // It can start first, and it leads to the source links.
+      await page.reload(); await page.waitForSelector('article[data-ready]');
+      await page.click('#code-runner-open'); await panel.locator('[data-runner-start]').click();
+      await page.waitForFunction(() => document.querySelector('#code-runner-open').dataset.runnerAvailability === 'ready');
+      await panel.locator('.runner-sources a').click();
+      assert.equal(await panel.isVisible(), false);
+      assert.ok(await page.locator('#source-and-licences').isVisible());
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  }
   await check('Source and licences is one closed line, and the link in the header opens it', async () => {
     const {page, context, go} = await open(live ?? plain);
     for (const address of ['', 'chapter-1/lesson-2/']) {
@@ -538,10 +622,10 @@ const layout = () => {
       assert.ok((await page.evaluate(layout)).wide <= 0);
     }
     if (live) {
-      // Beside Run too. Following it leaves the learner's step as it is.
+      // It leaves the learner's step as it is.
       await page.reload(); await page.waitForSelector('article[data-ready]');
       await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(450);
-      await page.click('.beside a'); await page.waitForTimeout(450);
+      await page.click('.header-actions a'); await page.waitForTimeout(450);
       assert.ok(await page.locator('#source-and-licences').isVisible());
       assert.equal(await page.locator('.lesson-form').getAttribute('data-current'), 'run');
     }
