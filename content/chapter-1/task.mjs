@@ -2,11 +2,10 @@
 import {asm, ENDING} from '../system.mjs';
 
 export default {
-  id: '1.task',
-  folder: 'task',
+  id: 'task',
   title: 'A fence round a garden',
   objective: 'Write the calculation yourself.',
-  intro: ['This time you write the instructions. Everything you need is in lessons 1.5 and 1.7.'],
+  intro: ['This time you write the instructions. Everything you need is in lessons {add} and {running-total}.'],
   action: 'run',
   registers: ['t0', 't1', 't2'],
   fix: {
@@ -43,7 +42,7 @@ ${ENDING}`,
       {phase: 'again', fails: ['t0', 't1'], text: 'The number 26 is right for this garden only. The page tried other gardens, and your answer did not follow. Let the processor add the registers.'},
       {phase: 'again', text: 'Nearly. The page tried another garden, and your answer did not follow. Read the registers themselves, whatever they hold.'},
     ],
-    general: 'Go round the garden one side at a time: long, short, long, short. Add each side to the total in `t2` as you did in lesson 1.7.',
+    general: 'Go round the garden one side at a time: long, short, long, short. Add each side to the total in `t2` as you did in lesson {running-total}.',
     pass: 'You wrote the calculation yourself. The page also tried gardens of other sizes, and your fence fitted each time.',
   },
 };

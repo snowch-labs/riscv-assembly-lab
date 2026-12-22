@@ -21,8 +21,7 @@ _start:
 ${ENDING}`;
 
 export default {
-  id: '1.1',
-  folder: 'lesson-1',
+  id: 'first-program',
   title: 'Run your first program',
   objective: 'Run a whole program and see what it shows.',
   intro: [
@@ -63,17 +62,20 @@ export default {
   tries: ['Put your own name in the message on line 4. Keep both quotation marks. Then run it again.'],
   takeaway: 'The text between the quotation marks is what shows. A newline ends the line.',
   fix: {
-    goal: ['This program should show the message on one line. It shows it on two lines.'],
-    program: program(String.raw`Hi from\nRISC-V!\n`),
-    expect: {out: 'Hi from RISC-V!'},
+    goal: ['This program should show `Hi` and `Bye` on two lines. It shows them on one line.'],
+    program: program(String.raw`Hi Bye\n`),
+    expect: {out: 'Hi\nBye'},
     hints: [
-      {phase: 'output', out: '^Hi fromRISC-V!$', text: 'Nearly. The space between the two words is part of the text. Put one where the newline was.'},
-      {phase: 'output', out: '^Hi from ?n ?RISC-V!$', text: 'One letter is left over. The backslash and the `n` after it belong together. Take out both, and leave a space.'},
-      {phase: 'output', out: String.raw`^ *Hi +from +RISC-V! *$`, text: 'The words are right. Look at the spaces. There is one between the words, and none before them.'},
-      {phase: 'output', out: String.raw`^Hi from *\n *RISC-V!$`, text: 'It still shows two lines. A newline ends a line wherever it stands. Which one comes too early?'},
+      {phase: 'output', out: '^Hi\\nBye\\n?\\0$', text: 'The two lines are right. But `.asciz` also sends one more character, a zero that does not show. Use `.ascii` as the example does.'},
+      {phase: 'output', out: '^Hi */n *Bye', text: 'The slash leans the wrong way. Compare it with the one at the end of the text.'},
+      {phase: 'output', out: '^Hi ?n ?Bye$', text: 'The backslash is missing. It and the `n` after it belong together.'},
+      {phase: 'output', out: '^HiBye$', text: 'Nothing is between the two words now. What stands for the end of a line?'},
+      {phase: 'output', out: '^Hi +Bye$', text: 'It still shows one line. Which two characters stand for the end of a line?'},
+      {phase: 'output', out: String.raw`^ *Hi *\n *Bye *$`, text: 'There are two lines now, but one has an extra space. A space beside a newline is part of the text too.'},
+      {phase: 'output', out: String.raw`^Hi\n+Bye\n*$`, text: 'There is an empty line. Each newline ends one line, so one is enough here.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Only the text on line 4 needs a change, and it stays between its quotation marks. Are the other lines as they were?'},
     ],
-    general: 'Output should be the one line in the goal. Only the text on line 4 needs a change.',
+    general: 'Output should be the two lines in the goal. Only the text on line 4 needs a change.',
     pass: 'A newline ends the line wherever it stands in the text.',
   },
 };

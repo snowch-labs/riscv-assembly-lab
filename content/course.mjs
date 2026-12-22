@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. The home page, the chapter pages and the links
-// between lessons all come from this list.
+// The course's contents, in order. The home page, the chapter pages, the links between
+// lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import first from './chapter-1/first-program.mjs';
 import stepping from './chapter-1/stepping.mjs';
+import add from './chapter-1/add.mjs';
+import total from './chapter-1/total.mjs';
 import large from './chapter-1/large-number.mjs';
 import start from './chapter-1/start.mjs';
-import add from './chapter-1/add.mjs';
 import end from './chapter-1/end.mjs';
-import total from './chapter-1/total.mjs';
 import task from './chapter-1/task.mjs';
 import practice from './chapter-1/practice.mjs';
 import linux from './chapter-1/linux.mjs';
 
-export const COURSE = {
+const course = {
   name: 'RISC-V Assembly',
   mark: 'RV',
   repository: 'https://github.com/snowch-labs/riscv-assembly-lab',
@@ -37,9 +37,27 @@ export const COURSE = {
     title: 'Your first programs',
     summary: 'Run a program one step at a time, add numbers, and end it.',
     lead: 'Start here. You run small programs, watch the numbers change inside the processor, and mend a program in every lesson.',
-    lessons: [first, stepping, large, start, add, end, total],
+    lessons: [first, stepping, add, total, large, start, end],
     task,
     practice,
     extra: linux,
   }],
 };
+
+// Gives every page its number, its folder and the name its saved work has. None but the
+// number depends on the order. In text, {end} stands for the number of the lesson `end`.
+// Programs and patterns are left as they are.
+const NOT_TEXT = new Set(['program', 'answer', 'code', 'source', 'message', 'out', 'output', 'id']);
+function numbered({chapters, ...rest}) {
+  const numbers = {};
+  chapters = chapters.map(chapter => {
+    const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
+    for (const [i, {id}] of chapter.lessons.entries()) numbers[id] = `${chapter.number}.${i + 1}`;
+    return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id])), task: page(chapter.task, 'task'),
+      practice: page(chapter.practice, 'practice'), extra: page(chapter.extra, 'extra')};
+  });
+  const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
+    Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
+  return {...rest, chapters: fill(chapters)};
+}
+export const COURSE = numbered(course);

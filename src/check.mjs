@@ -26,8 +26,9 @@ const copies = again => again.register in again.expect;
 export function trials(fix) {
   const list = [{}, {start: 1000}];
   for (const again of fix.again ?? []) {
-    const {register, from, to} = again;
-    list.push({changes: [{register, from, to}]});
+    const {register, from, to} = again, change = {register, from, to};
+    // Twice, for a program that puts the number there twice. Each change is made once.
+    list.push({changes: [change, change]});
     if (copies(again)) list.push({changes: [{from, to}]});
   }
   return {trials: list, maxSteps: 20000};
@@ -82,7 +83,7 @@ export function verdict(fix, source, results) {
     const runs = [rest.shift()];
     if (copies(again)) runs.push(rest.shift());
     // A run in which the register never held the number proves nothing.
-    if (!runs.some(result => result.changed === 1 && good(result, again.expect))) fails.push(again.name);
+    if (!runs.some(result => result.changed > 0 && good(result, again.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
   return {pass: true, phase: 'pass', text: fix.pass};

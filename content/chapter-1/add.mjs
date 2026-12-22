@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
-const program = line => asm`
+const program = (a, b, line) => asm`
 .text
 .globl _start
 _start:
     # Add two numbers
-    li t0, 7
-    li t1, 5
+    li ${a}, 7
+    li ${b}, 5
     ${line}
 
 ${ENDING}`;
 
 export default {
-  id: '1.5',
-  folder: 'lesson-5',
+  id: 'add',
   title: 'Add two numbers',
   objective: 'Add two registers and see which one changes.',
   intro: [
     'With `addi` the number to add is written in the line. Often both numbers are in registers already. Then you use `add` and name three registers. Two hold the numbers, and one gets the sum.',
+    'Lines 5 and 6 put two numbers in registers first. The name `li` is short for load immediate. It puts a number in a register.',
   ],
-  program: program('add t2, t0, t1'),
+  program: program('t0', 't1', 'add t2, t0, t1'),
   action: 'step',
   registers: ['t0', 't1', 't2'],
   question: {
@@ -50,25 +50,25 @@ export default {
   takeaway: 'The first register named gets the answer. The others keep their numbers.',
   fix: {
     goal: ['This program names the right registers in the wrong order. It should:', {list: [
-      'keep the 7 in `t0` and the 5 in `t1`',
-      'put their sum in `t2`',
+      'keep the 7 in `t1` and the 5 in `t2`',
+      'put their sum in `t0`',
     ]}],
-    program: program('add t0, t1, t2'),
-    expect: {t0: 7, t1: 5, t2: 12},
+    program: program('t1', 't2', 'add t1, t2, t0'),
+    expect: {t1: 7, t2: 5, t0: 12},
     again: [
-      {name: 't0', register: 't0', from: 7, to: 19, expect: {t0: 19, t1: 5, t2: 24}},
-      {name: 't1', register: 't1', from: 5, to: 6, expect: {t0: 7, t1: 6, t2: 13}},
+      {name: 't1', register: 't1', from: 7, to: 19, expect: {t1: 19, t2: 5, t0: 24}},
+      {name: 't2', register: 't2', from: 5, to: 6, expect: {t1: 7, t2: 6, t0: 13}},
     ],
     hints: [
-      {phase: 'registers', regs: {t0: 5}, text: 'Line 7 changed `t0` because it is named first. Which register should get the sum?'},
-      {phase: 'registers', wrong: ['t0', 't1'], text: 'A register that should only be read has changed. The first one named is the one that changes. Which should that be?'},
-      {phase: 'registers', regs: {t2: 14}, text: 'The sum goes to the right place now. But 14 is 7 + 7, so one register is read twice.'},
-      {phase: 'registers', regs: {t2: 10}, text: 'The sum goes to the right place now. But 10 is 5 + 5, so one register is read twice.'},
-      {phase: 'again', fails: ['t0', 't1'], text: 'The number 12 is right for 7 and 5 only. The page put other numbers in the registers, and your answer did not follow. Let the processor add the two registers.'},
-      {phase: 'again', fails: ['t0'], text: 'Nearly. The page put 19 in `t0` and your answer did not follow. Read `t0` itself, whatever number it holds.'},
-      {phase: 'again', fails: ['t1'], text: 'Nearly. The page put 6 in `t1` and your answer did not follow. Read `t1` itself, whatever number it holds.'},
+      {phase: 'registers', regs: {t1: 5}, text: 'Line 7 changed `t1` because it is named first. Which register should get the sum?'},
+      {phase: 'registers', wrong: ['t1', 't2'], text: 'A register that should only be read has changed. The first one named is the one that changes. Which should that be here?'},
+      {phase: 'registers', regs: {t0: 14}, text: 'The sum goes to the right place now. But 14 is 7 + 7, so one register is read twice.'},
+      {phase: 'registers', regs: {t0: 10}, text: 'The sum goes to the right place now. But 10 is 5 + 5, so one register is read twice.'},
+      {phase: 'again', fails: ['t1', 't2'], text: 'The number 12 is right for 7 and 5 only. The page put other numbers in the registers, and your answer did not follow. Let the processor add the two registers.'},
+      {phase: 'again', fails: ['t1'], text: 'Nearly. The page put 19 in `t1` and your answer did not follow. Read `t1` itself, whatever number it holds.'},
+      {phase: 'again', fails: ['t2'], text: 'Nearly. The page put 6 in `t2` and your answer did not follow. Read `t2` itself, whatever number it holds.'},
     ],
     general: 'The first register in the line gets the sum. The two after it are read.',
-    pass: 'The register that gets the sum comes first. The page also put other numbers in `t0` and `t1` and the sum was right each time.',
+    pass: 'The register that gets the sum comes first. The page also put other numbers in `t1` and `t2` and the sum was right each time.',
   },
 };
