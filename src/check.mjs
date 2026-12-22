@@ -5,8 +5,9 @@
 // The page runs the program as written, and then again with something changed:
 //   start    every register but sp starts with another number. This finds a program
 //            that works only because a register happened to hold 0;
-//   again    a number is changed in one register, as the lesson says. This finds an
-//            answer that was typed in, or worked out from the wrong register.
+//   again    the first time a register holds a number, the page puts another there, as
+//            the lesson says. This finds an answer that was typed in, or worked out
+//            from the wrong register.
 // Where the changed register must also end with the new number, a second run changes
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
@@ -20,15 +21,16 @@ export const shown = out => out.replace(/\n$/, '');
 const code = source => source.replace(/#.*/g, '');
 const copies = again => again.register in again.expect;
 
-// The runs to ask the runtime for, in the order that verdict() reads them.
+// What to ask the runtime for, in the order that verdict() reads it. The limit counts
+// instructions, so an endless program ends at once, on a slow phone too.
 export function trials(fix) {
   const list = [{}, {start: 1000}];
   for (const again of fix.again ?? []) {
     const {register, from, to} = again;
-    list.push({change: {register, from, to}});
-    if (copies(again)) list.push({change: {any: true, from, to}});
+    list.push({changes: [{register, from, to}]});
+    if (copies(again)) list.push({changes: [{from, to}]});
   }
-  return list;
+  return {trials: list, maxSteps: 20000};
 }
 
 const wrongIn = (result, expect) => Object.keys(expect).filter(name => name !== 'out')
@@ -37,7 +39,7 @@ const good = (result, expect) => Boolean(result.regs) && result.end.status === 0
   && (expect.out === undefined || shown(result.out) === expect.out);
 
 const USUAL = {
-  timeout: 'The program did not end. Its last three lines should end it. Put them back as they were, and look for a line that sends the program round for ever.',
+  endless: 'The program did not end. Its last three lines should end it. Put them back as they were, and look for a line that sends the program round for ever.',
   crash: 'The program did not end as it should. Its last three lines end it. Put them back as they were.',
   status: 'The last three lines end the program, and one of them has changed. Put them back as they were.',
   start: 'Nearly. This works only if a register holds 0 before the program puts anything in it. On another computer it may not.',
@@ -68,7 +70,7 @@ export function verdict(fix, source, results) {
     return {pass: false, phase, text: own ?? USUAL[phase] ?? fix.general, usual: !own};
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
-  if (first.end.timeout) return fail('timeout');
+  if (first.end.steps || first.end.timeout) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');
   if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out) return fail('output', {out: shown(first.out)});
@@ -79,7 +81,8 @@ export function verdict(fix, source, results) {
   for (const again of fix.again ?? []) {
     const runs = [rest.shift()];
     if (copies(again)) runs.push(rest.shift());
-    if (!runs.some(result => good(result, again.expect))) fails.push(again.name);
+    // A run in which the register never held the number proves nothing.
+    if (!runs.some(result => result.changed === 1 && good(result, again.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
   return {pass: true, phase: 'pass', text: fix.pass};

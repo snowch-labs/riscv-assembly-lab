@@ -26,11 +26,11 @@ export default {
     line: 5,
     text: 'How many instructions does the assembler make from this line?',
     choices: [
-      {value: '1', text: '1',
+      {value: '1', label: '1',
         mistake: 'One line of a program is always one instruction',
         head: 'You chose 1, but there are 2.',
         text: 'The number is too large for one instruction. The first puts 4096 in `t0` and the second adds 1.'},
-      {value: '2', text: '2', right: true,
+      {value: '2', label: '2', right: true,
         head: 'You chose 2. That is right.',
         text: 'The number is too large for one instruction. The first puts 4096 in `t0` and the second adds 1.'},
     ],
@@ -39,7 +39,7 @@ export default {
   run: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
-    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger one. So for 4097 the assembler used `lui` first, which can load 4096. Then it used `addi` for the 1 that was missing.',
+    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger one. So for 4097 the assembler used `lui` first, which can load 4096. A second instruction added the 1 that was missing, much as `addi` would.',
     'A small number needs only one instruction. For 3, the assembler makes the same `addi` that you saw in lesson 1.2.',
   ],
   tries: ['Change 4097 to 2047 and step through it again. Then try 2048. How many steps does line 5 take each time?'],

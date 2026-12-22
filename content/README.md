@@ -12,11 +12,13 @@ numbers and the last lines that every program shares.
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
+| `noStep` | The lesson shows no Step button yet |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `pass` |
 
-A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
+A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
+show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
 
 In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block.
 

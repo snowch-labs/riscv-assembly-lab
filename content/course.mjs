@@ -11,6 +11,7 @@ import add from './chapter-1/add.mjs';
 import end from './chapter-1/end.mjs';
 import total from './chapter-1/total.mjs';
 import task from './chapter-1/task.mjs';
+import practice from './chapter-1/practice.mjs';
 import linux from './chapter-1/linux.mjs';
 
 export const COURSE = {
@@ -20,6 +21,16 @@ export const COURSE = {
   heading: 'Learn RISC-V assembly',
   lead: 'Write very small programs and watch what each line does inside the processor. Assembly is the language closest to the one a processor runs. RISC-V is a design for processors that anyone may use.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
+  goal: {
+    text: 'By the end you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
+    list: [
+      'read a 20-line program that you have not seen before',
+      'write a short program for a task',
+      'find a fault by running one instruction at a time',
+      'explain the assembly that comes out of a small C function',
+    ],
+    plan: 'Chapters 1 to 6 are the main course, and they end with a project. The chapters after that are optional.',
+  },
   chapters: [{
     number: 1,
     folder: 'chapter-1',
@@ -28,6 +39,7 @@ export const COURSE = {
     lead: 'Start here. You run small programs, watch the numbers change inside the processor, and mend a program in every lesson.',
     lessons: [first, stepping, large, start, add, end, total],
     task,
+    practice,
     extra: linux,
   }],
 };

@@ -30,10 +30,10 @@ export default {
     line: 6,
     text: 'What does `t1` hold after this line?',
     choices: [
-      {value: '4', text: '4', right: true,
+      {value: '4', label: '4', right: true,
         head: 'You chose 4. That is right.',
         text: 'Line 6 reads `x0` and adds 4. That is 0 + 4.'},
-      {value: '7', text: '7',
+      {value: '7', label: '7',
         mistake: 'Each line adds to the last answer, as on a calculator',
         head: 'You chose 7, but the answer is 4.',
         text: 'An instruction uses only the registers named in its own line. Line 6 names `x0` and not `t0` so the 3 from line 5 is not used. It works out 0 + 4.'},
@@ -43,9 +43,9 @@ export default {
   run: 'Choose Step. Each time, one instruction runs. Watch which register changes, and go on until the program ends.',
   why: [
     {list: [
-      'Line 5 put 3 in `t0` and changed nothing else.',
-      'Line 6 put 4 in `t1` and did not look at `t0` at all.',
-      'Line 7 did look at another answer. It read `t1` and added 1, so `t2` holds 5.',
+      'Line 5 puts 3 in `t0` and changes nothing else.',
+      'Line 6 puts 4 in `t1` and does not look at `t0` at all.',
+      'Line 7 does use an earlier answer. It reads `t1` and adds 1, so `t2` gets 5.',
     ]},
   ],
   tries: ['Change the 4 on line 6 to 9. Which registers will be different at the end? Decide first, then run it.'],

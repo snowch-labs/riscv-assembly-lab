@@ -7,9 +7,9 @@ import {COURSE} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.extra].filter(Boolean));
+const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean));
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'value', 'expect', 'regs', 'name']);
+const SKIP = new Set(['program', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -37,6 +37,17 @@ test('sentences are short, with no dashes for punctuation', () => {
   }
 });
 
+test('no part of a lesson is given twice, so none is lost', () => {
+  // In JavaScript the last of two equal names wins without a word.
+  for (const name of fs.readdirSync(new URL('../content/chapter-1/', import.meta.url))) {
+    const source = fs.readFileSync(new URL(`../content/chapter-1/${name}`, import.meta.url), 'utf8');
+    for (const [item] of source.matchAll(/\{(?:value|phase|name): [^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)) {
+      const keys = [...item.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, '0').replace(/^\{|\{[^{}]*\}/g, ' ').matchAll(/(\w+):/g)].map(found => found[1]);
+      assert.equal(new Set(keys).size, keys.length, `${name}: ${keys}: ${item.slice(0, 80)}`);
+    }
+  }
+});
+
 test('a phone shows every program line whole', () => {
   for (const unit of units) for (const program of [unit.program, unit.fix?.program].filter(Boolean)) {
     assert.ok(program.endsWith('\n') && !program.includes('\t'));
@@ -53,6 +64,12 @@ test('every lesson has all its parts', () => {
     assert.ok(lesson.registers.length <= 4, `${where}: more registers than fit in a row on a phone`);
     assert.equal(question.choices.filter(choice => choice.right).length, 1, where);
     for (const choice of question.choices) assert.ok(choice.head.startsWith(`You chose ${choice.value[0].toLowerCase()}${choice.value.slice(1)}`) || choice.head.startsWith(`You chose ${choice.value}`), `${where}: ${choice.head}`);
+    // What a choice shows must not give the answer away.
+    for (const choice of question.choices) {
+      const shows = choice.output ?? choice.label ?? choice.value;
+      assert.ok(choice.output !== undefined || choice.label || /^Line \d+$/.test(choice.value), `${where}: ${choice.value} shows nothing`);
+      assert.ok(shows.length < 75 && choice.head && choice.text && shows !== choice.text, `${where}: ${shows}`);
+    }
     // Each wrong answer is a mistake that people really make.
     for (const choice of question.choices) assert.equal(Boolean(choice.mistake), !choice.right, `${where}: ${choice.value}`);
     assert.notEqual(fix.program, lesson.program);
@@ -62,7 +79,7 @@ test('every lesson has all its parts', () => {
 });
 
 test('hints are for the learner, and never hold the answer', () => {
-  for (const unit of units.filter(unit => unit.fix)) for (const change of ATTEMPTS[unit.id].right) for (const [, answer] of change) {
+  for (const unit of units.filter(unit => unit.fix)) if (unit.program) for (const change of ATTEMPTS[unit.id].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
     for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.id}: ${text}`);

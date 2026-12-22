@@ -10,6 +10,9 @@
 //   wrong    [change, some words of the hint they must get]
 //
 // A change is a list of [old text, new text].
+import practice from '../content/chapter-1/practice.mjs';
+
+const EMPTY = practice.fix.program;
 const S = String.raw;
 const HI = 'Hi from RISC-V!\n';
 const YOURS = '# Your code here';
@@ -24,6 +27,8 @@ export const ATTEMPTS = {
       [[S`from\nRISC`, 'from RISC']],
       [[S`from\nRISC-V!\n`, 'from RISC-V!']],
       [[S`"Hi from\nRISC-V!\n"`, S`"Hi from " , "RISC-V!\n"`]],
+      // Number 2 reaches Output too, as it does on Linux.
+      [[S`from\nRISC`, 'from RISC'], ['li a0, 1', 'li a0, 2']],
       // The assembler drops a backslash that it does not know, so this shows the goal.
       [[S`from\nRISC`, S`from \RISC`]],
       [[S`.ascii "Hi from\nRISC-V!\n"`, S`.ascii "Hi from "` + '\n' + S`    .ascii "RISC-V!\n"`]],
@@ -37,6 +42,8 @@ export const ATTEMPTS = {
       [[[S`from\nRISC`, S`from\n RISC`]], 'still shows two lines'],
       [[[S`from\nRISC`, S`from \nRISC`]], 'still shows two lines'],
       [[[S`"Hi from\nRISC-V!\n"`, '""']], 'Nothing showed'],
+      [[[S`from\nRISC`, 'from RISC'], ['li a0, 1', 'li a0, 3']], 'Are the other lines as they were'],
+      [[[S`from\nRISC`, 'from RISC'], ['li a2, length', 'li a2, 4']], 'Only the text on line 4'],
       [[[S`from\nRISC-V!`, 'from RISCV']], 'Only the text on line 4'],
       [[[S`RISC-V!\n"`, S`RISC-V!\n`]], 'One quotation mark is missing'],
       [[['"Hi from', 'Hi from']], 'One quotation mark is missing'],
@@ -210,6 +217,24 @@ export const ATTEMPTS = {
       [[[YOURS, 'add T2, t0, t1']], 'small letters'],
       [[[YOURS, 'add t2, t0, t1\n    addi t2, t2, t0']], 'a register where the number should be'],
       [[[YOURS, '\u2212']], 'only looks like a minus sign'],
+    ],
+  },
+  '1.practice': {
+    fault: {build: true, hint: 'where the program begins'},
+    right: [
+      [[EMPTY, practice.answer]],
+      [[EMPTY, practice.answer.replace('.text\n', '')]],
+      [[EMPTY, practice.answer.replace('li t0, 30', 'addi t0, x0, 30')]],
+    ],
+    wrong: [
+      [[[EMPTY, practice.answer.slice(0, practice.answer.indexOf('    # End'))]], 'ran past its last line'],
+      [[[EMPTY, practice.answer.replace(/li a7, \d+/, 'li a7, 1000')]], 'compare them with lesson 1.6'],
+      [[[EMPTY, practice.answer.replace('li a0, 0', 'li a0, 21')]], 'exit status is not 0'],
+      [[[EMPTY, practice.answer.replace(/    add .*\n/g, '')]], 'Nothing is in `t2` yet'],
+      [[[EMPTY, practice.answer.replace('li t3, 8', 'li t2, 8')]], 'not where it should be'],
+      [[[EMPTY, practice.answer.replace('t2, t2, t3', 't2, t0, t3')]], 'goes on from the last answer'],
+      [[[EMPTY, practice.answer.replace(/    add .*\n/, '').replace(/add t2.*/, 'li t2, 50')]], 'these three numbers only'],
+      [[[EMPTY, practice.answer.replace('.globl _start\n', '')]], 'cannot find it'],
     ],
   },
 };

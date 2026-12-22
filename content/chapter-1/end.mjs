@@ -19,7 +19,7 @@ export default {
   objective: 'Ask the system to end the program.',
   intro: [
     'Every program so far has had the same last lines. They ask the system to end the program. The system is the software that starts programs and does jobs for them.',
-    `Line 11 says which job you want. The number ${EXIT} in \`a7\` means: end this program. Line 10 puts 0 in \`a0\` and that is the exit status. The system passes it on to whatever started the program. There, 0 means that all went well.`,
+    `Line 11 says which job you want. The number ${EXIT} in \`a7\` means: end this program. Line 10 puts 0 in \`a0\` and that is the exit status. The system passes it on to whatever started the program. An exit status of 0 means that all went well.`,
     'Line 12 makes the request. The name `ecall` is short for environment call.',
   ],
   program: program(ENDING),
@@ -39,7 +39,7 @@ export default {
         mistake: 'The exit status is printed',
         head: 'You chose B, but Output stays empty.',
         text: 'The 0 goes to the system, as the exit status. It is not text to show.'},
-      {value: 'C', text: 'Nothing', right: true,
+      {value: 'C', label: 'Nothing', right: true,
         head: 'You chose C. That is right.',
         text: 'This program asks for one thing only: to end. It never asks to show anything.'},
     ],

@@ -27,11 +27,12 @@ export default {
   objective: 'Run a whole program and see what it shows.',
   intro: [
     'This program shows a short message and then ends. The message is on line 4.',
-    'You do not need to understand every line yet. Later lessons take the program apart.',
+    'Most of the other lines will mean nothing to you yet, and that is fine. Later lessons take the program apart.',
   ],
   program: program(String.raw`Hi from RISC-V!\n`),
   note: 'A line that starts with `#` is a comment. It is a note for people, and it does nothing.',
   action: 'run',
+  noStep: true,
   output: true,
   registers: [],
   question: {
@@ -70,7 +71,7 @@ export default {
       {phase: 'output', out: '^Hi from ?n ?RISC-V!$', text: 'One letter is left over. The backslash and the `n` after it belong together. Take out both, and leave a space.'},
       {phase: 'output', out: String.raw`^ *Hi +from +RISC-V! *$`, text: 'The words are right. Look at the spaces. There is one between the words, and none before them.'},
       {phase: 'output', out: String.raw`^Hi from *\n *RISC-V!$`, text: 'It still shows two lines. A newline ends a line wherever it stands. Which one comes too early?'},
-      {phase: 'output', out: '^$', text: 'Nothing showed. The text on line 4 has to stay between its quotation marks.'},
+      {phase: 'output', out: '^$', text: 'Nothing showed. Only the text on line 4 needs a change, and it stays between its quotation marks. Are the other lines as they were?'},
     ],
     general: 'Output should be the one line in the goal. Only the text on line 4 needs a change.',
     pass: 'A newline ends the line wherever it stands in the text.',

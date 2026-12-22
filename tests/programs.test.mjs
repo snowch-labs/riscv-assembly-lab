@@ -13,7 +13,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
 const folder = process.env.RISCV_RUNTIME;
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task].filter(Boolean));
+const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean));
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 
@@ -47,7 +47,7 @@ async function check(engine, fix, source) {
   const build = await engine.build({source});
   if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? buildHelp(source, build).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
-  const results = await engine.trials({trials: trials(fix)});
+  const results = await engine.trials(trials(fix));
   return {...verdict(fix, source, results), first: results[0]};
 }
 
