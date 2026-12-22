@@ -56,11 +56,11 @@ async function check(engine, fix, source) {
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
   const engine = await open(folder);
   for (const unit of units) {
-    const known = ATTEMPTS[unit.id];
-    assert.ok(known, `${unit.id} has no attempts`);
+    const known = ATTEMPTS[unit.key];
+    assert.ok(known, `${unit.key} has no attempts`);
     if (unit.program) {
       const examples = [{name: 'as given', change: [], ...known.example}, ...known.tries.map(item => ({name: `Try it: ${label(item.change)}`, ...item}))];
-      for (const item of examples) await t.test(`${unit.id} example, ${item.name}`, async () => {
+      for (const item of examples) await t.test(`${unit.key} example, ${item.name}`, async () => {
         const build = await engine.build({source: apply(unit.program, item.change)});
         assert.ok(build.ok, build.out);
         assert.deepEqual(build.messages, [], 'no warnings');
@@ -71,29 +71,29 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         if (item.lines) assert.deepEqual(lines, item.lines);
         if (item.first) assert.equal(lines[0], item.first);
         if (item.never) assert.ok(!lines.includes(item.never));
-        note(unit.id, 'example', item.name, `${summary(ran)} | lines stepped ${lines.join(' ')}`);
+        note(unit.key, 'example', item.name, `${summary(ran)} | lines stepped ${lines.join(' ')}`);
       });
     }
-    await t.test(`${unit.id} program to mend, as given`, async () => {
+    await t.test(`${unit.key} program to mend, as given`, async () => {
       const {fault} = known, result = await check(engine, unit.fix, unit.fix.program);
       assert.equal(result.pass, false);
       assert.equal(result.phase === 'build', Boolean(fault.build));
       assert.equal(result.phase === 'crash', Boolean(fault.crash));
       if (result.first) matches(result.first, fault);
       assert.ok(result.text.includes(fault.hint), result.text);
-      note(unit.id, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
+      note(unit.key, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
-    for (const change of known.right) await t.test(`${unit.id} right: ${label(change)}`, async () => {
+    for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
       assert.equal(result.text, unit.fix.pass);
-      note(unit.id, 'right', label(change), `${summary(result.first)} | pass`);
+      note(unit.key, 'right', label(change), `${summary(result.first)} | pass`);
     });
-    for (const [change, words] of known.wrong) await t.test(`${unit.id} wrong: ${label(change)}`, async () => {
+    for (const [change, words] of known.wrong) await t.test(`${unit.key} wrong: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
-      note(unit.id, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
+      note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
   }
   if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);

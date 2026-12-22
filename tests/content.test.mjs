@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE} from '../content/course.mjs';
+import {COURSE, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
@@ -16,6 +16,8 @@ function* texts(item, where) {
   else if (item && typeof item === 'object') for (const [key, part] of Object.entries(item)) if (!SKIP.has(key)) yield* texts(part, `${where}.${key}`);
 }
 const all = [...texts({...COURSE, repository: 0}, 'course')];
+// The files of every chapter, as [name, source].
+const content = new URL('../content/', import.meta.url), files = fs.readdirSync(content, {recursive: true}).filter(name => /^(chapter-|playground).*\.mjs$/.test(name)).map(name => [name, fs.readFileSync(new URL(name, content), 'utf8')]);
 
 test('inline code names one thing and never starts a sentence', () => {
   assert.ok(all.length > 200);
@@ -39,8 +41,7 @@ test('sentences are short, with no dashes for punctuation', () => {
 
 test('no part of a lesson is given twice, so none is lost', () => {
   // In JavaScript the last of two equal names wins without a word.
-  for (const name of fs.readdirSync(new URL('../content/chapter-1/', import.meta.url))) {
-    const source = fs.readFileSync(new URL(`../content/chapter-1/${name}`, import.meta.url), 'utf8');
+  for (const [name, source] of files) {
     for (const [item] of source.matchAll(/\{(?:value|phase|name): [^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)) {
       const keys = [...item.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, '0').replace(/^\{|\{[^{}]*\}/g, ' ').matchAll(/(\w+):/g)].map(found => found[1]);
       assert.equal(new Set(keys).size, keys.length, `${name}: ${keys}: ${item.slice(0, 80)}`);
@@ -57,7 +58,7 @@ test('a phone shows every program line whole', () => {
 
 test('every lesson has all its parts', () => {
   for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons) {
-    const {question, fix} = lesson, where = lesson.id;
+    const {question, fix} = lesson, where = lesson.key;
     for (const part of ['title', 'objective', 'intro', 'program', 'action', 'question', 'run', 'why', 'tries', 'takeaway', 'fix']) assert.ok(lesson[part]?.length ?? lesson[part], `${where}: ${part}`);
     assert.ok(['run', 'step'].includes(lesson.action));
     assert.ok(lesson.output || lesson.registers.length, `${where}: nothing to watch`);
@@ -76,21 +77,20 @@ test('every lesson has all its parts', () => {
     assert.ok(fix.general && fix.pass && fix.hints.length);
     assert.equal(lesson.program.split('\n').length <= 21, true);
     // The example must not be the answer: that can be copied without a thought.
-    for (const change of ATTEMPTS[lesson.id].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
+    for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
 });
 
 test('hints are for the learner, and never hold the answer', () => {
-  for (const unit of units.filter(unit => unit.fix)) if (unit.id !== '1.practice') for (const change of ATTEMPTS[unit.id].right) for (const [, answer] of change) {
+  for (const unit of units.filter(unit => unit.fix)) if (unit.kind !== 'practice') for (const change of ATTEMPTS[unit.key].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
-    for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.id}: ${text}`);
+    for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
   }
 });
 
 test("the system's numbers are in one place", () => {
-  for (const file of fs.readdirSync(new URL('../content/chapter-1/', import.meta.url)))
-    assert.ok(!new RegExp(`a7, (${WRITE}|${EXIT})\\b`).test(fs.readFileSync(new URL(`../content/chapter-1/${file}`, import.meta.url), 'utf8')), file);
+  for (const [name, source] of files) assert.ok(!new RegExp(`a7, (${WRITE}|${EXIT})\\b`).test(source), name);
 });
 
 test('numbers follow the order, and saved work does not depend on it', () => {
@@ -101,6 +101,15 @@ test('numbers follow the order, and saved work does not depend on it', () => {
     assert.ok(!/\d/.test(lesson.id), `${lesson.id}: a name with a number in it goes wrong when lessons move`);
   }
   // Text names a lesson as {name}. A number that somebody typed would stay behind.
-  for (const name of fs.readdirSync(new URL('../content/', import.meta.url), {recursive: true}).filter(name => name.endsWith('.mjs')))
-    assert.ok(!/[Ll]essons? \d/.test(fs.readFileSync(new URL(`../content/${name}`, import.meta.url), 'utf8')), name);
+  for (const [name, source] of files) assert.ok(!/[Ll]essons? \d/.test(source), name);
+});
+
+test('no two lessons have the same name, and each chapter has a task of its own', () => {
+  const lesson = id => ({id, intro: ['See lesson {add}.']}), chapter = (number, ...names) => ({number, folder: `chapter-${number}`, lessons: names.map(lesson), task: lesson('task')});
+  const make = (...chapters) => numbered({playground: {challenges: []}, chapters}).chapters;
+  assert.throws(() => make(chapter(1, 'add'), chapter(2, 'loop', 'add')), /Two lessons are called add: 1\.1 and 2\.2/);
+  assert.throws(() => make(chapter(1, 'add', 'task')), /Two pages of chapter 1 are called task/);
+  const [one, two] = make(chapter(1, 'add'), chapter(2, 'loop'));
+  assert.deepEqual([one.task.key, two.task.key, two.task.intro[0]], ['chapter-1/task', 'chapter-2/task', 'See lesson 1.1.']);
+  assert.deepEqual(units.filter(unit => unit.fix).map(unit => unit.key).sort(), Object.keys(ATTEMPTS).sort(), 'every program to mend has its attempts, and none is left over');
 });

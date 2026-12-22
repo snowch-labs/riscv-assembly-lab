@@ -9,7 +9,8 @@
 //   right    changes to that program that must pass
 //   wrong    [change, some words of the hint they must get]
 //
-// A change is a list of [old text, new text].
+// A change is a list of [old text, new text]. A program goes by its chapter and its name,
+// because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/chapter-1/practice.mjs';
 
 const EMPTY = practice.fix.program;
@@ -17,10 +18,11 @@ const S = String.raw;
 const COLOURS = S`Red Green Blue\n`;
 const HI = 'Hi from RISC-V!\n';
 const YOURS = '# Your code here';
+const FAR = 'addi t1, t0, 3000';
 const LATE = ['_start:\n', ''];
 
 export const ATTEMPTS = {
-  'first-program': {
+  'chapter-1/first-program': {
     example: {out: HI, status: 0},
     tries: [{change: [['Hi from RISC-V!', 'Hi from Ada!']], out: 'Hi from Ada!\n', status: 0}],
     fault: {out: 'Hi Bye\n', status: 0, hint: 'still shows one line'},
@@ -54,7 +56,7 @@ export const ATTEMPTS = {
       [[['.globl _start\n', '']], 'cannot find it'],
     ],
   },
-  stepping: {
+  'chapter-1/stepping': {
     example: {regs: {t0: 3, t1: 4, t2: 5}, out: '', status: 0, lines: [5, 6, 7, 10, 11, 12]},
     tries: [{change: [['x0, 4', 'x0, 9']], regs: {t0: 3, t1: 9, t2: 10}, status: 0}],
     fault: {regs: {t0: 10, t1: 30, t2: 35}, status: 0, hint: 'worked out 10 + 20'},
@@ -85,7 +87,7 @@ export const ATTEMPTS = {
       [[['li a0, 0\n', 'li a0, 0\nagain:\n    j again\n']], 'did not end'],
     ],
   },
-  add: {
+  'chapter-1/add': {
     example: {regs: {t0: 7, t1: 5, t2: 12}, out: '', status: 0, lines: [5, 6, 7, 10, 11, 12]},
     tries: [{change: [['t2, t0, t1', 't2, t0, t0']], regs: {t0: 7, t1: 5, t2: 14}, status: 0}],
     fault: {regs: {t0: 0, t1: 5, t2: 5}, status: 0, hint: 'changed `t1` because it is named first'},
@@ -111,7 +113,7 @@ export const ATTEMPTS = {
       [[['add t1, t2, t0', 'add t0, t0, t1\n    add t0, t0, t2']], 'holds 0 before the program'],
     ],
   },
-  'running-total': {
+  'chapter-1/running-total': {
     example: {regs: {t0: 7, t1: 5, t2: 21, t3: 9}, out: '', status: 0, lines: [5, 6, 7, 8, 9, 12, 13, 14]},
     tries: [{change: [['t2, t2, t3', 't2, t2, t2']], regs: {t2: 24}, status: 0}],
     fault: {regs: {t0: 7, t1: 5, t2: 11, t3: 9, t4: 4}, status: 0, hint: 'which is 7 + 4'},
@@ -136,33 +138,38 @@ export const ATTEMPTS = {
       [[['add t2, t0, t4', 'add t2, t2, t3, t4']], 'too much here'],
     ],
   },
-  'large-number': {
+  'chapter-1/large-number': {
     example: {regs: {t0: 4097}, out: '', status: 0, lines: [5, 5, 8, 9, 10]},
     tries: [
       {change: [['4097', '2047']], regs: {t0: 2047}, status: 0, lines: [5, 8, 9, 10]},
       {change: [['4097', '2048']], regs: {t0: 2048}, status: 0, lines: [5, 5, 8, 9, 10]},
     ],
-    fault: {build: true, hint: 'too small for this number'},
+    fault: {build: true, hint: 'no room for 3000'},
     right: [
-      [['addi t0, x0, 5000', 'li t0, 5000']],
-      [['addi t0, x0, 5000', 'li t0, 0x1388']],
-      [['addi t0, x0, 5000', 'lui t0, 1\n    addi t0, t0, 904']],
-      [['addi t0, x0, 5000', 'addi t0, x0, 2047\n    addi t0, t0, 2047\n    addi t0, t0, 906']],
+      [[FAR, 'li t2, 3000\n    add t1, t0, t2']],
+      [[FAR, 'li t1, 3000\n    add t1, t1, t0']],
+      [[FAR, 'addi t1, t0, 2047\n    addi t1, t1, 953']],
+      [[FAR, 'addi t1, t0, 1500\n    addi t1, t1, 1500']],
+      [[FAR, 'lui t2, 1\n    addi t2, t2, -1096\n    add t1, t0, t2']],
+      [[FAR, 'li t2, 0xbb8\n    add t1, t2, t0']],
     ],
     wrong: [
-      [[['5000', '2047']], 'accepts 2047'],
-      [[['5000', '4096']], 'too small for this number'],
-      [[['addi t0, x0, 5000', 'li t0, 4097']], 'the number from the example'],
-      [[['addi t0, x0, 5000', 'li t0, 4096']], 'Now `t0` holds 4096'],
-      [[['addi t0, x0, 5000', 'lui t0, 1']], 'Now `t0` holds 4096'],
-      [[['addi t0, x0, 5000', 'lui t0, 5000']], 'steps of 4096'],
-      [[['addi t0, x0, 5000', 'addi t0, x0, 5']], 'became two instructions'],
-      [[['addi t0, x0, 5000', 'lui t0, 1\n    addi t0, x0, 904']], 'the 4096 is lost'],
-      [[['addi t0, x0, 5000', 'li t0 5000']], 'Put a comma between them'],
-      [[['addi t0, x0, 5000', 'addi t0, t0, 2047\n    addi t0, t0, 2047\n    addi t0, t0, 906']], 'holds 0 before the program'],
+      [[['3000\n\n', '2047\n\n']], 'not enough'],
+      [[['3000\n\n', '2048\n\n']], 'no room for 3000'],
+      [[[FAR, 'li t1, 3000']], 'has not been added'],
+      [[[FAR, 'li t2, 3000']], 'Nothing is in `t1` yet'],
+      [[[FAR, 'li t0, 3000\n    add t1, t0, t0']], 'The 500 in `t0` is lost'],
+      [[[FAR, 'li t1, 3500']], 'right for this number only'],
+      [[[FAR, 'li t2, 3000\n    addi t1, t2, 500']], 'right for this number only'],
+      [[[FAR, 'lui t2, 3000\n    add t1, t0, t2']], 'steps of 4096'],
+      [[[FAR, 'li t2, 3000\n    add t1, t0, t3']], 'Which register holds the 3000'],
+      [[[FAR, 'add t1, t0, 3000']], 'number where a register should be'],
+      [[[FAR, 'li t2, 3000\n    addi t1, t0, t2']], 'a register where the number should be'],
+      [[[FAR, 'li t2, 3000\n    add t0, t0, t2']], 'The 500 in `t0` is lost'],
+      [[[FAR, 'li t2, 30000\n    add t1, t0, t2']], 'Two things have to happen'],
     ],
   },
-  start: {
+  'chapter-1/start': {
     example: {out: HI, status: 0, first: 11},
     tries: [{change: [['\n_start:\n', '\n    li a0, 5\n_start:\n']], out: HI, status: 0, first: 12, never: 9}],
     fault: {regs: {t0: 0, t1: 4}, status: 0, hint: 'Line 3 did not run'},
@@ -188,7 +195,7 @@ export const ATTEMPTS = {
       [[LATE, ['.globl _start\n', '.globl _start\n_start:\n'], ['    addi t1, t0, 4\n', '']], 'nothing was added to it'],
     ],
   },
-  end: {
+  'chapter-1/end': {
     example: {regs: {t2: 12, a0: 0, a7: 93}, crash: true, out: ''},
     tries: [
       {change: [['li a7, 93\n', 'li a7, 93\n    ecall\n']], regs: {t2: 12}, out: '', status: 0},
@@ -201,6 +208,8 @@ export const ATTEMPTS = {
       [['    li a0, 0\n    ecall\n    li a7, 93\n', '    mv a0, x0\n    addi a7, x0, 93\n    ecall\n']],
     ],
     wrong: [
+      // What "Try it" has just told the learner to do.
+      [[['    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'There are two requests now'],
       [[['    ecall\n    li a7, 93\n', '    li a7, 92\n    ecall\n']], 'Compare `a7`'],
       [[['    ecall\n    li a7, 93\n', '    ecall\n']], 'Compare `a7`'],
       [[['    ecall\n', '']], 'ran on past its last line'],
@@ -214,7 +223,7 @@ export const ATTEMPTS = {
       [[['    li a0, 0\n    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'holds 0 before the program'],
     ],
   },
-  task: {
+  'chapter-1/task': {
     fault: {regs: {t0: 8, t1: 5, t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
     right: [
       [[YOURS, 'add t2, t0, t1\n    add t2, t2, t0\n    add t2, t2, t1']],
@@ -240,7 +249,7 @@ export const ATTEMPTS = {
       [[[YOURS, '\u2212']], 'only looks like a minus sign'],
     ],
   },
-  'more-practice': {
+  'chapter-1/more-practice': {
     fault: {build: true, hint: 'where the program begins'},
     right: [
       [[EMPTY, practice.answer]],

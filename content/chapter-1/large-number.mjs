@@ -49,18 +49,32 @@ export default {
   tries: ['Change 4097 to 2047 and step through it again. Then try 2048. How many steps does line 5 take each time?'],
   takeaway: 'One line of your program can become more than one instruction.',
   fix: {
-    goal: ['This program should make `t0` hold 5000. The assembler stops at line 5, so nothing runs.'],
-    program: program('addi t0, x0, 5000'),
-    expect: {t0: 5000},
+    goal: ['Line 8 should add 3000 to the number in `t0` and put the answer in `t1` but the assembler stops there. So nothing runs. The answer should be 3500.'],
+    program: asm`
+.text
+.globl _start
+_start:
+    # A number
+    li t0, 500
+
+    # Add 3000 to it
+    addi t1, t0, 3000
+
+${ENDING}`,
+    registers: ['t0', 't1'],
+    expect: {t0: 500, t1: 3500},
+    again: [{name: 't0', register: 't0', from: 500, to: 700, expect: {t0: 700, t1: 3700}}],
     hints: [
-      {phase: 'build', message: '^illegal operands', source: String.raw`\baddi\b`, text: 'One `addi` is too small for this number. What can you write so that the assembler uses two instructions?'},
-      {phase: 'registers', regs: {t0: 2047}, text: 'The assembler accepts 2047, but the goal is 5000. What can you write so that the assembler uses two instructions?'},
-      {phase: 'registers', regs: {t0: 4097}, text: 'That is the number from the example. This program needs 5000.'},
-      {phase: 'registers', regs: {t0: 4096}, text: 'Now `t0` holds 4096. One more instruction can add the 904 that is missing.'},
-      {phase: 'registers', regs: {t0: 904}, source: String.raw`\blui\b`, text: 'Now `t0` holds 904, so the 4096 is lost. A line that reads `x0` starts from 0 again. The last line should go on from the number that `t0` holds.'},
-      {phase: 'registers', regs: {t0: 5000 * 4096}, text: 'With `lui` the number counts in steps of 4096. So 1 is enough to load 4096.'},
+      {phase: 'build', message: '^illegal operands', source: String.raw`\baddi\b.*\d{4}`, text: 'An `addi` has no room for 3000. How did the example get a large number into a register? What can then add two registers?'},
+      {phase: 'registers', regs: {t1: 2547}, text: 'The assembler accepts 2047, but that is not enough. There are still 953 to add.'},
+      {phase: 'registers', wrong: ['t0'], text: 'The 500 in `t0` is lost. Load the 3000 into a register that nothing else uses.'},
+      {phase: 'registers', regs: {t1: 3000}, text: 'Now 3000 is in `t1` but the number in `t0` has not been added to it.'},
+      {phase: 'registers', regs: {t1: 500}, text: 'Nothing has been added to the 500 yet. Which register holds the 3000?'},
+      {phase: 'registers', regs: {t1: 0}, text: 'Nothing is in `t1` yet. The answer should go there.'},
+      {phase: 'registers', regs: {t1: 3000 * 4096 + 500}, text: 'With `lui` the number counts in steps of 4096. So 3000 is far too much here.'},
+      {phase: 'again', text: 'The answer 3500 is right for this number only. The page put 700 in `t0` and the answer did not follow. Let the processor add.'},
     ],
-    general: 'One `addi` cannot hold 5000. Which line of the example became two instructions?',
-    pass: 'A number that is too large for one instruction needs more than one.',
+    general: 'Two things have to happen. The 3000 has to get into a register, and then it has to be added to the number that `t0` holds.',
+    pass: 'An `addi` has no room for 3000, so it took one more instruction.',
   },
 };

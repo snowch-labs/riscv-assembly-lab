@@ -85,6 +85,9 @@ function operands(op, code, rows) {
   return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
 }
 
+// A step outside the program. Line 0 is no line of it.
+export const PAST = 'The processor went on past the last line. What it runs now is not part of your program.';
+
 // How a program ended, when it did not end well: {line, text}, or null when it did.
 export function endHelp({end, crash}) {
   if (!end || end.status !== undefined) return null;
