@@ -1004,7 +1004,7 @@ const layout = () => {
         assert.ok(await wide());
         await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('sb t1', 'sd t1'));
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
-        assert.match(await text(page, 'status'), /^Line 10 ran\. Now 5 rows of the Memory table have changed\. Next is line/);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. Next is line/);
         await go('text/parts/'); await openStep(page, 'run'); await press(page, 'step-button');
         assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Register pointing here']);
         assert.deepEqual(await rows(), ['stock | 12 | t0', '| 250 |', '| 30 |', '| 400 |']);
@@ -1012,7 +1012,7 @@ const layout = () => {
         assert.deepEqual((await rows()).map(row => row.split('|')[1].trim()), ['0x88', '0x77', '0x66', '0x55', '0x44', '0x33', '0x22', '0x11']);
         // A copy that is too long goes over the number after its room.
         await go('text/room/'); await openStep(page, 'run'); await press(page, 'run');
-        assert.deepEqual((await rows()).map(row => row.split('|').slice(0, 3).map(part => part.trim()).join(' ')), ['room 72 H', '101 e', '108 l', '108 l', 'price 111']);
+        assert.deepEqual((await rows()).map(row => row.split('|').slice(0, 3).map(part => part.trim()).join(' ').trim()), ['room 72 H', '101 e', '108 l', '108 l', 'price 111']);
         assert.ok(await wide());
         assert.deepEqual(errors, []);
         await context.close();

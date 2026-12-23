@@ -25,7 +25,7 @@ export default {
     lbu t1, 0(t0)
     lbu t2, 7(t0)`),
   action: 'step',
-  registers: ['t0', 't1', 't2'],
+  registers: ['t1', 't2'],
   hex: true,
   memory: {number: 'hex'},
   whole: true,
