@@ -82,7 +82,7 @@ ${ENDING}`,
     ],
     general: 'A sum that wrapped is less than each of the two numbers. Which register holds the sum, and where does that register belong on line 10?',
     solution: {change: [['t3, t0, t2', 't3, t2, t0']],
-      why: 'A sum that wrapped is less than the numbers it was made from, so line 10 has to ask if `t2` is less than `t0` here.'},
+      why: 'A sum that wrapped is less than each of the two numbers, so line 10 has to ask if `t2` is less than `t0` here.'},
     pass: 'The program now notices when a sum does not fit, and says 0 when it does.',
   },
 };
