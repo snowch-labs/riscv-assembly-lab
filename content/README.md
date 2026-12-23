@@ -48,7 +48,7 @@ Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
    `qemu-riscv64` runs it.
 7. **Give a program to mend that the example does not solve.** Use other numbers and
    other registers, or put the fault in another line. Copying the example must fail,
-   and so must copying any one line of it. A
+   and so must copying any one line of it, or a line or a number from step 3. A
    learner who has the idea needs one small change.
 8. **Check what the program does, not how it is written.** Every right way passes. Say
    in `again` which numbers the page changes, for each number that the answer depends
@@ -105,7 +105,8 @@ page with more practice.
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
 
-In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block.
+In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block. A `table`
+has a `head` and `rows`, and four short columns fit on a phone.
 
 `expect` and `again` say how a program is checked, and `src/check.mjs` does it. A
 hint is used when everything it names is true. The first one that fits is shown, so

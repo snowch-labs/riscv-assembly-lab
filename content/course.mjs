@@ -24,8 +24,8 @@ import shift from './chapter-2/shift.mjs';
 import compare from './chapter-2/compare.mjs';
 import overflow from './chapter-2/overflow.mjs';
 import branch from './chapter-2/branch.mjs';
-import jump from './chapter-2/jump.mjs';
 import loop from './chapter-2/loop.mjs';
+import jump from './chapter-2/jump.mjs';
 import multiply from './chapter-2/multiply.mjs';
 import divide from './chapter-2/divide.mjs';
 import digits from './chapter-2/task.mjs';
@@ -66,7 +66,7 @@ const course = {
     title: 'Numbers and decisions',
     summary: 'Read numbers as bits, compare them, and repeat lines in a loop.',
     lead: 'First you see how a register holds a number. Then your programs begin to choose what they do next, and to repeat it.',
-    lessons: [hexadecimal, negative, wrap, carry, words, testBit, flipBit, shift, compare, overflow, branch, jump, loop, multiply, divide],
+    lessons: [hexadecimal, negative, wrap, carry, words, testBit, flipBit, shift, compare, overflow, branch, loop, jump, multiply, divide],
     task: digits,
     practice: anyBit,
   }],

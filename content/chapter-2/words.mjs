@@ -46,13 +46,13 @@ ${ENDING}`,
   run: 'Choose Step until line 10 has run. Line 6 takes two steps, because its number is long. Then compare the two halves of the number in hexadecimal.',
   why: [
     'As a signed number of 32 bits, 0x80000000 means -2147483648. The whole register means the same number now. That is what the copies are for: they keep the value.',
-    'So 1 more than the largest 32-bit number became the lowest one. The sum wrapped, but at 32 bits and not at 64.',
+    'So 1 more than the largest signed 32-bit number became the lowest one. The sum wrapped, but at 32 bits and not at 64.',
     'Other instructions have a form with `w` as well. For example, `subw` subtracts and `addiw` adds a number that stands in the line.',
   ],
   tries: ['Take the `w` away from `addw` on line 10 and step through it again. Which answer do you get now, and why does it fit?'],
-  takeaway: 'An answer of 32 bits fills the upper half of the register with copies of its leftmost bit.',
+  takeaway: 'An `addw` fills the upper half of the register with copies of the leftmost of its 32 bits.',
   fix: {
-    goal: ['This program should subtract 1 from the lowest signed number of 32 bits, as C does with an `int` that wraps. The answer in `t2` should be 0x7fffffff. The program does not wrap at 32 bits.'],
+    goal: ['This program should subtract 1 from the lowest signed number of 32 bits, and keep to 32 bits. The answer in `t2` should be 0x7fffffff. The program keeps more.'],
     program: asm`
 .text
 .globl _start

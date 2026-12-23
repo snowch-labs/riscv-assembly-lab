@@ -44,7 +44,8 @@ export function buildHelp(source, build) {
     if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put one after the name on this line.'};
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
   }
-  if (/^illegal operands/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
+  if (/improper shift amount/i.test(first.text)) return {line, text: `A shift moves the bits by 0 to ${/w$/.test(op) ? 31 : 63} places. Change the number after \`${op}\` on this line.`};
+  if (/^illegal operands|requires absolute expression/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
   if (/already defined/.test(first.text)) return {line, text: 'This name is there twice. A name can mark only one place.'};
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};

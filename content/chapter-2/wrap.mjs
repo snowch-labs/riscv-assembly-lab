@@ -45,10 +45,10 @@ ${ENDING}`,
   why: [
     'The count went past its end and began again at 0, as a clock does at midnight. This is called wrapping round.',
     'You saw these bits in lesson {negative} where they mean -1. Read that way, the sum is -1 + 1 and 0 is simply right. The processor does the same thing for both.',
-    'Wrapping round is useful. A counter that never stops will wrap one day. When you subtract an earlier reading from a later one, the answer is still the time between them. The instruction `sub` takes the last register from the one before it, so `sub` with 9 and then 4 gives 5.',
+    'Wrapping round is useful. A counter that never stops will wrap one day. When you subtract an earlier reading from a later one, the answer is still the time between them. That holds as long as the counter has not gone all the way round. The instruction `sub` takes the last register from the one before it, so `sub` with 9 and then 4 gives 5.',
   ],
   tries: ['Change the 1 at the end of line 8 to 3 and step through it again. What is left now?'],
-  takeaway: 'A register keeps the lowest 64 bits of a sum, and the processor says nothing about the rest.',
+  takeaway: 'An `add` keeps the lowest 64 bits of a sum, and the processor says nothing about the rest.',
   fix: {
     goal: ['A counter showed the number in `t0` first, and later it showed 3. In between it wrapped round. The later number is in `t1` here. This program should put in `t2` how far it counted. The answer should be 5. It is -5.'],
     program: asm`

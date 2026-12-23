@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'A program can use the same lines more than once. It jumps to them, and then it has to come back to where it was.',
-    'The instruction `jal` jumps to a label, and it keeps the way back in a register. Later `jr` jumps to the address that a register holds. An address says where an instruction is in memory.',
+    'The instruction `jal` jumps to a label, and it keeps the way back in a register. Later `jr` jumps to the address that a register holds. An address is a number that says where something is in memory.',
   ],
   program: asm`
 .text

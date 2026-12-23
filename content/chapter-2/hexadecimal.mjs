@@ -46,7 +46,7 @@ ${ENDING}`,
   tries: ['Change 0x2a to 42 and step through it again. Then try 0b101010, which is the same number written in bits.'],
   takeaway: 'In a hexadecimal number each place is worth 16 times the place to its right.',
   fix: {
-    goal: ['This program should add hexadecimal 10 to the number in `t0` and put the answer in `t2` but it adds something else. The answer should be 0x3f. It is 0x39.'],
+    goal: ['This program should add hexadecimal 20 to the number in `t0` and put the answer in `t2` but it adds something else. The answer should be 0x4f. It is 0x43.'],
     program: asm`
 .text
 .globl _start
@@ -54,19 +54,19 @@ _start:
     # A number
     li t0, 0x2f
 
-    # Add hexadecimal 10 to it
-    addi t2, t0, 10
+    # Add hexadecimal 20 to it
+    addi t2, t0, 20
 
 ${ENDING}`,
     registers: ['t0', 't2'],
-    expect: {t0: 0x2f, t2: 0x3f},
-    again: [{name: 't0', register: 't0', from: 0x2f, to: 0xff, expect: {t0: 0xff, t2: 0x10f}}],
+    expect: {t0: 0x2f, t2: 0x4f},
+    again: [{name: 't0', register: 't0', from: 0x2f, to: 0xff, expect: {t0: 0xff, t2: 0x11f}}],
     hints: [
-      {phase: 'registers', regs: {t2: 0x39}, source: String.raw`\b0xa\b`, text: 'The number 0xa is only another way to write ten. Which hexadecimal number is one sixteen and no ones?'},
-      {phase: 'registers', regs: {t2: 0x39}, text: 'The processor added ten. How does the assembler know that a number is hexadecimal?'},
-      {phase: 'registers', regs: {t2: 0x45}, text: 'You added 0x16, and that is one sixteen and six ones. How many sixteens and ones are there in hexadecimal 10?'},
+      {phase: 'registers', regs: {t2: 0x43}, source: String.raw`\b0x14\b`, text: 'The number 0x14 is only another way to write twenty. Which hexadecimal number is two sixteens and no ones?'},
+      {phase: 'registers', regs: {t2: 0x43}, text: 'The processor added twenty. How does the assembler know that a number is hexadecimal?'},
+      {phase: 'registers', regs: {t2: 0x3f}, text: 'You added one sixteen. How many sixteens and ones are there in hexadecimal 20?'},
       {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. It should only be read.'},
-      {phase: 'again', text: 'The answer 0x3f is right for 0x2f only. The page put 0xff in `t0` and the answer did not follow. Let the processor add.'},
+      {phase: 'again', text: 'The answer 0x4f is right for 0x2f only. The page put 0xff in `t0` and the answer did not follow. Let the processor add.'},
     ],
     general: 'Look at the number at the end of line 8. What is it worth, and what should it be worth?',
     pass: 'Without the mark `0x` the assembler reads a number as decimal.',

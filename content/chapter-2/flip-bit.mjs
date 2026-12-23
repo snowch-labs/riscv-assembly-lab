@@ -50,7 +50,7 @@ ${ENDING}`,
   tries: ['Add this line after line 8 and step through it again. What happens when you turn the same bit round twice?', {code: '    xori t1, t1, 0x20'}],
   takeaway: 'Use `xori` to turn bits round. To switch bits off use `andi` with a mask that is 0 only there.',
   fix: {
-    goal: ['This program should copy `t0` to `t2` with bit 5 switched off. All the other bits stay as they are. The answer should be 0x194, but one more bit is lost.'],
+    goal: ['This program should copy `t0` to `t2` with bit 4 switched off. All the other bits stay as they are. The answer should be 0x1a4, but one more bit is lost.'],
     program: asm`
 .text
 .globl _start
@@ -58,25 +58,26 @@ _start:
     # 0x1b4 is 1 1011 0100
     li t0, 0x1b4
 
-    # 0xdf is 1101 1111 in bits
-    andi t2, t0, 0xdf
+    # 0xef is 1110 1111 in bits
+    andi t2, t0, 0xef
 
 ${ENDING}`,
     registers: ['t0', 't2'],
-    expect: {t0: 0x1b4, t2: 0x194},
+    expect: {t0: 0x1b4, t2: 0x1a4},
     again: [
-      {name: 'off', register: 't0', from: 0x1b4, to: 0x194, expect: {t0: 0x194, t2: 0x194}},
-      {name: 'long', register: 't0', from: 0x1b4, to: -1, expect: {t0: -1, t2: -33}},
+      {name: 'off', register: 't0', from: 0x1b4, to: 0x1a4, expect: {t0: 0x1a4, t2: 0x1a4}},
+      {name: 'long', register: 't0', from: 0x1b4, to: -1, expect: {t0: -1, t2: -17}},
     ],
     hints: [
       {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. It should only be read.'},
-      {phase: 'registers', regs: {t2: 0x20}, text: 'That keeps bit 5 and loses the others. It should be the other way round.'},
-      {phase: 'registers', regs: {t2: 0x94}, text: 'The mask 0xdf is 1 only in its lowest eight bits, apart from bit 5. The number in `t0` has a ninth bit. Which mask is 1 everywhere else?'},
-      {phase: 'again', fails: ['off'], text: 'It is right when bit 5 is on. The page also tried a number where it is off already, and then your program changed it. It should stay off.'},
-      {phase: 'again', fails: ['long'], text: 'It saves the ninth bit, but not those above it. A register has 64 bits. Is there a mask that is 1 in all of them except bit 5?'},
+      {phase: 'registers', regs: {t2: 0x194}, text: 'Now bit 5 is off, and bit 4 is still on. How much is bit 4 worth?'},
+      {phase: 'registers', regs: {t2: 0x10}, text: 'That keeps bit 4 and loses the others. It should be the other way round.'},
+      {phase: 'registers', regs: {t2: 0xa4}, text: 'The mask 0xef is 1 only in its lowest eight bits, apart from bit 4. The number in `t0` has a ninth bit. Which mask is 1 everywhere else?'},
+      {phase: 'again', fails: ['off'], text: 'It is right when bit 4 is on. The page also tried a number where it is off already, and then your program changed it. It should stay off.'},
+      {phase: 'again', fails: ['long'], text: 'It saves the ninth bit, but not those above it. A register has 64 bits. Is there a mask that is 1 in all of them except bit 4?'},
       {phase: 'again', text: 'It is right for this number only. The page tried others, and `t2` did not follow. Work it out from `t0` itself.'},
     ],
-    general: 'Every bit of `t0` should come through except bit 5. So the mask needs a 0 in bit 5, and a 1 in the other 63 bits.',
-    pass: 'Bit 5 is off at the end, whatever it was before, and all the other bits are safe.',
+    general: 'Every bit of `t0` should come through except bit 4. So the mask needs a 0 in bit 4, and a 1 in the other 63 bits.',
+    pass: 'Bit 4 is off at the end, whatever it was before, and all the other bits are safe.',
   },
 };

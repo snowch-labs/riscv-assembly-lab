@@ -70,6 +70,7 @@ ${ENDING}`,
     ],
     hints: [
       {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. It should only be read.'},
+      {phase: 'registers', regs: {t2: 0}, text: 'Nothing is in `t2` yet. The answer should go there, and `t0` should stay as it is.'},
       {phase: 'registers', regs: {t2: 1}, text: 'That keeps bit 0 and loses all the others. They should stay as they are.'},
       {phase: 'registers', regs: {t2: 0xb6}, text: 'Bit 0 was on already, so adding 1 carried into the next bit. Which instruction switches a bit on and never carries?'},
       {phase: 'registers', regs: {t2: 0xb4}, text: 'Bit 0 is off now. The instruction you chose turns a bit round. This one should be on, whatever it was before.'},

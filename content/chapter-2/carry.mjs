@@ -14,9 +14,9 @@ export default {
 .text
 .globl _start
 _start:
-    # The largest number, plus 1
+    # The largest number, plus 3
     li t0, 0xffffffffffffffff
-    addi t1, t0, 1
+    addi t1, t0, 3
 
     # Is the answer less than t0?
     sltu t2, t1, t0
@@ -26,17 +26,21 @@ ${ENDING}`,
   registers: ['t0', 't1', 't2'],
   question: {
     line: 9,
-    text: 'The answer in `t1` is 0. Which number does this line put in `t2` then?',
+    text: 'The answer in `t1` is 2. Which number does this line put in `t2` then?',
     choices: [
       {value: '0', label: '0',
-        mistake: 'All ones always means -1, and 0 is not less than -1',
+        mistake: 'All ones always means -1, and 2 is not less than -1',
         head: 'You chose 0, but it is 1.',
-        text: 'The bits in `t0` can mean -1. But `sltu` reads them as the largest unsigned number, and 0 is less than that.'},
+        text: 'The bits in `t0` can mean -1. But `sltu` reads them as the largest unsigned number, and 2 is less than that.'},
       {value: '1', label: '1', right: true,
         head: 'You chose 1. That is right.',
-        text: 'The bits in `t0` are the largest unsigned number for `sltu` and 0 is less than that.'},
+        text: 'The bits in `t0` are the largest unsigned number for `sltu` and 2 is less than that.'},
+      {value: '2', label: '2',
+        mistake: 'A comparison gives the smaller number',
+        head: 'You chose 2, but it is 1.',
+        text: 'The smaller number is 2, but `sltu` does not give a number back. It answers a question: 1 for yes, and 0 for no.'},
     ],
-    none: {head: 'It is 1.', text: 'The bits in `t0` are the largest unsigned number for `sltu` and 0 is less than that.'},
+    none: {head: 'It is 1.', text: 'The bits in `t0` are the largest unsigned number for `sltu` and 2 is less than that.'},
   },
   run: 'Choose Step until line 9 has run. Look at `t1` before you go on.',
   why: [
@@ -66,12 +70,13 @@ ${ENDING}`,
     again: [
       {name: 'fits', register: 't0', from: -16, to: 6, expect: {t2: 26, t3: 0}},
       {name: 'just fits', register: 't1', from: 20, to: 15, expect: {t2: -1, t3: 0}},
+      {name: 'both large', register: 't1', from: 20, to: -5, expect: {t2: -21, t3: 1}},
       {name: 'just wraps', register: 't1', from: 20, to: 16, expect: {t2: 0, t3: 1}},
     ],
     hints: [
       {phase: 'registers', wrong: ['t2'], text: 'The sum in `t2` has changed. It should stay as line 7 worked it out.'},
       {phase: 'registers', regs: {t3: 0}, source: String.raw`\bslt\b`, text: 'Without the last letter of its name, `slt` reads the numbers as signed. Then `t0` holds -16.'},
-      {phase: 'registers', regs: {t3: 0}, text: 'The program asks if `t0` is less than the sum. What is less than what when a sum has wrapped?'},
+      {phase: 'registers', regs: {t3: 0}, text: 'The program says that the sum fits. Which register holds the sum, and what is it less than when the sum has wrapped?'},
       {phase: 'again', text: 'It says 1 here, but it is wrong for other numbers. A 1 should come only when the sum wrapped. Compare the sum itself with one of the two numbers.'},
     ],
     general: 'A sum that wrapped is less than the numbers it was made from. Which register holds the sum, and where does it belong on line 10?',
