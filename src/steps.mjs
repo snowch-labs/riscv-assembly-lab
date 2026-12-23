@@ -184,7 +184,7 @@ export function mountSteps(lesson, {bring, moved}) {
       word.textContent = seen[id] ? ', done' : '';
       line.textContent = result[id];
     }
-    row('read').body.querySelector('[data-next]').textContent = choice || marked ? ONWARD.run : 'Skip the guess, and run the program';
+    row('read').body.querySelector('[data-next]').textContent = choice || marked ? ONWARD.run : 'Skip the guess';
     // One main button at a time: what is needed next. That is Build and run, until
     // the program has run or is fixed.
     const finished = done && lesson.fix === passed;
