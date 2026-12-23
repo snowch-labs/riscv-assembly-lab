@@ -72,7 +72,7 @@ export default {
     ],
     hints: [
       {phase: 'crash', text: 'The program loaded from an address where it has no memory. Step to the `ld` and look at the register in brackets. Is the address of the list still part of that number?'},
-      {phase: 'registers', source: String.raw`\bslli\s+(?!t1\b)\w+\s*,\s*t1\b[^]*\badd\s+\w+\s*,\s*(?:t0\s*,\s*t1|t1\s*,\s*t0)\b`, regs: {t3: '5497558138880'}, text: 'The shift makes the right distance, but the `add` still adds the 3 from `t1` to the address. Which register holds the distance in bytes?'},
+      {phase: 'registers', source: String.raw`\bslli\s+(?!t1\b)\w+\s*,\s*t1\s*,\s*3\b[^]*\badd\s+\w+\s*,\s*(?:t0\s*,\s*t1|t1\s*,\s*t0)\b`, regs: {t3: '5497558138880'}, text: 'The shift makes the right distance, but the `add` still adds the 3 from `t1` to the address. Which register holds the distance in bytes?'},
       {phase: 'registers', regs: {t3: '5497558138880'}, text: 'The `add` adds only 3 to the address of the list, so `t2` points into the first row. How many bytes is the price at place 3 away from the start?'},
       {phase: 'registers', regs: {t3: 2}, text: 'You got the price at place 2. The first price is at place 0, so the last one is at place 3. Look at the number in `t1` again.'},
       {phase: 'registers', regs: {t3: 5}, text: 'You got the price at place 1. How many bytes is the price at place 3 away from the start?'},

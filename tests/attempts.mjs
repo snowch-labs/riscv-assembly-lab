@@ -592,6 +592,8 @@ export const ATTEMPTS = {
       [['la t1, coins', 'ld t1, coins']], [['addi t2', 'ld t1, (t1)\n    addi t2']], [['addi t2, t1, 5', 'ld t1, 0(t1)\n    li t3, 5\n    add t2, t1, t3']],
     ],
     wrong: [
+      [[['addi t2', 'ld t9, 0(t1)\n    addi t2']], 'does not know a register called `t9`'], [[['addi t2', 'ld T1, 0(t1)\n    addi t2']], 'in small letters'], [[['addi t2', 'ld t1, 0(T1)\n    addi t2']], 'in small letters'],
+      [[['addi t2', 'ld coins, 0(t1)\n    addi t2']], 'The name `coins` marks a place'], [[['addi t2, t1, 5', 'ld t2, 0(t1), 5']], 'There is too much here'],
       [[['addi t2, t1, 5', 'ld t2, 5(t1)']], 'not a number of coins'], [[['addi t2, t1, 5', 'ld t1, 0(t1)\n    addi t1, t1, 5']], 'should be in `t2` instead'],
       [[['addi t2', 'ld t1, coins(t1)\n    addi t2']], 'There is a name where the number should be'], [[['addi t2', 'ld t1, 3000(t1)\n    addi t2']], 'from -2048 to 2047'],
       [[['addi t2, t1, 5', 'addi t2, coins, 5']], 'marks a place in the program'], [[['addi t2, t1, 5', 'addi t2, 0(t1), 5']], 'Load the number into a register first'],
@@ -615,8 +617,9 @@ export const ATTEMPTS = {
       [['la t1', 'la t3'], ['sd t1, 0(t2)', 'sd t2, 0(t3)']], [['sd t1, 0(t2)', 'mv t3, t2\n    sd t3, 0(t1)']],
     ],
     wrong: [
+      [[['sd t1, 0(t2)', 'sd best, 0(t1)']], 'The name `best` marks a place'], [[['sd t1, 0(t2)', 'sd 0(t1), t2']], 'comes after the comma'],
       [[['la t1, best', 'la t2, best'], ['li t2, 45', 'li t1, 45']], 'your program puts an address there'],
-      [[['sd t1, 0(t2)', 'sd 45, 0(t1)']], 'a number where the first register should be'], [[['sd t1, 0(t2)', 'sd t2 0(t1)']], 'Put a comma after the first register'],
+      [[['sd t1, 0(t2)', 'sd 45, 0(t1)']], 'a number where a register should be'], [[['sd t1, 0(t2)', 'sd t2 0(t1)']], 'Put a comma after the first register'],
       [[['sd t1, 0(t2)', 'sd t1, 0(t1)']], 'holds the address and not the score'], [[['sd t1, 0(t2)', 'sd t2, 0(t2)']], 'Look at the register in brackets'],
       [[['sd t1, 0(t2)', 'ld t2, 0(t1)']], 'copies the other way'], [[['sd t1, 0(t2)', 'ld t1, 0(t2)']], 'used the 45 as an address'],
       [[['sd t1, 0(t2)', 'sd t2, 8(t1)']], 'is a distance'], [[['    sd t1, 0(t2)\n', '']], 'Something has to store'],
@@ -675,6 +678,7 @@ export const ATTEMPTS = {
       [['add t2, t0, t1', 'add t2, t1, t1\n    add t2, t2, t2\n    add t2, t2, t2\n    add t2, t2, t0']],
     ],
     wrong: [
+      [[['add t2, t0, t1', 'slli t2, t1, 2\n    add t2, t0, t1']], '`add` adds only 3'],
       [[['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t1']], 'still adds the 3'], [[['add t2, t0, t1', 'slli t4, t1, 3\n    add t2, t1, t0']], 'still adds the 3'],
       [[['ld t3, 0(t2)', 'ld t3, 24(t0)']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 24']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 4'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'away from the start of the list'],
       [[['li t1, 3', 'li t1, 2'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'price at place 2'], [[['add t2, t0, t1', 'slli t2, t1, 3']], 'address of the list still part'],

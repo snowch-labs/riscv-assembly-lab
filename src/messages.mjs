@@ -74,27 +74,33 @@ function operands(op, code, rows) {
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
+  // What is wrong with a part that should be a register.
+  const noRegister = (part, lower = part.toLowerCase()) => {
+    if (lower in REGISTER) return `Write the names of registers in small letters: \`${lower}\` and not \`${part}\` here.`;
+    if (lower === 'xo') return 'There is a letter O in this line where a zero should be. The register is `x0` with a zero.';
+    if (NUMBER.test(part)) return `${needs} There is a number where a register should be.`;
+    if (part.includes('(')) return `${needs} Only a load or a store can use brackets. Load the number into a register first.`;
+    if (rows.some(row => row.trim().startsWith(`${part}:`))) return `${needs} The name \`${part}\` marks a place in the program, and it is not a register.`;
+    return `The assembler does not know a register called \`${part}\` here. Check the spelling.`;
+  };
   if (op === 'ld' || op === 'sd') {
-    if (NUMBER.test(parts[0])) return `${needs} There is a number where the first register should be.`;
-    if (parts.length === 1 && /^\w+\s+\S/.test(parts[0])) return `${needs} Put a comma after the first register.`;
-    const [, before, inside] = /^(.*?)\s*\(\s*(\w+)\s*\)$/.exec(parts[1] ?? '') ?? [];
-    if (inside in REGISTER && before in REGISTER) return `${needs} There is a register where the number should be.`;
-    if (inside in REGISTER && NUMBER.test(before)) return `${needs} The number has to be from -2048 to 2047.`;
-    if (inside in REGISTER && /^[A-Za-z_]/.test(before)) return `${needs} There is a name where the number should be.`;
+    const [first, place = ''] = parts, [, before, inside] = /^(.*?)\s*\(\s*([\w.$]+)\s*\)$/.exec(place) ?? [];
+    if (parts.length === 1 && /^\w+\s+\S/.test(first)) return `${needs} Put a comma after the first register.`;
+    if (first.includes('(')) return `${needs} The part with the brackets comes after the comma.`;
+    if (!first && parts.length > 1) return `${needs} The first register is missing.`;
+    if (first && !(first in REGISTER)) return noRegister(first);
+    if (inside && !(inside in REGISTER)) return noRegister(inside);
+    if (inside && parts.length > 2) return `${needs} There is too much here.`;
+    if (before in REGISTER) return `${needs} There is a register where the number should be.`;
+    if (NUMBER.test(before) && (Number(before) > 2047 || Number(before) < -2048)) return `${needs} The number has to be from -2048 to 2047.`;
+    if (/^[A-Za-z_]/.test(before ?? '')) return `${needs} There is a name where the number should be.`;
+    return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'Only a register goes in the brackets, and nothing comes after the brackets.'}`;
   }
-  if (op === 'ld' || op === 'sd') return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'The register in brackets has to hold the address.'}`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
   if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma after each part except the last.`;
   for (const [i, kind] of shape.entries()) {
-    const part = parts[i], lower = part.toLowerCase();
-    if (kind === 'register' && !(part in REGISTER)) {
-      if (lower in REGISTER) return `Write the names of registers in small letters: \`${lower}\` and not \`${part}\` here.`;
-      if (lower === 'xo') return 'There is a letter O in this line where a zero should be. The register is `x0` with a zero.';
-      if (NUMBER.test(part)) return `${needs} There is a number where a register should be.`;
-      if (part.includes('(')) return `${needs} Only a load or a store can use brackets. Load the number into a register first.`;
-      if (rows.some(row => row.trim().startsWith(`${part}:`))) return `${needs} The name \`${part}\` marks a place in the program, and it is not a register.`;
-      return `The assembler does not know a register called \`${part}\` here. Check the spelling.`;
-    }
+    const part = parts[i];
+    if (kind === 'register' && !(part in REGISTER)) return noRegister(part);
     if (kind === 'number') {
       if (part in REGISTER) return `${needs} There is a register where the number should be.`;
       if (SMALL.includes(op) && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return `The number after \`${op}\` has to be from -2048 to 2047.`;
