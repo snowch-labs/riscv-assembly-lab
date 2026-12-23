@@ -14,7 +14,7 @@ const table = ({head, rows}) => `<div class="table-box"><table>
 ${rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(cell => `<td>${rich(cell)}</td>`).join('')}</tr>`).join('\n')}
 </tbody>
 </table></div>`;
-const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.table ? table(item.table) : plain(item.code)).join('\n');
+const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.strong ? `<p><strong>${rich(item.strong)}</strong> ${rich(item.text)}</p>` : item.table ? table(item.table) : plain(item.code)).join('\n');
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
@@ -188,7 +188,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

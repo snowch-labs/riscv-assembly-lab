@@ -20,6 +20,7 @@ export default {
     'The processor runs a program one small job at a time. Each job is called an instruction. A register is a place inside the processor that holds one number.',
     'Line 5 adds 3 to the number in the register `x0` and writes the answer to `t0` because that register is named first. The number in `x0` is always 0.',
   ],
+  focus: [5, 6, 7],
   program: program(3, 'x0, 4', 1),
   action: 'step',
   registers: ['x0', 't0', 't1', 't2'],

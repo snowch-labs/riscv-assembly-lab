@@ -112,6 +112,7 @@ page with more practice.
 | `id` | The lesson's name. It is in the page's address, and the learner's saved work goes by it, so it never changes. No number in it |
 | `title`, `objective` | The heading, and the line in the chapter's list |
 | `intro`, `note` | What the learner reads before the question. At most two short things in all. The rest belongs in `why` |
+| `focus` | The lines that the lesson is about, marked until the program has run or changed. Every lesson of Chapter 1 has them, because its programs have lines that a later lesson explains. After Chapter 1 there are none |
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |

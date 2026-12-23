@@ -88,7 +88,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, focus, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -105,14 +105,23 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
   const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
 
+  // The lines that a lesson asks for, marked until its program has run or been changed. `tried`: it has run.
+  let tried = false;
+  const given = ui.code.value, looks = (focus ?? []).map(line => {
+    const node = element('div', 'marker is-look');
+    node.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
+    ui.marker.before(node);
+    return node;
+  });
   function drawEditor() {
-    const count = text().replace(/\n$/, '').split('\n').length, line = next || error;
+    const count = text().replace(/\n$/, '').split('\n').length, line = next || error, look = !tried && !line && text() === given;
     ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n');
     // The end of the text is a line of its own. Without room for it, the text moves up when the
     // cursor goes there, and the numbers and the bar are then beside the wrong lines.
     ui.code.style.height = text().split('\n').length * LINE + (ui.code.scrollWidth > ui.code.clientWidth ? 16 : 0) + 'px';
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
+    for (const node of looks) node.hidden = !look;
     ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
     drawLoopButtons();
   }
@@ -362,7 +371,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (wrong) return wrong;
     held = null;
     const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
-    shown = reported = true; stale(false);
+    shown = reported = true; tried ||= text() === given; stale(false);
     rounds = null; drawRounds(); drawInstructions();
     drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
@@ -412,7 +421,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     between = false;
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
-    shown = reported = true; stale(false);
+    shown = reported = true; tried ||= text() === given; stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
@@ -468,7 +477,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     get failed() { return failed; },
     get missed() { return missed; },
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
-    load(source, name = here) { here = name; kept.delete(name); missed = null; ui.code.value = source; clear(); },
+    load(source, name = here) { here = name; kept.delete(name); missed = null; if (source === given) tried = false; ui.code.value = source; clear(); },
     swap,
     forget() { kept.clear(); missed = null; },
   };

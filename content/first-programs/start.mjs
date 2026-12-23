@@ -29,6 +29,7 @@ export default {
     'A name with a colon after it is a label. A label gives a name to a place in the program, and this program has two.',
   ],
   program,
+  focus: [3, 9],
   action: 'step',
   stepOnly: true,
   output: true,
