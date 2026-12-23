@@ -60,7 +60,7 @@ ${ENDING}`,
       {phase: 'again', fails: ['size', 'one'], text: 'Nearly. The page also tried other sizes in `t2` and the copy did not follow. Let `t2` say when the loop has to stop.'},
       {phase: 'again', fails: ['short'], text: 'Nearly. The page also tried a short text, and copied something from after the end of the text. Does the loop leave at the 0 of the text?'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Use the addresses in `t0` and `t1` and do not type any.'},
-      {phase: 'again', text: 'Memory is right for this text only. The page tried shorter texts and rooms of other sizes, and memory did not follow. Let a loop copy the letters.'},
+      {phase: 'again', text: 'Memory is right for this text, but not for every text and every size that the page tried. Does the loop leave at the 0 of the text? Does `t2` say how many bytes are left? Does your program store a 0 after the copy?'},
     ],
     general: 'In each round, look at two things before you store a letter: is there still room for a letter and the 0, and has the text ended? After the loop, store a 0 at the address in `t1` and the copy is complete.',
     solution: {change: [['# Your code here', `loop:
