@@ -50,7 +50,7 @@ ${ENDING}`,
   tries: ['Change the 5 on line 4 to 0. How much larger is the next address after the branch now? Decide first, then run the program.'],
   takeaway: 'The program counter holds the address of the instruction. This address goes up by 4, or a jump changes the address.',
   fix: {
-    goal: ['The number in `t1` says how many of the last three `addi` lines to skip. Here two lines should be skipped, so `t2` should hold 100 at the end. Instead the program breaks off.', 'Two names in the table are new. An `auipc` comes from the `la` line, and adds a number to the program counter. A `jalr` comes from the `jr` line, and jumps to the address in a register.'],
+    goal: ['The number in `t1` says how many of the last three `addi` lines to skip. Here two lines should be skipped, so `t2` should hold 100 at the end. Instead the program breaks off.', 'When you run the program, the table shows two new names. An `auipc` comes from the `la` line, and puts the sum of the program counter and a number in a register. A `jalr` comes from the `jr` line, and jumps to the address in a register.'],
     program: asm`
 .text
 .globl _start
