@@ -5,11 +5,10 @@ a chapter. It was decided on 2026-12-23.
 
 ## The order
 
-1. The pull requests that are open go in first.
-2. Then the wording pass, from the branch `course/loop-view-small`.
+1. The fix of lesson 1.1, the wording pass and "Show the answer" go in first, in this order.
+2. Then the move to runtime-riscv v0.1.0-rc.2.
 3. **Chapter 4, Lists of numbers** (folder `lists`): lessons 1 to 5 below, with its own task and practice
-   page. It stands straight after "Decisions and loops". Lesson 1 comes first, and the others are
-   written when its pictures on a phone have been looked at.
+   page. It stands straight after "Decisions and loops". It is written, on the branch `course/memory`.
 4. **Chapter 5, Text and bytes** (folder `text`): lessons 6 to 11 below, with its own task and practice page.
 5. The chapter about instructions as numbers comes after both.
 
@@ -65,8 +64,8 @@ it loads a number that is in no row.
 
 **4. Walk along a list.** The register with the address moves on by 8 in each round, and a second
 register counts how many are left. The question: to what does the address point after the last round?
-One place after the list, where the program must not load. The program to mend adds up three
-numbers and goes round four times. Its sum has a number in it that belongs to something else.
+One place after the list, where the program must not load. The program to mend moves the
+address on before it loads. So its sum has a number in it that belongs to something else, and the first number is missing.
 
 **5. Find a number by its place.** For the number at place 2 the program works out 2 times 8 with
 a shift, and adds that to the address of the list. The question: at which place does a list begin?
@@ -117,5 +116,5 @@ program to mend loads twice: the first number it gets is not an address, but it 
 ## Tried, and not tried
 
 I ran programs like the examples of all eleven lessons, and most of the faults, on the new part of the
-runtime. The numbers above are from there. Lesson 1 is written. The programs to mend, the questions
-and the words of the others are not written yet.
+runtime. The numbers above are from there. Chapter 4 is written. The programs to mend, the questions
+and the words of Chapter 5 are not written yet.

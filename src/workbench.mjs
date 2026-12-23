@@ -155,7 +155,9 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     table.setAttribute('aria-labelledby', title.id);
     const heads = ['Address', 'Name', 'Holds', 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
     table.append(line(heads), ...rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]])).map(({address, name, value, was, here}) => {
-      const holds = cell(String(value)), points = cell('');
+      const holds = cell(''), points = cell('');
+      // A long number may go on in a second line, so that the table is not too wide for a phone.
+      for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
       // A line for each register, so that the table is not too wide for a phone.
       for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
       const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, points]);

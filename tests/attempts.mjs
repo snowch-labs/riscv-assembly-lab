@@ -624,7 +624,7 @@ export const ATTEMPTS = {
   'lists/next-number': {
     example: {regs: {t0: 69892, t1: 98, t2: 125}, status: 0, lines: [8, 8, 9, 10, 13, 14, 15]},
     tries: [{change: [['16(t0)', '0(t0)']], regs: {t2: 110}, status: 0}],
-    fault: {regs: {t1: 3, t2: '576460752303423488'}, status: 0, hint: 'in no row of the Memory table'},
+    fault: {regs: {t1: 3, t2: '576460752303423488'}, status: 0, hint: 'neither the 3 nor the 8'},
     right: [
       [['1(t0)', '8(t0)']], [['ld t2, 1(t0)', 'addi t3, t0, 8\n    ld t2, 0(t3)']], [['ld t2, 1(t0)', 'ld t2, pair+8']],
       [['ld t1, 0(t0)\n    ld t2, 1(t0)', 'ld t2, 8(t0)\n    ld t1, 0(t0)']],

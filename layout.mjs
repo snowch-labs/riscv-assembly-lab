@@ -142,7 +142,7 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <p class="status" data-status role="status"></p>
 ${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
-<dl class="registers${unit.hex ? ' has-hex' : ''}" data-registers aria-labelledby="registers-title"></dl>
+<dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
 ` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}<div class="rounds" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>

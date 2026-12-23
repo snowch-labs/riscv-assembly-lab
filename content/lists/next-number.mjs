@@ -70,7 +70,7 @@ export default {
     hints: [
       {phase: 'crash', text: 'An instruction used an address where the program has no memory. Look at the register in brackets. Does it hold the address of the list when the line runs?'},
       {phase: 'memory', source: String.raw`^(?![^]*\bpair\s*:)`, text: 'The name `pair` is gone, so the page cannot find the list. Put the name back in line 2.'},
-      {phase: 'memory', holds: {pair: ['576460752303423488', 3]}, text: 'After line 10 the number in `t2` is in no row of the Memory table. So line 10 loads from a place between two rows. How many bytes further on does the second number begin?'},
+      {phase: 'memory', holds: {pair: ['576460752303423488', 3]}, text: 'The number that line 10 loads is neither the 3 nor the 8. So line 10 loads from a place between the two numbers. How many bytes further on does the second number begin?'},
       {phase: 'memory', holds: {pair: [3, 3]}, text: 'Now both numbers are 3. Line 10 loads the first number again. How far is the second number from the first?'},
       {phase: 'memory', holds: {pair: [8, 8]}, text: 'Now both numbers are 8. The 3 is lost, because the program stored over it before it was safe in a register. Which lines should load before anything is stored?'},
       {phase: 'memory', source: String.raw`\bld\s+\w+\s*,\s*(?:1[6-9]|[2-9]\d|\d{3,})\(t0\)`, text: 'The program loads from a place after the list. The list has two numbers, so the second one is only one number away from the first. How many bytes is that?'},
