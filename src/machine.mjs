@@ -72,7 +72,7 @@ export const openFrame = async () => { const {runtime_url} = await available(); 
 // because the connection was bad at that time. The learner does not wait for it: the run
 // drops it and opens a fresh one. Two at once would not do, because a browser can hold
 // back a second request for a file until the first one ends.
-const PATIENCE = 1500;
+const PATIENCE = 3500;
 async function connect() {
   const opened = await openFrame(), first = opened === early;
   early = null;

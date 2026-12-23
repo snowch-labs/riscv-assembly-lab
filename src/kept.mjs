@@ -10,8 +10,8 @@ const FIRST = 'After your first run, this browser keeps the files that run your 
 const text = {
   title: 'Files that run your programs',
   saved: {
-    none: 'They are downloaded when a program first runs.',
-    partial: 'They are downloaded when a program first runs. Some are saved on this device.',
+    none: 'Every program needs them. What is not kept on this device is downloaded when a program runs.',
+    partial: 'Some are saved on this device. The others are downloaded when a program runs.',
     complete: 'They are all saved on this device.',
   },
   reading: 'Looking for the files on this device\u2026',
@@ -20,7 +20,7 @@ const text = {
   siteUnread: 'The site did not say whether this version can still be used.',
   siteUnreachable: 'The site could not be reached.',
   keep: 'Keep the files, so that programs start sooner next time',
-  kept: bytes => `Kept on this device: ${size(bytes)}.`,
+  kept: bytes => `Kept on this device: ${size(bytes)}. Your next run uses these files.`,
   onDevice: bytes => `On this device: ${size(bytes)}.`,
   verifyKept: 'Check the files', verify: 'Check the files',
   verifiedKept: 'Every file was checked and is undamaged.', verified: 'Every file was checked and is undamaged.',
@@ -61,6 +61,15 @@ export async function showKept(words) {
   if (shown) return;
   shown = true;
   words.textContent = words.textContent.replace(` ${FIRST}`, '');
-  mountRuntimeOffline({runtime: openFrame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
+  const panel = mountRuntimeOffline({runtime: openFrame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
     report: document.querySelector('a[href$="#report-a-concern"]')?.href});
+  // The browser goes on keeping files for some seconds after a run. The size follows while Settings is open.
+  const settings = document.getElementById('app-status-dialog'), folder = new URL(pin.runtime_url).pathname;
+  let last = 0;
+  setInterval(async () => {
+    if (!settings.open) return;
+    const name = (await caches.keys()).find(item => item.includes(folder)), files = name ? (await (await caches.open(name)).keys()).length : 0;
+    if (files > last && files !== panel.state.usage?.kept.files) panel.refresh();
+    last = files;
+  }, 1000);
 }

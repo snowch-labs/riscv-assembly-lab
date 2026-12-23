@@ -845,6 +845,25 @@ const layout = () => {
       }
       await context.close();
     });
+    await check('a Stop that gets lost on its way is asked again, until the program has stopped', async () => {
+      const {page, context, go} = await open(live);
+      // The first two requests to stop never arrive, as at the very start of a run.
+      await page.addInitScript(() => {
+        const {postMessage} = MessagePort.prototype;
+        window.lost = 0;
+        MessagePort.prototype.postMessage = function (message, ...rest) { return message?.cmd === 'interrupt' && window.lost < 2 ? void window.lost++ : postMessage.call(this, message, ...rest); };
+      });
+      await go('chapter-1/stepping/');
+      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await openStep(page, 'run');
+      await page.click('[data-run]');
+      await page.waitForFunction(() => /Running/.test(document.querySelector('[data-status]').textContent));
+      await page.click('[data-stop]');
+      await settled(page);
+      assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./);
+      assert.equal(await page.evaluate(() => window.lost), 2);
+      await context.close();
+    });
     await check('a browser that keeps nothing says so in the lesson and on the home page', async () => {
       const {page, context, go} = await open(live);
       await page.addInitScript(() => { Storage.prototype.setItem = () => { throw Error('blocked'); }; });
@@ -888,8 +907,10 @@ const layout = () => {
       assert.deepEqual(seen, []);
       await page.keyboard.press('Escape');
       await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
-      for (let i = 0; i < 60 && !await kept(); i++) await page.waitForTimeout(500);
-      await page.waitForTimeout(3000);
+      // The size grows while Settings is open.
+      await settings(); await says('Kept on this device: 3\\.\\d MB'); await says('Your next run uses these files');
+      assert.ok(!/first runs/.test(await page.locator('#app-status-dialog').innerText()));
+      await page.waitForTimeout(1500);
       await go('chapter-1/'); await settings(); await says('Kept on this device: 3\\.\\d MB');
       assert.ok(!/Linux|undefined|Save /.test((await page.locator('#app-status-dialog').innerText()).replace(/Source of Linux/g, '')));
       assert.equal(await page.locator('#runtime-save').isVisible(), false);

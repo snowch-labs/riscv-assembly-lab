@@ -85,3 +85,11 @@ test('the card starts the course, continues it, and knows the end', () => {
   assert.deepEqual(plan([true, false, true, false]), {state: 'continue', next: 1, count: 2});
   assert.deepEqual(plan([true, true]), {state: 'finished', next: null, count: 2});
 });
+test('the practice page leads on to the next chapter, or back to its own, and never to a first lesson', () => {
+  for (const [i, chapter] of COURSE.chapters.entries()) {
+    const text = fs.readFileSync(path.join(out, chapter.folder, chapter.practice.folder, 'index.html'), 'utf8'), next = COURSE.chapters[i + 1];
+    const [, href, words] = /data-done[^]*?<a class="button" href="([^"]+)">([^<]+)</.exec(text);
+    assert.deepEqual([href, words], next ? [`../../${next.folder}/`, `Next: Chapter ${next.number}: ${next.title}`] : ['../', `Back to Chapter ${chapter.number}`]);
+    assert.ok(text.includes(`<a href="${href}">${words}</a></nav>`));
+  }
+});

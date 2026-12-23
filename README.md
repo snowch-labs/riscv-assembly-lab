@@ -3,8 +3,9 @@
 This is a course in RISC-V assembly that runs in the browser. It starts from the
 beginning and goes one short lesson at a time.
 
-The course is being built. Chapter 1 and a playground for your own programs are ready
-to try at [snowch-labs.github.io/riscv-assembly-lab](https://snowch-labs.github.io/riscv-assembly-lab/).
+The course is being built. Chapter 1 and a playground for your own programs are the first
+parts. When `runtime.json` names a release of the runtime, they are online at
+[snowch-labs.github.io/riscv-assembly-lab](https://snowch-labs.github.io/riscv-assembly-lab/).
 
 ## Work on the course
 
@@ -22,7 +23,7 @@ your own computer. It prints the address.
 
 Programs run in a release of [runtime-riscv](https://github.com/snowch-labs/runtime-riscv).
 Its files are never kept here. `runtime.json` names the release, and that is called the
-pin. Without a pin the course is offline.
+pin. Without a pin the course is offline, and one small page says so.
 
 To pin a release, open a pull request with two files. `runtime.json` holds:
 
@@ -114,17 +115,24 @@ If it has to go at once, for example because of a licence concern:
 
 1. Open the [Pages settings](https://github.com/snowch-labs/riscv-assembly-lab/settings/pages).
 2. Next to "Your site is live at", open the menu with three dots and choose Unpublish site.
+3. Open the workflow ["Deploy the course"](https://github.com/snowch-labs/riscv-assembly-lab/actions/workflows/deploy.yml).
+   In its menu with three dots choose Disable workflow. Then no merge puts the course back.
 
-The next deploy puts it back. So if it should stay offline, also do this:
+People then see GitHub's own page for a site that is not there. To put the course back,
+enable the workflow and start it on `main` by hand.
 
-1. Open a pull request that replaces all of `runtime.json` with `{"runtimes": []}`.
-2. Merge it. One page then takes the place of the course, and says that it is not available.
+A pull request can do it too. It takes longer, and one small page then says that the course
+is not online now:
 
-Do not use the Revert button for this. Going back to an older pin puts the course online
-with an older runtime. Reverting the first pin also takes away the page above, so nothing
-is deployed and the course stays online as it was.
+- **For the first release:** choose Revert on the pull request that pinned it, and merge the
+  new pull request.
+- **For a later release:** Revert goes back to the release before, and the course stays
+  online with that one. To go offline, [edit `runtime.json`](https://github.com/snowch-labs/riscv-assembly-lab/edit/main/runtime.json)
+  so that it holds only `{"runtimes": []}`, and merge that. To put the course back, revert it.
 
-To put the course back, revert the pull request that emptied `runtime.json`.
+All of this takes only the course offline. The runtime has a site of its own, and that stays
+up. If the concern is about the runtime,
+[take that version down](https://github.com/snowch-labs/runtime-riscv/blob/main/tools/release/README.md#take-a-version-down) too.
 
 ## Licence
 
