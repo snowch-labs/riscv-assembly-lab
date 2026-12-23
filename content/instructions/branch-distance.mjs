@@ -44,7 +44,6 @@ ${ENDING}`,
   why: [
     'The branch jumped, and the program counter went up by 12 and not by 4. A branch that goes back holds a number below 0.',
     'So the number of the branch stays the same, wherever the program is in memory.',
-    'The bits of a distance do not stand side by side, and a page of more practice shows how to find the distance.',
   ],
   tries: ['Add the line below just above the branch. What changes in the table: the address of the branch, its number, or both? Decide first, then run the program.', {code: '    li t2, 7'}],
   takeaway: 'A branch holds how far to go from its own address.',

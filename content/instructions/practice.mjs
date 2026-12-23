@@ -37,6 +37,7 @@ ${ENDING}`,
       {name: 'empty', set: {code: {words: [0]}}, expect: {t2: 0}},
       {name: 'all', set: {code: {words: [0x00628663, 0xfe629ce3, 0x00000663, 0x8062c0e3, 0]}}, expect: {t2: 4}},
       {name: 'near', set: {code: {words: [0x0002b383, 0x00628e33, 0x06300293, 0x00073e63, 0x00c000ef, 0]}}, expect: {t2: 1}},
+      {name: 'like', set: {code: {words: [0x00630313, 0x00000073, 0x00008067, 0x00628663, 0, 0]}}, expect: {t2: 1}},
       {name: 'moved', address: 0x40000, expect: {t2: 2}},
     ],
     hints: [

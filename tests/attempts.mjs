@@ -880,8 +880,8 @@ export const ATTEMPTS = {
       [['.insn 0x006283b3', '.word 0x406283b3']], [['0x006283b3', '1080198067']],
     ],
     wrong: [
-      [[['.insn 0x006283b3', 'add t2, t0, t1']], 'still adds the two'], [[['0x006283b3', '0x405303b3']], 'the sign is wrong'], [[['0x006283b3', '0x416283b3']], 'All the other digits stay'], [[['0x006283b3', '0x00000000']], 'may not know the number'],
-      [[['0x006283b3', '0x006283b4']], 'cannot be an instruction of 4 bytes'], [[['    .insn 0x006283b3\n', '']], 'Nothing is in `t2`'], [[['.insn 0x006283b3', 'li t2, 42']], 'right for 50 and 8 only'], [[['0x006283b3', '0x40628eb3']], 'Nothing is in `t2`'], [[['0x006283b3', '0x40628e33']], 'puts the answer in `t3`'],
+      [[['.insn 0x006283b3', 'add t2, t0, t1']], 'still adds the two'], [[['0x006283b3', '0x405303b3']], 'the sign is wrong'], [[['0x006283b3', '0x416283b3']], 'All the other digits of your number stay'], [[['0x006283b3', '0x00000000']], 'may not know the number'],
+      [[['0x006283b3', '0x006283b4']], 'cannot be an instruction of 4 bytes'], [[['    .insn 0x006283b3\n', '']], 'Nothing is in `t2`'], [[['.insn 0x006283b3', 'li t2, 42']], 'right for 50 and 8 only'], [[['0x006283b3', '0x40628eb3']], 'Nothing is in `t2`'], [[['0x006283b3', '0x40628e33']], 'the answer goes to `t3`'],
       [[['0x006283b3', '6283b3']], '0x and then eight digits'], [[['0x006283b3', '0x4006283b3']], 'cannot be an instruction of 4 bytes'],
     ],
   },
@@ -908,7 +908,7 @@ export const ATTEMPTS = {
       [['srli t2, t2, 15', 'srliw t2, t2, 20']], [['lwu t2, 0(t1)', 'ld t2, 0(t1)'], ['t2, 15', 't2, 20']],
     ],
     wrong: [
-      [[['t2, 15', 't2, 7']], 'there the sum goes'], [[['t2, 15', 't2, 20'], ['    andi t2, t2, 31\n', '']], 'its number has a 1 further left'], [[['    andi t2, t2, 31\n', '']], 'did not cut off'], [[['srli t2, t2, 15\n    andi t2, t2, 31', 'li t2, 6']], 'not for every instruction'],
+      [[['t2, 15', 't2, 7']], 'there the sum goes'], [[['t2, 15', 't2, 20'], ['    andi t2, t2, 31\n', '']], 'both numbers have a 1 further left'], [[['t2, 15', 't2, 20'], ['t2, 31', 't2, 63']], 'just to the left of the register'], [[['    andi t2, t2, 31\n', '']], 'did not cut off'], [[['srli t2, t2, 15\n    andi t2, t2, 31', 'li t2, 6']], 'not for every instruction'],
       [[['    srli t2, t2, 15\n    andi t2, t2, 31\n', '']], 'the whole number'], [[['la t1, code', 'li t1, 69896'], ['t2, 15', 't2, 20']], 'moved the program'], [[['0(t1)', '0(t2)']], 'Look at the register in brackets'], [[['t2, 15', 't2, 21']], 'Then keep 5 bits'],
       [[['code:', 'word:'], ['t1, code', 't1, word'], ['t2, 15', 't2, 20']], 'that name is gone'], [[['t2, 15', 't2, 20'], ['t2, 31', 't2, 15']], 'not for every instruction'], [[['0x00628e33', '0x00530e33']], 'not for every instruction'],
     ],
@@ -936,7 +936,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['add t0, t0, t1', 'addi t0, t0, 8']], 'also put 0 and 3'], [[['add t0, t0, t1', 'addi t0, t0, 4']], 'skips only one line'], [[['    add t0, t0, t1\n', '']], 'skips nothing now'], [[['    jr t0\n', '']], 'skips nothing now'], [[['add t0, t0, t1', 'addi t0, t0, 12']], 'none of the three lines'],
-      [[['    add t0', '    slli t1, t1, 1\n    add t0']], 'skips only one line'], [[['    add t0', '    slli t1, t1, 3\n    add t0']], 'none of the three lines'], [[['li t1, 2', 'li t1, 8']], 'also put 0 and 3'], [[['add t0, t0, t1', 'sub t0, t0, t1']], 'skips nothing now'],
+      [[['    add t0', '    slli t1, t1, 1\n    add t0']], 'skips only one line'], [[['add t0, t0, t1', 'slli t2, t1, 2\n    add t0, t0, t2']], 'before the `jr` runs'], [[['    add t0', '    slli t1, t1, 3\n    add t0']], 'none of the three lines'], [[['li t1, 2', 'li t1, 8']], 'also put 0 and 3'], [[['add t0, t0, t1', 'sub t0, t0, t1']], 'skips nothing now'],
       [[['add t0, t0, t1', 'addi t0, t0, -4']], 'The jump goes back'], [[['la t0, first', 'li t0, 65740'], ['    add t0', '    slli t1, t1, 2\n    add t0']], 'moved the program'], [[['jr t0', 'jr first']], 'marks a place in the program'],
       [[['    addi t2, t2, 1\n    addi t2, t2, 10\n', ''], ['    add t0, t0, t1\n', '']], 'also put 0 and 3'],
     ],
@@ -976,6 +976,8 @@ export const ATTEMPTS = {
       [[[YOURS, COUNT_BRANCHES.replace('    bne t1, t3, loop\n', '')]], 'counted all five'], [[[YOURS, COUNT_BRANCHES.replace('bne', 'beq')]], 'counted three'], [[[YOURS, COUNT_BRANCHES.replace('    j loop\n', '')]], 'only one branch'], [[[YOURS, COUNT_BRANCHES.replace('    andi t1, t1, 127\n', '')]], 'The count is 0 at the end'],
       [[[YOURS, COUNT_BRANCHES.replace('t1, 127', 't1, 99')]], 'counted three'], [[[YOURS, COUNT_BRANCHES.replace('    addi t0, t0, 4\n', '')]], 'never ends'], [[[YOURS, COUNT_BRANCHES.replace('    beq t1, x0, done\n', '')]], 'Does the loop leave'], [[[YOURS, 'li t2, 2']], 'not for every list'],
       [[[YOURS, COUNT_BRANCHES.replace('li t2, 0\n    ', '')]], 'has to begin at 0'], [[['la t0, code', 'li t0, 69920'], [YOURS, COUNT_BRANCHES]], 'moved the program'], [[[YOURS, COUNT_BRANCHES.replace('lwu', 'ld')]], 'counted all five'], [[[YOURS, COUNT_BRANCHES.replace('t0, t0, 4', 't0, t0, 8')]], 'go up by 4 in each round'],
+      ...['1', '2'].map(by => [[[YOURS, COUNT_BRANCHES.replace('t0, t0, 4', 't0, t0, ' + by)]], 'go up by 4 in each round']),
+      ...['103', '111', '123'].map(mask => [[[YOURS, COUNT_BRANCHES.replace('t1, 127', 't1, ' + mask)]], 'exactly 7 bits with 99']),
     ],
   },
   'instructions/branch-pieces': {
@@ -986,7 +988,7 @@ export const ATTEMPTS = {
     wrong: [
       [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bits 5')).trimEnd()]], 'The first piece is right'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bit 11')).trimEnd()]], 'Bit 11 is still missing'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # The sign')).trimEnd()]], 'Bits 1 to 11 are right'],
       [[[YOURS, DISTANCE.replace('srai', 'srliw')]], 'also to all bits above'], [[[YOURS, 'li t2, -8']], 'not for every branch'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 31')]], 'Make each of the four pieces'], [[['la t0, code', 'li t0, 69936'], [YOURS, DISTANCE]], 'moved the program'], [[[YOURS, DISTANCE + '\n    neg t2, t2']], 'This branch goes back'],
-      [[[YOURS, DISTANCE.replace('0x7e0', '0x7ff')]], 'compares other registers'],
+      [[[YOURS, DISTANCE.replace('0x7e0', '0x7ff')]], 'compares other registers'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 62')]], 'not for every branch'],
     ],
   },
   'decisions/task': {

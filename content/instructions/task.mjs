@@ -5,7 +5,7 @@ export default {
   id: 'task',
   title: 'Read an instruction',
   objective: 'Take an `addi` apart and find its registers and its number.',
-  intro: ['An `addi` is in memory as a number, and your program finds out what the `addi` does. Everything you need is in lessons {find-registers} and {number-inside}.'],
+  intro: ['This time you write all the lines. Everything you need is in lessons {find-registers} and {number-inside}.'],
   action: 'run',
   registers: ['t0', 't1', 't2', 't3'],
   hex: true,

@@ -34,7 +34,7 @@ _start:
 ${ENDING}`,
     expect: {t2: -8},
     again: [
-      {name: 'short', set: {code: {words: [0x00000663]}}, expect: {t2: 12}},
+      {name: 'short', set: {code: {words: [0x00001663]}}, expect: {t2: 12}},
       {name: 'middle', set: {code: {words: [0x7e000063]}}, expect: {t2: 2016}},
       {name: 'bit 11', set: {code: {words: [0x000000e3]}}, expect: {t2: 2048}},
       {name: 'farthest', set: {code: {words: [0x7e000fe3]}}, expect: {t2: 4094}},
@@ -76,6 +76,6 @@ ${ENDING}`,
     slli t3, t3, 12
     or t2, t2, t3`]],
       why: 'Each piece is moved to its own bits of the distance, and an `or` puts the pieces together.'},
-    pass: 'You have found the distance as the processor does. The page also tried the farthest branches in both directions.',
+    pass: 'The distance is right. The page also tried the farthest branches in both directions.',
   },
 };

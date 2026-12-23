@@ -20,7 +20,7 @@ export default {
   objective: 'See why an `addi` cannot add every number.',
   intro: [
     'In lesson {large-number} the assembler did not take an `addi` with a large number. The number that an `addi` adds is a part of the instruction, so it has to share the 32 bits with everything else.',
-    'The top 12 bits, 20 to 31, hold the number. Line 11 moves them to the right end.',
+    'The top 12 bits, 20 to 31, hold the number. Line 11 moves these 12 bits to the right end.',
   ],
   program: program('addi t1, t0, -5', '0xffb28313', `    la t0, code
     lw t1, 0(t0)
