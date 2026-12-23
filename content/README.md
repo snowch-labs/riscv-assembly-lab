@@ -49,11 +49,13 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    `qemu-riscv64` runs it.
 7. **Give a program to mend that the example does not solve.** Use other numbers and
    other registers, or put the fault in another line. Copying the example must fail,
-   and so must copying any one line of it. A
+   and so must copying any one line of it, or a line or a number from step 3. A
    learner who has the idea needs one small change.
 8. **Check what the program does, not how it is written.** Every right way passes. Say
    in `again` which numbers the page changes, for each number that the answer depends
    on, so that a typed answer fails.
+   If the program counts down, let `to` be less than `from`, because the page changes the
+   number again when it comes back. Write a number of more than 53 bits as text, in decimal.
 9. **Write the hints from real mistakes.** A hint says what the learner can see and
    where to look. It does not give the answer. Try what the lesson has just told the
    learner to do, also where it does not belong. Read each hint beside the program that the
@@ -95,6 +97,7 @@ page with more practice.
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
+| `hex` | The page also writes each register in hexadecimal |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
@@ -103,7 +106,8 @@ page with more practice.
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
 
-In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block.
+In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block. A `table`
+has a `head` and `rows`, and four short columns fit on a phone.
 
 `expect` and `again` say how a program is checked, and `src/check.mjs` does it. A
 hint is used when everything it names is true. The first one that fits is shown, so

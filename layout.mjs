@@ -7,7 +7,13 @@ const esc = text => String(text).replace(/[&<>"]/g, char => ({'&': '&amp;', '<':
 const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)}</code>` : esc(part)).join('');
 const plain = text => `<pre class="plain" tabindex="0"><code>${esc(text)}</code></pre>`;
 const bullets = lines => `<ul>\n${lines.map(line => `<li>${rich(line)}</li>`).join('\n')}\n</ul>`;
-const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : plain(item.code)).join('\n');
+const table = ({head, rows}) => `<table>
+<thead><tr>${head.map(cell => `<th scope="col">${rich(cell)}</th>`).join('')}</tr></thead>
+<tbody>
+${rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(cell => `<td>${rich(cell)}</td>`).join('')}</tr>`).join('\n')}
+</tbody>
+</table>`;
+const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.table ? table(item.table) : plain(item.code)).join('\n');
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
@@ -135,7 +141,7 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <p class="status" data-status role="status"></p>
 ${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
-<dl class="registers" data-registers aria-labelledby="registers-title"></dl>
+<dl class="registers${unit.hex ? ' has-hex' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
 ` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
@@ -149,7 +155,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, hex: unit.hex, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // The practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};

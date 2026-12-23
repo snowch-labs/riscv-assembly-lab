@@ -44,7 +44,8 @@ export function buildHelp(source, build) {
     if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put one after the name on this line.'};
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
   }
-  if (/^illegal operands/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
+  if (/improper shift amount/i.test(first.text)) return {line, text: `A shift moves the bits by 0 to ${/w$/.test(op) ? 31 : 63} places. Change the number after \`${op}\` on this line.`};
+  if (/^illegal operands|requires absolute expression/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
   if (/already defined/.test(first.text)) return {line, text: 'This name is there twice. A name can mark only one place.'};
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};
@@ -52,19 +53,26 @@ export function buildHelp(source, build) {
   return {line, text: 'The assembler could not read this line.'};
 }
 
+const all = (shape, ...names) => Object.fromEntries(names.map(name => [name, shape]));
+const SMALL = ['addi', 'addiw', 'andi', 'ori', 'xori', 'slti', 'sltiu'];
 const SHAPE = {
-  addi: ['register', 'register', 'number'], add: ['register', 'register', 'register'],
+  ...all(['register', 'register', 'number'], ...SMALL, 'slli', 'srli', 'srai'),
+  ...all(['register', 'register', 'register'], 'add', 'addw', 'sub', 'subw', 'and', 'or', 'xor', 'slt', 'sltu', 'sgt', 'sgtu', 'sll', 'srl', 'sra',
+    'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
+  ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
+  ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
   li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
 };
 const NEEDS = {
-  addi: 'two registers and then a number', add: 'three registers',
-  li: 'a register and then a number', lui: 'a register and then a number', mv: 'two registers', la: 'a register and then the name of a label',
+  'register register number': 'two registers and then a number', 'register register register': 'three registers',
+  'register register name': 'two registers and then the name of a label', 'register number': 'a register and then a number',
+  'register register': 'two registers', 'register name': 'a register and then the name of a label', register: 'one register',
 };
 function operands(op, code, rows) {
   const shape = SHAPE[op];
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
-  const needs = `After \`${op}\` the assembler needs ${NEEDS[op]}.`;
+  const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
   if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma between them.`;
   for (const [i, kind] of shape.entries()) {
@@ -77,7 +85,7 @@ function operands(op, code, rows) {
     }
     if (kind === 'number') {
       if (part in REGISTER) return `${needs} There is a register where the number should be.`;
-      if (op === 'addi' && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return 'The number in an `addi` has to be from -2048 to 2047.';
+      if (SMALL.includes(op) && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return `The number after \`${op}\` has to be from -2048 to 2047.`;
       if (!NUMBER.test(part)) return /^[_a-z.]\w*$/i.test(part) && !rows.some(row => new RegExp(`^\\s*(${part}\\s*:|\\.equ\\s+${part}\\b)`).test(row))
         ? `Nothing in the program says what \`${part}\` is. Check the spelling, or write a number.` : 'The assembler could not work out the number on this line. Look at the lines that it depends on.';
     }
@@ -94,6 +102,8 @@ export function endHelp({end, crash}) {
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped it.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
+  // The program starts at 0x10000 and is small. Far from there, only a jump can have brought it.
+  if (crash?.past && (crash.address < 0x10000 || crash.address >= 0x200000)) return {line: 0, text: `The program jumped to address ${crash.address}, and it has no instruction there. So the system stopped it.`};
   if (crash?.past) return {line: 0, text: 'The program ran past its last line, so the system stopped it. A program has to ask the system to end it.'};
   const line = crash?.line ?? 0, here = line ? 'This line' : 'The program';
   if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped it.`};

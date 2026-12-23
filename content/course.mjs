@@ -13,6 +13,25 @@ import end from './first-programs/end.mjs';
 import task from './first-programs/task.mjs';
 import practice from './first-programs/practice.mjs';
 import linux from './first-programs/linux.mjs';
+import hexadecimal from './numbers/hexadecimal.mjs';
+import negative from './numbers/negative.mjs';
+import wrap from './numbers/wrap.mjs';
+import carry from './numbers/carry.mjs';
+import words from './numbers/words.mjs';
+import testBit from './numbers/test-bit.mjs';
+import flipBit from './numbers/flip-bit.mjs';
+import shift from './numbers/shift.mjs';
+import compare from './numbers/compare.mjs';
+import overflow from './numbers/overflow.mjs';
+import anyBit from './numbers/task.mjs';
+import day from './numbers/practice.mjs';
+import branch from './decisions/branch.mjs';
+import loop from './decisions/loop.mjs';
+import jump from './decisions/jump.mjs';
+import multiply from './decisions/multiply.mjs';
+import divide from './decisions/divide.mjs';
+import digits from './decisions/task.mjs';
+import card from './decisions/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -30,7 +49,7 @@ const course = {
       'find a fault by running one instruction at a time',
       'explain the assembly that comes out of a small C function',
     ],
-    plan: 'Chapters 1 to 6 are the main course, and they end with a project. The chapters after that are optional.',
+    plan: 'Chapters 1 to 7 are the main course, and they end with a project. The chapters after that are optional.',
   },
   playground,
   chapters: [{
@@ -43,6 +62,24 @@ const course = {
     task,
     practice,
     extra: linux,
+  }, {
+    number: 2,
+    folder: 'numbers',
+    title: 'How numbers are stored',
+    summary: 'Read numbers as bits, change single bits, and compare.',
+    lead: 'A register holds 64 bits, and nothing else. Here you see how they stand for numbers, also for negative ones, and what happens when a number does not fit.',
+    lessons: [hexadecimal, negative, wrap, carry, words, testBit, flipBit, shift, compare, overflow],
+    task: anyBit,
+    practice: day,
+  }, {
+    number: 3,
+    folder: 'decisions',
+    title: 'Decisions and loops',
+    summary: 'Skip lines, repeat them, multiply and divide.',
+    lead: 'Until now each program ran straight from its first line to its last. Now your programs choose what to do next, and do it again as often as they need.',
+    lessons: [branch, loop, jump, multiply, divide],
+    task: digits,
+    practice: card,
   }],
 };
 

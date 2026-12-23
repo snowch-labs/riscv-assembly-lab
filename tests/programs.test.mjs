@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE} from '../content/course.mjs';
 import {REGISTER, buildHint, signed, trials, verdict} from '../src/check.mjs';
-import {buildHelp} from '../src/messages.mjs';
+import {buildHelp, endHelp} from '../src/messages.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
@@ -80,15 +80,29 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       assert.equal(result.phase === 'build', Boolean(fault.build));
       assert.equal(result.phase === 'crash', Boolean(fault.crash));
       if (result.first) matches(result.first, fault);
+      if (fault.help) {
+        await engine.build({source: unit.fix.program});
+        const {text} = endHelp(await engine.run({}));
+        assert.ok(text.includes(fault.help), text);
+      }
       assert.ok(result.text.includes(fault.hint), result.text);
       note(unit.key, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
-    // One line of the example, copied over a line of the program, must not mend it. That needs no thought.
-    if (unit.program) await t.test(`${unit.key}: no line copied from the example mends it`, async () => {
-      const code = source => [...new Set(source.split('\n').filter(line => /^\s+[a-z]/.test(line)))], own = code(unit.fix.program);
-      for (const line of code(unit.program).filter(line => !own.includes(line))) for (const old of own) {
-        const result = await check(engine, unit.fix, unit.fix.program.replace(old, () => line));
-        assert.equal(result.pass, false, `"${line.trim()}" in place of "${old.trim()}"`);
+    // One line of a program that the lesson shows, copied over a line of the program to mend, must not
+    // mend it. Nor may a number that step 3 names. That needs no thought. What step 3 shows is the
+    // example, the example with each change of "Try it", and lines to add.
+    if (unit.program) await t.test(`${unit.key}: nothing copied from the lesson mends it`, async () => {
+      const code = source => source.split('\n').filter(line => /^\s+[a-z]/.test(line)), own = [...new Set(code(unit.fix.program))];
+      const shown = [unit.program, ...known.tries.map(({change}) => apply(unit.program, change)), ...[...unit.why, ...unit.tries].map(item => item.code ?? '')];
+      const lines = [...new Set(shown.flatMap(code))].filter(line => !own.includes(line));
+      const NUMBER = /~?-?\b(?:0x[0-9a-f]+|\d+)\b/g, named = [...new Set(JSON.stringify([unit.why, unit.tries, unit.takeaway]).replace(/\blines? \d+|\{[a-z-]+\}/gi, '').match(NUMBER) ?? [])];
+      for (const old of own) {
+        const last = /~?-?\b(?:0x[0-9a-f]+|\d+)$/.exec(old);
+        for (const line of [...lines, ...(last && !/^\s+li a[07]/.test(old) ? named.map(number => old.slice(0, last.index) + number) : [])]) {
+          if (line === old) continue;
+          const result = await check(engine, unit.fix, unit.fix.program.replace(old, () => line));
+          assert.equal(result.pass, false, `"${line.trim()}" in place of "${old.trim()}"`);
+        }
       }
     });
     for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {

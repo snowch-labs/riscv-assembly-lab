@@ -10,6 +10,9 @@ import {plan} from '../src/home.mjs';
 import {label} from '../src/machine.mjs';
 import {COURSE} from '../content/course.mjs';
 
+// The home page, and for each chapter its own page and one for each unit. Then the playground.
+const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.extra].filter(Boolean).length, 2);
+
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 build(out);
 const files = fs.readdirSync(out, {recursive: true, withFileTypes: true}).filter(item => item.isFile()).map(item => path.join(item.parentPath, item.name));
@@ -22,7 +25,7 @@ test('no runtime file is in the site or the repository', () => {
 });
 test('every page says that programs cannot run yet, and asks nothing of other sites', () => {
   const pages = files.filter(name => name.endsWith('.html'));
-  assert.equal(pages.length, 13);
+  assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
     if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
@@ -34,7 +37,7 @@ test('every page has its own Source and licences: the two warnings first, then t
   const site = path.join(out, 'pinned'), block = '<div data-runtime="a-release">The files of a release</div>\n';
   build(site, {pin: {runtimes: [{tag: 'a-release'}]}, block});
   const pages = fs.readdirSync(site, {recursive: true}).filter(name => name.endsWith('.html'));
-  assert.equal(pages.length, 13);
+  assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(path.join(site, name), 'utf8'), [section] = /(?<=<section id="source-and-licences"[^>]*>\n)[^]*?(?=<\/section>)/.exec(text) ?? [''];
     assert.match(section, /^<p>Use trusted code only\. Keep secrets out of the guest\b/, name);
@@ -63,7 +66,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
   build(site, trial);
   try {
     for (const {href, file} of [...trial.block.matchAll(/href="([^"]+)">([^<]+)<\/a>, /g)].map(([, href, file]) => ({href, file}))) assert.ok(label(file), `${file} has no plain name: ${href}`);
-    assert.match(trial.check('html'), /All 13 pages pass/);
+    assert.match(trial.check('html'), new RegExp(`All ${PAGES} pages pass`));
     // The check stops for any page that lacks a part of it, also for one with no Run button.
     for (const name of ['first-programs/stepping', 'first-programs/task', 'first-programs/more-practice', 'first-programs/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
