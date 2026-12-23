@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE} from '../content/course.mjs';
-import {REGISTER, buildHint, signed, trials, verdict} from '../src/check.mjs';
+import {solved} from '../src/answer.mjs';
+import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
 import {buildHelp, endHelp} from '../src/messages.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
@@ -105,16 +106,27 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         }
       }
     });
+    await t.test(`${unit.key}: the answer that the page shows is right`, async () => {
+      const result = await check(engine, unit.fix, solved(unit.fix));
+      assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
+    });
     for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
-      assert.equal(result.text, unit.fix.pass);
+      const [, words] = known.passes?.find(([same]) => same === change) ?? [];
+      if (words) assert.ok(result.text.includes(words), result.text); else assert.equal(result.text, unit.fix.pass);
       note(unit.key, 'right', label(change), `${summary(result.first)} | pass`);
     });
-    for (const [change, words] of known.wrong) await t.test(`${unit.key} wrong: ${label(change)}`, async () => {
+    for (const [change, words, plainly] of known.wrong) await t.test(`${unit.key} wrong: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
+      // The same kind of mistake again gets the plainer words, where the hint has them.
+      const told = new Set();
+      assert.equal(advice(told, result), result.text);
+      const again = advice(told, result);
+      assert.equal(again !== result.text, Boolean(plainly), 'the second hint');
+      if (plainly) assert.ok(again.includes(plainly), again);
       note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
   }

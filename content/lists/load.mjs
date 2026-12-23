@@ -75,6 +75,8 @@ export default {
       {phase: 'again', text: 'The number 45 is right for 40 coins only. The page put 88 at `coins` and your answer did not follow. Let the program load the number from memory.'},
     ],
     general: 'The register `t1` holds the address of the 40. The program has to load the number at that address before it can add 5.',
+    solution: {change: [['addi t2, t1, 5', 'ld t1, 0(t1)\n    addi t2, t1, 5']],
+      why: 'The `ld` puts the number itself in `t1` in place of its address, and 5 is added to that number.'},
     pass: 'The program now loads the number first, and then adds 5 to the number. The page also put 88 coins in memory, and the sum was right again.',
   },
 };

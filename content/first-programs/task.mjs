@@ -43,6 +43,8 @@ ${ENDING}`,
       {phase: 'again', text: 'Nearly. The page tried another garden, and your answer did not follow. Read the registers themselves, whatever they hold.'},
     ],
     general: 'Go round the garden one side at a time: long, short, long, short. Add each side to the total in `t2` as you did in lesson {running-total}.',
+    solution: {change: [['# Your code here', 'add t2, t0, t1\n    add t2, t2, t0\n    add t2, t2, t1']],
+      why: 'The total goes on from one side of the garden to the next, until all four sides are in the total.'},
     pass: 'You wrote the calculation yourself. The page also tried gardens of other sizes, and your fence fitted each time.',
   },
 };

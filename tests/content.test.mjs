@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
+import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'blank', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
+const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -86,8 +87,51 @@ test('hints are for the learner, and never hold the answer', () => {
   for (const unit of units.filter(unit => unit.fix)) if (unit.kind !== 'practice') for (const change of ATTEMPTS[unit.key].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
-    for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
+    for (const text of [...unit.fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), unit.fix.general]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
   }
+});
+
+test('a goal shows what Output should show as a block, and never in a sentence', () => {
+  const shows = units.filter(unit => unit.fix?.expect.out);
+  assert.ok(shows.length > 1);
+  for (const {key, fix} of shows) {
+    assert.ok(fix.goal.some(item => item.code === fix.expect.out), key);
+    assert.match(fix.general, /exactly this:$/, `${key}: the page shows the block under this text`);
+    for (const item of fix.goal) if (typeof item === 'string') assert.ok(!fix.expect.out.split('\n').some(line => item.includes(line)), `${key}: ${item}`);
+  }
+});
+
+test('every program to mend has an answer to show, with one sentence on why', () => {
+  for (const {key, fix} of units.filter(unit => unit.fix)) {
+    let text = fix.program;
+    for (const [from, to] of fix.solution.change) { assert.equal(text.split(from).length, 2, `${key}: ${from}`); text = text.replace(from, () => to); }
+    assert.equal(solved(fix), text);
+    assert.equal(fix.solution.why.match(/[.!?](\s|$)/g).length, 1, `${key}: ${fix.solution.why}`);
+    const {lead, code} = answerTo(fix);
+    for (const line of code.split('\n')) assert.ok(line.length <= 33, `${key}: ${line}`);
+    assert.equal(/Other programs can pass too/.test(lead), /# (Your code|Write your program) here/.test(fix.program), key);
+  }
+});
+
+test('the answer says where its lines go', () => {
+  const to = (...change) => answerTo({program: 'a\nb\nc\nd\ne\n', solution: {change}});
+  assert.deepEqual(to(['b', 'B']), {lead: 'In the program you were given, line 2 should be:', code: 'B'});
+  assert.deepEqual(to(['b\nc', 'c\nb']), {lead: 'In the program you were given, lines 2 and 3 should be:', code: 'c\nb'});
+  assert.deepEqual(to(['b', 'B'], ['d', 'D']), {lead: 'In the program you were given, lines 2 to 4 should be:', code: 'B\nc\nD'});
+  assert.deepEqual(to(['b', 'b\nx']), {lead: 'In the program you were given, this line goes after line 2:', code: 'x'});
+  assert.deepEqual(to(['b', 'x\ny']), {lead: 'In the program you were given, these lines go in place of line 2:', code: 'x\ny'});
+});
+
+test('only a changed program that is wrong counts as a try', () => {
+  const given = 'a\n';
+  let work = {};
+  const run = source => work = missed(work, source, given);
+  assert.equal(run('a').misses, 0);
+  assert.equal(run('b').misses, 1);
+  assert.equal(run('b\n').misses, 1);
+  assert.equal(run('c').misses, 2);
+  // Back to the program as given: that is a change too.
+  assert.equal(run('a').misses, 3);
 });
 
 test("the system's numbers are in one place", () => {

@@ -13,6 +13,7 @@ import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {places, rows} from './memory.mjs';
+import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
 const LINE = 24;                          // the editor's line height in course.css
@@ -29,17 +30,54 @@ export function rich(node, text) {
     return code;
   }));
 }
-// Whether an answer was right, as a heading and its text.
-export function feedback(node, right, head, text) {
+// Whether an answer was right, as a heading and its text. What Output should show stands under them, as it is.
+export function feedback(node, right, head, text, output) {
   const strong = document.createElement('strong'), words = document.createElement('span');
   rich(strong, head); rich(words, text);
   node.replaceChildren(strong, ' ', words);
+  if (output !== undefined) {
+    const block = Object.assign(document.createElement('pre'), {className: 'plain'});
+    block.append(Object.assign(document.createElement('code'), {textContent: output}));
+    node.append(block);
+  }
   node.classList.toggle('is-wrong', !right);
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.
 export function fitBox(box, name) {
   const is = {tabindex: 0, role: 'region', 'aria-label': name}, scrolls = box.scrollWidth > box.clientWidth;
   for (const [key, value] of Object.entries(is)) if (scrolls) box.setAttribute(key, value); else box.removeAttribute(key);
+}
+// Under the hint, after some wrong tries: a link that shows the answer. It leaves the learner's program alone.
+// asked() is called when the learner asks for it. draw() gets the fix, or null, and what has happened so far.
+export function mountAnswer(hint, asked) {
+  const box = document.createElement('div'), button = document.createElement('button'), line = document.createElement('p'), block = document.createElement('section');
+  box.dataset.answer = '';
+  Object.assign(button, {type: 'button', className: 'quiet', textContent: 'Show the answer'});
+  line.className = 'again';
+  line.append(button);
+  Object.assign(block, {className: 'answer', tabIndex: -1});
+  block.setAttribute('aria-label', 'The answer');
+  box.append(line, block);
+  hint.after(box);
+  button.addEventListener('click', () => { asked(); block.focus({preventScroll: true}); block.scrollIntoView({block: 'nearest', behavior: 'instant'}); });
+  let drawn;
+  const draw = (fix, {misses = 0, shown = false, done = false} = {}) => {
+    const wrong = !hint.hidden && hint.classList.contains('is-wrong');
+    block.hidden = !fix || !shown;
+    line.hidden = !fix || shown || misses < TRIES || done && !wrong;
+    box.hidden = block.hidden && line.hidden;
+    if (block.hidden || drawn === fix) return;
+    drawn = fix;
+    const {lead, code} = answerTo(fix), first = document.createElement('p'), lines = document.createElement('pre'), last = document.createElement('p');
+    first.textContent = lead;
+    Object.assign(lines, {className: 'plain', tabIndex: 0});
+    lines.setAttribute('aria-label', 'The lines of the answer');
+    lines.append(Object.assign(document.createElement('code'), {textContent: code}));
+    rich(last, fix.solution.why);
+    block.replaceChildren(first, lines, last);
+  };
+  draw(null);
+  return {box, draw};
 }
 export const lookAt = line => line ? `Look at line ${line}.` : 'Look at the whole program.';
 const element = (name, className, text = '') => {

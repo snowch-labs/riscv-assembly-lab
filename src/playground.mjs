@@ -2,10 +2,11 @@
 // The playground: the learner's own programs and the challenges, in the same editor as
 // the lessons. Every change is kept at once, so there is nothing to save by hand.
 import {available, mountRunner} from './machine.mjs';
-import {REGISTER, buildHint, trials, verdict} from './check.mjs';
+import {REGISTER, advice, buildHint, trials, verdict} from './check.mjs';
+import {missed} from './answer.mjs';
 import {KEY, arrived, change, fileName, freeName, read} from './programs.mjs';
 import {saveFile} from './save-file.mjs';
-import {feedback, lookAt, mountWorkbench} from './workbench.mjs';
+import {feedback, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 
 const root = document.querySelector('[data-playground]'), $ = name => document.querySelector(`[data-${name}]`);
 const {blank, lessons, challenges} = JSON.parse($('playground-data').textContent);
@@ -20,7 +21,7 @@ function named(source) {
 }
 
 // `seen` is the open program's text as this page last read or stored it.
-let current, seen, bench, passed = false, lost = false;
+let current, seen, bench, answer, passed = false, lost = false;
 
 function save() {
   const kept = change(all => {
@@ -49,6 +50,7 @@ function draw() {
     item.classList.toggle('is-done', is);
     item.querySelector('[data-state]').textContent = is ? 'Done' : '';
   }
+  answer.draw(challenge?.fix ?? null, {...current, done: passed || done.includes(challenge?.id)});
   main();
 }
 // One main button: the one that does what is needed next.
@@ -97,7 +99,16 @@ const wait = () => {
 // Whether the program in the editor has to stay: it runs, or it would be lost.
 const stay = () => wait() || lost && !confirm('This browser did not keep your program. Leave this program, and lose your changes?');
 
+const told = new Set();                  // the hints that this page has given
+
+// A wrong try. The count stays with the program, so it goes when the learner deletes that.
+function miss(source, challenge) {
+  current = {...current, ...missed(current, source, challenge.fix.program)};
+  save(); draw();
+}
+
 function mount() {
+  answer = mountAnswer($('fix-feedback'), () => { current = {...current, shown: true}; save(); draw(); });
   bench = mountWorkbench(root, {registers: named, on: {
     busy() { main(); if (!bench.busy) reveal(); },
     start() { settle(); main(); },
@@ -108,6 +119,7 @@ function mount() {
       if (!challenge) return false;
       feedback($('fix-feedback'), false, lookAt(help.line), buildHint(challenge.fix, source, reply) ?? help.text);
       $('fix-feedback').hidden = false;
+      miss(source, challenge);
       return true;
     },
     async ended(result, ask) {
@@ -116,7 +128,8 @@ function mount() {
       const outcome = verdict(challenge.fix, current.source, await ask('trials', trials(challenge.fix)));
       if (outcome.pass) change(all => { if (!all.done.includes(challenge.id)) all.done.push(challenge.id); });
       passed = outcome.pass;
-      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'Your program is right.' : 'Not right yet.', outcome.text);
+      if (!passed && outcome.phase !== 'stopped') miss(current.source, challenge);
+      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'Your program is right.' : 'Not right yet.', advice(told, outcome), outcome.output);
       $('fix-feedback').hidden = false;
       $('next').textContent = nextChallenge() ? `Next challenge: ${nextChallenge().title}` : 'Write your own program';
       draw();

@@ -51,16 +51,21 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    other registers, or put the fault in another line. Copying the example must fail,
    and so must copying any one line of it, or a line or a number from step 3. A
    learner who has the idea needs one small change.
-8. **Check what the program does, not how it is written.** Every right way passes. Say
+8. **Show what the program should show.** Where Output counts, the goal has it as a block,
+   exactly as it appears. Never put it in a sentence, where a word such as "and" looks like
+   part of it.
+9. **Check what the program does, not how it is written.** Every right way passes. Say
    in `again` which numbers the page changes, for each number that the answer depends
    on, so that a typed answer fails.
    If the program counts down, let `to` be less than `from`, because the page changes the
    number again when it comes back. Write a number of more than 53 bits as text, in decimal.
-9. **Write the hints from real mistakes.** A hint says what the learner can see and
-   where to look. It does not give the answer. Try what the lesson has just told the
+10. **Write the hints from real mistakes.** A hint says what the learner can see and
+   where to look: the line, and the place on it. Naming what is missing is not enough. The
+   first hint does not give the answer. A hint may have a plainer text in `more`, for a learner
+   who makes the same kind of mistake again. Try what the lesson has just told the
    learner to do, also where it does not belong. Read each hint beside the program that the
    learner has then.
-10. **Put it all in `tests/attempts.mjs`:** several right ways, the wrong ways that you
+11. **Put it all in `tests/attempts.mjs`:** several right ways, the wrong ways that you
     can think of, and copying the example. Run them on the real runtime.
 
 Before you ask for a review:
@@ -103,7 +108,7 @@ page with more practice.
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
-| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `pass`, and `registers` if they are not those of the example |
+| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, and `registers` if they are not those of the example |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
@@ -148,4 +153,14 @@ and stops at the first that is not right:
 Every kind can also name `source`, a pattern for the program without its comments, and `regs`
 once the program has ended. `endless`, `crash`, `status` and `start` have words of their own
 when no hint fits. The others then show `general`, and `build` shows plain words for the
-assembler's message. After every check has passed the page shows `pass`.
+assembler's message. After every check has passed the page shows `pass`, or a hint with the phase
+`pass` whose `source` fits: a right answer that needs another word.
+
+A hint can have a second text, `more`. The page shows it in place of `text` when it has already
+given a hint with the same `more`. So `text` points to the place, and `more` says what to do there.
+After three wrong tries the page offers the answer. `solution` holds it: `change`, a list of
+`[old text, new text]` for the program, and `why`, one sentence. The page works out which lines to
+show and where they go. Where the program has a comment such as `# Your code here`, it shows a
+whole program. A test runs every answer.
+
+When no `output` hint fits, the page shows `general` and under it the block that Output should show.

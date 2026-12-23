@@ -7,7 +7,9 @@
 //   tries    each "Try it", as a change to the example, and what it does
 //   fault    what the program to mend does before it is mended
 //   right    changes to that program that must pass
-//   wrong    [change, some words of the hint they must get]
+//   passes   [a change in `right`, some words of its own text], when it is not the usual one
+//   wrong    [change, some words of the hint they must get, some words of the plainer hint
+//            that comes when they make the same kind of mistake again]
 //
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
 // because each chapter has a `task`. A challenge of the playground goes by its name.
@@ -17,6 +19,9 @@ const EMPTY = practice.fix.program;
 const S = String.raw;
 const COLOURS = S`Red Green Blue\n`;
 const HI = 'Hi from RISC-V!\n';
+// A line break inside the quotation marks, as somebody makes it who presses Enter there.
+const BREAKS = [['Hi Bye', 'Hi\nBye']];
+const PLAINLY = 'put `\\n` in that place';
 const YOURS = '# Your code here';
 const DRAW = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
 const FAR = 'addi t1, t0, 3000';
@@ -35,23 +40,63 @@ export const ATTEMPTS = {
       // Number 2 reaches Output too, as it does on Linux.
       [['Hi Bye', S`Hi\nBye`], ['li a0, 1', 'li a0, 2']],
       [[S`.ascii "Hi Bye\n"`, S`.ascii "Hi\n"` + '\n' + S`    .ascii "Bye\n"`]],
+      BREAKS,
     ],
+    passes: [[BREAKS, 'goes on to the next line']],
     wrong: [
-      [[['Hi Bye', 'Hi/nBye']], 'The slash leans the wrong way'],
-      [[['Hi Bye', 'Hi /n Bye']], 'The slash leans the wrong way'],
-      [[['Hi Bye', 'HinBye']], 'The backslash before'],
-      [[['Hi Bye', 'Hi nBye']], 'The backslash before'],
-      [[['Hi Bye', 'HiBye']], 'Nothing is between the two words'],
-      [[['Hi Bye', 'Hi  Bye']], 'still shows one line'],
-      [[['Hi Bye', S`Hi \nBye`]], 'an extra space'],
-      [[['Hi Bye', S`Hi\n Bye`]], 'an extra space'],
-      [[['Hi Bye', S`Hi\n\nBye`]], 'an empty line'],
+      // Two lines of the program for two lines of Output.
+      [[['Hi Bye', S`Hi"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi "` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi and"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi\n"` + '\n    .ascii "and Bye']], 'Take that word out of the text'],
+      [[['Hi Bye', S`Hi\n"` + '\n    .ascii " Bye']], 'the texts on lines 4 and 5'],
+      [[['Hi Bye', S`Hi \n"` + '\n    .ascii "Bye']], 'the texts on lines 4 and 5'],
+      [[[S`Hi Bye\n`, 'Hi Bye']], 'has no `\\n` any more', PLAINLY],
+      [[[S`Hi Bye\n`, 'HiBye']], 'has no `\\n` any more', PLAINLY],
+      // The goal once had the word "and" between the two words, and a learner typed it.
+      [[['Hi Bye', 'Hi and Bye']], 'The word `and` should not show', PLAINLY],
+      [[['Hi Bye', 'HiBye']], 'where the space was', PLAINLY],
+      [[['Hi Bye', 'Hi  Bye']], 'Which word should have', PLAINLY],
+      [[['Hi Bye', 'Hi, Bye']], 'Which word should have', PLAINLY],
+      [[['Hi Bye', 'Hi & Bye']], 'Which word should have', PLAINLY],
+      [[['Hi Bye', S`Hi\ Bye`]], 'Which word should have', PLAINLY],
+      [[['Hi Bye', S`Hi Bye\n`]], 'stands after `Bye`', PLAINLY],
+      [[['Hi Bye', S`Hi and Bye\n`]], 'stands after `Bye`', PLAINLY],
+      [[['Hi Bye', S`\nHi Bye`]], 'stands before `Hi`', PLAINLY],
+      [[['Hi Bye', S`Hi and\nBye`]], 'the first line should be only the word `Hi`'],
+      [[['Hi Bye', S`Hi and \n Bye`]], 'the first line should be only the word `Hi`'],
+      [[['Hi Bye', S`Hi\nand Bye`]], 'the second line should be only the word `Bye`'],
+      [[['Hi Bye', S`Hi\n and Bye`]], 'the second line should be only the word `Bye`'],
+      [[['Hi Bye', S`Hi \n and Bye`]], 'the second line should be only the word `Bye`'],
+      [[['Hi Bye', S`Hi\nand\nBye`]], 'There are three lines now'],
+      [[['Hi Bye', 'Hi and\nBye']], 'the first line should be only the word `Hi`'],
+      [[['Hi Bye', 'Hi\nand Bye']], 'the second line should be only the word `Bye`'],
+      [[['Hi Bye', 'Hi\n    Bye']], 'the second line begins with a space'],
+      [[['Hi Bye', 'Hi"\n    "Bye']], 'a text needs `.ascii` before it'],
+      [[['Hi Bye', S`Hi\n"Bye`]], 'a quotation mark inside the text'],
+      [[['Hi Bye', 'Hi/nBye']], 'leans the wrong way'],
+      [[['Hi Bye', 'Hi /n Bye']], 'leans the wrong way'],
+      [[['Hi Bye', 'Hi and/nBye']], 'leans the wrong way'],
+      [[['Hi Bye', 'HinBye']], 'Put a backslash right before the letter'],
+      [[['Hi Bye', 'Hi nBye']], 'Put a backslash right before the letter'],
+      [[['Hi Bye', 'Hi n Bye']], 'Put a backslash right before the letter'],
+      [[['Hi Bye', 'Hi and nBye']], 'Put a backslash right before the letter'],
+      [[['Hi Bye', S`Hi\NBye`]], 'has to be a small `n`'],
+      [[['Hi Bye', S`Hi\\nBye`]], 'Take one backslash out'],
+      [[['Hi Bye', S`Hi \nBye`]], 'the first line ends with a space'],
+      [[['Hi Bye', S`Hi\n Bye`]], 'the second line begins with a space'],
+      [[['Hi Bye', S`Hi \n Bye`]], 'the first line ends with a space'],
+      [[['Hi Bye', S` Hi\nBye`]], 'beside a quotation mark'],
+      [[['Hi Bye', S`Hi\n\nBye`]], 'an empty line above `Bye`'],
+      [[['Hi Bye', S`Hi\nBye\n`]], 'an empty line follows'],
       [[['Hi Bye', S`Hi\nBye`], ['.ascii', '.asciz']], 'a zero that does not show'],
       [[['Hi Bye', S`Hi\nBye`], ['.ascii', '.string']], 'a zero that does not show'],
       [[[S`"Hi Bye\n"`, '""']], 'Nothing showed'],
+      [[['Hi Bye', 'Hi']], '`Bye` is missing'],
       [[['Hi Bye', S`Hi\nBye`], ['li a0, 1', 'li a0, 3']], 'Are the other lines as they were'],
-      [[['Hi Bye', S`Hi\nBye`], ['li a2, length', 'li a2, 4']], 'Only the text on line 4'],
-      [[['Hi Bye', S`hi\nbye`]], 'Only the text on line 4'],
+      [[['Hi Bye', S`Hi\nBye`], ['li a2, length', 'li a2, 4']], 'should show exactly this'],
+      [[['Hi Bye', S`hi\nbye`]], 'a large or a small letter is wrong'],
+      [[['Hi Bye', 'Hello']], 'should show exactly this'],
       [[[S`Bye\n"`, S`Bye\n`]], 'One quotation mark is missing'],
       [[['"Hi Bye', 'Hi Bye']], 'One quotation mark is missing'],
       [[['"Hi Bye', '\u201cHi Bye'], [S`Bye\n"`, S`Bye\n\u201d`]], 'only looks like a quotation mark'],
@@ -156,6 +201,11 @@ export const ATTEMPTS = {
       [[FAR, 'li t2, 0xbb8\n    add t1, t2, t0']],
     ],
     wrong: [
+      [[[FAR, 'li t2, 3000\n    addi t1, t0, 3000']], 'cannot add a register'],
+      [[['t0, 3000', 't0, 3,000']], 'write 3000 without a comma'],
+      [[[FAR, 'add t1, t0, 3000']], 'takes registers only'],
+      [[[FAR, 'li t2, 3000\n    add t1, t0, 3000']], 'in a register already'],
+      [[[FAR, 'li t2, 3000\n    addi t1, t0, t2']], 'Which instruction adds two registers'],
       [[['3000\n\n', '2047\n\n']], 'not enough'],
       [[['3000\n\n', '2048\n\n']], 'no room for 3000'],
       [[[FAR, 'li t1, 3000']], 'has not been added'],
@@ -165,8 +215,6 @@ export const ATTEMPTS = {
       [[[FAR, 'li t2, 3000\n    addi t1, t2, 500']], 'right for 500 only'],
       [[[FAR, 'lui t2, 3000\n    add t1, t0, t2']], 'steps of 4096'],
       [[[FAR, 'li t2, 3000\n    add t1, t0, t3']], 'Which register holds the 3000'],
-      [[[FAR, 'add t1, t0, 3000']], 'number where a register should be'],
-      [[[FAR, 'li t2, 3000\n    addi t1, t0, t2']], 'a register where the number should be'],
       [[[FAR, 'li t2, 3000\n    add t0, t0, t2']], 'The 500 in `t0` is lost'],
       [[[FAR, 'li t2, 30000\n    add t1, t0, t2']], 'Two things have to happen'],
     ],
@@ -321,6 +369,7 @@ export const ATTEMPTS = {
       [['sltu t3, t0, t2', 'li t3, 0\n    bgeu t2, t0, ok\n    li t3, 1\nok:']],
     ],
     wrong: [
+      [[['sltu t3, t0, t2', 'sgtu t3, t2, t0']], 'asks if the sum is greater'],
       [[['t3, t0, t2', 't3, t1, t2']], 'The program says that the sum fits'],
       [[['t3, t0, t2', 't3, t2, 20']], 'wrong for other numbers'],
       [[['t3, t0, t2', 't3, t0, t1']], 'The program says that the sum fits'],
@@ -364,7 +413,7 @@ export const ATTEMPTS = {
       [[['addi t2, t0, 1', 'li t2, 0xb5']], 'when bit 0 is on already'],
       [[['addi t2, t0, 1', 'andi t2, t0, 0xff\n    ori t2, t2, 1']], 'a number with more bits'],
       [[['addi t2, t0, 1', 'ori t0, t0, 2\n    mv t2, t0']], 'should only read'],
-      [[['addi t2, t0, 1', 'ori t2, t0, 0x20\n    addi t2, t2, 9']], 'Which instruction in this lesson'],
+      [[['addi t2, t0, 1', 'ori t2, t0, 0x20\n    addi t2, t2, 9']], 'Line 8 needs that instruction'],
       [[['addi t2, t0, 1', 'ori t2, t0, t1']], 'a register where the number should be'],
     ],
   },
@@ -398,6 +447,7 @@ export const ATTEMPTS = {
       [['srli t2, t0, 3', 'li t1, 3\n    sra t2, t0, t1']], [['srli t2, t0, 3', 'li t1, 8\n    div t2, t0, t1']],
     ],
     wrong: [
+      [[['srli t2, t0, 3', 'sra t2, t0, 8']], 'How many halves make an eighth'],
       [[['srli t2, t0, 3', 'srai t0, t0, 3']], 'Nothing is in `t2` yet'],
       [[['srli t2, t0, 3', 'srai t2, t0, 64']], 'by 0 to 63 places'],
       [[['srli', 'slli']], 'moved to the left'], [[['srli t2, t0, 3', 'srai t2, t0, 2']], 'Your answer is a quarter'],
@@ -418,7 +468,8 @@ export const ATTEMPTS = {
       [['sltu t0, t1, t2', 'sub t0, t1, t2\n    slt t0, t0, x0']],
     ],
     wrong: [
-      [[['sltu t0, t1, t2', 'slt t0, t2, t1']], 'the order of the registers'],
+      [[['sltu t0', 'sgt t0']], 'if the second temperature is colder'],
+      [[['sltu t0, t1, t2', 'slt t0, t2, t1']], 'the order of the last two registers'],
       [[['sltu t0, t1, t2', 'sltu t0, t2, t1']], 'only by luck'],
       [[['sltu t0, t1, t2', 'li t0, 1']], 'wrong for other temperatures'],
       [[['sltu t0, t1, t2', 'slt t0, t1, x0']], 'wrong for other temperatures'],
@@ -472,10 +523,13 @@ export const ATTEMPTS = {
       [['    j twice\n    jal t0, twice\n', '    jal twice\n    jal twice\n'], ['jr t0', 'ret']],
     ],
     wrong: [
+      [[['j twice', 'jal x0, twice']], 'keeps no way back'],
+      [[['jr t0', 'ret']], 'Line 13 was right'], [[['jr t0', 'jr t1']], 'Line 13 was right'],
+      [[['j twice', 'jal t2, twice']], 'in another register now'],
       [[['    j twice\n', '']], 'only once'], [[['    j twice\n    jal t0, twice\n', '']], 'Nothing was made twice'],
       [[['    j twice', '    jal t1, twice']], 'The way back is in `t1`'],
       [[['    j twice\n    jal t0, twice\n', '    jal t0, twice\n    j twice\n']], 'goes round and round'],
-      [[['    j twice', '    jal twice']], 'no line has put an address'],
+      [[['    j twice', '    jal twice']], 'in another register now'],
       [[['    j twice', '    jal t0, twice\n    jal t0, twice']], 'three times'],
       [[['    j twice', '    jal t0, twice'], ['    addi t1, t1, 1\n', '']], 'The 1 is missing'],
       [[['    j twice\n    jal t0, twice\n    addi t1, t1, 1\n', '    li t1, 13\n']], 'right for 3 only'],
@@ -493,6 +547,7 @@ export const ATTEMPTS = {
       [['loop:\n    add t2, t2, t2\n    addi t0, t0, -1\n    bge t0, x0, loop\n', '    sll t2, t2, t0\n']],
     ],
     wrong: [
+      [[['li t2, 1', 'li t2, 0']], 'Twice 0 is still 0'],
       [[['bge t0, x0', 'beq t0, x0']], 'ran only once'], [[['bge t0, x0', 'blt t0, x0']], 'ran only once'],
       [[['    addi t0, t0, -1\n', '']], 'goes round for ever'], [[['bge t0, x0, loop', 'j loop']], 'goes round for ever'],
       [[['t0, t0, -1', 't0, t0, 1']], 'goes round for ever'],
@@ -509,7 +564,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['mulh ', 'mul ']], 'the lower half again'], [[['mulh t3, t0, t1', 'mulhsu t3, t1, t0']], 'first number as signed'],
       [[['mulh t3, t0, t1', 'li t3, 9']], 'these two numbers only'], [[['mulh t3, t0, t1', 'mulhsu t3, t0, t1']], 'reads the bits in `t0` as -1'],
-      [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at the instruction'],
+      [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at line 10'],
     ],
   },
   'decisions/divide': {
@@ -554,9 +609,10 @@ export const ATTEMPTS = {
       [[YOURS, 'li t2, 1\n    li t1, 10\n    divu t3, t0, t1\nloop:\n    beq t3, x0, done\n    addi t2, t2, 1\n    divu t3, t3, t1\n    j loop\ndone:']],
     ],
     wrong: [
+      [[[YOURS, COUNT.replace('divu', 'div').replace('bne t1, x0', 'bnez t1')]], 'for unsigned numbers'],
       [[[YOURS, COUNT.replace('    li t2, 0\n', '').replace('loop:', 'loop:\n    li t2, 0')]], 'does the count start again'],
       [[[YOURS, 'li t2, 4']], 'right for 4096 only'],
-      [[[YOURS, COUNT.replace('divu', 'div')]], 'read that number as -1'],
+      [[[YOURS, COUNT.replace('divu', 'div')]], 'may read that number as -1'],
       [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    divu t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'said that 0 has no digits'],
       [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    div t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'The page also tried 0, which has one digit'],
       [[[YOURS, COUNT.replace('mv t1, t0\n    ', '').replaceAll('t1', 't0')]], 'is gone'],
@@ -576,7 +632,7 @@ export const ATTEMPTS = {
       [[YOURS, 'li t3, 63\n    sub t3, t3, t1\n    sll t2, t0, t3\n    srli t2, t2, 63']],
     ],
     wrong: [
-      [[[YOURS, 'srli t2, t0, t1\n    andi t2, t2, 1']], 'a register where the number should be'],
+      [[[YOURS, 'srli t2, t0, t1\n    andi t2, t2, 1']], 'without the last letter of its name'],
       [[[YOURS, 'andi t2, t0, 0x20']], 'still in its own place'], [[[YOURS, 'srl t2, t0, t1']], 'came along'],
       [[[YOURS, 'li t2, 1']], 'bit 5 of 0xb4 only'], [[[YOURS, 'srli t2, t0, 5\n    andi t2, t2, 1']], 'bit 5 of 0xb4 only'],
       [[[YOURS, 'andi t2, t0, 1']], 'Move bit 5 to the right end first'], [[[YOURS, 'srl t0, t0, t1\n    andi t2, t0, 1']], 'should only read'],
@@ -624,20 +680,24 @@ export const ATTEMPTS = {
     ],
   },
   'play.lines': {
-    fault: {out: 'Red Green Blue\n', status: 0, hint: 'Output still shows one line'},
+    fault: {out: 'Red Green Blue\n', status: 0, hint: 'all three words on one line'},
     right: [
-      [[COLOURS, String.raw`Red\nGreen\nBlue\n`]],
-      [[COLOURS, String.raw`Red\nGreen\nBlue`]],
+      [[COLOURS, S`Red\nGreen\nBlue\n`]],
+      [[COLOURS, S`Red\nGreen\nBlue`]],
     ],
     wrong: [
-      [[[COLOURS, String.raw`Red\n Green\n Blue\n`]], 'an extra space'],
-      [[[COLOURS, String.raw`Red \nGreen \nBlue\n`]], 'an extra space'],
-      [[[COLOURS, String.raw`Red\n\nGreen\n\nBlue\n`]], 'There is an empty line'],
-      [[[COLOURS, String.raw`Red\nGreen\nBlue\n\n`]], 'There is an empty line'],
-      [[[COLOURS, String.raw`Red\nGreen Blue\n`]], 'Output shows two lines'],
-      [[[COLOURS, String.raw`red\ngreen\nblue\n`]], 'Capital letters count'],
-      [[[COLOURS, 'Red/nGreen/nBlue/n']], 'The slash leans the wrong way'],
-      [[[COLOURS, S`RednGreennBlue\n`]], 'The backslash before'],
+      [[[COLOURS, S`RedGreenBlue\n`]], 'all three words on one line', 'Do the same right after `Green`'],
+      [[[COLOURS, S`Red Green Blue\n\n\n`]], 'all three words on one line', 'Do the same right after `Green`'],
+      [[[COLOURS, S`Red\n Green\n Blue\n`]], 'an extra space'],
+      [[[COLOURS, S`Red \nGreen \nBlue\n`]], 'an extra space'],
+      [[[COLOURS, S`Red\n\nGreen\n\nBlue\n`]], 'There is an empty line'],
+      [[[COLOURS, S`Red\nGreen\nBlue\n\n`]], 'There is an empty line'],
+      [[[COLOURS, S`Red\nGreen Blue\n`]], 'belongs right after `Green`'],
+      [[[COLOURS, S`Red Green\nBlue\n`]], 'belongs right after `Red`'],
+      [[[COLOURS, S`Red\nGreen\n`]], 'Output shows two lines'],
+      [[[COLOURS, S`red\ngreen\nblue\n`]], 'should show exactly this'],
+      [[[COLOURS, 'Red/nGreen/nBlue/n']], 'leans the wrong way'],
+      [[[COLOURS, S`RednGreennBlue\n`]], 'Put a backslash right before the letter'],
       [[[COLOURS, S`Red\nGreen\nBlue\n`], ['.ascii', '.asciz']], 'a zero that does not show'],
       [[['"Red', 'Red']], 'One quotation mark is missing'],
       [[[COLOURS, '']], 'Nothing showed'],
