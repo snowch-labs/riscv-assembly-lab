@@ -19,7 +19,7 @@ export default {
   objective: 'Store one byte and keep the bytes beside it.',
   intro: [
     'To change a text, a program stores a letter in memory. The instruction `sb` is short for store byte. The register stands first, as in an `sd` too.',
-    'On line 9 the S has a single quotation mark on each side. The assembler puts the number of that letter there, 83. So nobody has to know the numbers by heart.',
+    'On line 9 the S has a single quotation mark on each side. The assembler puts the number of that letter there, 83.',
   ],
   program: program('Hand', `    la t0, word
     li t1, 'S'
@@ -50,7 +50,6 @@ export default {
   why: [
     'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and leaves the rest of the register out.',
     'With an `sd` in line 10, 8 bytes would change: the 83 goes to the first, and zeros go to the other seven. The word has only 5 bytes, so the store would also reach what stands after the word.',
-    'A program that should put a letter between two others has to move the later letters itself, one by one.',
   ],
   tries: ['Change the 0 in line 10 to 3. Which word stands in memory then? Decide first, then run the program.'],
   takeaway: 'An `sb` changes one byte. Use a store that is as wide as the thing you want to change.',

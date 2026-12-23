@@ -7,7 +7,7 @@ export default {
   objective: 'See what fills the other half of the register.',
   hex: true,
   intro: [
-    'Many numbers in a computer take only 32 bits, half of a register. In C, the usual `int` takes 32 bits.',
+    'Many numbers in a computer take only 32 bits, half of a register.',
     'The instruction `addw` adds the lower halves of two registers and makes an answer of 32 bits. The `w` stands for word, which means 32 bits here.',
   ],
   program: asm`
@@ -47,7 +47,7 @@ ${ENDING}`,
   why: [
     'As a signed number of 32 bits, 0x80000000 means -2147483648. The whole register means the same number now. The copies in the upper half are there to keep the value.',
     'So 1 more than the largest signed 32-bit number became the lowest signed 32-bit number. The sum wrapped, but at 32 bits and not at 64.',
-    'Other instructions have a form with `w` as well. For example, `subw` subtracts and `addiw` adds a number that stands in the line.',
+    'Other instructions have a form with `w` as well. For example, `subw` subtracts.',
   ],
   tries: ['Take the `w` away from `addw` on line 10 and step through the program again. Which answer do you get now, and why does that answer fit?'],
   takeaway: 'An `addw` fills the upper half of the register with copies of the leftmost of its 32 bits.',

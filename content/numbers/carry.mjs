@@ -46,7 +46,7 @@ ${ENDING}`,
   why: [
     'You added to a number, and the answer is smaller than the number you began with. An unsigned sum gets smaller only when it wrapped.',
     'So a program can find out if an unsigned sum wrapped. The program asks if the answer is less than one of the two numbers. A 1 means that the sum did not fit. The bit that is lost has a name: the carry.',
-    'The name `sltu` is short for set if less than, unsigned.',
+    'The name `sltu` is short for set if less than, unsigned. To set means here that the first register gets 1.',
   ],
   tries: ['Change the number on line 5 to 6 and step through the program again. What does line 9 say about a sum that fits?'],
   takeaway: 'An unsigned sum that is less than one of its two numbers did not fit.',

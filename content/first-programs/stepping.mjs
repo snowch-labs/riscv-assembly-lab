@@ -45,7 +45,7 @@ export default {
       'Line 6 puts 4 in `t1` and does not look at `t0` at all.',
       'Line 7 does use an earlier answer. It reads `t1` and adds 1, so `t2` gets 5.',
     ]},
-    'The name `addi` is short for add immediate. An immediate is a number written in the line itself.',
+    'The name `addi` is short for add immediate. An immediate is a number that stands in the line itself, such as the 3 on line 5.',
     'Lines 1 to 3 say where the program starts, as lesson {start} explains. Lines 10 to 12 end the program, as lesson {end} explains.',
   ],
   tries: ['Change the 4 on line 6 to 9. Which registers will be different at the end? Decide first, then run the program.'],

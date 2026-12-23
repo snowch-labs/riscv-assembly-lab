@@ -48,10 +48,10 @@ ${ENDING}`,
   run: 'Choose Step until line 6 has run. The page then says which line is next. Step on to the end, and see which lines never run.',
   why: [
     'The branch did not jump, so line 9 copied the 5. The instruction `mv` is short for move, and it copies one register to another.',
-    'Line 10 is `j` and it always jumps. Without line 10 the processor would go on into line 13, and copy the 7 as well. A label does not stop the processor.',
+    'Line 10 is `j` which is short for jump, and it always jumps. Without line 10 the processor would go on into line 13, and copy the 7 as well. A label does not stop the processor.',
     {list: [
-      'The branch `beq` jumps when two registers are equal, and `bne` when they are not.',
-      'And `bge` jumps when the first number is greater, or when the two numbers are equal.',
+      'The branch `beq` jumps when two registers are equal, and `bne` when they are not. The names are short for branch if equal and branch if not equal.',
+      'The name `bge` is short for branch if greater or equal. It jumps when the first number is greater, or when the two numbers are equal.',
       'Both `blt` and `bge` read the numbers as signed. For unsigned numbers there are `bltu` and `bgeu` too.',
       'For `beq` and `bne` signed or unsigned makes no difference. Two registers are equal when all their bits are equal.',
     ]},

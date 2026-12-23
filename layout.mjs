@@ -132,7 +132,6 @@ export function homePage(course) {
   const {parts, main, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
   const notes = [main < total && `Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`,
     ready < total && 'Chapters marked “Planned” do not exist yet. The plan can change.'].filter(Boolean).join(' ');
-  const rest = ready < main ? ` The course is not complete yet: ${ready + 1 === main ? `Chapter ${main} is` : `Chapters ${ready + 1} to ${main} are`} planned.` : '';
   const first = course.chapters[0], start = first.lessons[0];
   return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
@@ -153,7 +152,7 @@ ${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf
 <h2>What you will learn</h2>
 <p>${rich(course.goal.text)}</p>
 ${bullets(course.goal.list)}
-<p>${rich(course.goal.end)}${rest}</p>
+<p>${rich(course.goal.end)}</p>
 <p class="place"><a href="/">All courses</a></p>`});
 }
 
@@ -243,8 +242,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>
-<div data-fix-source>${plain(fix.program)}</div>
+${chapter.number === 1 && at === 0 ? '<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>\n' : ''}<div data-fix-source>${plain(fix.program)}</div>
 <div class="feedback" data-fix-feedback role="status" hidden></div>
 </section>
 ${done}`)}

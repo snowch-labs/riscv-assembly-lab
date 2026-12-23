@@ -18,7 +18,7 @@ export default {
   objective: 'Add two registers and see which one changes.',
   intro: [
     'With `addi` the number to add is written in the line. Often both numbers are in registers already. Then you use `add` and name three registers. Two registers hold the numbers, and one gets the sum.',
-    'Lines 5 and 6 put two numbers in registers first. The name `li` is short for load immediate. An `li` puts a number in a register.',
+    'Lines 5 and 6 put two numbers in registers first. The name `li` is short for load immediate. An `li` puts the number in its line, the immediate, in a register.',
   ],
   program: program('t0', 't1', 'add t2, t0, t1'),
   action: 'step',

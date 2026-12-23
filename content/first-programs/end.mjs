@@ -19,7 +19,7 @@ export default {
   objective: 'Ask the system to end the program.',
   intro: [
     'Every program so far has ended with the same three lines. This program has only the first two, lines 10 and 11. Each of the two puts a number in a register. The registers `a0` and `a7` are registers like the others.',
-    'The page may speak of the system. The system is the software that starts programs and does jobs for them.',
+    'The system is the software that starts programs and does jobs for them.',
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),
   action: 'run',
@@ -48,7 +48,7 @@ export default {
   run: 'Choose Run. The page says how the program ended.',
   why: [
     'The system stopped this program. A program has to ask the system to end it.',
-    'The missing line is `ecall` and it makes the request. The name `ecall` is short for environment call.',
+    'The missing line is `ecall` and it makes the request. The name `ecall` is short for environment call. The environment is the system around your program, and `ecall` calls the system to do a job.',
     {list: [
       `The system reads \`a7\` to see which job you want. The number ${EXIT} means: end this program.`,
       'To end a program, the system also reads `a0` which holds the exit status. The system passes the exit status on to whatever started the program. An exit status of 0 means that all went well.',

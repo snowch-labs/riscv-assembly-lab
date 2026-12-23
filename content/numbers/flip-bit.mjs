@@ -44,6 +44,7 @@ ${ENDING}`,
   run: 'Choose Step until line 8 has run.',
   why: [
     'An `xori` turns round each bit that is 1 in the mask. Bit 5 was on, so it went off. If bit 5 had been off, it would have gone on.',
+    'The name `xori` is short for “exclusive or immediate”. Exclusive means that the bit is 1 in one number or in the other, but not in both.',
     'To switch a bit off, whatever it was, use `andi` with a mask that is 1 everywhere except in that bit. Then every other bit comes through.',
     'You need not write 63 ones. Put `~` in front of a number, and the assembler turns all its bits round. So ~0x20 is the mask that leaves out bit 5.',
   ],

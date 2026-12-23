@@ -94,10 +94,9 @@ test('the home page has every chapter of the plan in order, and only a chapter w
   assert.equal(text.match(/<details class="part" open>/g).length, 1);
   assert.equal(text.match(/<details class="part"/g).length, COURSE.plan.length);
   assert.equal(text.match(/Part \d+ · Optional</g)?.length ?? 0, COURSE.plan.filter(part => part.optional).length);
-  // The numbers in the text come from the plan. What is planned is not promised.
-  const main = COURSE.plan.filter(part => !part.optional).flatMap(part => part.chapters).length, ready = live.length;
+  // The number in the text comes from the plan.
+  const main = COURSE.plan.filter(part => !part.optional).flatMap(part => part.chapters).length;
   assert.ok(text.includes(`Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`));
-  if (ready < main - 1) assert.ok(text.includes(`The course is not complete yet: Chapters ${ready + 1} to ${main} are planned.`));
 });
 test('the plan alone says where the main course ends, and a wrong plan stops the build', () => {
   const chapter = folder => ({folder, title: 'A title', summary: 'One line.'}), live = [{number: 1, folder: 'one'}, {number: 2, folder: 'two'}];

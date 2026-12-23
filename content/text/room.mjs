@@ -54,7 +54,7 @@ ${ENDING}`,
   why: [
     'The room took the first 4 letters. The fifth letter is an o, and its number is 111. That byte went to the next address, and there the price begins.',
     'The names `room` and `price` are for people and for the assembler. The processor only gets an address, and stores where the address says.',
-    'In real programs this fault is called a buffer overflow. Many attacks on computers began with a text that was too long for its room.',
+    'In real programs this fault is called a buffer overflow.',
     'So a loop that copies a text needs two reasons to stop: the 0 of the text, and the end of the room.',
   ],
   tries: ['Make the room large enough on line 3, so that the price stays 45. How many bytes does the room need? Decide first, then run the program.'],
