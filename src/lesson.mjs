@@ -164,7 +164,8 @@ function mount() {
       const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };
       if (steps) steps.hold(clear); else clear();
     },
-    edited() { save(true); draw(); steps?.render(); },
+    // The first change adds a line under the program. Beside the steps, the page makes room for it.
+    edited() { save(true); draw(); steps?.render(); steps?.reserve(); },
     // Where the other hints are, and in view: the program and its marked line are below it.
     buildFailed(source, reply, help) {
       if (!fixing()) return false;
