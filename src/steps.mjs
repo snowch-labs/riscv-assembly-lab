@@ -256,7 +256,7 @@ export function mountSteps(lesson, {bring, moved}) {
 
   // Run and check takes the last hint away, and the next one comes a moment later.
   // On a phone the hint stands above the button. So its room stays meanwhile, and the
-  // button stays under the finger. C Foundry's file does not have this yet.
+  // button stays under the finger. C Foundry leaves the last hint until the next one is here.
   const kept = make('div');
   function hold(clear) {
     const controls = run.querySelector('.controls'), top = () => controls.getBoundingClientRect().top, before = top();
