@@ -75,6 +75,8 @@ export default {
       {phase: 'again', text: 'Nearly. The page put other numbers in the registers, and the total did not follow. Read the registers themselves, whatever they hold.'},
     ],
     general: 'Step until line 10 has run. The total is 21 then. Line 11 should go on from that total.',
+    solution: {change: [['t2, t0, t4', 't2, t2, t4']],
+      why: 'Line 11 now reads the total so far from `t2` and adds the fourth number to that total.'},
     pass: 'The total goes on from the last answer. The page also tried other numbers, and the total was right each time.',
   },
 };

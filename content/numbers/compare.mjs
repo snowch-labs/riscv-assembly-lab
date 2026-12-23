@@ -75,6 +75,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The program is right to say 1 here, but it is wrong for other temperatures. A 1 should come only when `t1` is colder. Compare the two registers.'},
     ],
     general: 'The answer in `t0` should be 1 or 0. Line 9 needs the comparison that reads its two numbers as signed. Which comparison does?',
+    solution: {change: [['sltu', 'slt']],
+      why: 'Without the letter u at the end of the name, the instruction reads both numbers as signed.'},
     pass: 'The program now compares signed numbers, and it is right below zero too.',
   },
 };

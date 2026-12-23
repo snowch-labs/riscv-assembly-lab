@@ -80,6 +80,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right for 135 minutes only. The page tried other films, and the answer did not follow. Work both answers out from `t1` itself.'},
     ],
     general: 'The minutes that are left are the remainder when you share all the minutes by 60. Line 10 works out that remainder.',
+    solution: {change: [['t4, t1, t3', 't4, t1, t2']],
+      why: 'The minutes that are left come from dividing by the 60 in `t2` and not by the number of hours.'},
     pass: 'Hours and minutes are right. The page also tried a longer film and a very short one.',
   },
 };

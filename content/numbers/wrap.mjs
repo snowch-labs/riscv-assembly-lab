@@ -76,6 +76,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 5 is right for these readings only. The page tried other readings, and your answer did not follow. Let the processor work the answer out from both registers.'},
     ],
     general: 'How far the counter went is the later reading minus the first one. On line 9, which register does `sub` take away?',
+    solution: {change: [['t2, t0, t1', 't2, t1, t0']],
+      why: 'The first reading is taken away from the later one, so the first reading has to stand last.'},
     pass: 'The later reading minus the first is right, also when the counter wrapped round in between.',
   },
 };

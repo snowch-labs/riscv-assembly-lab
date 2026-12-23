@@ -147,18 +147,18 @@ const layout = () => {
     }
     await context.close();
   });
-  await check('text at 200% still fits, at 390 and 1280 px', async () => {
+  await check('text at 200% still fits, at 320, 390 and 1280 px', async () => {
     const {page, context, go} = await open(live ?? plain);
-    for (const address of pages) for (const width of [390, 1280]) {
+    for (const address of pages) for (const width of [320, 390, 1280]) {
       await page.setViewportSize({width, height: height(width)});
       await go(address);
-      // In a font as wide as those of some devices, so that every computer finds the same.
-      await page.evaluate(() => {
+      // In a font as wide as those of some devices, so that every computer finds the same. At 320 px in the page's own.
+      await page.evaluate(wider => {
         document.documentElement.style.fontSize = '200%';
         // This button shows after a change, with these words at the longest.
         for (const node of document.querySelectorAll('[data-reset]')) { node.hidden = false; node.textContent = 'Reset this program'; }
-        for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
-      });
+        if (wider) for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
+      }, width > 320);
       const {wide} = await page.evaluate(layout);
       assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
       // A table that scrolls is a stop for the keyboard, and no other is.
@@ -661,7 +661,17 @@ const layout = () => {
           for (const id of ['read', 'run', 'why', 'fix']) {
             await openStep(page, id);
             if (id === 'run') { await press(page, 'step-button'); await press(page, 'run'); }
-            if (id === 'fix') await press(page, 'run');
+            if (id === 'fix') {
+              await press(page, 'run');
+              // At the first width three wrong tries bring the link. The answer stays from then on.
+              if (width === WIDTHS[0]) {
+                const given = await page.inputValue('[data-code]');
+                for (const wrong of ['li t1, 21', 'li t1, 22', 'lo t1, 20']) { await page.fill('[data-code]', given.replace('addi t1, t0, 20', wrong)); await press(page, 'run'); }
+                assert.deepEqual([(await page.evaluate(layout)).small, await page.evaluate(contrast)], [[], []], `Show the answer at ${width}`);
+                await page.click('[data-answer] button');
+              }
+              assert.ok(await page.locator('.answer').isVisible());
+            }
             const {wide, small, twice, unnamed} = await page.evaluate(layout);
             assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `${id} at ${width}`);
             assert.deepEqual(await page.evaluate(contrast), [], `${id} at ${width}`);
@@ -732,6 +742,83 @@ const layout = () => {
       assert.match(await say('Hello'), /exactly this:/);
       assert.equal(await told.locator('pre').innerText(), goal);
       assert.match(await say('Hi\nBye'), /^Fixed\. .*goes on to the next line/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('the third wrong try offers the answer. It stays, changes no program, and leaves no mark', async () => {
+      const {page, context, errors, go} = await open(live);
+      page.on('dialog', dialog => dialog.accept());
+      const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
+      const seen = async () => [await link.isVisible(), await answer.isVisible()];
+      await go('first-programs/add/'); await openStep(page, 'fix');
+      const given = await page.inputValue('[data-code]');
+      const say = async line => { await page.fill('[data-code]', given.replace('add t1, t2, t0', line)); await press(page, 'run'); };
+      // The program as it was given is no try, and neither is the same program once more.
+      await press(page, 'run'); await press(page, 'run');
+      await say('add t2, t0, t1'); await press(page, 'run');
+      // One that does not build is a try.
+      await say('add t0, t1');
+      assert.deepEqual(await seen(), [false, false]);
+      await go('first-programs/add/');
+      await say('add t0, t1, t1');
+      assert.deepEqual(await seen(), [true, false]);
+      await go('first-programs/add/');
+      assert.deepEqual(await seen(), [true, false], 'the count is kept');
+      await link.press('Enter');
+      assert.deepEqual(await seen(), [false, true]);
+      assert.equal(await page.evaluate(() => document.activeElement.className), 'answer');
+      assert.ok(await inView(page, '.answer pre'));
+      assert.match(await answer.innerText(), /^In the program you were given, line 7 should be:\s+add t0, t1, t2\s+The register that gets the sum stands first/);
+      assert.match(await page.inputValue('[data-code]'), /add t0, t1, t1/);
+      assert.equal(await page.locator('[data-done]').isVisible(), false);
+      await go('first-programs/add/');
+      assert.deepEqual(await seen(), [false, true], 'the answer stays');
+      await say('add t0, t1, t2');
+      await page.waitForSelector('[data-done]:not([hidden])');
+      assert.match(await text(page, 'fix-feedback'), /^Fixed\./);
+      await go('');
+      assert.equal(await page.locator('li[data-lesson="first-programs/add"] [data-state]').innerText(), 'Done');
+      // The next lesson has its own count.
+      await go('first-programs/running-total/'); await openStep(page, 'fix');
+      assert.deepEqual(await seen(), [false, false]);
+      await go('first-programs/add/');
+      await page.getByRole('button', {name: 'Start this lesson again'}).click(); await rest(page); await openStep(page, 'fix');
+      assert.deepEqual(await seen(), [false, false]);
+      await say('add t2, t0, t1');
+      assert.deepEqual(await seen(), [false, false], 'the count begins again');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('a task, more practice and a challenge offer a whole program after three wrong tries', async () => {
+      const {page, context, errors, go} = await open(live, {viewport: {width: 820, height: 1180}});
+      page.on('dialog', dialog => dialog.accept());
+      const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
+      const three = async mark => {
+        const given = await page.inputValue('[data-code]');
+        for (const line of ['nop', 'nope', 'li t5, 1']) {
+          assert.equal(await link.isVisible(), false);
+          await page.fill('[data-code]', given.replace(mark, line)); await press(page, 'run');
+        }
+        await link.click();
+        assert.match(await answer.innerText(), /^This is one program that passes\. Other programs can pass too\.\s+\.text\n/);
+        assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
+      };
+      for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
+        await go(`${unit.key}/`);
+        await three(unit.fix.program.includes('# Your code here') ? '# Your code here' : '# Write your program here');
+      }
+      await go('playground/');
+      await page.click('[data-challenge="play.swap"] button');
+      await three('# Your code here');
+      // The count and the answer belong to this program.
+      await page.click('[data-challenge="play.five"] button');
+      assert.deepEqual([await link.isVisible(), await answer.isVisible()], [false, false]);
+      await page.click('[data-challenge="play.swap"] button');
+      assert.ok(await answer.isVisible());
+      await go('playground/');
+      assert.ok(await answer.isVisible());
+      await page.fill('[data-code]', (await answer.locator('pre').innerText()) + '\n'); await press(page, 'run');
+      assert.match(await text(page, 'fix-feedback'), /The numbers changed places/);
       assert.deepEqual(errors, []);
       await context.close();
     });

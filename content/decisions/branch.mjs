@@ -91,6 +91,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The cost is right for 50, but the page tried other prices and some costs came out wrong. Compare `t0` with the 50 in `t1` and think about when to jump over line 10.'},
     ],
     general: 'The cost should be 0 or 4. Line 8 puts 0 in `t2` first. Line 10 then puts 4 in `t2` unless the branch jumps over line 10.',
+    solution: {change: [['blt t1, t0', 'bge t0, t1']],
+      why: 'The branch now also jumps when the two numbers are equal, so a price of exactly 50 is free.'},
     pass: 'The branch jumps from exactly 50 up. The page also tried prices above and below 50.',
   },
 };

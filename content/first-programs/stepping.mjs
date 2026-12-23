@@ -71,6 +71,8 @@ export default {
       {phase: 'again', fails: ['t1'], text: 'Nearly. The numbers are right, but line 7 does not use `t1` for the answer. The page put 40 in `t1` and then 45 was the right answer. Line 7 has to read `t1` itself.'},
     ],
     general: 'Step through and watch the registers. After line 6 there should be 20 in `t1` and still 10 in `t0` as before.',
+    solution: {change: [['t1, t0, 20', 't1, x0, 20']],
+      why: 'The register `x0` always holds 0, so line 6 puts 20 in `t1` every time.'},
     pass: 'Each line reads only the registers it names. The page also put other numbers in `t0` and `t1` and your program was right each time.',
   },
 };

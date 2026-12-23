@@ -78,6 +78,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right for 0x1b4 only. The page tried other numbers, and `t2` did not follow. Work the answer out from `t0` itself.'},
     ],
     general: 'Every bit of `t0` should come through except bit 4. So the mask needs a 0 in bit 4, and a 1 in the other 63 bits.',
+    solution: {change: [['t0, 0xef', 't0, ~0x10']],
+      why: 'Bit 4 is worth 0x10, and the mark `~` turns every bit, so the mask is 0 in bit 4 and 1 everywhere else.'},
     pass: 'Bit 4 is off at the end, whatever it was before, and all the other bits are safe.',
   },
 };

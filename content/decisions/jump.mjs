@@ -90,6 +90,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 13 is right for 3 only. The page put 10 in `t1` and the answer did not follow. Let the program do the sums.'},
     ],
     general: 'The program should go to `twice` two times, come back both times, and then add 1. Step through the program and see which way back `t0` holds.',
+    solution: {change: [['    j twice', '    jal t0, twice']],
+      why: 'A jump with `jal` keeps the way back in `t0` and line 13 needs that address.'},
     pass: 'Both jumps keep the way back, so the program can use the same lines from two places.',
   },
 };

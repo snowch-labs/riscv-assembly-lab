@@ -48,6 +48,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right for bit 5 of 0xb4 only. The page tried other bits and other numbers. Work the answer out from both registers.'},
     ],
     general: 'Two steps are enough. Move the bit that you want to the right end, and then keep only that bit.',
+    solution: {change: [['# Your code here', 'srl t2, t0, t1\n    andi t2, t2, 1']],
+      why: 'The shift moves the wanted bit to the right end, and `andi` keeps only that bit.'},
     pass: 'Your program can look at any of the 64 bits.',
   },
 };

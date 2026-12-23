@@ -69,6 +69,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 0x4f is right for 0x2f only. The page put 0xff in `t0` and the answer did not follow. Let the processor add.'},
     ],
     general: 'Look at the number at the end of line 8. What is that number worth, and what should it be worth?',
+    solution: {change: [['t0, 20', 't0, 0x20']],
+      why: 'The mark `0x` tells the assembler to read the number as hexadecimal.'},
     pass: 'Without the mark `0x` the assembler reads a number as decimal.',
   },
 };

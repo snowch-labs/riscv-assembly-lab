@@ -5,21 +5,23 @@
 import {available, mountRunner} from './machine.mjs';
 import {advice, buildHint, trials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
+import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
-import {feedback, fitBox, lookAt, mountWorkbench} from './workbench.mjs';
+import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
 const {key: id, question, fix, registers, stepOnly, action, hex} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
-const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false}, saved = read(id);
+const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
 // The learner's work in a stored record. Its other fields are the place among the steps.
 function workIn(stored) {
-  const work = {example: undefined, fix: undefined, choice: '', answered: false, done: false};
-  for (const name of ['example', 'fix', 'choice']) if (typeof stored[name] === 'string') work[name] = stored[name];
-  for (const name of ['answered', 'done']) if (stored[name] === true) work[name] = true;
+  const work = {example: undefined, fix: undefined, choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false};
+  if (Number.isSafeInteger(stored.misses) && stored.misses > 0) work.misses = stored.misses;
+  for (const name of ['example', 'fix', 'choice', 'tried']) if (typeof stored[name] === 'string') work[name] = stored[name];
+  for (const name of ['answered', 'done', 'shown']) if (stored[name] === true) work[name] = true;
   return work;
 }
 const record = {...FIRST, ...workIn(saved)};
@@ -31,7 +33,7 @@ const work = mode => record.mode === mode ? code.value : record[mode] ?? given[m
 const fixing = () => record.mode === 'fix';
 const asGiven = () => !fixing() && same(code.value, given.example);
 // Something that a learner would miss. A look around the steps is not work.
-const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
+const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || record.misses > 0 || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
 let steps = null, bench = null;
 // Takes in what another tab has stored since. Where both changed the same thing, this page's change stays.
@@ -64,6 +66,7 @@ function save(told = false) {
 const say = text => { if (isLesson) $('announce').textContent = text; };
 
 function draw() {
+  answer.draw(fixing() ? fix : null, record);
   $('reset').hidden = same(code.value, given[record.mode]);
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
@@ -113,6 +116,11 @@ function askAgain() {
   save();
   $('choices').querySelector('input').focus();
 }
+// A wrong try. After some of them the answer can be shown.
+function miss(source) {
+  Object.assign(record, missed(record, source, given.fix));
+  save(); draw();
+}
 const asGivenExample = () => same(work('example'), given.example);
 function fixAgain() {
   if (bench.busy) return;
@@ -143,7 +151,7 @@ function startAgain() {
   scrollTo(0, 0);
   steps?.reserve();
 }
-let redo, wait;
+let redo, wait, answer;
 const told = new Set();                  // the hints that this page has given
 
 function mount() {
@@ -159,6 +167,7 @@ function mount() {
       if (!fixing()) return false;
       feedback($('fix-feedback'), false, lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
       $('fix-feedback').hidden = false;
+      miss(source);
       return true;
     },
     stepped({ran, line, live}) {
@@ -173,13 +182,15 @@ function mount() {
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;
         if (outcome.pass) { record.done = true; save(); }
+        else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
       } else if (asGiven() && question.until === 'crash') { if (result.crash) answered('Ran past its last line'); }
       else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
     },
   }});
+  answer = mountAnswer($('fix-feedback'), () => { record.shown = true; save(); draw(); });
   redo = button('Try again', isLesson ? ' with this program' : '', fixAgain);
-  $('fix-feedback').after(redo.parentNode);
+  answer.box.after(redo.parentNode);
   redo.parentNode.hidden = true;
   const restart = button(`Start this ${isLesson ? 'lesson' : 'task'} again`, '', startAgain);
   wait = Object.assign(document.createElement('p'), {className: 'small'});
@@ -215,7 +226,7 @@ function mount() {
   }
   draw();
   const form = {
-    section: $('fix-section'), explain: $('explain'), feedback: $('guess-feedback'), fixFeedback: $('fix-feedback'), donebar: $('done'), choices: $('choices'),
+    section: $('fix-section'), explain: $('explain'), feedback: $('guess-feedback'), fixFeedback: $('fix-feedback'), helped: answer.box, donebar: $('done'), choices: $('choices'),
     announce: $('announce'), redo, fix: {faulty: given.fix}, answer: right, answerText: right,
   };
   const lesson = {

@@ -78,6 +78,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer -5 is right for -40 only. The page tried other numbers, and `t2` did not follow. Work the answer out from `t0` itself.'},
     ],
     general: 'The answer is very large, because zeros came in from the left. Line 8 needs the shift that brings in copies of the leftmost bit. Which shift does?',
+    solution: {change: [['srli', 'srai']],
+      why: 'The shift `srai` brings in copies of the leftmost bit, so a negative number stays negative.'},
     pass: 'The sign is safe, and the number is divided by 8.',
   },
 };

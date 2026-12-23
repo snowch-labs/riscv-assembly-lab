@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE} from '../content/course.mjs';
+import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
 import {buildHelp, endHelp} from '../src/messages.mjs';
 import {ATTEMPTS} from './attempts.mjs';
@@ -104,6 +105,10 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
           assert.equal(result.pass, false, `"${line.trim()}" in place of "${old.trim()}"`);
         }
       }
+    });
+    await t.test(`${unit.key}: the answer that the page shows is right`, async () => {
+      const result = await check(engine, unit.fix, solved(unit.fix));
+      assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
     });
     for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));

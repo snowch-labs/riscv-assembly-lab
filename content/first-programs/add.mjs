@@ -69,6 +69,8 @@ export default {
       {phase: 'again', fails: ['t2'], text: 'Nearly. The page put 6 in `t2` and your answer did not follow. Read `t2` itself, whatever number it holds.'},
     ],
     general: 'The register that stands first on line 7 gets the sum. The other two registers are only read.',
+    solution: {change: [['t1, t2, t0', 't0, t1, t2']],
+      why: 'The register that gets the sum stands first, and the two registers that are read stand after it.'},
     pass: 'The register that gets the sum comes first. The page also put other numbers in `t1` and `t2` and the sum was right each time.',
   },
 };
