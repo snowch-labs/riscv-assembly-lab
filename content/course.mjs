@@ -58,6 +58,9 @@ import branchDistance from './instructions/branch-distance.mjs';
 import readInstruction from './instructions/task.mjs';
 import countBranches from './instructions/practice.mjs';
 import branchPieces from './instructions/second.mjs';
+import upperPart from './large-numbers/upper-part.mjs';
+import lowerPart from './large-numbers/lower-part.mjs';
+import takeAway from './large-numbers/take-away.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -136,6 +139,13 @@ const course = {
     task: readInstruction,
     practice: countBranches,
     second: branchPieces,
+  }, {
+    number: 7,
+    folder: 'large-numbers',
+    title: 'Large numbers and addresses',
+    summary: 'Build a number that is too large for one instruction, and find data by its distance from the instruction.',
+    lead: 'Some numbers do not fit in one instruction. Here you build such numbers from two parts, and see how a program finds its data wherever the program is in memory.',
+    lessons: [upperPart, lowerPart, takeAway],
   }],
 };
 
