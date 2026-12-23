@@ -162,7 +162,8 @@ function mount() {
     },
     stepped({ran, line, live}) {
       // A line can take more than one step. The answer comes when all of it has run.
-      if (live && asGiven() && !question.until && (!question.line || (ran === question.line && line !== ran))) answered(`Line ${ran} has run`);
+      const last = typeof question.until === 'number' ? question.until : question.line;
+      if (live && asGiven() && !['end', 'crash'].includes(question.until) && (!last || (ran === last && line !== ran))) answered(`Line ${ran} has run`);
     },
     async ended(result, ask) {
       if (fixing()) {

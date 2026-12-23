@@ -8,6 +8,8 @@
 //   again    the first time a register holds a number, the page puts another there, as
 //            the lesson says. This finds an answer that was typed in, or worked out
 //            from the wrong register.
+// For a program with numbers in memory, the page can also put other numbers there before the
+// program starts, or put the whole program at another address.
 // Where the changed register must also end with the new number, a second run changes
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
@@ -23,14 +25,19 @@ const code = source => source.replace(/#.*/g, '');
 // the page also changes the number wherever it is first seen. If the number should move
 // somewhere else, only its own register counts: two numbers typed the other way round
 // would pass if any register did.
-const copies = again => String(again.expect[again.register]) === String(again.to);
+const copies = again => Boolean(again.register) && String(again.expect[again.register]) === String(again.to);
+
+// Numbers as they are in memory, 8 bytes for each.
+const doublewords = numbers => new Uint8Array(new BigInt64Array(numbers.map(BigInt)).buffer);
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
 export function trials(fix) {
   const list = [{}, {start: 1000}];
   for (const again of fix.again ?? []) {
-    const {register, from, to} = again, change = {register, from, to};
+    const {register, from, to, set, address} = again;
+    if (!register) { list.push({...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: doublewords(numbers)}))}), ...(address && {address})}); continue; }
+    const change = {register, from, to};
     // Twice, for a program that puts the number there twice. Each change is made once.
     list.push({changes: [change, change]});
     if (copies(again)) list.push({changes: [{from, to}]});
@@ -86,8 +93,8 @@ export function verdict(fix, source, results) {
   for (const again of fix.again ?? []) {
     const runs = [rest.shift()];
     if (copies(again)) runs.push(rest.shift());
-    // A run in which the register never held the number proves nothing.
-    if (!runs.some(result => result.changed > 0 && good(result, again.expect))) fails.push(again.name);
+    // A run in which the page could not change the number proves nothing.
+    if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
   return {pass: true, phase: 'pass', text: fix.pass};

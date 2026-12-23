@@ -51,7 +51,7 @@ export function machine(open, times) {
         hello.catch(() => { /* The start says why. */ });
         await frame.call('start', {}, (done, all) => stage(`${READY} ${Math.min(99, Math.round(done / all * 100))}%`, 'starting'));
         const {features, storage, keep, kept} = await hello;
-        if (!['assembly', 'interrupt'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
+        if (!['assembly', 'interrupt', 'memory'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
         running = true;
         times?.ready(storage && keep ? kept?.files ?? 0 : undefined, async () => (await frame.call('usage')).total.files);
       } catch (error) { throw plain(error); }

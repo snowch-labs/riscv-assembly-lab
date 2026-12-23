@@ -526,6 +526,26 @@ export const ATTEMPTS = {
       [[['rem t4, t1, t3', 'mul t4, t3, t2']], 'the remainder when you share'], [[['rem t4, t1, t3', 'sub t4, t1, t2']], 'the remainder when you share'],
     ],
   },
+  'lists/load': {
+    example: {regs: {t0: 69888, t1: 250}, status: 0, lines: [8, 8, 9, 12, 13, 14]},
+    tries: [{change: [['250', '7']], regs: {t0: 69888, t1: 7}, status: 0}],
+    fault: {regs: {t1: 69888, t2: 69893}, status: 0, hint: 'added 5 to an address'},
+    right: [
+      [['addi t2', 'ld t1, 0(t1)\n    addi t2']], [['addi t2, t1', 'ld t3, 0(t1)\n    addi t2, t3']], [['addi t2, t1, 5', 'ld t2, 0(t1)\n    addi t2, t2, 5']],
+      [['la t1, coins', 'ld t1, coins']], [['addi t2', 'ld t1, (t1)\n    addi t2']], [['addi t2, t1, 5', 'ld t1, 0(t1)\n    li t3, 5\n    add t2, t1, t3']],
+    ],
+    wrong: [
+      [[['addi t2', 'ld t1, 0(t0)\n    addi t2']], 'nothing puts an address in `t0`'], [[['la t1, coins\n', 'la t1, coins\n    ld t1, 0(t1)\n    ld t1, 0(t1)\n']], 'that number is not the address'],
+      [[['la t1, coins', 'ld t1, coins\n    ld t1, 0(t1)']], 'that number is not the address'],
+      [[['addi t2, t1, 5', 'ld t2, 0(t1)']], '5 new coins are missing'], [[['addi t2', 'ld t3, 0(t1)\n    addi t2']], 'which register does the `addi` read'],
+      [[['t2, t1, 5', 't2, t2, 5']], 'a register that holds 0'], [[['la t1, coins', 'li t1, 40']], 'right for 40 coins only'], [[['addi t2, t1, 5', 'li t2, 45']], 'right for 40 coins only'],
+      [[['coins:', 'money:'], ['t1, coins', 't1, money'], ['addi t2', 'ld t1, 0(t1)\n    addi t2']], 'that name is gone'],
+      [[['.dword 40', '.dword 45'], ['addi t2, t1, 5', 'ld t2, 0(t1)']], 'right for 40 coins only'],
+      [[['la t1, coins', 'li t1, 69892\n    ld t1, 0(t1)']], 'moved the program'],
+      [[['addi t2', 'ld t1, t1\n    addi t2']], 'brackets'], [[['addi t2', 'ld t1, 0(coins)\n    addi t2']], 'brackets'], [[['la t1', 'li t1']], 'Use `la`'],
+      [[['addi t2', 'ld t1, 0 t1\n    addi t2']], 'brackets'], [[['addi t2', 'ld t1\n    addi t2']], 'brackets'], [[['t1, coins', 't1, coin']], 'nothing in the program has that name'],
+    ],
+  },
   'decisions/task': {
     fault: {regs: {t0: 4096, t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
     right: [

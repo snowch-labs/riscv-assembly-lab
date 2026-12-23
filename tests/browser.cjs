@@ -852,6 +852,36 @@ const layout = () => {
       }
       await context.close();
     });
+    await check('memory: a row for each number, what it was, and which registers point to it', async () => {
+      for (const width of [320, 390, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
+        const rows = () => page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].map(cell => cell.innerText.trim().replace(/\s+/g, ' ')).join(' | ').trim()));
+        const shows = () => page.locator('[data-memory]').isVisible();
+        await go('lists/load/'); await openStep(page, 'run');
+        assert.equal(await shows(), false, 'nothing to show before the first step');
+        const steps = [];
+        for (let i = 0; i < 3; i++) { await press(page, 'step-button'); steps.push(...await rows()); }
+        assert.deepEqual(steps, ['69888 | price | 250 |', '69888 | price | 250 | t0', '69888 | price | 250 | t0']);
+        // Another program: two numbers, one of them stored, with a register inside a row.
+        const source = await page.inputValue('[data-code]');
+        await page.fill('[data-code]', source.replace('.dword 250', '.dword 250, -3').replace('ld t1, 0(t0)', 'addi t1, t0, 13\n    sd x0, 0(t0)'));
+        assert.ok(await page.locator('.is-stale [data-memory]').isVisible(), 'the old table stays, and looks old');
+        for (let i = 0; i < 4; i++) await press(page, 'step-button');
+        assert.deepEqual((await rows()).map(row => row.replace(/^\d+/, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 5 bytes in']);
+        await press(page, 'step-button');
+        assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3']);
+        await press(page, 'restart');
+        assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['250', '-3'], 'from the start again');
+        await press(page, 'run');
+        assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3'], 'after a whole run');
+        // A program without a number in memory has no table, and a Reset takes the table away.
+        await page.fill('[data-code]', source.replace(/^[^]*(?=\.text)/, '').replace(/ {4}la.*\n {4}ld.*\n/, '')); await press(page, 'run');
+        assert.equal(await shows(), false);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    });
     await check('a loop: each round in a table, out of a long one in one go, and Stop out of an endless one', async () => {
       for (const width of [320, 390, 1280]) {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
