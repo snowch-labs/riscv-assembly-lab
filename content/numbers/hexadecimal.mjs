@@ -63,7 +63,7 @@ ${ENDING}`,
     again: [{name: 't0', register: 't0', from: 0x2f, to: 0xff, expect: {t0: 0xff, t2: 0x11f}}],
     hints: [
       {phase: 'registers', regs: {t2: 0x43}, source: String.raw`\b0x14\b`, text: 'The number 0x14 is only another way to write twenty. Which hexadecimal number is two sixteens and no ones?'},
-      {phase: 'registers', regs: {t2: 0x43}, text: 'The processor added twenty. How does the assembler know that a number is hexadecimal?'},
+      {phase: 'registers', regs: {t2: 0x43}, text: 'The processor added twenty. Look at the number at the end of line 8. What has to stand before that number, so that the assembler reads a hexadecimal number?'},
       {phase: 'registers', regs: {t2: 0x3f}, text: 'You added one sixteen. How many sixteens and ones are there in hexadecimal 20?'},
       {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. Your program should only read that number.'},
       {phase: 'again', text: 'The answer 0x4f is right for 0x2f only. The page put 0xff in `t0` and the answer did not follow. Let the processor add.'},

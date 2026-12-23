@@ -66,7 +66,7 @@ export default {
       {phase: 'registers', regs: {t0: 10, t1: 30}, text: 'Line 6 worked out 10 + 20. Which register does line 6 read? Which register always holds 0?'},
       {phase: 'registers', regs: {t1: 20}, wrong: ['t0'], text: 'Now `t1` is right, but line 5 has to go on putting 10 in `t0` as before. Put line 5 back, and look at line 6.'},
       {phase: 'registers', regs: {t0: 10, t1: 20}, text: 'The numbers in `t0` and `t1` are right. Put line 7 back as it was, so that it adds 5 to `t1` again.'},
-      {phase: 'again', fails: ['t0'], text: 'Nearly. The numbers are right, but only while `t0` holds 10. The page put 12 in that register, and another number came out wrong. Which register always holds 0?'},
+      {phase: 'again', fails: ['t0'], text: 'Nearly. The numbers are right, but only while `t0` holds 10. The page put 12 in that register, and `t1` or `t2` came out wrong. Line 6 should read a register that always holds 0. Which register is that?'},
       {phase: 'again', fails: ['t0', 't1'], text: 'Nearly. The numbers are right, but not for the right reason. The page put another number in `t0` and a wrong answer came out. Which register always holds 0?'},
       {phase: 'again', fails: ['t1'], text: 'Nearly. The numbers are right, but line 7 does not use `t1` for the answer. The page put 40 in `t1` and then 45 was the right answer. Line 7 has to read `t1` itself.'},
     ],

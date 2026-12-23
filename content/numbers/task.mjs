@@ -40,6 +40,7 @@ ${ENDING}`,
       {name: 'none', register: 't0', from: 0xb4, to: 0x14, expect: {t0: 0x14, t1: 5, t2: 0}},
     ],
     hints: [
+      {phase: 'build', source: String.raw`\bs[rl][la]i\s+\w+\s*,\s*\w+\s*,\s*[ast]\d`, text: 'This shift needs a number at the end, but the place is in a register. The same shift without the last letter of its name takes a register there.'},
       {phase: 'registers', wrong: ['t0', 't1'], text: 'One of the two numbers has changed. Your program should only read the two numbers. Use `t2` or another register for your work.'},
       {phase: 'registers', regs: {t2: 0x20}, text: 'Your program picks out the right bit, but the bit is still in its own place, where it is worth 0x20. The answer should be 1.'},
       {phase: 'registers', regs: {t2: 5}, text: 'Now bit 5 is on the right, but the bits above it came along. Which instruction keeps only bit 0?'},

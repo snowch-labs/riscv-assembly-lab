@@ -86,7 +86,17 @@ test('hints are for the learner, and never hold the answer', () => {
   for (const unit of units.filter(unit => unit.fix)) if (unit.kind !== 'practice') for (const change of ATTEMPTS[unit.key].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
-    for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
+    for (const text of [...unit.fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), unit.fix.general]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
+  }
+});
+
+test('a goal shows what Output should show as a block, and never in a sentence', () => {
+  const shows = units.filter(unit => unit.fix?.expect.out);
+  assert.ok(shows.length > 1);
+  for (const {key, fix} of shows) {
+    assert.ok(fix.goal.some(item => item.code === fix.expect.out), key);
+    assert.match(fix.general, /exactly this:$/, `${key}: the page shows the block under this text`);
+    for (const item of fix.goal) if (typeof item === 'string') assert.ok(!fix.expect.out.split('\n').some(line => item.includes(line)), `${key}: ${item}`);
   }
 });
 

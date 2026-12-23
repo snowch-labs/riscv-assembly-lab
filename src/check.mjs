@@ -59,20 +59,32 @@ function hint(fix, phase, facts) {
     && Object.entries(item.regs ?? {}).every(([name, value]) => result?.regs && signed(result.regs[REGISTER[name]]) === BigInt(value))
     && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
     && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join()));
-  return found?.text;
+  return found;
 }
 
 // A hint for a program that was not built, or undefined. The assembler's own words
 // still show, with the page's plain words for them.
 export const buildHint = (fix, source, build) =>
-  hint(fix, 'build', {source, message: build.messages.map(item => item.text).join('\n') + '\n' + build.out});
+  hint(fix, 'build', {source, message: build.messages.map(item => item.text).join('\n') + '\n' + build.out})?.text;
 
-// Returns {pass, phase, text}. `usual` is true when the text is not the lesson's own.
+// What to say about an outcome of verdict(). A hint may have two texts: `text` points to the place, and
+// `more` says plainly what to do there. The second one is for a learner who has been pointed to that place
+// before. `told` is a Set that the page keeps. Hints that share the same `more` point to the same place.
+export function advice(told, {text, more}) {
+  if (!more) return text;
+  if (told.has(more)) return more;
+  told.add(more);
+  return text;
+}
+
+// Returns {pass, phase, text}. `usual` is true when the text is not the lesson's own. `more` is the plainer
+// text of a hint that has two. `output` is what Output should show, when the text is about that in general.
 export function verdict(fix, source, results) {
   const [first, start, ...rest] = results;
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, result: first, ...facts});
-    return {pass: false, phase, text: own ?? USUAL[phase] ?? fix.general, usual: !own};
+    return {pass: false, phase, text: own?.text ?? USUAL[phase] ?? fix.general, usual: !own, more: own?.more,
+      output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
   if (first.end.steps || first.end.timeout) return fail('endless');
@@ -90,5 +102,6 @@ export function verdict(fix, source, results) {
     if (!runs.some(result => result.changed > 0 && good(result, again.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
-  return {pass: true, phase: 'pass', text: fix.pass};
+  // Some right answers need another word than `pass`.
+  return {pass: true, phase: 'pass', text: hint(fix, 'pass', {source})?.text ?? fix.pass};
 }

@@ -27,11 +27,16 @@ export function rich(node, text) {
     return code;
   }));
 }
-// Whether an answer was right, as a heading and its text.
-export function feedback(node, right, head, text) {
+// Whether an answer was right, as a heading and its text. What Output should show stands under them, as it is.
+export function feedback(node, right, head, text, output) {
   const strong = document.createElement('strong'), words = document.createElement('span');
   rich(strong, head); rich(words, text);
   node.replaceChildren(strong, ' ', words);
+  if (output !== undefined) {
+    const block = Object.assign(document.createElement('pre'), {className: 'plain'});
+    block.append(Object.assign(document.createElement('code'), {textContent: output}));
+    node.append(block);
+  }
   node.classList.toggle('is-wrong', !right);
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.

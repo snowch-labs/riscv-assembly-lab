@@ -718,6 +718,23 @@ const layout = () => {
       assert.equal(await main(page), 'Next: what happened');
       await context.close();
     });
+    await check('lesson 1.1: the goal shows the two lines, a second hint is plainer, and the general one shows the lines again', async () => {
+      const {page, context, errors, go} = await open(live), goal = 'Hi\nBye';
+      await go('first-programs/first-program/'); await openStep(page, 'fix');
+      assert.equal(await page.locator('[data-fix-goal] pre').innerText(), goal);
+      const given = await page.inputValue('[data-code]'), told = page.locator('[data-fix-feedback]');
+      const say = async words => { await page.fill('[data-code]', given.replace('Hi Bye', () => words)); await press(page, 'run'); return told.innerText(); };
+      // What a learner typed who read the word in the old goal as part of the text.
+      assert.match(await say('Hi and Bye'), /word and should not show.*Which word should have/);
+      assert.equal(await told.locator('pre').count(), 0);
+      // The same place again, by another way.
+      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye on line 4, .* put \\n in that place/);
+      assert.match(await say('Hello'), /exactly this:/);
+      assert.equal(await told.locator('pre').innerText(), goal);
+      assert.match(await say('Hi\nBye'), /^Fixed\. .*goes on to the next line/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('what the program did stays on the page while a slow device checks it', async () => {
       const {page, context, errors, go} = await open(live);
       // The check asks for its trials 600 ms late.

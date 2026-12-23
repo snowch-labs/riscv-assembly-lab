@@ -3,7 +3,7 @@
 // and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
 import {available, mountRunner} from './machine.mjs';
-import {buildHint, trials, verdict} from './check.mjs';
+import {advice, buildHint, trials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
@@ -144,6 +144,7 @@ function startAgain() {
   steps?.reserve();
 }
 let redo, wait;
+const told = new Set();                  // the hints that this page has given
 
 function mount() {
   // The program that was open. Its place among the steps comes with it.
@@ -168,7 +169,7 @@ function mount() {
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
         const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
-        feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', outcome.text);
+        feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;
         if (outcome.pass) { record.done = true; save(); }
