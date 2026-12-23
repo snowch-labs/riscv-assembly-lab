@@ -64,8 +64,8 @@ export const offlinePage = course => `<!doctype html>
 <style>:root{color-scheme:light dark}body{max-width:34rem;margin:0 auto;padding:3rem 1.25rem;font:1.0625rem/1.6 system-ui,sans-serif}h1{line-height:1.25}a{display:inline-flex;min-height:44px;align-items:center}</style>
 <main>
 <h1>${esc(course.name)} is not available now</h1>
-<p>The course was taken offline. Nothing is wrong with your device.</p>
-<p>What you did in the lessons is still kept in this browser, unless you clear its data.</p>
+<p>The course is not online now. Nothing is wrong with your device.</p>
+<p>If you did lessons here before, your work is still kept in this browser, unless you clear its data.</p>
 <p><a href="${course.repository}">The course repository</a><br><a href="${REPORT}">Report a licence concern</a></p>
 </main>
 </html>
@@ -143,14 +143,16 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 </section>`;
 
 export function lessonPage(course, chapter, unit) {
-  const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : all[at + 1];
+  const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
   const data = {key, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
-  const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
+  // The practice page is the last one of its chapter.
+  const following = course.chapters[course.chapters.indexOf(chapter) + 1];
+  const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const step = (name, title, body) => `<li class="step" data-step="${name}">
 <h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
 <div class="step-body">
