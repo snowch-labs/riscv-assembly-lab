@@ -32,6 +32,13 @@ import multiply from './decisions/multiply.mjs';
 import divide from './decisions/divide.mjs';
 import digits from './decisions/task.mjs';
 import card from './decisions/practice.mjs';
+import load from './lists/load.mjs';
+import store from './lists/store.mjs';
+import nextNumber from './lists/next-number.mjs';
+import walk from './lists/walk.mjs';
+import place from './lists/place.mjs';
+import largest from './lists/task.mjs';
+import reverse from './lists/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -49,7 +56,7 @@ const course = {
       'find a fault by running one instruction at a time',
       'explain the assembly that comes out of a small C function',
     ],
-    plan: 'Chapters 1 to 7 are the main course, and they end with a project. The chapters after Chapter 7 are optional.',
+    plan: 'Chapters 1 to 8 are the main course, and they end with a project. The chapters after Chapter 8 are optional.',
   },
   playground,
   chapters: [{
@@ -80,6 +87,15 @@ const course = {
     lessons: [branch, loop, jump, multiply, divide],
     task: digits,
     practice: card,
+  }, {
+    number: 4,
+    folder: 'lists',
+    title: 'Lists of numbers',
+    summary: 'Load numbers from memory, store numbers there, and go through a list.',
+    lead: 'Until now every number of a program was in a register. Here your programs keep numbers in memory, one after the other, and go through a whole list with a loop.',
+    lessons: [load, store, nextNumber, walk, place],
+    task: largest,
+    practice: reverse,
   }],
 };
 

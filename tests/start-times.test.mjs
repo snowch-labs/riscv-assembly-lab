@@ -16,7 +16,7 @@ function open(tab, {version = 'v1', takes = 900, asks = HERE, storage = () => ta
   let clock = 0, times;
   const now = () => clock, frame = {
     retry: async () => {}, onEvent: () => () => {},
-    call: async name => { if (name === 'start') clock += takes; return name === 'hello' ? {features: ['assembly', 'interrupt'], ...asks} : name === 'usage' ? {total: {files: 28}} : {}; },
+    call: async name => { if (name === 'start') clock += takes; return name === 'hello' ? {features: ['assembly', 'interrupt', 'memory'], ...asks} : name === 'usage' ? {total: {files: 28}} : {}; },
   };
   const runner = new CodeRunner({now, later: () => 0, cancel() {}, makeWorker: machineBackend(() => machine(async () => frame, times))});
   runner.configure('', {});

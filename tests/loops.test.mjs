@@ -11,7 +11,7 @@ const folder = process.env.RISCV_RELEASE, real = {skip: folder ? false : 'RISCV_
 test('a line that jumps back is found before the build', () => {
   for (const source of [program, fix.program, '1: j 1b', 'here: beq t0, x0, here # again', 'a:\n jal x0, a', 'a:\n nop\n bnez t0, a', 'nop\n bnez t0, .-4', 'a: nop; j a', 'a:\n tail a', 'j .']) assert.ok(jumpsBack(source), source);
   for (const source of ['', 'j done\ndone:', '# loop:\n', 'loop:\n # j loop\n nop', 'f:\n jal ra, f', 'f:\n call f', 'beq t0, t1, 1f\n1:', 'j .+8', 'back:\n li t0, 1']) assert.ok(!jumpsBack(source), source);
-  for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons) if (lesson.id !== 'loop') assert.ok(!jumpsBack(lesson.program), lesson.id);
+  for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons) if (!['loop', 'walk'].includes(lesson.id)) assert.ok(!jumpsBack(lesson.program), lesson.id);
 });
 
 test('the rounds of a loop, on the real runtime', real, async () => {

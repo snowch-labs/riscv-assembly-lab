@@ -103,8 +103,10 @@ page with more practice.
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
 | `hex` | The page also writes each register in hexadecimal |
+| `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
+| `memory` | The page also shows the Memory table: a row for each number of 8 bytes that has a name in `.data` |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, and `registers` if they are not those of the example |
 
@@ -127,6 +129,13 @@ In `again` the page changes the number `from` in `register` to `to` and expects 
 the register should still hold `to` at the end, the learner may also have brought the number
 there from another register. If it should hold something else, only `register` itself counts.
 So a program that should move numbers cannot pass by typing them somewhere else.
+
+For numbers in memory, an entry of `again` has `set` in place of `register`: `set: {coins: [88]}` puts 88
+at the label `coins` before the program starts. With `address` the page moves the whole program,
+so an address that was typed fails. An `expect` can also have `memory`, such as
+`memory: {coins: [45]}` for what should be at `coins` when the program ends. Each `expect` of `again`
+then has it too. The phase of a hint for wrong numbers there is `memory`, and `holds: {coins: [40]}`
+in a hint fits when these numbers are there.
 
 ## The kinds of hint
 
