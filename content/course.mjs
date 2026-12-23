@@ -48,6 +48,15 @@ import room from './text/room.mjs';
 import pastEnd from './text/past-end.mjs';
 import copyText from './text/task.mjs';
 import capitals from './text/practice.mjs';
+import runNumber from './instructions/run-number.mjs';
+import shortForms from './instructions/short-forms.mjs';
+import findRegisters from './instructions/find-registers.mjs';
+import numberInside from './instructions/number-inside.mjs';
+import nextInstruction from './instructions/next-instruction.mjs';
+import branchDistance from './instructions/branch-distance.mjs';
+import readInstruction from './instructions/task.mjs';
+import countBranches from './instructions/practice.mjs';
+import branchPieces from './instructions/second.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -114,6 +123,16 @@ const course = {
     lessons: [loadByte, byteOrder, parts, textEnd, changeLetter, room, pastEnd],
     task: copyText,
     practice: capitals,
+  }, {
+    number: 6,
+    folder: 'instructions',
+    title: 'Instructions as numbers',
+    summary: 'Read an instruction as a number, and say which instruction runs next.',
+    lead: 'What does the processor get from the lines that you type? Here you read your own programs as the processor does, and see why some numbers do not fit in an instruction.',
+    lessons: [runNumber, shortForms, findRegisters, numberInside, nextInstruction, branchDistance],
+    task: readInstruction,
+    practice: countBranches,
+    second: branchPieces,
   }],
 };
 
@@ -130,10 +149,10 @@ export function numbered({chapters, playground, ...rest}) {
       if (numbers[id]) throw Error(`Two lessons are called ${id}: ${numbers[id]} and ${chapter.number}.${i + 1}. Give one of them another name.`);
       numbers[id] = `${chapter.number}.${i + 1}`;
     }
-    const names = [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean).map(unit => unit.id), twice = names.find((name, i) => names.indexOf(name) !== i);
+    const names = [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).map(unit => unit.id), twice = names.find((name, i) => names.indexOf(name) !== i);
     if (twice) throw Error(`Two pages of chapter ${chapter.number} are called ${twice}. Give one of them another name.`);
     return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id])), task: page(chapter.task, 'task'),
-      practice: page(chapter.practice, 'practice'), extra: page(chapter.extra, 'extra')};
+      practice: page(chapter.practice, 'practice'), second: page(chapter.second, 'practice'), extra: page(chapter.extra, 'extra')};
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;

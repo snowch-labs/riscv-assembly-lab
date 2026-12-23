@@ -32,6 +32,10 @@ const LARGEST = 'ld t2, 0(t0)\nloop:\n    ld t3, 0(t0)\n    ble t3, t2, next\n  
 const REVERSE = 'slli t2, t1, 3\n    add t2, t0, t2\nloop:\n    addi t2, t2, -8\n    bgeu t0, t2, done\n    ld t3, 0(t0)\n    ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)\n    addi t0, t0, 8\n    j loop\ndone:';
 // A copy that stays in its room, and a loop that makes capitals.
 const COPY = 'loop:\n    addi t2, t2, -1\n    beq t2, x0, done\n    lbu t3, 0(t0)\n    beq t3, x0, done\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    j loop\ndone:\n    sb x0, 0(t1)';
+// An `addi` taken apart, a count of the branches in a list, and the distance of a branch.
+const TAKE_APART = 'lw t0, 0(t0)\n    srli t1, t0, 7\n    andi t1, t1, 31\n    srli t2, t0, 15\n    andi t2, t2, 31\n    srai t3, t0, 20';
+const COUNT_BRANCHES = 'li t2, 0\n    li t3, 99\nloop:\n    lwu t1, 0(t0)\n    beq t1, x0, done\n    addi t0, t0, 4\n    andi t1, t1, 127\n    bne t1, t3, loop\n    addi t2, t2, 1\n    j loop\ndone:';
+const DISTANCE = 'lw t1, 0(t0)\n    # Bits 1 to 4\n    srli t2, t1, 7\n    andi t2, t2, 30\n    # Bits 5 to 10\n    srli t3, t1, 20\n    andi t3, t3, 0x7e0\n    or t2, t2, t3\n    # Bit 11\n    srli t3, t1, 7\n    andi t3, t3, 1\n    slli t3, t3, 11\n    or t2, t2, t3\n    # The sign\n    srai t3, t1, 31\n    slli t3, t3, 12\n    or t2, t2, t3';
 const CAPITALS = "li t2, 'a'\n    li t3, 'z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, -32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:";
 export const ATTEMPTS = {
   'first-programs/first-program': {
@@ -865,6 +869,122 @@ export const ATTEMPTS = {
       [[[YOURS, CAPITALS.replace('bltu t1, t2, next', 'bgeu t2, t1, next')]], 'Leave all others as they are'], [[[YOURS, 'loop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    andi t1, t1, 0xdf\n    sb t1, 0(t0)\n    addi t0, t0, 1\n    j loop\ndone:']], 'The space after the first word is gone'],
       [[[YOURS, CAPITALS.replace('    sb t1, 0(t0)\n', '')]], 'as it was'], [[[YOURS, CAPITALS.replace('next:\n    addi t0, t0, 1\n', 'next:\n')]], 'never ends'], [[['Rain at 7!', 'RAIN AT 7!']], 'right for this text only'], [[['la t0, text', 'li t0, 69924'], [YOURS, CAPITALS]], 'moved the program'],
       [[[YOURS, CAPITALS.replace('beq t1, x0, done', 'nop')]], 'Does the loop leave'], [[[YOURS, CAPITALS.replace('sb t1', 'sd t1')]], 'change only one byte'],
+    ],
+  },
+  'instructions/run-number': {
+    example: {regs: {t0: 20, t1: 22, t2: 42}, status: 0, lines: [4, 5, 8, 11, 12, 13]},
+    tries: [{change: [['.insn 0x006283b3', 'add t2, t0, t1']], regs: {t2: 42}, status: 0}],
+    fault: {regs: {t2: 58}, status: 0, hint: 'differs from this number in one digit'},
+    right: [
+      [['0x006283b3', '0x406283b3']], [['.insn 0x006283b3', 'sub t2, t0, t1']], [['.insn 0x006283b3', '.insn 4, 0x406283b3']], [['.insn 0x006283b3', 'neg t1, t1\n    .insn 0x006283b3']],
+      [['.insn 0x006283b3', '.word 0x406283b3']], [['0x006283b3', '1080198067']],
+    ],
+    wrong: [
+      [[['.insn 0x006283b3', 'add t2, t0, t1']], 'still adds the two'], [[['0x006283b3', '0x405303b3']], 'the sign is wrong'], [[['0x006283b3', '0x416283b3']], 'Compare each digit'], [[['0x006283b3', '0x00000000']], 'may not know the number'],
+      [[['0x006283b3', '0x006283b4']], 'cannot be an instruction of 4 bytes'], [[['    .insn 0x006283b3\n', '']], 'Nothing is in `t2`'], [[['.insn 0x006283b3', 'li t2, 42']], 'right for 50 and 8 only'], [[['0x006283b3', '0x40628eb3']], 'Nothing is in `t2`'],
+      [[['0x006283b3', '6283b3']], '0x and then eight digits'], [[['0x006283b3', '0x4006283b3']], 'cannot be an instruction of 4 bytes'],
+    ],
+  },
+  'instructions/short-forms': {
+    example: {regs: {t0: 5, t1: 5, t2: -5}, status: 0, lines: [4, 5, 6, 7, 11, 12, 13]},
+    tries: [{change: [['neg', 'not']], regs: {t2: -6}, status: 0}],
+    fault: {regs: {t2: 0}, status: 0, hint: 'a number that goes there is lost'},
+    right: [
+      [['add x0, t0, t1\n    mv t2, x0', 'add t2, t0, t1']], [['x0, t0', 't3, t0'], ['t2, x0', 't2, t3']], [['x0, t0', 't0, t0'], ['t2, x0', 't2, t0']], [['add x0, t0, t1\n    mv t2, x0', 'mv t2, t0\n    add t2, t2, t1']],
+      [['add x0, t0, t1\n    mv t2, x0', 'neg t2, t1\n    sub t2, t0, t2']], [['mv t2, x0', 'add t2, t0, t1']],
+    ],
+    wrong: [
+      [[['x0, t0', 't2, t0']], 'The `mv` still copies `x0`'], [[['    mv t2, x0\n', '']], 'a number that goes there is lost'], [[['t2, x0', 't2, t0']], 'only the first number'], [[['t2, x0', 't2, t1']], 'only the second number'],
+      [[['x0, t0', 't3, t0']], 'The `mv` still copies `x0`'], [[['mv t2, x0', 'li t2, 42']], 'right for 30 and 12 only'], [[['x0, t0', 't3, t0'], ['    mv t2, x0\n', '']], 'In which register is the sum'], [[['t2, x0', 'x0, t2']], 'a number that goes there is lost'],
+      [[['add x0, t0, t1\n    mv t2, x0', 'sub t2, t0, t1']], 'has to stay in a register'], [[['add x0, t0, t1', 'add xo, t0, t1']], 'letter O'],
+    ],
+  },
+  'instructions/find-registers': {
+    example: {regs: {t0: 69896, t1: 0x628e33, t2: 28}, status: 0, lines: [9, 9, 10, 11, 12, 15, 16, 17]},
+    tries: [{change: [['0x00628e33', '0x00628fb3']], regs: {t2: 31}, status: 0}],
+    fault: {regs: {t2: 5}, status: 0, hint: 'the first register'},
+    right: [
+      [['t2, 15', 't2, 20']], [['lwu', 'lw'], ['t2, 15', 't2, 20']], [['srli t2, t2, 15\n    andi t2, t2, 31', 'slli t2, t2, 39\n    srli t2, t2, 59']], [['srli t2, t2, 15', 'srai t2, t2, 20']], [['andi t2, t2, 31', 'srli t2, t2, 5\n    andi t2, t2, 31']],
+      [['srli t2, t2, 15', 'srliw t2, t2, 20']], [['lwu t2, 0(t1)', 'ld t2, 0(t1)'], ['t2, 15', 't2, 20']],
+    ],
+    wrong: [
+      [[['t2, 15', 't2, 7']], 'there the sum goes'], [[['t2, 15', 't2, 20'], ['    andi t2, t2, 31\n', '']], 'its number has a 1 further left'], [[['    andi t2, t2, 31\n', '']], 'did not cut off'], [[['srli t2, t2, 15\n    andi t2, t2, 31', 'li t2, 6']], 'not for every instruction'],
+      [[['    srli t2, t2, 15\n    andi t2, t2, 31\n', '']], 'the whole number'], [[['la t1, code', 'li t1, 69896'], ['t2, 15', 't2, 20']], 'moved the program'], [[['0(t1)', '0(t2)']], 'Look at the register in brackets'], [[['t2, 15', 't2, 21']], 'Then keep 5 bits'],
+      [[['code:', 'word:'], ['t1, code', 't1, word'], ['t2, 15', 't2, 20']], 'that name is gone'], [[['t2, 15', 't2, 20'], ['t2, 31', 't2, 15']], 'not for every instruction'], [[['0x00628e33', '0x00530e33']], 'not for every instruction'],
+    ],
+  },
+  'instructions/number-inside': {
+    example: {regs: {t0: 69892, t1: -5078253, t2: -5}, status: 0, lines: [9, 9, 10, 11, 14, 15, 16]},
+    tries: [{change: [['0xffb28313', '0x7ff28313']], regs: {t2: 2047}, status: 0}],
+    fault: {regs: {t3: 4084}, status: 0, hint: 'fills the rest of the register with zeros'},
+    right: [
+      [['lwu', 'lw']], [['srai t3, t2, 20', 'slli t3, t2, 32\n    srai t3, t3, 52']], [['srai t3, t2, 20', 'sraiw t3, t2, 20']], [['lwu t2, 0(t1)\n    srai t3, t2, 20', 'lh t2, 2(t1)\n    srai t3, t2, 4']],
+    ],
+    wrong: [
+      [[['lwu', 'lw'], ['srai', 'srli']], 'the shift does not'], [[['srai', 'srli']], 'Which load of 4 bytes keeps the sign'], [[['srai t3, t2, 20', 'srai t3, t2, 20\n    addi t3, t3, -2048\n    addi t3, t3, -2048']], 'every number as a negative one'],
+      [[['srai t3, t2, 20', 'li t3, -12']], 'not for every instruction'], [[['lwu', 'lw'], ['t2, 20', 't2, 15']], 'The shift has to keep the sign too'], [[['la t1, code', 'li t1, 69892'], ['lwu', 'lw']], 'moved the program'], [[['0(t1)', '0(t2)']], 'Look at the register in brackets'],
+      [[['lwu', 'lw'], ['srai t3, t2, 20', 'srai t3, t2, 20\n    neg t3, t3']], 'The size is right'], [[['code:', 'word:'], ['t1, code', 't1, word'], ['lwu', 'lw']], 'that name is gone'], [[['lwu', 'lw'], ['srai t3, t2, 20', 'srliw t3, t2, 20']], 'puts zeros to the left'],
+    ],
+  },
+  'instructions/next-instruction': {
+    example: {regs: {t0: 16}, status: 0, lines: [4, 5, 6, 8, 11, 12, 13]},
+    tries: [{change: [['li t0, 5', 'li t0, 0']], regs: {t0: 10}, status: 0}],
+    fault: {regs: {t2: 113}, status: 0, hint: 'skips only one line'},
+    right: [
+      [['t0, t0, 4', 't0, t0, 8']], [['t0, t0, 4', 't0, t0, 9']], [['    addi t0, t0, 4\n', ''], ['10\n', '10\nlast:\n'], ['t0, first', 't0, last']], [['jr t0', 'j last'], ['10\n', '10\nlast:\n']], [['addi t0, t0, 4\n    jr t0', 'jr 8(t0)']], [['t0, first', 't0, first+4']],
+      [['addi t0, t0, 4', 'addi t0, t0, 4\n    addi t0, t0, 4']],
+    ],
+    wrong: [
+      [[['t0, t0, 4', 't0, t0, 2']], 'the middle of an instruction'], [[['t0, t0, 4', 't0, t0, 12']], 'skips all three'], [[['t0, t0, 4', 't0, t0, 1']], 'skips nothing now'], [[['    addi t0, t0, 4\n', '']], 'skips nothing now'], [[['    jr t0\n', '']], 'skips nothing now'],
+      [[['la t0, first', 'li t0, 65732'], ['t0, t0, 4', 't0, t0, 8']], 'moved the program'], [[['t0, t0, 4', 't0, t0, -4']], 'The jump goes back'], [[['jr t0', 'jr first']], 'marks a place in the program'],
+    ],
+  },
+  'instructions/branch-distance': {
+    example: {regs: {t0: 0, t1: 0}, status: 0, lines: [4, 5, 10, 11, 12]},
+    tries: [{change: [['    beq', '    li t2, 7\n    beq']], regs: {t2: 7}, status: 0}],
+    fault: {regs: {t2: 105}, status: 0, hint: 'the line that adds 100 still runs'},
+    right: [
+      [['.+12', '.+16']], [['.+12', 'done'], ['100\n', '100\ndone:\n']], [['.+12', '. + 16']], [['beq t1, x0', 'beqz t1'], ['.+12', '.+0x10']],
+    ],
+    wrong: [
+      [[['.+12', '.+8']], 'skips only one instruction'], [[['.+12', '.+4']], 'All three lines ran'], [[['.+12', '.+14']], 'the middle of an instruction'], [[['.+12', '.+13']], 'an odd number of bytes'], [[['.+12', '.+20']], 'The branch goes too far'], [[['.+12', '.-4']], 'never ends'], [[['.+12', '.+0']], 'never ends'],
+      [[['.+12', '.+16'], ['beq t1, x0', 'beq x0, x0']], 'should not jump'], [[['beq t1, x0, .+12', 'j .+16']], 'should not jump'], [[['    addi t2, t2, 100\n', '']], 'All three lines should run then'], [[['.+12', '16']], 'takes that number as an address'], [[['.+12', '+16']], 'takes that number as an address'],
+    ],
+  },
+  'instructions/task': {
+    fault: {status: 0, hint: 'Nothing is in the three registers'},
+    right: [
+      // In every `addi` the bit left of the 5 is 0.
+      [[YOURS, TAKE_APART]], [[YOURS, TAKE_APART.replace('t1, 31', 't1, 63')]], [[YOURS, 'lw t3, 0(t0)\n    slli t1, t3, 52\n    srli t1, t1, 59\n    slli t2, t3, 44\n    srli t2, t2, 59\n    srai t3, t3, 20']], [[YOURS, TAKE_APART.replaceAll('srli', 'srai')]], [[YOURS, TAKE_APART.replace('lw t0, 0(t0)', 'lwu t0, 0(t0)').replace('srai t3, t0, 20', 'sraiw t3, t0, 20')]],
+    ],
+    wrong: [
+      [[[YOURS, TAKE_APART.replace('lw t0', 'lwu t0')]], 'The sign of the number'], [[[YOURS, TAKE_APART.replace('srai', 'srli')]], 'Which shift keeps the sign'], [[[YOURS, TAKE_APART.replace('t0, 7', 't0, 99').replace('t0, 15', 't0, 7').replace('t0, 99', 't0, 15')]], 'the wrong way round'],
+      [[[YOURS, 'lw t1, 0(t0)\n    srai t3, t1, 20']], 'three numbers from the same 32 bits'], [[[YOURS, TAKE_APART.replace('    srai t3, t0, 20', '').trimEnd()]], 'The two registers are right'], [[[YOURS, TAKE_APART.replace('    andi t2, t2, 31\n', '')]], 'but not `t2` yet'], [[[YOURS, TAKE_APART.replace('    andi t1, t1, 31\n', '')]], 'but not `t1` yet'],
+      [[[YOURS, 'li t1, 28\n    li t2, 6\n    li t3, -12']], 'not for every `addi`'], [[['la t0, code', 'li t0, 69908'], [YOURS, TAKE_APART]], 'moved the program'], [[[YOURS, TAKE_APART.replace('t1, 31', 't1, 30')]], 'not for every `addi`'],
+      [[[YOURS, 'li t0, 0\n    ' + TAKE_APART]], 'Does another line change `t0`'], [[['code:', 'word:'], ['t0, code', 't0, word'], [YOURS, TAKE_APART]], 'that name is gone'],
+    ],
+  },
+  'instructions/more-practice': {
+    fault: {status: 0, hint: 'The count is 0 at the end'},
+    right: [
+      [[YOURS, COUNT_BRANCHES]], [[YOURS, COUNT_BRANCHES.replace('lwu', 'lw')]], [[YOURS, COUNT_BRANCHES.replace('lwu t1, 0(t0)\n    beq t1, x0, done\n    addi t0, t0, 4\n    andi t1, t1, 127', 'lbu t1, 0(t0)\n    beq t1, x0, done\n    addi t0, t0, 4\n    andi t1, t1, 127')]],
+      [[YOURS, 'li t2, 0\nloop:\n    lw t1, 0(t0)\n    beqz t1, done\n    andi t1, t1, 127\n    addi t1, t1, -99\n    bnez t1, next\n    addi t2, t2, 1\nnext:\n    addi t0, t0, 4\n    j loop\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, COUNT_BRANCHES.replace('    bne t1, t3, loop\n', '')]], 'counted all five'], [[[YOURS, COUNT_BRANCHES.replace('bne', 'beq')]], 'counted three'], [[[YOURS, COUNT_BRANCHES.replace('    j loop\n', '')]], 'only one branch'], [[[YOURS, COUNT_BRANCHES.replace('    andi t1, t1, 127\n', '')]], 'The count is 0 at the end'],
+      [[[YOURS, COUNT_BRANCHES.replace('t1, 127', 't1, 99')]], 'counted three'], [[[YOURS, COUNT_BRANCHES.replace('    addi t0, t0, 4\n', '')]], 'never ends'], [[[YOURS, COUNT_BRANCHES.replace('    beq t1, x0, done\n', '')]], 'Does the loop leave'], [[[YOURS, 'li t2, 2']], 'not for every list'],
+      [[[YOURS, COUNT_BRANCHES.replace('li t2, 0\n    ', '')]], 'has to begin at 0'], [[['la t0, code', 'li t0, 69920'], [YOURS, COUNT_BRANCHES]], 'moved the program'], [[[YOURS, COUNT_BRANCHES.replace('lwu', 'ld')]], 'counted all five'], [[[YOURS, COUNT_BRANCHES.replace('t0, t0, 4', 't0, t0, 8')]], 'go up by 4 in each round'],
+    ],
+  },
+  'instructions/branch-pieces': {
+    fault: {status: 0, hint: 'move the instruction right by 7'},
+    right: [
+      [[YOURS, DISTANCE]], [[YOURS, DISTANCE.replaceAll('or t2', 'add t2')]], [[YOURS, 'lw t1, 0(t0)\n    srai t2, t1, 31\n    slli t2, t2, 12\n    slli t3, t1, 4\n    li t4, 2048\n    and t3, t3, t4\n    or t2, t2, t3\n    srli t3, t1, 20\n    andi t3, t3, 0x7e0\n    or t2, t2, t3\n    srli t3, t1, 7\n    andi t3, t3, 30\n    or t2, t2, t3']],
+    ],
+    wrong: [
+      [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bits 5')).trimEnd()]], 'The first piece is right'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bit 11')).trimEnd()]], 'Bit 11 is still missing'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # The sign')).trimEnd()]], 'Bits 1 to 11 are right'],
+      [[[YOURS, DISTANCE.replace('srai', 'srliw')]], 'also to all bits above'], [[[YOURS, 'li t2, -8']], 'not for every branch'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 31')]], 'Make each of the four pieces'], [[['la t0, code', 'li t0, 69936'], [YOURS, DISTANCE]], 'moved the program'], [[[YOURS, DISTANCE + '\n    neg t2, t2']], 'This branch goes back'],
+      [[[YOURS, DISTANCE.replace('0x7e0', '0x7ff')]], 'compares other registers'],
     ],
   },
   'decisions/task': {

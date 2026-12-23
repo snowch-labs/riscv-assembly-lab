@@ -1,6 +1,6 @@
 # Plan: Instructions as numbers
 
-Chapter 6, folder `instructions`. Nothing of it is written yet. Every program, fault and right answer
+Chapter 6, folder `instructions`. All of it is written. Every program, fault and right answer
 below ran on runtime-riscv v0.1.0-rc.2, and the numbers come from those runs.
 
 **At the end the learner can** read an instruction as a number, and say which instruction runs next.
@@ -20,7 +20,7 @@ lesson of its own, and Chapter 7 cannot explain a limit of 12 bits without it.
 | 2 | See what a short form stands for | `mv`, `li` and `j` are ordinary instructions with `x0` or a 0 in one place. | What does the processor get for `mv t1, t0`? An instruction `mv`, **`addi t1, t0, 0`**, or a load from memory | A sum goes to `x0`, and `mv` takes the answer from there: 0 and not 42 |
 | 3 | Find the registers in the number | Each register has a number of 5 bits at a fixed place. | `add t3, t0, t1` as a number, shifted right by 7 and cut to 5 bits. What is left? 3 (for `t3`), **28**, or the number that `t3` holds | The program should find the second register to add, 6 for `t1`. It shifts by 15 and finds the first, 5 |
 | 4 | Find the number inside | An `addi` keeps its number in the top 12 bits, and that number is signed. So it goes from -2048 to 2047. | `addi t1, t0, -5`, loaded with `lw` and shifted right by 20 with `srai`. What is left? 5, 4091, or **-5** | The number inside is -12, and the program finds 4084, because it loads with `lwu` |
-| 5 | See which instruction runs next | The program counter holds the address of the instruction. The next one is 4 further on, if no jump is made. | A branch that does not jump is at address 65716. Where is the next instruction? At 65717 (one further), **at 65720**, or at 65724 (where the branch points) | `jr t0` should skip two instructions and give 100. The address goes up by 4 and not by 8, so the answer is 110 |
+| 5 | See which instruction runs next | The program counter holds the address of the instruction. The next one is 4 further on, if no jump is made. | A branch that does not jump is at address 65716. Where is the next instruction? At 65717 (one further), **at 65720**, or at 65724 (where the branch points) | `jr t0` should skip two instructions and give 103. The address goes up by 4 and not by 8, so the answer is 113 |
 | 6 | See what a branch holds | A branch holds how far to go, not where to. | A branch goes to `done`, three instructions on. What is in the number? The address of `done`, 3, or **12** | The branch goes to `.+12`. Somebody added a line since, so one line too many runs: 105 and not 5 |
 
 Each program also has to be right when the page changes the numbers, puts another instruction there, or
@@ -91,5 +91,4 @@ of 2 bytes, and builds without a word. A hint in lesson 1 should say that all ei
 - A hint names an instruction, never the number of a line.
 - Trials are chosen so that a load or store of the wrong size fails.
 - A fault that was made by changing the data and not the program has to fail too.
-- No column heading is cut at 820 px. A test checks it, starting with this chapter's pull request. The Memory table on
-  the task page of Chapter 5 is 26 px too wide there now.
+- No column is cut at 390, 820 or 1280 px. A browser check looks at every page with a Memory table.

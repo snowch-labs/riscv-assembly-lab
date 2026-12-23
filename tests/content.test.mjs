@@ -8,7 +8,7 @@ import {EXIT, WRITE} from '../content/system.mjs';
 import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
 const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
@@ -93,7 +93,7 @@ test('hints are for the learner, and never hold the answer', () => {
 
 // A learner may have added a line above. The first four chapters still have such hints.
 test('a hint names an instruction and not the number of a line', () => {
-  for (const chapter of COURSE.chapters.slice(4)) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) for (const {text} of fix.hints) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
+  for (const chapter of COURSE.chapters.slice(4)) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) for (const {text} of fix.hints) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
 });
 
 test('a goal shows what Output should show as a block, and never in a sentence', () => {
@@ -128,7 +128,7 @@ test('an answer uses only instructions that the learner has met', () => {
   };
   for (const chapter of COURSE.chapters) {
     for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
-    if (chapter.practice) check(chapter.practice, new Set([...met, ...shown(chapter.practice)]));
+    for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
     // The challenges need only Chapter 1.
     if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
   }

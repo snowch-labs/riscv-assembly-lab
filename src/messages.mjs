@@ -41,6 +41,9 @@ export function buildHelp(source, build) {
   const strange = [...code].find(char => char.charCodeAt(0) > 126);
   if (strange) return {line, text: `The assembler cannot read the character \`${strange}\` on this line. Delete that character.`};
   const op = /^\s*(?:[\w.$]+:\s*)?(\S+)/.exec(code)?.[1] ?? '';
+  // A number that stands for an instruction. The assembler's own words are about its length.
+  if (op === '.insn') return {line, text: /^value conflicts/.test(first.text) ? 'This number cannot be an instruction of 4 bytes. After `.insn` write 0x and then all eight digits, and compare each digit.' :
+    'After `.insn` the assembler needs one number: 0x and then eight digits, with no space between them.'};
   if (/^unrecognized opcode/.test(first.text)) {
     if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put a colon after the name on this line.'};
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
