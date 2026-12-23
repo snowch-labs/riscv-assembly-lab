@@ -67,12 +67,12 @@ export function machine(open, times) {
   };
 }
 // The page's one frame. Opening it starts nothing.
-const openFrame = async () => { const {runtime_url} = await available(); return frame ??= openRuntimeFrame(runtime_url, {title: TITLE}); };
+export const openFrame = async () => { const {runtime_url} = await available(); return frame ??= openRuntimeFrame(runtime_url, {title: TITLE}); };
 // The frame for a run, connected. One that was opened early may hang, or be about to fail,
 // because the connection was bad at that time. The learner does not wait for it: the run
 // drops it and opens a fresh one. Two at once would not do, because a browser can hold
 // back a second request for a file until the first one ends.
-const PATIENCE = 1500;
+const PATIENCE = 3500;
 async function connect() {
   const opened = await openFrame(), first = opened === early;
   early = null;
@@ -93,14 +93,18 @@ const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD
   tinyemu: 'Source of the emulator', linux: 'Source of Linux', busybox: 'Source of BusyBox', binutils: 'Source of the assembler and linker', musl: 'Source of the C library',
   gcc: 'Source of GCC', emscripten: 'Source of the compiler for the emulator'};
 export const label = file => SOURCES[Object.keys(SOURCES).find(start => file.startsWith(start))];
-const labels = () => Object.fromEntries([...document.querySelectorAll('.source-files a')].map(link => link.textContent.trim()).filter(label).map(file => [file, label(file)]));
+export const labels = () => Object.fromEntries([...document.querySelectorAll('.source-files a')].map(link => link.textContent.trim()).filter(label).map(file => [file, label(file)]));
 
-const NAMES = {appId: 'riscv-assembly-lab', introVersion: 1};
+// The learner has closed the introduction, which holds the warnings.
+export const introduced = () => { try { return localStorage.getItem(preferenceKeys(NAMES).intro) === '1'; } catch { return false; } };
+// Stops the machine, on a page that has one.
+export const release = () => runner?.release();
+export const NAMES = {appId: 'riscv-assembly-lab', introVersion: 1};
 // Opens the runtime's frame while the learner reads, so that the first run waits for less.
 // This starts no machine, and it fetches none of the machine's files. Nothing at all is
 // fetched until the learner has closed the introduction, which holds the warnings.
 function openEarly() {
-  try { if (localStorage.getItem(preferenceKeys(NAMES).intro) !== '1') return; } catch { return; }
+  if (!introduced()) return;
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
   // A frame that does not come is opened again at the first run, which then says why.
   quiet(() => openFrame().then(opened => early = opened).catch(() => {}));

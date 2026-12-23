@@ -8,4 +8,9 @@ const offline = document.createElement('section'), title = document.createElemen
 title.textContent = 'Offline';
 words.textContent = 'The lessons need a connection. This course cannot be saved on your device yet.';
 offline.append(title, words);
+offline.id = 'course-status';
 document.getElementById('settings-course-rows').append(offline);
+// What the browser keeps of the runtime. It is looked up only when Settings opens.
+const panel = document.getElementById('app-status-dialog');
+new MutationObserver(() => { if (panel.open) import('./kept.mjs').then(({showKept}) => showKept(words)).catch(() => { /* The words above stay. */ }); })
+  .observe(panel, {attributes: true, attributeFilter: ['open']});

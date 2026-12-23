@@ -831,6 +831,75 @@ const layout = () => {
       await page.locator('[data-stop]').click({timeout: 60000});
       await settled(page);
       assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./);
+      // Stop at the very start of a run, when the program may not be there yet.
+      for (let i = 0; i < 12; i++) {
+        await page.click('[data-run]');
+        await page.waitForTimeout(i * 5);
+        await page.evaluate(() => document.querySelector('[data-stop]').click());
+        await settled(page);
+        assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./, `stop ${i}`);
+      }
+      await context.close();
+    });
+    await check('a Stop that gets lost on its way is asked again, until the program has stopped', async () => {
+      const {page, context, go} = await open(live);
+      // The first two requests to stop never arrive, although the program runs already.
+      await page.addInitScript(() => {
+        const {postMessage} = MessagePort.prototype;
+        window.lost = 0; window.running = false;
+        MessagePort.prototype.postMessage = function (message, ...rest) { window.running ||= message?.cmd === 'run'; return message?.cmd === 'interrupt' && window.lost < 2 ? void window.lost++ : postMessage.call(this, message, ...rest); };
+      });
+      await go('first-programs/stepping/');
+      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await openStep(page, 'run');
+      await page.click('[data-run]');
+      await page.waitForFunction(() => window.running && !document.querySelector('[data-stop]').hidden);
+      await page.click('[data-stop]');
+      await settled(page);
+      assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./);
+      assert.equal(await page.evaluate(() => window.lost), 2);
+      await context.close();
+    });
+    await check('a Stop before the build, or between the build and the run, stops the program before it starts', async () => {
+      const {page, context, go} = await open(live);
+      await page.addInitScript(() => {
+        const {postMessage} = MessagePort.prototype;
+        let build;
+        window.sent = []; window.stopAfterBuild = false;
+        MessagePort.prototype.postMessage = function (message, ...rest) {
+          if (message?.cmd) window.sent.push(message.cmd);
+          if (message?.cmd === 'build') build = message.id;
+          return postMessage.call(this, message, ...rest);
+        };
+        // This hears the reply to the build before the page does.
+        window.MessageChannel = class extends MessageChannel {
+          constructor() {
+            super();
+            this.port1.addEventListener('message', ({data}) => { if (window.stopAfterBuild && data.id === build) document.querySelector('[data-stop]').click(); });
+          }
+        };
+      });
+      await go('first-programs/stepping/');
+      await openStep(page, 'run');
+      const sent = () => page.evaluate(() => window.sent.splice(0).filter(name => name === 'build' || name === 'run' || name === 'step'));
+      const stopped = async () => { await settled(page); assert.match(await page.locator('.lesson-run').innerText(), /You stopped it\./); };
+      for (const button of ['[data-run]', '[data-step-button]']) {
+        // Another text, so that it has to be built.
+        await page.fill('[data-code]', chapter.lessons[1].program.replace('# End', `# End ${button.length}`));
+        await sent();
+        await page.evaluate(name => { document.querySelector(name).click(); document.querySelector('[data-stop]').click(); }, button);
+        await stopped();
+        assert.deepEqual(await sent(), [], `${button}: nothing is built`);
+        await page.evaluate(() => { window.stopAfterBuild = true; });
+        await page.click(button);
+        await stopped();
+        assert.deepEqual(await sent(), ['build'], `${button}: it is built, and does not run`);
+        await page.evaluate(() => { window.stopAfterBuild = false; });
+      }
+      // The next one runs as always.
+      await page.click('[data-run]'); await settled(page);
+      assert.deepEqual(await sent(), ['run']);
+      assert.doesNotMatch(await page.locator('.lesson-run').innerText(), /You stopped it\./);
       await context.close();
     });
     await check('a browser that keeps nothing says so in the lesson and on the home page', async () => {
@@ -864,6 +933,42 @@ const layout = () => {
       assert.match(await text(page, 'guess-feedback'), /^You chose B/);
       await reach('[data-next=fix]'); await page.keyboard.press('Enter'); await rest(page);
       await is(page, 'fix', 'Run and check');
+      await context.close();
+    });
+    await check('Settings shows the files that the browser keeps, removes them, and keeps nothing when asked', async () => {
+      const {page, context, errors, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href, seen = [];
+      context.on('request', request => { if (request.url().startsWith(folder)) seen.push(request.url()); });
+      const settings = async () => { await page.keyboard.press('Escape'); await page.click('#app-status-open'); };
+      const says = words => page.waitForFunction(source => new RegExp(source).test(document.getElementById('app-status-dialog').innerText), words);
+      const kept = () => page.evaluate(async () => (await caches.keys()).filter(name => name.includes('/runtime-riscv/v')).length);
+      await go('playground/'); await settings(); await says('After your first run, this browser keeps the files');
+      assert.deepEqual(seen, []);
+      await page.keyboard.press('Escape');
+      await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
+      // The size grows while Settings is open.
+      await settings(); await says('Kept on this device: 3\\.\\d MB'); await says('Your next run uses these files');
+      assert.ok(!/first runs/.test(await page.locator('#app-status-dialog').innerText()));
+      await page.waitForTimeout(1500);
+      await go('first-programs/'); await settings(); await says('Kept on this device: 3\\.\\d MB');
+      assert.ok(!/Linux|undefined|Save /.test((await page.locator('#app-status-dialog').innerText()).replace(/Source of Linux/g, '')));
+      assert.equal(await page.locator('#runtime-save').isVisible(), false);
+      await page.locator('#runtime-sources-line summary').click();
+      assert.equal(await page.locator('#runtime-sources .runtime-sources a, #runtime-source-files a').count(), 17);
+      await page.locator('#runtime-sources-line summary').click();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({width, height: height(width)});
+        assert.ok(await page.locator('#app-status-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), `${width}`);
+      }
+      assert.deepEqual(await page.evaluate(contrast), []);
+      await page.uncheck('#runtime-keep'); await says('Nothing more is kept');
+      await page.click('#runtime-remove'); await page.click('#runtime-confirm-remove'); await says('The files were removed');
+      assert.equal(await kept(), 0);
+      // Nothing is kept from now on, and programs still run.
+      await go('playground/'); await press(page, 'run');
+      assert.match(await text(page, 'status'), /^The program ran to its end/);
+      await page.waitForTimeout(3000);
+      assert.equal(await kept(), 0);
+      assert.deepEqual(errors, []);
       await context.close();
     });
     await check('nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more', async () => {
