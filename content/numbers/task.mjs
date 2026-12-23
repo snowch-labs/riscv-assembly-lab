@@ -8,14 +8,14 @@ export default {
   hex: true,
   intro: [
     'This time you write the work yourself. Lesson {test-bit} has the mask, and lesson {shift} has the shift.',
-    'One thing is new. A shift can take the number of places from a register. Then its name has no `i` at the end. The shift to the right is `srl` then.',
+    'One thing is new. A shift can take the number of places from a register. The name of such a shift has no `i` at the end, so the shift to the right is `srl` then.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2'],
   fix: {
-    goal: ['Is a bit of the number in `t0` on or off? The register `t1` says which bit. Remember that the first one is bit 0.', {list: [
+    goal: ['Is a bit of the number in `t0` on or off? The register `t1` says which bit. Remember that the first bit is bit 0.', {list: [
       'Put 1 in `t2` when the bit is on',
-      'Put 0 in `t2` when it is off',
+      'Put 0 in `t2` when the bit is off',
       'Do not change `t0` or `t1`',
     ]}],
     program: asm`
@@ -41,13 +41,13 @@ ${ENDING}`,
     ],
     hints: [
       {phase: 'build', source: String.raw`\bs[rl][la]i\s+\w+\s*,\s*\w+\s*,\s*[ast]\d`, text: 'This shift needs a number at the end, but the place is in a register. The same shift without the last letter of its name takes a register there.'},
-      {phase: 'registers', wrong: ['t0', 't1'], text: 'One of the two numbers has changed. They should only be read. Use `t2` or another register for your work.'},
-      {phase: 'registers', regs: {t2: 0x20}, text: 'That picks out the right bit, but it is still in its own place, where it is worth 0x20. The answer should be 1.'},
+      {phase: 'registers', wrong: ['t0', 't1'], text: 'One of the two numbers has changed. Your program should only read the two numbers. Use `t2` or another register for your work.'},
+      {phase: 'registers', regs: {t2: 0x20}, text: 'Your program picks out the right bit, but the bit is still in its own place, where it is worth 0x20. The answer should be 1.'},
       {phase: 'registers', regs: {t2: 5}, text: 'Now bit 5 is on the right, but the bits above it came along. Which instruction keeps only bit 0?'},
-      {phase: 'registers', regs: {t2: 0}, text: 'The answer should be 1, because bit 5 is on. Move it to the right end first, where it is worth 1.'},
-      {phase: 'again', text: 'It is right for bit 5 of 0xb4 only. The page tried other bits and other numbers. Work the answer out from both registers.'},
+      {phase: 'registers', regs: {t2: 0}, text: 'The answer should be 1, because bit 5 is on. Move bit 5 to the right end first, where it is worth 1.'},
+      {phase: 'again', text: 'The answer is right for bit 5 of 0xb4 only. The page tried other bits and other numbers. Work the answer out from both registers.'},
     ],
-    general: 'Two steps are enough. Move the bit that you want to the right end, and then keep only that one.',
+    general: 'Two steps are enough. Move the bit that you want to the right end, and then keep only that bit.',
     pass: 'Your program can look at any of the 64 bits.',
   },
 };

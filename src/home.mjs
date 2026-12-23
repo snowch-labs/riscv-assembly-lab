@@ -19,7 +19,7 @@ function show() {
   if (!card) return;
   const part = name => card.querySelector(`[data-next-${name}]`), link = part('link');
   const target = items[next ?? 0], title = `${target.querySelector('.n').textContent} ${target.querySelector('.name').textContent}`;
-  const word = {start: 'Start', continue: 'Continue', finished: 'Go through it again'}[state];
+  const word = {start: 'Start', continue: 'Continue', finished: 'Go through the course again'}[state];
   part('label').textContent = {start: 'Start', continue: 'Continue where you left off', finished: 'Every lesson is done'}[state];
   part('title').textContent = title;
   part('progress').textContent = (count ? `${count} of ${items.length} done. ` : '') + (works() ? 'Your progress is kept in this browser.' : 'This browser does not keep your progress. Its settings may not allow it.');

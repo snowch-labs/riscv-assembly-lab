@@ -44,10 +44,10 @@ const good = (result, expect) => Boolean(result.regs) && result.end.status === 0
   && (expect.out === undefined || shown(result.out) === expect.out);
 
 const USUAL = {
-  endless: 'The program did not end. Its last three lines should end it. Put them back as they were, and look for a line that sends the program round for ever.',
-  crash: 'The program did not end as it should. Its last three lines end it. Put them back as they were.',
-  status: 'The last three lines end the program, and one of them has changed. Put them back as they were.',
-  start: 'Nearly. This works only if a register holds 0 before the program puts anything in it. On another computer it may not.',
+  endless: 'The program did not end. Its last three lines should end the program. Put those three lines back as they were, and look for a line that sends the program round for ever.',
+  crash: 'The program did not end as it should. Its last three lines end the program. Put those three lines back as they were.',
+  status: 'The last three lines end the program, and one of those lines has changed. Put all three lines back as they were.',
+  start: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.',
 };
 
 function hint(fix, phase, facts) {

@@ -17,7 +17,7 @@ function* texts(item, where) {
 }
 const all = [...texts({...COURSE, repository: 0}, 'course')];
 // The files of every chapter, as [name, source].
-const content = new URL('../content/', import.meta.url), files = fs.readdirSync(content, {recursive: true}).filter(name => /^(chapter-|playground).*\.mjs$/.test(name)).map(name => [name, fs.readFileSync(new URL(name, content), 'utf8')]);
+const content = new URL('../content/', import.meta.url), files = fs.readdirSync(content, {recursive: true}).filter(name => name.endsWith('.mjs') && !['course.mjs', 'system.mjs'].includes(name)).map(name => [name, fs.readFileSync(new URL(name, content), 'utf8')]);
 
 test('inline code names one thing and never starts a sentence', () => {
   assert.ok(all.length > 200);

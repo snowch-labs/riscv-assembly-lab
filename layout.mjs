@@ -50,7 +50,7 @@ ${body}
 <details class="source-details">
 <summary><h2 id="source-title">Source and licences</h2></summary>
 <section id="source-and-licences" tabindex="-1" aria-labelledby="source-title">
-${course.block && WARNINGS + course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. Its source is in the <a href="${course.repository}">course repository</a>. The header and the code runner are from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence. The header's icons are Material Symbols by Google, under the <a href="${up}app/shell/header-controls.LICENSE.txt">Apache License 2.0</a>.</p>
+${course.block && WARNINGS + course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. The source of the course is in the <a href="${course.repository}">course repository</a>. The header and the code runner are from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence. The header's icons are Material Symbols by Google, under the <a href="${up}app/shell/header-controls.LICENSE.txt">Apache License 2.0</a>.</p>
 ${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
 `}</section>
 </details>
@@ -121,7 +121,7 @@ export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${
 <p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
 ${list(chapter, '')}`});
 
-const toPlayground = up => `<p class="again needs-runtime"><a href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. This page stays as it is.</span></p>`;
+const toPlayground = up => `<p class="again needs-runtime"><a href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. The program on this page does not change.</span></p>`;
 function editor(source) {
   const rows = source.replace(/\n$/, '').split('\n').length;
   return `<div class="editor"><div class="marker" data-marker hidden></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
@@ -136,7 +136,7 @@ function choice({value, label, output}) {
 
 // The buttons, and what a run shows. `check` adds the place for what the check says.
 const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
-<p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${sentence}</p>
+<p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
 <div class="needs-runtime">
 <div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button></div>
 <p class="status" data-status role="status"></p>
@@ -174,7 +174,7 @@ ${body}
 ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
 </section>`;
-  const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this one does.' : '', check: !lesson});
+  const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
   const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
   const form = lesson ? `<div class="lesson-form is-steps">
 <ol class="steps">
@@ -187,14 +187,14 @@ ${plain(unit.program.split('\n')[question.line - 1].trim())}
 ${question.choices.map(choice).join('\n')}
 </fieldset>
 </div>`)}
-${step('run', 'Run it', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
+${step('run', 'Run the program', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
 ${step('why', 'What happened', `<div class="feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
 <div class="lesson-explain" data-explain>
 ${blocks(unit.why)}
 <p class="takeaway"><strong>Remember:</strong> ${rich(unit.takeaway)}</p>
 </div>
 <details class="lesson-try needs-runtime" open>
-<summary>Try it (optional)</summary>
+<summary>Try a change (optional)</summary>
 ${blocks(unit.tries)}
 </details>`)}
 ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fix-section aria-label="Fix a program">
@@ -237,7 +237,7 @@ export const extraPage = (course, chapter, extra) => page(course, {title: `${ext
 <h1>${esc(extra.title)}</h1>
 ${blocks(extra.intro)}
 <h2>Get the program</h2>
-<p>${rich(extra.download.text)} Save it with the file name below.</p>
+<p>${rich(extra.download.text)} Save the file with the name below.</p>
 ${plain(extra.download.file)}
 <pre class="plain" tabindex="0" data-program data-from="${extra.download.from}" data-file="${esc(extra.download.file)}"><code>${esc(extra.download.program)}</code></pre>
 <p><button type="button" data-download hidden>Download the file</button></p>
@@ -279,17 +279,17 @@ ${run}
 </div>
 </div>
 <h2>Challenges</h2>
-<p>These need only what Chapter 1 teaches. Do them in any order.</p>
+<p>All the challenges need only what Chapter 1 teaches, and you can start with any challenge.</p>
 <ul class="lessons challenges">
 ${play.challenges.map(item => `<li data-challenge="${item.id}"><span class="tick" aria-hidden="true"></span><span class="what"><strong>${esc(item.title)}</strong> <span class="objective">${rich(item.objective)}</span></span><span class="state" data-state></span><button type="button" class="needs-runtime">Open<span class="visually-hidden"> ${esc(item.title)}</span></button></li>`).join('\n')}
 </ul>
 <div class="no-runtime">
 ${play.challenges.map(item => `<h3>${esc(item.title)}</h3>\n${goal(item)}\n${plain(item.fix.program)}`).join('\n')}
 </div>
-<h2>What it can do</h2>
+<h2>What the playground can do</h2>
 <p>The playground can:</p>
 ${bullets(play.can)}
-<p>It cannot do these things yet:</p>
+<p>The playground cannot do these things yet:</p>
 ${bullets(play.cannot)}
 ${play.challenges.map(item => `<template id="${item.id}"><h2>${esc(item.title)}</h2>\n${goal(item)}</template>`).join('\n')}
 <script type="application/json" data-playground-data>${JSON.stringify({blank: play.blank, lessons, challenges: play.challenges.map(({id, title, fix}) => ({id, title, fix}))}).replace(/</g, '\\u003c')}</script>`});

@@ -71,7 +71,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
 Before you ask for a review:
 
 - Read the page as a beginner on a phone. Most lessons should take three to five minutes.
-- Step through every program to its end, and one step more: the example, each "Try it" and
+- Step through every program to its end, and one step more: the example, each "Try a change" and
   the program to fix.
 - Run the checks.
 

@@ -18,7 +18,7 @@ export default {
   title: 'Keep a running total',
   objective: 'Read a register and write to it in the same line.',
   intro: [
-    'One `add` reads two registers, so it cannot add three numbers at once. This program needs two of them.',
+    'One `add` reads two registers, so it cannot add three numbers at once. This program needs two `add` lines.',
     'After line 8 the register `t2` holds the sum of the first two numbers. The third number waits in register `t3` until line 9 needs it.',
   ],
   program: program('Add three numbers', '', '    add t2, t2, t3\n'),
@@ -26,10 +26,10 @@ export default {
   registers: ['t0', 't1', 't2', 't3'],
   question: {
     line: 9,
-    text: 'Before this line, `t2` holds 12 and `t3` holds 9. What happens?',
+    text: 'Before line 9 runs, `t2` holds 12 and `t3` holds 9. What happens on line 9?',
     choices: [
       {value: 'A', label: 'The register `t2` becomes 21', right: true,
-        head: 'You chose A. That is right.',
+        head: 'You chose A. Your guess is right.',
         text: 'The processor reads the old 12 and the 9 first. Then it writes 21 over the 12.'},
       {value: 'B', label: 'The register `t2` becomes 9',
         mistake: 'The register is cleared before it is read',
@@ -47,7 +47,7 @@ export default {
     'Line 8 made the total 12. Line 9 read that total, added the third number, and wrote 21 back to the same register.',
     'A fourth number needs only one more line like line 9. So one register is enough for the total, however many numbers there are.',
   ],
-  tries: ['Put this line in place of line 9. What will `t2` hold? Decide first, then run it.', {code: '    add t2, t2, t2'}],
+  tries: ['Put the line below in place of line 9. What will `t2` hold? Decide first, then run the program.', {code: '    add t2, t2, t2'}],
   takeaway: 'A line can read a register and write to the same one. The old number is read first.',
   fix: {
     goal: ['This program adds four numbers, and loses part of the total. It should:', {list: [
@@ -63,14 +63,14 @@ export default {
       {name: 't4', register: 't4', from: 4, to: 50, expect: {t0: 7, t1: 5, t3: 9, t4: 50, t2: 71}},
     ],
     hints: [
-      {phase: 'registers', wrong: ['t0', 't1', 't3', 't4'], text: 'One of the four numbers has changed. They should only be read. Use `t2` for the total.'},
-      {phase: 'registers', regs: {t2: 11}, text: 'The total is 11, which is 7 + 4. After line 10 the total was 21. Which register does line 11 read in its place?'},
-      {phase: 'registers', regs: {t2: 9}, text: 'The total is 9, which is 5 + 4. After line 10 the total was 21. Line 11 should go on from there.'},
-      {phase: 'registers', regs: {t2: 13}, text: 'The total is 13, which is 9 + 4. After line 10 the total was 21. Line 11 should go on from there.'},
-      {phase: 'registers', regs: {t2: 42}, text: 'The total is 42, which is 21 + 21. Line 11 adds the total to itself now. The fourth number should be added there.'},
-      {phase: 'registers', regs: {t2: 21}, text: 'The total is 21, so the fourth number is not in it. Line 11 is the place to add that number.'},
-      {phase: 'start', text: 'Nearly. This works only if a register holds 0 before the program puts anything in it. On another computer it may not.'},
-      {phase: 'again', fails: ['t0', 't1', 't3', 't4'], text: 'The number 25 is right for these four numbers only. The page tried others, and the total did not follow. Let the processor add the registers.'},
+      {phase: 'registers', wrong: ['t0', 't1', 't3', 't4'], text: 'One of the four numbers has changed. Your program should only read those numbers. Use `t2` for the total.'},
+      {phase: 'registers', regs: {t2: 11}, text: 'The total is 11, which is 7 + 4. After line 10 the total was 21. Which register does line 11 read instead of the total?'},
+      {phase: 'registers', regs: {t2: 9}, text: 'The total is 9, which is 5 + 4. After line 10 the total was 21. Line 11 should go on from 21.'},
+      {phase: 'registers', regs: {t2: 13}, text: 'The total is 13, which is 9 + 4. After line 10 the total was 21. Line 11 should go on from 21.'},
+      {phase: 'registers', regs: {t2: 42}, text: 'The total is 42, which is 21 + 21. Line 11 adds the total to itself now. Line 11 should add the fourth number.'},
+      {phase: 'registers', regs: {t2: 21}, text: 'The total is 21, so the fourth number is missing. Line 11 is the place to add the fourth number.'},
+      {phase: 'start', text: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.'},
+      {phase: 'again', fails: ['t0', 't1', 't3', 't4'], text: 'The number 25 is right for these four numbers only. The page tried other numbers, and the total did not follow. Let the processor add the registers.'},
       {phase: 'again', fails: ['t4'], text: 'Nearly. The page put 50 in `t4` and the total did not follow. Read `t4` itself, whatever number it holds.'},
       {phase: 'again', text: 'Nearly. The page put other numbers in the registers, and the total did not follow. Read the registers themselves, whatever they hold.'},
     ],

@@ -95,7 +95,7 @@ const wait = () => {
   return bench.busy;
 };
 // Whether the program in the editor has to stay: it runs, or it would be lost.
-const stay = () => wait() || lost && !confirm('This browser did not keep your program. Leave it, and lose your changes?');
+const stay = () => wait() || lost && !confirm('This browser did not keep your program. Leave this program, and lose your changes?');
 
 const told = new Set();                  // the hints that this page has given
 
@@ -118,7 +118,7 @@ function mount() {
       const outcome = verdict(challenge.fix, current.source, await ask('trials', trials(challenge.fix)));
       if (outcome.pass) change(all => { if (!all.done.includes(challenge.id)) all.done.push(challenge.id); });
       passed = outcome.pass;
-      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'That is right.' : 'Not right yet.', advice(told, outcome), outcome.output);
+      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'Your program is right.' : 'Not right yet.', advice(told, outcome), outcome.output);
       $('fix-feedback').hidden = false;
       $('next').textContent = nextChallenge() ? `Next challenge: ${nextChallenge().title}` : 'Write your own program';
       draw();
@@ -133,7 +133,7 @@ function mount() {
     if (stay()) return;
     // A blank program that nobody has touched is new enough.
     if (challengeOf(current) || current.source !== blank) fresh();
-    $('storage').textContent = `${current.name} is a blank program. Write between the lines that start and end it.`;
+    $('storage').textContent = `${current.name} is a blank program. Write between the lines that start and end the program.`;
   });
   $('next').addEventListener('click', () => { const next = nextChallenge(); if (next) openChallenge(next); else { fresh(); root.scrollIntoView({block: 'start'}); $('programs').focus({preventScroll: true}); } });
   $('rename').addEventListener('click', () => { $('name-form').hidden = false; $('name').value = current.name; $('name').focus(); $('name').select(); });
@@ -149,7 +149,7 @@ function mount() {
   $('name-form').addEventListener('keydown', event => { if (event.key === 'Escape') { $('name-form').hidden = true; $('rename').focus(); } });
   $('download').addEventListener('click', () => saveFile(fileName(current.name), current.source));
   $('delete').addEventListener('click', () => {
-    if (wait() || !confirm(`Delete ${current.name}? You cannot get it back.`)) return;
+    if (wait() || !confirm(`Delete ${current.name}? You cannot get the program back.`)) return;
     const gone = current;
     change(all => { all.programs = all.programs.filter(item => item.id !== gone.id); });
     const last = read().programs.at(-1);
@@ -169,7 +169,7 @@ function mount() {
   addEventListener('storage', event => {
     if (event.key !== KEY && event.key !== null) return;
     const mine = read().programs.find(item => item.id === current.id);
-    if (mine && mine.source !== current.source && !bench.busy) { show(mine); $('storage').textContent = 'You changed this program in another tab, so the editor now shows that text.'; }
+    if (mine && mine.source !== current.source && !bench.busy) { show(mine); $('storage').textContent = 'You changed this program in another tab, so the editor now shows the program with those changes.'; }
     else { if (mine) current = {...current, name: mine.name}; draw(); }
   });
 

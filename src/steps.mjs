@@ -20,7 +20,7 @@
 
 const WIDE = '(min-width: 48rem)';
 export const STEPS = ['read', 'run', 'why', 'fix'];
-const ONWARD = {run: 'Next: run it', why: 'Next: what happened', fix: 'Next: fix a program'};
+const ONWARD = {run: 'Next: run the program', why: 'Next: what happened', fix: 'Next: fix a program'};
 // A tap meant for something that has just gone must do nothing.
 const REST_MS = 350;
 
@@ -174,17 +174,17 @@ export function mountSteps(lesson, {bring, moved}) {
     const seen = {read: Boolean(choice) || marked, run: marked, why: told && current !== 'why', fix: done};
     const result = {
       read: choice ? 'Your guess: ' + choice : marked ? 'No guess' : '',
-      run: running('example') ? 'Still running' : !marked && missed('example') ? 'It did not finish' :
+      run: running('example') ? 'Still running' : !marked && missed('example') ? 'Did not finish' :
         marked ? ran : lesson.live ? 'Not at the end yet' : '',
       why: !told ? '' : !choice ? 'Answer: ' + form.answerText : right ? 'Your guess was right' : 'The answer was ' + form.answer,
-      fix: running('fix') ? 'Still running' : missed('fix') ? 'It did not finish' : done ? 'Fixed' : lesson.fix !== null && lesson.fix !== form.fix.faulty ? 'Not fixed yet' : '',
+      fix: running('fix') ? 'Still running' : missed('fix') ? 'Did not finish' : done ? 'Fixed' : lesson.fix !== null && lesson.fix !== form.fix.faulty ? 'Not fixed yet' : '',
     };
     for (const {id, item, result: line, done: word} of rows) {
       item.classList.toggle('is-done', seen[id]);
       word.textContent = seen[id] ? ', done' : '';
       line.textContent = result[id];
     }
-    row('read').body.querySelector('[data-next]').textContent = choice || marked ? ONWARD.run : 'Skip the guess, and run it';
+    row('read').body.querySelector('[data-next]').textContent = choice || marked ? ONWARD.run : 'Skip the guess';
     // One main button at a time: what is needed next. That is Build and run, until
     // the program has run or is fixed.
     const finished = done && lesson.fix === passed;
@@ -200,11 +200,11 @@ export function mountSteps(lesson, {bring, moved}) {
     const held = first.contains(document.activeElement);
     first.hidden = marked;
     if (held && marked) row(current).button.focus({preventScroll: true});
-    const [words, name] = edited() ? ['The question is about the program as given. You have changed it.', running('example') ? 'See it run' : 'Reset and run it'] :
-      running('example') ? ['The program has not finished. The answer comes here after that.', 'See it run'] :
-      missed('example') ? ['The program did not finish. Step 2 says why.', 'Run it again'] :
-      lesson.live ? ['The program has not run far enough yet. Then the answer is here.', 'Go on with it'] :
-      ['Run the program first. Then the answer is here.', 'Run it'];
+    const [words, name] = edited() ? ['You have changed the program. The question is about the program as given.', running('example') ? 'See the program run' : 'Reset and run the program'] :
+      running('example') ? ['The program has not finished. The answer comes here after the run.', 'See the program run'] :
+      missed('example') ? ['The program did not finish. Step 2 says why.', 'Run the program again'] :
+      lesson.live ? ['The program has to run further first. Then the answer is here.', 'Go on with the program'] :
+      ['Run the program first. Then the answer is here.', 'Run the program'];
     first.firstChild.textContent = words;
     first.lastChild.textContent = 'Go to step 2: ' + name;
     // A build of the other program holds the editor. The step says so, and leaves
@@ -229,12 +229,12 @@ export function mountSteps(lesson, {bring, moved}) {
     lesson.shown !== undefined && lesson.shown !== lesson.code.defaultValue;
   // The page has what the assembler said, not what a program did.
   const failed = () => lesson.failed;
-  // The way back to the example as given, in Run it. It comes and goes when a step
+  // The way back to the example as given, in step 2. It comes and goes when a step
   // opens or a build ends, not while the learner types. After a failed build
   // the code opens beside its messages, with its own Reset.
   function offerReset() {
     again.hidden = lesson.marked || lesson.busy || lesson.mode !== 'example' || !edited() || failed();
-    again.firstChild.textContent = (changedRun() ? 'This was the changed program.' : 'You have changed the program.') + ' The question is about the program as given.';
+    again.firstChild.textContent = (changedRun() ? 'The last run was of your changed program.' : 'You have changed the program.') + ' The question is about the program as given.';
   }
 
   // The steps before the fix are about the example, and the fix has its own
@@ -265,7 +265,7 @@ export function mountSteps(lesson, {bring, moved}) {
   }
 
   // On a wide screen that is not tall the left side scrolls inside itself. Build
-  // and run stays in view with as much of Output as there is room for. Run it
+  // and run stays in view with as much of Output as there is room for. Step 2
   // makes that room when it opens, so little moves when the program ends.
   function showOutput(room = false) {
     if (!wide.matches) return;
@@ -275,7 +275,7 @@ export function mountSteps(lesson, {bring, moved}) {
     bench.scrollTop += top < 0 ? top : Math.max(0, room ? top : Math.min(over, top));
   }
 
-  // Step: on a phone, how a program ended can take more room than Run it made when it opened.
+  // Step: on a phone, how a program ended can take more room than step 2 made when it opened.
   function showNext() {
     if (wide.matches || current !== 'run' || onward.hidden) return;
     const over = onward.getBoundingClientRect().bottom - height() + 8;
