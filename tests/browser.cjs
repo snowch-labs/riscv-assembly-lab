@@ -743,7 +743,7 @@ const layout = () => {
         for (let i = 0; i < 20 && !new RegExp(`^Line ${last} ran`).test(await text(page, 'status')); i++) await press(page, 'step-button');
         assert.match(await text(page, 'status'), /There is no line after line \d+\.$/);
         await press(page, 'step-button');
-        assert.equal(await text(page, 'status'), 'The processor went on past the last line. What it runs now is not part of your program.');
+        assert.equal(await text(page, 'status'), 'The processor went on past the last line. What the processor runs now is not part of your program.');
         assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
         for (let i = 0; i < 60 && !await page.locator('[data-problem]').isVisible(); i++) { assert.ok(!/Line 0/.test(await text(page, 'status'))); await press(page, 'step-button'); }
         assert.match(await text(page, 'problem'), /^The program ran past its last line/);
