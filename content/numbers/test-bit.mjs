@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'Programs often keep several small answers in one number, one bit for each. Then you need to look at one bit and leave out the others.',
-    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The name `andi` is short for “and immediate”. A bit of the answer is 1 only when that bit is 1 in one number and in the other, and the second number stands in the line.',
+    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The name `andi` is short for “and immediate”. A bit of the answer is 1 only when that bit is 1 in one number and in the other. The second number stands in the line.',
   ],
   program: asm`
 .text
