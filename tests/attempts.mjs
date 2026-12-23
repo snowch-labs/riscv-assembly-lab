@@ -128,11 +128,11 @@ export const ATTEMPTS = {
       [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, x0, 25']], 'does not use `t1` for the answer'],
       [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 15']], 'not for the right reason'],
       [[['t0, x0, 10', 't0, x0, 0']], 'should hold 10 as before'],
-      [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 5']], 'Put the last `addi` back as it was'],
+      [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 5']], 'Put the `addi` for `t2` back as it was'],
       [[['t1, t0, 20', 't1, t2, 20']], 'holds 0 before you'],
-      [[['t1, t0, 20', 't0, x0, 20']], 'When the second `addi` has run'],
-      [[['t1, t0, 20', 't1, x0, 4']], 'When the second `addi` has run'],
-      [[['t0, x0, 10', 't0, x0, 3'], ['t1, t0, 20', 't1, x0, 4'], ['t2, t1, 5', 't2, t1, 1']], 'When the second `addi` has run'],
+      [[['t1, t0, 20', 't0, x0, 20']], 'When the `addi` for `t1` has run'],
+      [[['t1, t0, 20', 't1, x0, 4']], 'When the `addi` for `t1` has run'],
+      [[['t0, x0, 10', 't0, x0, 3'], ['t1, t0, 20', 't1, x0, 4'], ['t2, t1, 5', 't2, t1, 1']], 'When the `addi` for `t1` has run'],
       [[['t1, t0, 20', 't1, xo, 20']], 'with a zero'],
       [[['li a7, 93', 'li a7, 9']], 'three lines'],
       [[['li a0, 0', 'li a0, 1']], 'three lines'],
@@ -520,7 +520,7 @@ export const ATTEMPTS = {
   'decisions/jump': {
     example: {regs: {t1: 15}, status: 0, lines: [4, 5, 11, 12, 6, 7, 16, 17, 18]},
     tries: [{change: [['    jal t0, twice\n', '    jal t0, twice\n    jal t0, twice\n']], regs: {t1: 29}, status: 0}],
-    fault: {crash: true, help: 'jumped to address 0,', hint: 'no line has put an address'},
+    fault: {crash: true, help: 'jumped to address 0,', hint: 'that register holds no address yet'},
     right: [
       [['    j twice', '    jal t0, twice']],
       [['    j twice\n    jal t0, twice\n', '    jal t2, twice\n    jal t2, twice\n'], ['jr t0', 'jr t2']],
@@ -529,7 +529,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['j twice', 'jal x0, twice']], 'keeps no way back'],
-      [[['jr t0', 'ret']], 'Line 13 was right'], [[['jr t0', 'jr t1']], 'Line 13 was right'],
+      [[['jr t0', 'ret']], 'The `jr` was right as it stood'], [[['jr t0', 'jr t1']], 'The `jr` was right as it stood'],
       [[['j twice', 'jal t2, twice']], 'in another register now'],
       [[['    j twice\n', '']], 'only once'], [[['    j twice\n    jal t0, twice\n', '']], 'Nothing was made twice'],
       [[['    j twice', '    jal t1, twice']], 'The way back is in `t1`'],
