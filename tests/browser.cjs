@@ -132,6 +132,43 @@ const layout = () => {
       await context.close();
     }
   });
+  await check('the home page opens the part where the learner is, and Tab goes past planned chapters', async () => {
+    const {page, context, errors, go} = await open(plain);
+    const opened = () => page.locator('main details.part').evaluateAll(all => all.map(part => part.open));
+    await go('');
+    const closed = Array(COURSE.plan.length - 1).fill(false);
+    assert.deepEqual(await opened(), [true, ...closed]);
+    assert.equal(await page.locator('.planned').locator('a, button, input, [tabindex], [role], [data-lesson]').count(), 0);
+    const last = page.locator('main details.part').last();
+    await last.locator('summary').click();
+    assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
+    await page.locator('main details.part').evaluateAll(all => all.forEach(part => { part.open = true; }));
+    for (const width of [320, 390, 1024]) {
+      await page.setViewportSize({width, height: 800});
+      const {wide, small, twice, unnamed} = await page.evaluate(layout);
+      assert.deepEqual([wide, small, twice, unnamed, await page.evaluate(contrast)], [0, [], [], 0, []], `every part open at ${width}`);
+    }
+    await page.locator('.part').nth(COURSE.plan.length - 2).locator('summary').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await last.locator('summary').evaluate(node => node === document.activeElement));
+    // The second part, when every lesson of the first is done.
+    const store = chapters => page.evaluate(keys => keys.forEach(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}')), chapters.flatMap(item => [...item.lessons, item.task]).map(unit => unit.key));
+    await store(COURSE.chapters.filter(item => COURSE.plan[0].chapters.some(({folder}) => folder === item.folder)));
+    await go('');
+    assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === 1));
+    // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
+    await store(COURSE.chapters);
+    await go('');
+    const ready = COURSE.chapters.at(-1), planned = COURSE.plan.flatMap(part => part.chapters).length > ready.number;
+    const card = page.locator('[data-next]'), link = card.locator('[data-next-link]');
+    assert.equal(await card.locator('[data-next-label]').innerText(), planned ? 'Every lesson so far is done' : 'Every lesson is done');
+    assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
+    assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
+    const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
+    assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === at));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
   await check('every link leads somewhere', async () => {
     const {page, context, go} = await open(plain), seen = new Set();
     for (const address of pages) {
@@ -1039,7 +1076,7 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('instructions: address, number and words, with the next one marked as in the program', async () => {
+    await check('instructions: line, address, number and words, with the next one marked as in the program', async () => {
       for (const width of [320, 390, 820, 1280]) {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
         const rows = () => page.$$eval('[data-instructions] tr', nodes => nodes.slice(1).map(node => [...node.cells].map(cell => cell.textContent).join(' | ')));
@@ -1047,12 +1084,12 @@ const layout = () => {
         await go('instructions/run-number/'); await openStep(page, 'run');
         assert.equal(await shows(), false, 'nothing to show before the first step');
         await press(page, 'step-button');
-        const first = await rows(), start = parseInt(first[0]);
-        assert.deepEqual(first.slice(0, 4), [`${start} | 0x01400293 | addi t0, x0, 20`, `▸Next: ${start + 4} | 0x01600313 | addi t1, x0, 22`, `${start + 8} | 0x006283b3 | add t2, t0, t1`, `${start + 12} | 0x00000513 | addi a0, x0, 0`]);
+        const first = await rows(), start = Number(first[0].split(' | ')[1]);
+        assert.deepEqual(first.slice(0, 4), [`4 | ${start} | 0x01400293 | addi t0, x0, 20`, `▸Next: 5 | ${start + 4} | 0x01600313 | addi t1, x0, 22`, `8 | ${start + 8} | 0x006283b3 | add t2, t0, t1`, `11 | ${start + 12} | 0x00000513 | addi a0, x0, 0`]);
         // A screen reader hears the word, and not the mark.
         const spoken = await page.locator('[data-instructions] table').ariaSnapshot();
         assert.match(spoken, /table "What the processor gets"/);
-        assert.match(spoken, new RegExp(`cell "Next: ${start + 4}"`));
+        assert.match(spoken, /cell "Next: 5"/);
         assert.doesNotMatch(spoken, /▸/);
         const look = await page.evaluate(() => {
           const row = document.querySelector('.instructions .is-next'), marker = document.querySelector('[data-marker]'), box = row.closest('.rounds-box');
@@ -1286,49 +1323,6 @@ const layout = () => {
       await page.click('[data-run]'); await settled(page);
       assert.deepEqual(await sent(), ['run']);
       assert.doesNotMatch(await page.locator('.lesson-run').innerText(), /You stopped the program\./);
-      await context.close();
-    });
-    await check('the home page opens the part where the learner is, and Tab goes past planned chapters', async () => {
-      const {page, context, errors, go} = await open(plain);
-      const opened = () => page.locator('main details.part').evaluateAll(all => all.map(part => part.open));
-      await go('');
-      const closed = Array(COURSE.plan.length - 1).fill(false);
-      assert.deepEqual(await opened(), [true, ...closed]);
-      assert.equal(await page.locator('.planned').locator('a, button, input, [tabindex], [role], [data-lesson]').count(), 0);
-      const last = page.locator('main details.part').last();
-      await last.locator('summary').click();
-      assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
-      await page.locator('main details.part').evaluateAll(all => all.forEach(part => { part.open = true; }));
-      for (const width of [320, 390, 1024]) {
-        await page.setViewportSize({width, height: 800});
-        const {wide, small, twice, unnamed} = await page.evaluate(layout);
-        assert.deepEqual([wide, small, twice, unnamed, await page.evaluate(contrast)], [0, [], [], 0, []], `every part open at ${width}`);
-      }
-      await page.locator('.part').nth(COURSE.plan.length - 2).locator('summary').focus();
-      await page.keyboard.press('Tab');
-      assert.ok(await last.locator('summary').evaluate(node => node === document.activeElement));
-      // The second part, when the first lesson that is not done is there.
-      await page.route(plain, async route => {
-        const reply = await route.fetch(), html = await reply.text(), chapter = /<section class="chapter" aria-labelledby="chapter-2">[^]*?<\/section>\n/.exec(html)[0];
-        const [before, after] = html.replace(chapter, '').split(/(?<=<details class="part">\n<summary>[^]*?<\/summary>\n)([^]*)/);
-        await route.fulfill({response: reply, body: before + chapter + after});
-      });
-      await page.evaluate(keys => keys.forEach(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}')), [...chapter.lessons, chapter.task].map(unit => unit.key));
-      await go('');
-      const [first, second] = await opened();
-      assert.deepEqual([first, second], [false, true]);
-      await page.unroute(plain);
-      // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
-      await page.evaluate(keys => keys.forEach(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}')), COURSE.chapters.flatMap(item => [...item.lessons, item.task]).map(unit => unit.key));
-      await go('');
-      const ready = COURSE.chapters.at(-1), planned = COURSE.plan.flatMap(part => part.chapters).length > ready.number;
-      const card = page.locator('[data-next]'), link = card.locator('[data-next-link]');
-      assert.equal(await card.locator('[data-next-label]').innerText(), planned ? 'Every lesson so far is done' : 'Every lesson is done');
-      assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
-      assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
-      const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
-      assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === at));
-      assert.deepEqual(errors, []);
       await context.close();
     });
     await check('a browser that keeps nothing says so in the lesson and on the home page', async () => {

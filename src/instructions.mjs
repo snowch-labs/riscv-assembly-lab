@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// What the table of instructions shows: a row for each instruction that the processor gets, with its
-// address and its number. It has no page code, so tests can use it.
+// What the table of instructions shows: a row for each instruction that the processor gets, with the
+// line that it comes from, its address and its number. It has no page code, so tests can use it.
 
 // The runtime's words for an instruction, in the form that the lessons use. `distance` shows a jump as
 // far as it goes, and otherwise a jump to a label shows the name.

@@ -47,11 +47,8 @@ the sign in the leftmost bit. The program puts the pieces together. It ran for d
 | 2 | The sum in `t2`, or in any register but `x0` before the `mv` | Changing only the `mv` |
 | 3 | A shift by 20, with a mask or with two shifts | No mask: right for `add`, but 1030 for `sub`. The page tries a `sub` |
 | 4 | `lw`, or two shifts after `lwu` | Taking 4096 off always: right for -12, wrong for 100. The page tries both |
-| 5 | Adding 8, `la` with a later label, or a `j` | 2 breaks off, 1 skips nothing (111), 12 skips all three (0) |
+| 5 | A shift left by 2, or 4 times by `mul` or by adding | Adding `t1` as it is breaks off. Adding 8 skips two lines whatever `t1` says. Twice the number skips one line (110), and 8 times skips all three (0) |
 | 6 | `.+16`, or a label | 14 lands in the middle of an instruction and breaks off with signal 4. An odd distance does not build |
-
-**Try a change in lesson 5:** add 9 and not 8. The answer stays 100, because `jr` takes the lowest bit
-of the address off.
 
 **In lesson 6, for the text:** with a line added above, the address of the branch went from 65732 to
 65736, and the number of the branch stayed 0x00000663.

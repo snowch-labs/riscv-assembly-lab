@@ -182,10 +182,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'What the processor gets');
     title.id = 'instructions-title';
     table.setAttribute('aria-labelledby', title.id);
-    table.append(line(['Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, number, text}) => {
-      const is = address === pc, first = cell(''), node = line([first, cell(number), cell(text)]);
+    table.append(line(['Line', 'Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, line: from, number, text}) => {
+      const is = address === pc, first = cell(''), node = line([first, cell(String(address)), cell(number), cell(text)]);
       if (is) { first.append(Object.assign(element('span'), {ariaHidden: 'true', textContent: '\u25B8'}), element('span', 'visually-hidden', 'Next: ')); node.className = 'is-next'; }
-      first.append(String(address));
+      first.append(String(from));
       return node;
     }));
     box.append(table);
