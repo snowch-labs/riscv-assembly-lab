@@ -77,6 +77,7 @@ ${ENDING}`,
     expect: {t1: 13},
     again: [{name: 't1', register: 't1', from: 3, to: 10, expect: {t1: 41}}],
     hints: [
+      {phase: 'crash', source: String.raw`\bjal\s+(?:x0|zero)\b`, text: 'A jump that names `x0` keeps no way back. Line 13 looks for the way back in `t0` every time.'},
       {phase: 'crash', source: String.raw`\bret\b|\bjr\s+(?!t0\b)`, text: 'Line 13 was right with `t0` at its end, because line 6 puts the way back in `t0` too. Put line 13 back, and look at line 5.'},
       {phase: 'crash', source: String.raw`\bjal\s+(?!t[01]\b)\w+`, text: 'The way back is in another register now. Line 13 looks for the way back in `t0` only.'},
       {phase: 'crash', source: String.raw`\bjal\s+t1\b`, text: 'The way back is in `t1` now, and that register holds the number. Line 13 looks for the way back in another register.'},

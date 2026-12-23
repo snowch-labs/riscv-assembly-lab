@@ -44,9 +44,18 @@ export const ATTEMPTS = {
     ],
     passes: [[BREAKS, 'goes on to the next line']],
     wrong: [
+      // Two lines of the program for two lines of Output.
+      [[['Hi Bye', S`Hi"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi "` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi and"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi\n"` + '\n    .ascii "and Bye']], 'Take that word out of the text'],
+      [[['Hi Bye', S`Hi\n"` + '\n    .ascii " Bye']], 'the texts on lines 4 and 5'],
+      [[['Hi Bye', S`Hi \n"` + '\n    .ascii "Bye']], 'the texts on lines 4 and 5'],
+      [[[S`Hi Bye\n`, 'Hi Bye']], 'has no `\\n` any more', PLAINLY],
+      [[[S`Hi Bye\n`, 'HiBye']], 'has no `\\n` any more', PLAINLY],
       // The goal once had the word "and" between the two words, and a learner typed it.
       [[['Hi Bye', 'Hi and Bye']], 'The word `and` should not show', PLAINLY],
-      [[['Hi Bye', 'HiBye']], 'the place where the space was', PLAINLY],
+      [[['Hi Bye', 'HiBye']], 'where the space was', PLAINLY],
       [[['Hi Bye', 'Hi  Bye']], 'Which word should have', PLAINLY],
       [[['Hi Bye', 'Hi, Bye']], 'Which word should have', PLAINLY],
       [[['Hi Bye', 'Hi & Bye']], 'Which word should have', PLAINLY],
@@ -192,6 +201,7 @@ export const ATTEMPTS = {
       [[FAR, 'li t2, 0xbb8\n    add t1, t2, t0']],
     ],
     wrong: [
+      [[[FAR, 'li t2, 3000\n    addi t1, t0, 3000']], 'cannot add a register'],
       [[['t0, 3000', 't0, 3,000']], 'write 3000 without a comma'],
       [[[FAR, 'add t1, t0, 3000']], 'takes registers only'],
       [[[FAR, 'li t2, 3000\n    add t1, t0, 3000']], 'in a register already'],
@@ -513,6 +523,7 @@ export const ATTEMPTS = {
       [['    j twice\n    jal t0, twice\n', '    jal twice\n    jal twice\n'], ['jr t0', 'ret']],
     ],
     wrong: [
+      [[['j twice', 'jal x0, twice']], 'keeps no way back'],
       [[['jr t0', 'ret']], 'Line 13 was right'], [[['jr t0', 'jr t1']], 'Line 13 was right'],
       [[['j twice', 'jal t2, twice']], 'in another register now'],
       [[['    j twice\n', '']], 'only once'], [[['    j twice\n    jal t0, twice\n', '']], 'Nothing was made twice'],
@@ -578,9 +589,10 @@ export const ATTEMPTS = {
       [[YOURS, 'li t2, 1\n    li t1, 10\n    divu t3, t0, t1\nloop:\n    beq t3, x0, done\n    addi t2, t2, 1\n    divu t3, t3, t1\n    j loop\ndone:']],
     ],
     wrong: [
+      [[[YOURS, COUNT.replace('divu', 'div').replace('bne t1, x0', 'bnez t1')]], 'for unsigned numbers'],
       [[[YOURS, COUNT.replace('    li t2, 0\n', '').replace('loop:', 'loop:\n    li t2, 0')]], 'does the count start again'],
       [[[YOURS, 'li t2, 4']], 'right for 4096 only'],
-      [[[YOURS, COUNT.replace('divu', 'div')]], 'reads that number as -1'],
+      [[[YOURS, COUNT.replace('divu', 'div')]], 'may read that number as -1'],
       [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    divu t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'said that 0 has no digits'],
       [[[YOURS, 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    beq t1, x0, done\n    div t1, t1, t3\n    addi t2, t2, 1\n    j loop\ndone:']], 'The page also tried 0, which has one digit'],
       [[[YOURS, COUNT.replace('mv t1, t0\n    ', '').replaceAll('t1', 't0')]], 'is gone'],

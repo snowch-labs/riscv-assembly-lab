@@ -23,6 +23,9 @@ ${ENDING}`;
 // The plain words for a learner who has already been told where the newline goes.
 const HERE = 'Take out everything after `Hi` and before `Bye` on line 4, the space too. Then put `\\n` in that place.';
 
+// Two texts, each with an `.ascii` of its own. A hint about line 4 alone would be wrong then.
+const TWO = String.raw`\.ascii\b[^\n]*\n\s*\.ascii\b`;
+
 export default {
   id: 'first-program',
   title: 'Run your first program',
@@ -77,6 +80,10 @@ export default {
       {phase: 'output', out: String.raw`^Hi[^\n]*\\`, text: 'Output shows a backslash, because two backslashes stand after `Hi` on line 4. Take one backslash out.'},
       {phase: 'output', out: '^Hi[^\\n]*N *Bye', text: 'Output shows a large `N` because the letter after the backslash on line 4 is large. That letter has to be a small `n` there.'},
       {phase: 'output', out: '^Hi *(?:and *)?n *Bye', text: 'Output shows the letter `n` after `Hi` because no backslash stands before that letter on line 4. Put a backslash right before the letter.'},
+      {phase: 'output', source: TWO, out: '^Hi[^\\n]*Bye\\n*$', text: 'Output still shows one line, because a second `.ascii` goes on where the first one stopped. What has to stand at the end of the text on line 4?',
+        more: 'The text on line 4 should be only `Hi` with a `\\n` right after it. The text on line 5 should begin with `Bye` then.'},
+      {phase: 'output', source: TWO, out: '\\band\\b', text: 'The word `and` should not show. Take that word out of the text, with the spaces beside it.'},
+      {phase: 'output', source: TWO, out: String.raw`^ *Hi *\n+ *Bye *\n*$`, text: 'The two words are on lines of their own now, but a space or a `\\n` is too many. Look at the texts on lines 4 and 5.'},
       {phase: 'output', out: String.raw`^ *Hi *and *\n *Bye *\n*$`, text: 'There are two lines now, but the first line should be only the word `Hi` there. On line 4, take out the word `and` with the space before it.'},
       {phase: 'output', out: String.raw`^ *Hi *\n *and *Bye *\n*$`, text: 'There are two lines now, but the second line should be only the word `Bye` there. On line 4, take out the word `and` with the spaces beside it.'},
       {phase: 'output', out: String.raw`^ *Hi *\n+ *and *\n+ *Bye *\n*$`, text: 'There are three lines now, but the word `and` should not show. On line 4, take out that word and one `\\n` beside it.'},
@@ -87,7 +94,8 @@ export default {
       {phase: 'output', out: String.raw`^ *Hi *\n *Bye *$`, text: 'There are two lines now, but one line has an extra space. On line 4, take out every space beside a quotation mark.'},
       {phase: 'output', out: String.raw`^\n+Hi[^\n]*Bye\n*$`, text: 'The new `\\n` stands before `Hi` and so an empty line shows first. The first line should end after `Hi` so the new `\\n` belongs there.', more: HERE},
       {phase: 'output', out: String.raw`^Hi[^\n]*Bye\n+$`, text: 'The new `\\n` stands after `Bye` and so an empty line shows last. The first line should end after `Hi` so the new `\\n` belongs there.', more: HERE},
-      {phase: 'output', out: '^HiBye$', text: 'The space is gone, but Output still shows one line. On line 4, the place where the space was needs a `\\n` now.', more: HERE},
+      {phase: 'output', source: String.raw`^(?![^]*\\n)`, out: '^Hi[^\\n]*Bye$', text: 'Output still shows one line, and line 4 has no `\\n` any more. Which word should have a `\\n` right after it?', more: HERE},
+      {phase: 'output', out: '^HiBye$', text: 'The space is gone, but Output still shows one line. What belongs in the place on line 4 where the space was?', more: HERE},
       {phase: 'output', out: '^Hi,? *and *Bye$', text: 'The word `and` should not show. Also, Output still shows one line, because the `\\n` on line 4 ends the line after `Bye` only. Which word should have a `\\n` right after it too?', more: HERE},
       {phase: 'output', out: '^Hi[^\\n]*Bye$', text: 'Output still shows one line. The `\\n` on line 4 ends the line after `Bye` only. Which word should have a `\\n` right after it too?', more: HERE},
       {phase: 'output', out: String.raw`^[Hh][Ii]\n[Bb][Yy][Ee]$`, text: 'The two lines are there, but a large or a small letter is wrong. Only the `H` and the `B` should be large.'},

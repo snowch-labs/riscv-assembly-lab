@@ -65,6 +65,7 @@ ${ENDING}`,
     expect: {t0: 500, t1: 3500},
     again: [{name: 't0', register: 't0', from: 500, to: 700, expect: {t0: 700, t1: 3700}}],
     hints: [
+      {phase: 'build', message: '^illegal operands', source: String.raw`\bli\b.*\b3000\b[^]*\baddi\b.*,\s*3000\b`, text: 'The 3000 is in a register already, and an `addi` cannot add a register. Which instruction adds two registers?'},
       {phase: 'build', message: '^illegal operands', source: String.raw`\b3,000\b`, text: 'A comma stands between two things on the line, so write 3000 without a comma. After that, line 8 needs another change.'},
       {phase: 'build', message: '^illegal operands', source: String.raw`\bli\b.*\b3000\b[^]*\badd\b.*,\s*3000\b`, text: 'The 3000 is in a register already. Name that register at the end of the `add` line, in place of the number.'},
       {phase: 'build', message: '^illegal operands', source: String.raw`\badd\b.*,\s*3000\b`, text: 'An `add` takes registers only, and 3000 is a number. How did the example get a large number into a register? Do the same on a new line before line 8.'},
