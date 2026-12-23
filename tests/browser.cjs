@@ -973,6 +973,7 @@ const layout = () => {
         assert.ok(await page.locator('.is-stale [data-memory]').isVisible(), 'the old table stays, and looks old');
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.replace(/\d{5}/g, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 at N']);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at price holds 0\. Next is line/);
         await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3']);
         await press(page, 'restart');

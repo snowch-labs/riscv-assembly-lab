@@ -78,6 +78,7 @@ export default {
       {phase: 'memory', source: String.raw`\bsd\b.*,\s*-?[1-9]\w*\(`, text: 'The 45 went to another place, because the number before the brackets is a distance. How far is it from the address in `t1` to the place `best` itself?'},
       {phase: 'memory', source: String.raw`^(?![^]*\bsd\b)`, holds: {best: [30]}, text: 'The program does not break off now, but memory still holds 30. Something has to store the 45 there.'},
       {phase: 'memory', holds: {best: [30]}, text: 'Memory still holds 30 when the program ends. Step through the program and watch the Memory table. Does any line change the number there?'},
+      {phase: 'again', source: String.raw`\bla\s+t2\b`, fails: ['score'], text: 'Memory holds 45 now. But the goal says that the score is in `t2` and your program puts an address there. Leave lines 8 and 9 as they were, and change line 10.'},
       {phase: 'again', source: String.raw`\bsd\b`, fails: ['score'], text: 'The page put another score in `t2` and memory did not follow. Store the number that `t2` holds.'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},
       {phase: 'again', text: 'The 45 is in memory from the start now, so the program does not store a score. Put the 30 back in line 3, and let the program store the number from `t2` there.'},

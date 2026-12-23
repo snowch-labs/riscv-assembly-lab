@@ -592,6 +592,8 @@ export const ATTEMPTS = {
       [['la t1, coins', 'ld t1, coins']], [['addi t2', 'ld t1, (t1)\n    addi t2']], [['addi t2, t1, 5', 'ld t1, 0(t1)\n    li t3, 5\n    add t2, t1, t3']],
     ],
     wrong: [
+      [[['addi t2, t1, 5', 'ld t2, 5(t1)']], 'not a number of coins'], [[['addi t2, t1, 5', 'ld t1, 0(t1)\n    addi t1, t1, 5']], 'should be in `t2` instead'],
+      [[['addi t2', 'ld t1, coins(t1)\n    addi t2']], 'There is a name where the number should be'], [[['addi t2', 'ld t1, 3000(t1)\n    addi t2']], 'from -2048 to 2047'],
       [[['addi t2, t1, 5', 'addi t2, coins, 5']], 'marks a place in the program'], [[['addi t2, t1, 5', 'addi t2, 0(t1), 5']], 'Load the number into a register first'],
       [[['addi t2', 'ld t1, 0(t0)\n    addi t2']], 'nothing puts an address in `t0`'], [[['la t1, coins\n', 'la t1, coins\n    ld t1, 0(t1)\n    ld t1, 0(t1)\n']], 'that number is not the address'],
       [[['la t1, coins', 'ld t1, coins\n    ld t1, 0(t1)']], 'that number is not the address'],
@@ -613,6 +615,7 @@ export const ATTEMPTS = {
       [['la t1', 'la t3'], ['sd t1, 0(t2)', 'sd t2, 0(t3)']], [['sd t1, 0(t2)', 'mv t3, t2\n    sd t3, 0(t1)']],
     ],
     wrong: [
+      [[['la t1, best', 'la t2, best'], ['li t2, 45', 'li t1, 45']], 'your program puts an address there'],
       [[['sd t1, 0(t2)', 'sd 45, 0(t1)']], 'a number where the first register should be'], [[['sd t1, 0(t2)', 'sd t2 0(t1)']], 'Put a comma after the first register'],
       [[['sd t1, 0(t2)', 'sd t1, 0(t1)']], 'holds the address and not the score'], [[['sd t1, 0(t2)', 'sd t2, 0(t2)']], 'Look at the register in brackets'],
       [[['sd t1, 0(t2)', 'ld t2, 0(t1)']], 'copies the other way'], [[['sd t1, 0(t2)', 'ld t1, 0(t2)']], 'used the 45 as an address'],
@@ -632,7 +635,9 @@ export const ATTEMPTS = {
       [['ld t1, 0(t0)\n    ld t2, 1(t0)', 'ld t2, 8(t0)\n    ld t1, 0(t0)']],
     ],
     wrong: [
-      [[['1(t0)', '0(t0)']], 'both numbers are 3'], [[['1(t0)', '16(t0)']], 'from a place after the list'], [[['1(t0)', '2(t0)']], 'still loads from a place between two rows'], [[['1(t0)', '4(t0)']], 'between two rows'],
+      [[['1(t0)', '8(t0)'], ['    sd t1, 8(t0)\n', '']], 'Your program loaded the 3'], [[['1(t0)', '8(t0)'], ['sd t1, 8(t0)', 'sd t1, 16(t0)']], 'Your program loaded the 3'],
+      [[['1(t0)', '9(t0)']], 'where no row of the Memory table begins'], [[['1(t0)', '12(t0)']], 'where no row of the Memory table begins'],
+      [[['1(t0)', '0(t0)']], 'both numbers are 3'], [[['1(t0)', '16(t0)']], 'from a place after the list'], [[['1(t0)', '2(t0)']], 'where no row of the Memory table begins'], [[['1(t0)', '4(t0)']], 'where no row of the Memory table begins'],
       [[['1(t0)', '64(t0)']], 'from a place after the list'], [[['ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)', 'ld t2, 8(t0)\n    sd t1, 0(t0)\n    sd t2, 8(t0)']], 'as they did at the start'],
       [[['ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)', 'ld t2, 8(t0)\n    sd t2, 0(t0)\n    ld t1, 0(t0)\n    sd t1, 8(t0)']], 'both numbers are 8'],
       [[['3, 8', '8, 3'], ['    ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)\n', '']], 'right for 3 and 8 only'],
@@ -650,6 +655,9 @@ export const ATTEMPTS = {
       [['la t0, sold', 'la t0, sold-8']], [['la t0, sold', 'la t0, sold\n    addi t0, t0, -8']], [['    addi t0, t0, 8\n    ld t3, 0(t0)\n', '    ld t3, 0(t0)\n    addi t0, t0, 8\n']],
     ],
     wrong: [
+      [[['li t1, 3', 'li t1, 2'], ['li t2, 0', 'ld t2, 0(t0)']], 'has to start with 3'],
+      [[['    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n', '    add t2, t2, t3\n    ld t3, 0(t0)\n    addi t0, t0, 8\n']], 'the `add` runs before the `ld`'],
+      [[['    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n', '    ld t3, 8(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n']], 'Which distance reaches that number itself'],
       [[['t1, 3', 't1, 2']], 'the 12 is still missing'], [[['    addi t0, t0, 8\n', '']], 'adds the 12 three times'], [[['t1, 3', 't1, 2'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'last day is missing'],
       [[['t1, 3', 't1, 4'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'once too often'], [[['.dword 100', '.dword 12']], 'these three days only'], [[['li t2, 0', 'li t2, -88']], 'these three days only'],
       [[['add t2, t2, t3', 'mv t2, t3'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'only the last number'], [[['add t2, t2, t3', 'add t2, t2, x0']], 'Nothing was added'],
@@ -667,6 +675,7 @@ export const ATTEMPTS = {
       [['add t2, t0, t1', 'add t2, t1, t1\n    add t2, t2, t2\n    add t2, t2, t2\n    add t2, t2, t0']],
     ],
     wrong: [
+      [[['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t1']], 'still adds the 3'], [[['add t2, t0, t1', 'slli t4, t1, 3\n    add t2, t1, t0']], 'still adds the 3'],
       [[['ld t3, 0(t2)', 'ld t3, 24(t0)']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 24']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 4'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'away from the start of the list'],
       [[['li t1, 3', 'li t1, 2'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'price at place 2'], [[['add t2, t0, t1', 'slli t2, t1, 3']], 'address of the list still part'],
       [[['add t2, t0, t1', 'add t2, t0, t1\n    slli t2, t2, 3']], 'no memory'], [[['add t2, t0, t1', 'slli t2, t1, 2\n    add t2, t0, t2']], '8 times the place yet'], [[['add t2, t0, t1', 'slli t2, t1, 8\n    add t2, t0, t2']], '8 times the place yet'],
@@ -682,6 +691,8 @@ export const ATTEMPTS = {
       [[YOURS, 'slli t4, t1, 3\n    add t4, t0, t4\n    ld t2, 0(t0)\nloop:\n    addi t0, t0, 8\n    beq t0, t4, done\n    ld t3, 0(t0)\n    blt t3, t2, loop\n    mv t2, t3\n    j loop\ndone:']],
     ],
     wrong: [
+      [[[YOURS, LARGEST.replace('mv t2, t3', 'mv t3, t2')]], '`t2` has to change'], [[[YOURS, LARGEST.replace('    mv t2, t3\n', '')]], '`t2` has to change'],
+      [[[YOURS, LARGEST.replace('bne t1, x0, loop', 'bge t1, x0, loop')]], 'Which branch goes on only while'],
       [[[YOURS, 'li t2, 45']], 'right for this list only'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, 0')]], 'only numbers below 0'], [[[YOURS, LARGEST.replace('ble', 'bleu')]], 'reads both numbers as signed'],
       [[[YOURS, LARGEST.replace('ble', 'bge')]], 'smallest number'], [[[YOURS, LARGEST.replace('    ble t3, t2, next\n', '')]], 'last number of the list'], [[[YOURS, 'ld t2, 0(t0)']], 'first number of the list'],
       [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n', '')]], 'first number of the list'], [[[YOURS, LARGEST.replace('    addi t1, t1, -1\n', '')]], 'end the loop in time'], [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n    addi t1, t1, -1\n', '')]], 'never ends'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, 0').replace('ble t3, t2, next\n    mv t2, t3', 'add t2, t2, t3')]], 'sum of the whole list'],
@@ -698,6 +709,9 @@ export const ATTEMPTS = {
       [[YOURS, 'addi t2, t1, -1\n    slli t2, t2, 3\n    add t2, t0, t2\n    j test\nloop:\n    ld t3, 0(t0)\n    ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)\n    addi t0, t0, 8\n    addi t2, t2, -8\ntest:\n    bltu t0, t2, loop']],
     ],
     wrong: [
+      [[[YOURS, REVERSE.replace('sd t4, 0(t0)\n    sd t3, 0(t2)', 'sd t3, 0(t0)\n    sd t4, 0(t2)')]], 'back at the address where that number came from'],
+      [[[YOURS, REVERSE.replace('    sd t3, 0(t2)\n', '')]], 'only one `sd`'], [[[YOURS, REVERSE.replace('    sd t4, 0(t0)\n', '')]], 'only one `sd`'],
+      [[[YOURS, REVERSE.replace('bgeu t0, t2, done', 'beq t0, t2, done')]], 'did not stop in the middle'],
       [[['1, 2, 3, 4, 5', '5, 4, 3, 2, 1']], 'right for these five numbers only'], [[[YOURS, 'ld t3, 0(t0)\n    ld t4, 32(t0)\n    sd t4, 0(t0)\n    sd t3, 32(t0)']], 'The two ends have changed places'],
       [[[YOURS, 'ld t3, 0(t0)\n    ld t4, 32(t0)\n    sd t4, 0(t0)\n    sd t3, 32(t0)\n    ld t3, 8(t0)\n    ld t4, 24(t0)\n    sd t4, 8(t0)\n    sd t3, 24(t0)']], 'counts of 4 and 1'],
       [[[YOURS, REVERSE.replace('ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)', 'ld t4, 0(t2)\n    sd t4, 0(t0)\n    ld t3, 0(t0)\n    sd t3, 0(t2)')]], 'the 1 and the 2 are lost'],

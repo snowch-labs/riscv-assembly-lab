@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
+// A loop that makes one round more than its count, unless the count went down once before the loop.
+const ONCE = String.raw`^(?![^]*\bt1\s*,\s*t1\s*,\s*-1\b[^]*\bt1\s*,\s*t1\s*,\s*-1\b)[^]*\b(?:bge\s+t1\s*,\s*(?:x0|zero)|bgez\s+t1)\b`, ONCE_TEXT = 'The branch still jumps back when `t1` is 0 and no number is left. So the last round loads from a place after the list. Which branch goes on only while `t1` is above 0?';
+
 export default {
   id: 'task',
   title: 'The largest number in a list',
@@ -13,7 +16,7 @@ export default {
   fix: {
     goal: ['Find the largest number in the list.', {list: [
       'The address of the list is in `t0`',
-      'How many numbers it has is in `t1` and there is always at least one',
+      'The length of the list is in `t1` and is at least 1',
       'Put the largest number in `t2`',
     ]}, 'The numbers are signed, so all of them can be below 0.'],
     program: asm`
@@ -47,10 +50,13 @@ ${ENDING}`,
       {phase: 'registers', regs: {t2: 0}, text: 'Nothing is in `t2` yet. A good start is the first number of the list, because it is the largest that you have seen so far.'},
       {phase: 'registers', regs: {t2: 7}, text: 'You found the smallest number. Look at the branch: when should a new number take the place of the one in `t2` here?'},
       {phase: 'registers', regs: {t2: 30}, text: 'The 30 is the last number of the list. Your program copies every number to `t2` without a test, or the test lets a smaller one through.'},
+      {phase: 'registers', source: String.raw`^(?![^]*\bmv\s+t2\b)(?=[^]*\baddi\s+t0\s*,\s*t0\s*,\s*8\b)[^]*\bb\w+\s`, regs: {t2: 12}, text: 'The 12 is the first number of the list, and `t2` still holds the 12 at the end. When a larger number comes, `t2` has to change. In an `mv` the first register is the one that changes.'},
       {phase: 'registers', regs: {t2: 12}, text: 'The 12 is the first number of the list. Did the loop go on to the other numbers, and did the address in `t0` move on by 8?'},
       {phase: 'registers', regs: {t2: 94}, text: 'The number 94 is the sum of the whole list. Compare each number with `t2` and do not add it.'},
+      {phase: 'registers', source: ONCE, text: ONCE_TEXT},
       {phase: 'registers', source: String.raw`\baddi\s+t0\s*,\s*t0\s*,\s*8\b[^]*\bld\b[^]*\bb\w+\b`, text: 'Your loop moves the address on before it loads, so the last round loads from a place after the list. How many rounds are left when `t0` already points to the second number?'},
-      {phase: 'start', text: 'Nearly. Your program works only if `t2` holds 0 before you put anything there. Give `t2` a first number from the list.'},
+      {phase: 'start', text: 'Nearly. Your program works only if `t2` holds 0 before you put anything there. Load the first number of the list to `t2` before the loop.'},
+      {phase: 'again', source: ONCE, text: ONCE_TEXT},
       {phase: 'again', fails: ['negative'], text: 'Nearly. The page also tried a list with only numbers below 0, and your program gave a number that is not in the list. What should `t2` hold before the loop begins? A signed number also needs a signed branch.'},
       {phase: 'again', fails: ['mixed'], text: 'Nearly. The page also tried a list with numbers above and below 0, and your program took one below 0. Which form of the branch reads both numbers as signed?'},
       {phase: 'again', fails: ['last', 'one'], text: 'Nearly. The page also tried a list with its largest number at the end, and your program did not see that number. Does your loop run as often as `t1` says?'},

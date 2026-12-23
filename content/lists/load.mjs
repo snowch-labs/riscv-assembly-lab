@@ -66,6 +66,8 @@ export default {
     hints: [
       {phase: 'crash', source: String.raw`ld\s+\w+,\s*\d*\(t0\)`, text: 'The program loads from the address in `t0` but nothing puts an address in `t0` here. Look at line 8: which register holds the address?'},
       {phase: 'crash', source: String.raw`\bld\b`, text: 'The program used a number as an address, and that number is not the address of a place in memory. Look at the register in brackets. What does that register hold when the line runs?'},
+      {phase: 'registers', regs: {t1: 45}, text: 'The sum is right, but the sum is in `t1` and should be in `t2` instead.'},
+      {phase: 'registers', source: String.raw`\bld\s+\w+\s*,\s*[1-9]\d*\(t1\)`, text: 'The number before the brackets is a distance in bytes, and not a number of coins. So this `ld` loads from another place. Load with 0 before the brackets, and then add the 5 coins.'},
       {phase: 'registers', regs: {t2: 40}, text: 'Now `t2` holds the 40 from memory, but the 5 new coins are missing.'},
       {phase: 'registers', regs: {t2: 5}, text: 'The program added 5 to a register that holds 0. Which register holds the 40?'},
       {phase: 'registers', source: String.raw`\bld\b`, text: 'The program loads from memory now, but `t2` is not 45. Which register gets the 40, and which register does the `addi` read?'},

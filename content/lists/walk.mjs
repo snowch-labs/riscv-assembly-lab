@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
+// A load that does not read the number at the address in the register.
+const AWAY = String.raw`\bld\s+t3\s*,\s*[1-9]\d*\(`, AWAY_TEXT = 'The number before the brackets is a distance in bytes. So the `ld` does not load the number that `t0` points to. Which distance reaches that number itself?';
+
 export default {
   id: 'walk',
   title: 'Walk along a list',
@@ -39,7 +42,7 @@ ${ENDING}`,
       {value: 'A', label: 'The first number, the 4',
         mistake: 'The register keeps the address that la put there',
         head: 'You chose A, but `t0` points to the place after the list.',
-        text: 'Line 14 changes `t0` itself. There were three rounds, so the address is 3 times 8 bytes further on. The list is over there.'},
+        text: 'Line 14 changes `t0` itself. There were three rounds, so the address is 3 times 8 bytes further on. The list ends before that address.'},
       {value: 'B', label: 'The last number, the 2',
         mistake: 'The address stops at the last number, because that was the last one loaded',
         head: 'You chose B, but `t0` points to the place after the list.',
@@ -94,13 +97,17 @@ ${ENDING}`,
       {phase: 'endless', text: 'The loop never ends. The count in `t1` has to go down by 1 in each round, and `t1` has to start with 3.'},
       {phase: 'crash', source: String.raw`^(?![^]*\bt1\s*,\s*t1\s*,\s*-)`, text: 'The loop went round until the address in `t0` had left the memory of the program. The count in `t1` has to go down by 1 in each round, so that the loop ends in time.'},
       {phase: 'crash', text: 'The program loaded from an address where it has no memory. Step through the first rounds and look at the address in `t0` before each `ld` runs.'},
+      {phase: 'registers', source: AWAY, regs: {t2: 138}, text: AWAY_TEXT},
+      {phase: 'registers', source: AWAY, regs: {t2: 38}, text: AWAY_TEXT},
       {phase: 'registers', regs: {t2: 138}, text: 'The total has the 100 in it, and the 12 is missing. Step to the first `ld` and look at the Memory table. To which number does `t0` point then?'},
       {phase: 'registers', regs: {t2: 38}, text: 'The 100 is gone from the total, but the 12 is still missing. The first `ld` runs when `t0` already points to the 30. What has to happen first in a round?'},
       {phase: 'registers', regs: {t2: 36}, text: 'The program adds the 12 three times. The address in `t0` has to move on by 8 in each round.'},
+      {phase: 'registers', source: String.raw`\bloop:(?:(?!\bld\b)[^])*\badd\s+t2\b[^]*\bld\b`, regs: {t2: 42}, text: 'The 8 of the last day is missing. In each round the `add` runs before the `ld` does. So the program adds the number from the round before, and never adds the last number.'},
       {phase: 'registers', regs: {t2: 42}, text: 'The 8 of the last day is missing. The list has three numbers, so the loop needs three rounds.'},
       {phase: 'registers', regs: {t2: 150}, text: 'All three days are in the total, but the 100 is in it too. The loop goes round once too often. How many numbers does the list have?'},
       {phase: 'registers', regs: {t2: 8}, text: 'The total holds only the last number. Does the total start again in each round?'},
       {phase: 'registers', regs: {t2: 0}, text: 'Nothing was added to the total. Step through one round and watch `t2` and `t3` in turn.'},
+      {phase: 'again', source: String.raw`^(?![^]*\bt1\s*,\s*3\b)`, fails: ['days'], text: 'The total is right. But the page also checks your program with another number of days, and it puts that number in `t1` in place of the 3. So `t1` has to start with 3, the number of days.'},
       {phase: 'again', fails: ['days'], text: 'The total is right for three days. The page also tried a count of 2 in `t1` and the loop did not follow. Let `t1` count the rounds.'},
       {phase: 'again', fails: ['price'], text: 'The price is still part of the total. The page put another number at `price` and the total changed. The loop should never load that number.'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},

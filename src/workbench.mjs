@@ -143,18 +143,20 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     fitRounds();
   }
   // The numbers in memory, for a page that shows them. `regs` are the registers at that moment.
+  // Returns the rows whose number has changed.
   function drawMemory(bytes, regs) {
     const before = held;
     // Nothing comes back when the program broke off. The table of its last step stays.
     if (ui.memory && !wanted.length) ui.memory.hidden = true;
-    if (!ui.memory || !bytes?.some(Boolean)) return;
+    if (!ui.memory || !bytes?.some(Boolean)) return [];
     held = bytes;
+    const all = rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]]));
     const cell = (text, name = 'td') => element(name, '', text), line = cells => { const node = element('tr'); node.append(...cells); return node; };
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'Memory');
     title.id = 'memory-title';
     table.setAttribute('aria-labelledby', title.id);
     const heads = ['Address', 'Name', 'Holds', 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
-    table.append(line(heads), ...rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]])).map(({address, name, value, was, here}) => {
+    table.append(line(heads), ...all.map(({address, name, value, was, here}) => {
       const holds = cell(''), points = cell('');
       // A long number may go on in a second line, so that the table is not too wide for a phone.
       for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
@@ -168,6 +170,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     ui.memory.replaceChildren(title, box);
     ui.memory.hidden = false;
     fitRounds();
+    return all.filter(({was}) => was !== undefined);
   }
   const fitRounds = () => { for (const part of [ui.rounds, ui.memory]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
@@ -391,7 +394,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     shown = reported = true; stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
-    if (bytes) drawMemory(bytes, result.regs);
+    const stored = (bytes ? drawMemory(bytes, result.regs) : []).map(({address, name, value}) => `Now memory at ${name ? `\`${name}\`` : address} holds ${value}. `);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
     drawRounds();
@@ -401,7 +404,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const go = next ? `Next is line ${next}: \`${row(next)}\`` : `There is no line after line ${result.ran}.`, asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), ...stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);

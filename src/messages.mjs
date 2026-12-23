@@ -79,6 +79,8 @@ function operands(op, code, rows) {
     if (parts.length === 1 && /^\w+\s+\S/.test(parts[0])) return `${needs} Put a comma after the first register.`;
     const [, before, inside] = /^(.*?)\s*\(\s*(\w+)\s*\)$/.exec(parts[1] ?? '') ?? [];
     if (inside in REGISTER && before in REGISTER) return `${needs} There is a register where the number should be.`;
+    if (inside in REGISTER && NUMBER.test(before)) return `${needs} The number has to be from -2048 to 2047.`;
+    if (inside in REGISTER && /^[A-Za-z_]/.test(before)) return `${needs} There is a name where the number should be.`;
   }
   if (op === 'ld' || op === 'sd') return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'The register in brackets has to hold the address.'}`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
