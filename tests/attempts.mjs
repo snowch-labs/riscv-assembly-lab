@@ -573,7 +573,7 @@ export const ATTEMPTS = {
       [[YOURS, 'addi t2, t0, -1\n    li t1, 31\n    sltu t2, t2, t1']],
     ],
     wrong: [
-      [[[YOURS, 'slti t2, t0, 32']], 'Does it look at the lower end'],
+      [[[YOURS, 'slti t2, t0, 32']], 'made one answer from two'],
       [[[YOURS, 'addi t1, t0, -1\n    slti t2, t1, 31']], 'Does it look at the lower end'],
       [[[YOURS, 'sltiu t2, t0, 32']], 'so that the first one is 0'],
       [[[YOURS, 'slt t2, x0, t0']], 'Does it look at the upper end'],
@@ -600,7 +600,7 @@ export const ATTEMPTS = {
       [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes from the product alone'],
       [[[YOURS, DRAW.replace('\n    addi t3, t3, 1', '')]], 'The first card should be 1'],
       [[[YOURS, 'li t3, 20']], 'right for 26 only'],
-      [[[YOURS, DRAW.replace('remuw', 'divuw')]], 'the four parts one after the other'],
+      [[[YOURS, DRAW.replace('remuw', 'divuw')]], 'how many times 52 fits'],
     ],
   },
   'play.lines': {

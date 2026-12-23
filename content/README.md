@@ -108,6 +108,7 @@ show after the run. A wrong choice says in `mistake` which wrong idea it tests. 
 
 When a line of the program jumps back, the page has a Next round button and shows a table of
 the registers in each round. No field is needed for that. The `run` text can name the button.
+The table shows the registers from `registers` that the loop itself uses.
 
 In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block. A `table`
 has a `head` and `rows`, and four short columns fit on a phone.
