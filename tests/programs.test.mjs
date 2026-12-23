@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT
+// Runs every program of the course on the real runtime.
+//   RISCV_RELEASE=DIR node --test tests/programs.test.mjs
+// DIR is the output folder of runtime-riscv's tools/release/make.py. It is never part of
+// this repository. Without DIR
+// the tests are skipped, and say so. RESULTS=FILE also writes what each program did.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {COURSE} from '../content/course.mjs';
+import {REGISTER, buildHint, signed, trials, verdict} from '../src/check.mjs';
+import {buildHelp} from '../src/messages.mjs';
+import {ATTEMPTS} from './attempts.mjs';
+import {open} from './runtime.mjs';
+
+const folder = process.env.RISCV_RELEASE;
+const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean));
+const log = [];
+const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
+
+// Every old text must be there, so an attempt cannot stop testing what it names.
+const apply = (source, change) => change.reduce((text, [from, to]) => {
+  assert.ok(text.includes(from), `not in the program: ${JSON.stringify(from)}`);
+  return text.replace(from, () => to);
+}, source);
+const label = change => change.map(([from, to]) => `${from.trim()} -> ${to.trim() || '(nothing)'}`).join(' ; ');
+const NAMES = ['t0', 't1', 't2', 't3', 't4', 't5', 'a0', 'a1', 'a2', 'a7'];
+const registers = result => result.regs ? NAMES.filter(name => result.regs[REGISTER[name]] !== 0n)
+  .map(name => `${name}=${signed(result.regs[REGISTER[name]])}`).join(' ') : 'registers not kept';
+const summary = result => `${registers(result)} | out ${JSON.stringify(result.out)} | ${JSON.stringify(result.end)}`;
+
+function matches(result, expected) {
+  for (const [name, value] of Object.entries(expected.regs ?? {})) assert.equal(signed(result.regs[REGISTER[name]]), BigInt(value), name);
+  assert.equal(Boolean(result.end.signal), Boolean(expected.crash), JSON.stringify(result.end));
+  if (expected.out !== undefined) assert.equal(result.out, expected.out);
+  if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});
+}
+
+async function stepped(engine) {
+  const lines = [];
+  for (let state = await engine.step({restart: true}); ; state = await engine.step({})) {
+    lines.push(state.ran);
+    if (!state.live) return {lines, state};
+    assert.ok(lines.length < 200, 'too many steps');
+  }
+}
+
+async function check(engine, fix, source) {
+  const build = await engine.build({source});
+  if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? buildHelp(source, build).text,
+    words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
+  const results = await engine.trials(trials(fix));
+  return {...verdict(fix, source, results), first: results[0]};
+}
+
+test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
+  const engine = await open(folder);
+  for (const unit of units) {
+    const known = ATTEMPTS[unit.key];
+    assert.ok(known, `${unit.key} has no attempts`);
+    if (unit.program) {
+      const examples = [{name: 'as given', change: [], ...known.example}, ...known.tries.map(item => ({name: `Try it: ${label(item.change)}`, ...item}))];
+      for (const item of examples) await t.test(`${unit.key} example, ${item.name}`, async () => {
+        const build = await engine.build({source: apply(unit.program, item.change)});
+        assert.ok(build.ok, build.out);
+        assert.deepEqual(build.messages, [], 'no warnings');
+        const ran = await engine.run({});
+        matches(ran, item);
+        const {lines, state} = await stepped(engine);
+        matches(state, item);
+        if (item.lines) assert.deepEqual(lines, item.lines);
+        if (item.first) assert.equal(lines[0], item.first);
+        if (item.never) assert.ok(!lines.includes(item.never));
+        note(unit.key, 'example', item.name, `${summary(ran)} | lines stepped ${lines.join(' ')}`);
+      });
+    }
+    await t.test(`${unit.key} program to mend, as given`, async () => {
+      const {fault} = known, result = await check(engine, unit.fix, unit.fix.program);
+      assert.equal(result.pass, false);
+      assert.equal(result.phase === 'build', Boolean(fault.build));
+      assert.equal(result.phase === 'crash', Boolean(fault.crash));
+      if (result.first) matches(result.first, fault);
+      assert.ok(result.text.includes(fault.hint), result.text);
+      note(unit.key, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
+    });
+    for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
+      const result = await check(engine, unit.fix, apply(unit.fix.program, change));
+      assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
+      assert.equal(result.text, unit.fix.pass);
+      note(unit.key, 'right', label(change), `${summary(result.first)} | pass`);
+    });
+    for (const [change, words] of known.wrong) await t.test(`${unit.key} wrong: ${label(change)}`, async () => {
+      const result = await check(engine, unit.fix, apply(unit.fix.program, change));
+      assert.equal(result.pass, false, 'it passed');
+      assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
+      note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
+    });
+  }
+  if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);
+});

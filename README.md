@@ -3,7 +3,85 @@
 This is a course in RISC-V assembly that runs in the browser. It starts from the
 beginning and goes one short lesson at a time.
 
-The course is being built. There is nothing to try yet.
+The course is being built. There is nothing to try yet. Chapter 1 is written, and
+its programs can run here when the runtime, the part that runs them, is released.
+
+## Work on the course
+
+You need Node.js 22 and Python 3. There is nothing to install.
+
+```sh
+node --test tests/*.test.mjs
+node serve.mjs
+```
+
+The first command checks the lessons. The second builds the site and serves it on
+your own computer. It prints the address.
+
+## The runtime
+
+Programs run in a release of [runtime-riscv](https://github.com/snowch-labs/runtime-riscv).
+Its files are never kept here. `runtime.json` names the release, and it is empty until
+there is one. The pages then say that programs cannot run, and nothing is deployed.
+
+To pin a release, open a pull request with two files. `runtime.json` holds:
+
+```json
+{
+  "runtimes": [
+    {
+      "repository": "snowch-labs/runtime-riscv",
+      "tag": "runtime-riscv-v0.1.0-rc.1",
+      "commit": "the commit of the tag",
+      "inventory_sha256": "the SHA-256 of inventory.json, from the release page",
+      "runtime_url": "https://snowch-labs.github.io/runtime-riscv/v0.1.0-rc.1/"
+    }
+  ]
+}
+```
+
+These commands check the release and write `runtime-block.html`, the list of its source
+files that every page shows:
+
+```sh
+python3 -B runtime_pin.py release .work/runtime
+python3 -B runtime_pin.py fill .work/runtime
+```
+
+Merging that pull request puts the course on GitHub Pages.
+
+To try the lessons with a release that was built but not published, name the output
+folder of runtime-riscv's `tools/release/make.py`. The second command also runs every
+program in the course, with right and wrong answers to every task.
+
+```sh
+node serve.mjs --release FOLDER
+RISCV_RELEASE=FOLDER node --test tests/*.test.mjs
+```
+
+## The shared header
+
+This command takes the shared files from another revision of the shared project. It
+stops if they need a file that the course does not take yet.
+
+```sh
+node shell.mjs import REVISION
+```
+
+A deploy stops while `shell.json` names a revision that is not on that project's main.
+
+`tests/browser.cjs` tests the pages in Chromium with Playwright. Its first lines say how.
+
+| Folder or file | What it holds |
+| --- | --- |
+| `content/` | The lessons, as data. Its README is the guide for authors |
+| `layout.mjs`, `build.mjs` | Turn the lessons into pages |
+| `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the code runner and the runtime. They know nothing about lessons |
+| `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
+| `src/header.mjs` | Puts the shared header and Settings on every page |
+| `src/steps.mjs` | Shows a lesson as four steps |
+| `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
+| `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |
 
 ## Licence
 
