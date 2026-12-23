@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
-const ANSWER = 'addi t1, t0, -1\n    sltiu t2, t1, 31';
+const ANSWER = 'slt t1, x0, t0\n    slti t2, t0, 32\n    and t2, t2, t1';
 
 export default {
   id: 'more-practice',
@@ -53,7 +53,7 @@ ${ENDING}`,
     ],
     general: 'The answer in `t2` should be 1 or 0. One way is to ask about each end, and then to put the two answers together.',
     solution: {change: [['# Your code here', ANSWER]],
-      why: 'One less than the day is from 0 to 30, and every number outside that is too large when it is read as unsigned.'},
+      why: 'One comparison asks if the day is above 0, the other asks if the day is below 32, and both answers have to be 1.'},
     pass: 'Your program knows both ends. There is also a way with two instructions. Take 1 away first, and then one unsigned comparison is enough. The day 0 becomes -1, and -1 read as unsigned is a very large number.',
   },
 };

@@ -113,6 +113,20 @@ test('every program to mend has an answer to show, with one sentence on why', ()
   }
 });
 
+test('an answer uses only instructions that the learner has met', () => {
+  const ops = source => [...source.matchAll(/^\s+([a-z]\w*)\s/gm)].map(found => found[1]);
+  // What a page shows before its answer: the programs, and instructions named in the text.
+  const shown = unit => [...ops([unit.program ?? '', unit.fix?.program ?? ''].join('\n')), ...[...texts({...unit, fix: {...unit.fix, solution: 0, pass: 0}}, '')].flatMap(([, text]) => [...text.matchAll(/`([a-z]\w*)`/g)].map(found => found[1]))];
+  const met = new Set(), check = (unit, known) => {
+    for (const op of ops(solved(unit.fix))) assert.ok(known.has(op), `${unit.key}: ${op} is new`);
+  };
+  for (const chapter of COURSE.chapters) {
+    for (const unit of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
+    // The challenges need only Chapter 1.
+    if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
+  }
+});
+
 test('the answer says where its lines go', () => {
   const to = (...change) => answerTo({program: 'a\nb\nc\nd\ne\n', solution: {change}});
   assert.deepEqual(to(['b', 'B']), {lead: 'In the program you were given, line 2 should be:', code: 'B'});
