@@ -7,7 +7,7 @@ export default {
   objective: 'See what the processor gets from the lines that you type.',
   intro: [
     'You type words such as `add` and `li` in your programs. But memory holds only numbers. So what does the processor get?',
-    'The processor gets numbers too, one for each instruction. If you can read those numbers, you can see what any program does, also one that came without its text. The `.insn` on line 8 puts such a number in the program.',
+    'The processor gets numbers too, one for each instruction. If you can read those numbers, you can see what any program does, also one that came without its text. The `.insn` on line 8 puts such a number in the program. The name is short for instruction.',
   ],
   program: asm`
 .text
