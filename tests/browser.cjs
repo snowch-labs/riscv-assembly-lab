@@ -155,10 +155,14 @@ const layout = () => {
       // In a font as wide as those of some devices, so that every computer finds the same.
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%';
+        // This button shows after a change, with these words at the longest.
+        for (const node of document.querySelectorAll('[data-reset]')) { node.hidden = false; node.textContent = 'Reset this program'; }
         for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
       });
       const {wide} = await page.evaluate(layout);
       assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
+      // A table that scrolls is a stop for the keyboard, and no other is.
+      await page.waitForFunction(() => [...document.querySelectorAll('.table-box')].every(box => (box.scrollWidth > box.clientWidth) === (box.tabIndex === 0)));
     }
     await context.close();
   });
@@ -938,10 +942,10 @@ const layout = () => {
           const [head, row] = [...box.querySelectorAll('th[scope]')].filter(node => node.cellIndex === 0).map(node => node.getBoundingClientRect());
           return {lines: Math.max(...[...box.querySelectorAll('td,th')].map(node => node.getBoundingClientRect().height)), page: document.documentElement.scrollWidth <= innerWidth,
             stays: head.left >= box.getBoundingClientRect().left - 1 && row.right <= box.getBoundingClientRect().right, scrolls: box.scrollWidth > box.clientWidth, stop: box.tabIndex, role: box.getAttribute('role'),
-            rows: box.querySelectorAll('th[scope=row]').length, name: document.getElementById(box.querySelector('table').getAttribute('aria-labelledby')).textContent};
+            label: box.getAttribute('aria-label'), rows: box.querySelectorAll('th[scope=row]').length, name: document.getElementById(box.querySelector('table').getAttribute('aria-labelledby')).textContent};
         });
         assert.ok(table.lines < 45, `${table.lines} px high`);
-        assert.deepEqual({...table, lines: 0}, {lines: 0, page: true, stays: true, scrolls: true, stop: 0, role: 'region', rows: 2, name: 'Each time line 5 was next'});
+        assert.deepEqual({...table, lines: 0}, {lines: 0, page: true, stays: true, scrolls: true, stop: 0, role: 'region', label: 'Each time line 5 was next', rows: 2, name: 'Each time line 5 was next'});
         if (width === 390) {
           // A jump through a register makes a loop that the page does not see.
           await page.fill('[data-code]', `.globl _start\n_start:\n    la t0, again\nagain:\n    jr t0\nnever:\n    j never\n${END}`);
@@ -949,6 +953,16 @@ const layout = () => {
           assert.match(await status(), /^No new round has begun after 3 seconds\. The program may go on like this for ever\. Next is line 5/);
           await press('step-button');
           assert.match(await status(), /^Line 5 ran\./);
+          // A loop without a register has no table to look at.
+          await page.fill('[data-code]', `.globl _start\n_start:\na:\n    j a\n`);
+          await press('round'); await press('leave');
+          assert.match(await status(), /^The loop has not ended after \d+ rounds\. It may never end\. Next is line 4/);
+          assert.equal(await page.locator('[data-rounds]').isVisible(), false);
+          // The outer loop never ends, and the inner one does each time. Leave is about the outer one.
+          await page.fill('[data-code]', `.globl _start\n_start:\n    li t0, 0\nouter:\n    li t1, 2000\ninner:\n    addi t1, t1, -1\n    bnez t1, inner\n    j outer\n`);
+          await press('round'); await press('leave');
+          assert.match(await status(), /^The loop at line 5 has not ended after \d+ rounds\./);
+          assert.equal(await title(), 'Each time line 5 was next');
         }
         assert.deepEqual(errors, []);
         await context.close();

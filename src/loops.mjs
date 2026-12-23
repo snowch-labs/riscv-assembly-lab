@@ -24,7 +24,9 @@ export function loopsOf(code) {
   const texts = new Map(code.map(({address, text}) => [address, text])), back = new Set(), loops = [];
   const join = (from, to) => { if (after.has(to)) { after.get(from).push(to); before.get(to).push(from); if (to <= from) back.add(to); } };
   code.forEach(({address, text}, i) => {
-    const to = parseInt(/^(?:b\w+ .*,|jal zero,)([0-9a-f]+) </.exec(text)?.[1], 16);
+    // `tail` is two instructions: one puts a place near its own into a register, and the next jumps from there.
+    const [, off, by] = /^jalr zero,(-?\d+)\((\w+)\)$/.exec(text) ?? [], [, on, far] = /^auipc (\w+),0x([0-9a-f]+)$/.exec(code[i - 1]?.text) ?? [];
+    const to = on && on === by ? code[i - 1].address + (parseInt(far, 16) << 12) + Number(off) : parseInt(/^(?:b\w+ .*,|jal zero,)([0-9a-f]+) </.exec(text)?.[1], 16);
     if (to >= 0) join(address, to);
     if (code[i + 1] && !/^jalr? zero,/.test(text) && !exits(code, i)) join(address, code[i + 1].address);
   });
@@ -62,7 +64,7 @@ const KEEP = 5;
 // Follows one run of a program, step by step. Each loop knows how many rounds have begun, and
 // what `values(state)` gave at the start of the last few. `shown` is the last loop to begin a round.
 export function follow(code, values) {
-  const loops = loopsOf(code).sort((a, b) => a.holds.size - b.holds.size).map(loop => ({...loop, inside: false, away: false, count: 0, rows: []}));
+  const loops = loopsOf(code).sort((a, b) => a.holds.size - b.holds.size).map(loop => ({...loop, inside: false, away: false, count: 0, seen: 0, rows: []}));
   const calls = new Set(code.filter(({text}) => /^jalr? (?!zero)/.test(text)).map(({address}) => address));
   let from = null;
   return {
@@ -70,15 +72,21 @@ export function follow(code, values) {
     several: loops.length > 1,
     // The smallest loop that the program is in now.
     get loop() { return loops.find(loop => loop.inside); },
-    // The one that the program is in now and that has gone round most often.
-    get longest() { return loops.filter(loop => loop.inside).sort((a, b) => b.count - a.count)[0]; },
+    // Before Leave the loop: notes how many rounds each one has begun.
+    mark() { for (const loop of loops) loop.seen = loop.count; },
+    // The one that kept the program since then: the largest that has gone round again. The small
+    // ones in it have ended each time. If none has, it is the one with the most rounds.
+    get stuck() {
+      const within = loops.filter(loop => loop.inside);
+      return within.findLast(loop => loop.count > Math.max(1, loop.seen)) ?? within.sort((a, b) => b.count - a.count)[0];
+    },
     // Takes in the state after a step. Says which loop has begun a round, if one has.
     step(state) {
       const pc = Number(state.pc);
       let begins;
       for (const loop of loops) {
         if (state.live && loop.holds.has(pc)) {
-          if (!loop.inside) Object.assign(loop, {inside: true, count: 0, rows: []});
+          if (!loop.inside) Object.assign(loop, {inside: true, count: 0, seen: 0, rows: []});
           loop.away = false;
           if (pc !== loop.first) continue;
           loop.rows = [...loop.rows, {number: ++loop.count, values: values(state)}].slice(-KEEP);

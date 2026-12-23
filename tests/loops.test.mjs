@@ -45,6 +45,8 @@ test('the rounds of a loop, on the real runtime', real, async () => {
   // It comes in at the test, in the middle, and does so again in each round of the outer loop.
   assert.equal(await order(` li t0, 2\nouter:\n li t1, 0\n j test\nloop:\n addi t1, t1, 1\ntest:\n li t2, 2\n blt t1, t2, loop\n addi t0, t0, -1\n bnez t0, outer\n${END}`),
     '5:1 10:1 10:2 10:3 5:2 10:1 10:2 10:3');
+  // `tail` is a jump that is built as two instructions.
+  assert.equal(await order(` li t0, 3\na:\n addi t0, t0, -1\n beqz t0, b\n tail a\nb:\n${END}`), '5:1 5:2 5:3');
   // A part stands before the line where the loop begins.
   assert.equal(await order(` li t0, 3\n j first\npart:\n addi t1, t1, 1\n j next\nfirst:\n andi t2, t0, 1\n beqz t2, part\nnext:\n addi t0, t0, -1\n bnez t0, first\n${END}`), '9:1 9:2 9:3');
   assert.deepEqual((await rounds('.globl _start\n_start:\n li a0, 0\n li a7, 93\n ecall\n')).all, []);

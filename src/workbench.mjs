@@ -34,6 +34,11 @@ export function feedback(node, right, head, text) {
   node.replaceChildren(strong, ' ', words);
   node.classList.toggle('is-wrong', !right);
 }
+// A box with a table in it is a stop for the keyboard only when it scrolls.
+export function fitBox(box, name) {
+  const is = {tabindex: 0, role: 'region', 'aria-label': name}, scrolls = box.scrollWidth > box.clientWidth;
+  for (const [key, value] of Object.entries(is)) if (scrolls) box.setAttribute(key, value); else box.removeAttribute(key);
+}
 export const lookAt = line => line ? `Look at line ${line}.` : 'Look at the whole program.';
 const element = (name, className, text = '') => {
   const node = document.createElement(name);
@@ -78,10 +83,11 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     ui.leave.hidden = ui.restart.hidden || !rounds?.loop;
     if (focused?.hidden && [ui.round, ui.leave].includes(focused)) (ui.round.hidden ? ui.step : ui.round).focus({preventScroll: true});
   }
-  // What the registers held each time that the first line of a loop was next. `names` are the
-  // ones that it uses. The columns are as wide as their numbers, so a wide table scrolls in its box.
+  // The registers that a loop uses. The table has a column for each.
+  const columns = loop => watched().filter(name => !loop?.uses || loop.uses.has(name));
+  // What the registers held each time that the first line of a loop was next. The columns are as wide as their numbers, so a wide table scrolls in its box.
   function drawRounds() {
-    const loop = rounds?.shown, all = watched(), names = all.filter(name => !loop?.uses || loop.uses.has(name));
+    const loop = rounds?.shown, all = watched(), names = columns(loop);
     ui.rounds.hidden = !loop?.rows.length || !names.length;
     if (ui.rounds.hidden) return;
     const cell = (scope, text) => { const node = element(scope ? 'th' : 'td', '', text); if (scope) node.scope = scope; return node; };
@@ -96,21 +102,15 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     box.scrollLeft = before;
     fitRounds();
   }
-  // Only a box that scrolls is a stop for the keyboard.
-  function fitRounds() {
-    const box = ui.rounds.querySelector('.rounds-box');
-    if (!box) return;
-    if (box.scrollWidth > box.clientWidth) for (const [name, value] of [['tabindex', 0], ['role', 'region'], ['aria-labelledby', 'rounds-title']]) box.setAttribute(name, value);
-    else for (const name of ['tabindex', 'role', 'aria-labelledby']) box.removeAttribute(name);
-  }
+  const fitRounds = () => { const box = ui.rounds.querySelector('.rounds-box'); if (box) fitBox(box, ui.rounds.querySelector('h3').textContent); };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
     const which = ({line}) => rounds.several ? `the loop at line ${line}` : 'the loop', left = loop && !loop.inside, wait = PATIENCE / 1000;
     if (stopped) return 'You stopped it.';
-    if (far === 'leave' && !left && rounds.longest?.count) {
-      const {count} = rounds.shown = rounds.longest;
-      return `${which(rounds.shown).replace('t', 'T')} has not ended after ${count === 1 ? '1 round' : `${count} rounds`}. It may never end. Look at the table: does a number move towards the end of the loop?`;
+    if (far === 'leave' && !left && rounds.stuck?.count) {
+      const {count} = rounds.shown = rounds.stuck;
+      return `${which(rounds.shown).replace('t', 'T')} has not ended after ${count === 1 ? '1 round' : `${count} rounds`}. It may never end.${columns(rounds.shown).length ? ' Look at the table: does a number move towards the end of the loop?' : ''}`;
     }
     if (left && far === 'leave') rounds.shown = loop;
     const words = [left && `${which(loop).replace('t', 'T')} has ended.`, begins && `Round ${begins.count} of ${which(begins)} begins.`].filter(Boolean);
@@ -283,6 +283,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     if (stopped) return halted();
     if (again) rounds = follow(code, ({regs}) => watched().map(name => String(signed(regs[REGISTER[name]]))));
     const before = again ? null : last, loop = rounds.loop, changed = new Set(), start = performance.now();
+    rounds.mark();
     let result, begins, first = again, late = false;
     // Stop only has to end this loop. The program is then still at its line, with its rounds.
     between = true;

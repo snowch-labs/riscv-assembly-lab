@@ -7,7 +7,7 @@ import {buildHint, trials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
-import {feedback, lookAt, mountWorkbench} from './workbench.mjs';
+import {feedback, fitBox, lookAt, mountWorkbench} from './workbench.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -239,4 +239,6 @@ function mount() {
 const canRun = Boolean(await available());
 document.documentElement.classList.toggle('can-run', canRun);
 if (canRun) { mountRunner(); mount(); }
+const tables = new ResizeObserver(entries => { for (const {target} of entries) fitBox(target, 'Table'); });
+for (const box of document.querySelectorAll('.table-box')) tables.observe(box);
 article.dataset.ready = '';
