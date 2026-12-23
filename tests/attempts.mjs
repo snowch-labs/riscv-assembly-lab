@@ -874,14 +874,14 @@ export const ATTEMPTS = {
   'instructions/run-number': {
     example: {regs: {t0: 20, t1: 22, t2: 42}, status: 0, lines: [4, 5, 8, 11, 12, 13]},
     tries: [{change: [['.insn 0x006283b3', 'add t2, t0, t1']], regs: {t2: 42}, status: 0}],
-    fault: {regs: {t2: 58}, status: 0, hint: 'differs from this number in one digit'},
+    fault: {regs: {t2: 58}, status: 0, hint: 'makes the difference'},
     right: [
       [['0x006283b3', '0x406283b3']], [['.insn 0x006283b3', 'sub t2, t0, t1']], [['.insn 0x006283b3', '.insn 4, 0x406283b3']], [['.insn 0x006283b3', 'neg t1, t1\n    .insn 0x006283b3']],
       [['.insn 0x006283b3', '.word 0x406283b3']], [['0x006283b3', '1080198067']],
     ],
     wrong: [
-      [[['.insn 0x006283b3', 'add t2, t0, t1']], 'still adds the two'], [[['0x006283b3', '0x405303b3']], 'the sign is wrong'], [[['0x006283b3', '0x416283b3']], 'Compare each digit'], [[['0x006283b3', '0x00000000']], 'may not know the number'],
-      [[['0x006283b3', '0x006283b4']], 'cannot be an instruction of 4 bytes'], [[['    .insn 0x006283b3\n', '']], 'Nothing is in `t2`'], [[['.insn 0x006283b3', 'li t2, 42']], 'right for 50 and 8 only'], [[['0x006283b3', '0x40628eb3']], 'Nothing is in `t2`'],
+      [[['.insn 0x006283b3', 'add t2, t0, t1']], 'still adds the two'], [[['0x006283b3', '0x405303b3']], 'the sign is wrong'], [[['0x006283b3', '0x416283b3']], 'All the other digits stay'], [[['0x006283b3', '0x00000000']], 'may not know the number'],
+      [[['0x006283b3', '0x006283b4']], 'cannot be an instruction of 4 bytes'], [[['    .insn 0x006283b3\n', '']], 'Nothing is in `t2`'], [[['.insn 0x006283b3', 'li t2, 42']], 'right for 50 and 8 only'], [[['0x006283b3', '0x40628eb3']], 'Nothing is in `t2`'], [[['0x006283b3', '0x40628e33']], 'puts the answer in `t3`'],
       [[['0x006283b3', '6283b3']], '0x and then eight digits'], [[['0x006283b3', '0x4006283b3']], 'cannot be an instruction of 4 bytes'],
     ],
   },
