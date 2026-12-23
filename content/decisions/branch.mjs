@@ -6,7 +6,7 @@ export default {
   title: 'Choose what runs next',
   objective: 'Let the program take one of two ways.',
   intro: [
-    'So far each program ran from its first line to its last. A branch can change that. It compares two registers, and then the processor may go on at another place.',
+    'A branch compares two registers, and then the processor may go on at another place.',
     'The instruction `blt` is short for branch if less than. It names two registers and a label. If the first register holds less than the second, the processor goes to the label. Here `t2` should get the smaller number.',
   ],
   program: asm`

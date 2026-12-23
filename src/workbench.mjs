@@ -10,9 +10,11 @@
 // gives them for the program in the editor.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
+import {follow, jumpsBack} from './loops.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
 const LINE = 24;                          // the editor's line height in course.css
+const PATIENCE = 3000;                    // how long Next round and Leave the loop go on, in milliseconds
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
 const NAME = Object.fromEntries(Object.entries(REGISTER).reverse().map(([name, number]) => [number, name]));
 
@@ -42,15 +44,16 @@ const element = (name, className, text = '') => {
 
 export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
-  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'),
+  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
-  let busy = false, built = null, builds = 0;
+  let busy = false, chosen = null, between = false, built = null, builds = 0, code = [];
   // What belongs to the program in the editor. `ran` is the source that ran last.
-  let stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
+  // `rounds` follows the loops of a program that is stepped through.
+  let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
@@ -65,6 +68,53 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
     ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
+    drawLoopButtons();
+  }
+  // Next round shows for a program with a loop, and Leave the loop while it is in one. The focus
+  // does not go away with them.
+  function drawLoopButtons() {
+    const focused = document.activeElement;
+    ui.round.hidden = !ui.step || ui.step.hidden || !jumpsBack(text());
+    ui.leave.hidden = ui.restart.hidden || !rounds?.loop;
+    if (focused?.hidden && [ui.round, ui.leave].includes(focused)) (ui.round.hidden ? ui.step : ui.round).focus({preventScroll: true});
+  }
+  // What the registers held each time that the first line of a loop was next. `names` are the
+  // ones that it uses. The columns are as wide as their numbers, so a wide table scrolls in its box.
+  function drawRounds() {
+    const loop = rounds?.shown, all = watched(), names = all.filter(name => !loop?.uses || loop.uses.has(name));
+    ui.rounds.hidden = !loop?.rows.length || !names.length;
+    if (ui.rounds.hidden) return;
+    const cell = (scope, text) => { const node = element(scope ? 'th' : 'td', '', text); if (scope) node.scope = scope; return node; };
+    const row = cells => { const node = element('tr'); node.append(...cells); return node; };
+    const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', `Each time line ${loop.line} was next`), before = ui.rounds.querySelector('.rounds-box')?.scrollLeft ?? 0;
+    title.id = 'rounds-title';
+    table.setAttribute('aria-labelledby', title.id);
+    table.append(row(['Round', ...names.map(name => `\`${name}\``)].map(text => cell('col', text))),
+      ...loop.rows.map(({number, values}) => row([cell('row', String(number)), ...names.map(name => cell('', values[all.indexOf(name)]))])));
+    box.append(table);
+    ui.rounds.replaceChildren(title, ...(loop.count > loop.rows.length ? [element('p', 'small', `The last ${loop.rows.length} of ${loop.count} rounds.`)] : []), box);
+    box.scrollLeft = before;
+    fitRounds();
+  }
+  // Only a box that scrolls is a stop for the keyboard.
+  function fitRounds() {
+    const box = ui.rounds.querySelector('.rounds-box');
+    if (!box) return;
+    if (box.scrollWidth > box.clientWidth) for (const [name, value] of [['tabindex', 0], ['role', 'region'], ['aria-labelledby', 'rounds-title']]) box.setAttribute(name, value);
+    else for (const name of ['tabindex', 'role', 'aria-labelledby']) box.removeAttribute(name);
+  }
+  // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
+  // whose next round begins now. A program with several loops needs to be told which one.
+  function loopWords(far, loop, begins) {
+    const which = ({line}) => rounds.several ? `the loop at line ${line}` : 'the loop', left = loop && !loop.inside, wait = PATIENCE / 1000;
+    if (stopped) return 'You stopped it.';
+    if (far === 'leave' && !left && rounds.longest?.count) {
+      const {count} = rounds.shown = rounds.longest;
+      return `${which(rounds.shown).replace('t', 'T')} has not ended after ${count === 1 ? '1 round' : `${count} rounds`}. It may never end. Look at the table: does a number move towards the end of the loop?`;
+    }
+    if (left && far === 'leave') rounds.shown = loop;
+    const words = [left && `${which(loop).replace('t', 'T')} has ended.`, begins && `Round ${begins.count} of ${which(begins)} begins.`].filter(Boolean);
+    return words.join(' ') || `No new round has begun after ${wait} seconds. The program may go on like this for ever.`;
   }
   // `past`: the processor went on past the program, and what it did there is not the learner's.
   function drawRegisters(regs, changed = [], before = null, past = false) {
@@ -91,7 +141,8 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = failed = false; last = null; ran = undefined;
+    next = error = 0; stepping = shown = failed = false; last = rounds = null; ran = undefined;
+    ui.rounds.hidden = true;
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
   }
@@ -111,12 +162,12 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: text(), nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, stepping, shown, next, error, last, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, stepping, shown, next, error, last, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear();
     if (!back || back.source !== source) return;
-    ({stepping, shown, next, error, last, ran, failed} = back);
+    ({rounds, stepping, shown, next, error, last, ran, failed} = back);
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
     stale(back.stale);
@@ -129,9 +180,14 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   }
   function setBusy(is) {
     busy = is;
-    for (const button of [ui.run, ui.step, ui.restart]) button?.setAttribute('aria-disabled', String(is));
+    for (const button of [ui.run, ui.step, ui.restart, ui.round, ui.leave]) button?.setAttribute('aria-disabled', String(is));
     ui.code.readOnly = is;
-    if (!is) ui.stop.hidden = true;
+    if (!is) {
+      // The focus does not go away with Stop. It goes back to what was chosen before it.
+      const focused = document.activeElement === ui.stop;
+      ui.stop.hidden = true;
+      if (focused) [chosen, ui.run, ui.step].find(button => button?.checkVisibility())?.focus({preventScroll: true});
+    }
     on.busy?.();
   }
 
@@ -152,7 +208,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     stage('Building\u2026', 'compiling');
     const source = text(), reply = await ask('build', {source});
     stage('Running\u2026', 'running');
-    if (reply.ok) { built = source; builds++; failed = false; return stopped ? halted() : undefined; }
+    if (reply.ok) { built = source; builds++; code = reply.code; failed = false; return stopped ? halted() : undefined; }
     if (reply.stage === 'stopped') return halted();
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
@@ -167,6 +223,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   let stopping, stopped = false;
   async function work(task) {
     if (busy) return;
+    chosen = [ui.step, ui.restart, ui.round, ui.leave].find(button => button === document.activeElement) ?? ui.run;
     setBusy(true);
     stopped = false;
     // A machine that is ready at once needs no words.
@@ -193,7 +250,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     } finally {
       clearTimeout(slow);
       clearInterval(stopping);
-      setBusy(false);
+      setBusy(between = false);
     }
   }
   function finished(result) {
@@ -213,28 +270,46 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
     shown = reported = true; stale(false);
+    rounds = null; drawRounds();
     drawRegisters(result.regs, [], null, result.crash?.past); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
-  const step = (restart = false) => work(async (ask, stage) => {
+  // One line, or with `far` as many as it takes until a round begins or the loop is left.
+  const step = (restart = false, far = '') => work(async (ask, stage) => {
     const again = restart || !stepping || built !== text();
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
-    let result = await ask('step', {restart: again});
-    // There is nowhere to type yet, so a program that reads finds the end of its input.
-    if (result.waiting) result = await ask('end');
+    if (stopped) return halted();
+    if (again) rounds = follow(code, ({regs}) => watched().map(name => String(signed(regs[REGISTER[name]]))));
+    const before = again ? null : last, loop = rounds.loop, changed = new Set(), start = performance.now();
+    let result, begins, first = again, late = false;
+    // Stop only has to end this loop. The program is then still at its line, with its rounds.
+    between = true;
+    do {
+      result = await ask('step', {restart: first});
+      // There is nowhere to type yet, so a program that reads finds the end of its input.
+      if (result.waiting) result = await ask('end');
+      first = false;
+      begins = rounds.step(result);
+      for (const number of result.changed ?? []) changed.add(number);
+      // It waits at the start of a round, if one begins at all.
+      late = performance.now() - start > PATIENCE * (far === 'leave' && !begins ? 1.1 : 1);
+    } while (far && result.live && result.ran && !stopped && !late && !(loop && !loop.inside) && !(begins && far === 'round'));
+    between = false;
     shown = reported = true; stale(false);
-    const names = (result.changed ?? []).map(number => NAME[number]);
-    if (result.regs) { drawRegisters(result.regs, names, again ? null : last, result.crash?.past || !result.ran); last = result.regs; }
+    const names = [...changed].filter(number => !far || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
+    if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     drawOutput(result);
+    const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped it.' : '';
+    drawRounds();
     if (result.live) {
       stepping = true; next = result.line;
       ui.restart.hidden = false;
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
-      const asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + (next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.'));
+      const go = next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.', asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
+      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
@@ -247,9 +322,11 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
+  ui.round.addEventListener('click', () => step(false, 'round'));
+  ui.leave.addEventListener('click', () => step(false, 'leave'));
   // The machine can only stop what it is doing. A stop that comes between two requests is
   // remembered here, and the next one is not sent. It is also asked again until the run is over.
-  ui.stop.addEventListener('click', () => { stopped = true; interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
+  ui.stop.addEventListener('click', () => { stopped = true; if (!between) interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
@@ -265,7 +342,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     drawEditor();
     on.busy?.();
   });
-  new ResizeObserver(drawEditor).observe(ui.code.parentElement);
+  new ResizeObserver(() => { drawEditor(); fitRounds(); }).observe(ui.code.parentElement);
   clear();
   return {
     get busy() { return busy; },

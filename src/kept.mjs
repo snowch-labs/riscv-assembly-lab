@@ -6,6 +6,10 @@
 import {mountRuntimeOffline} from './shell/runtime-offline.mjs';
 import {NAMES, available, introduced, labels, openFrame, release} from './machine.mjs';
 
+// Whether every file was here when the panel last looked. Some may still be on their way. One
+// may be missing: sw.js, which is small, and which the browser keeps in its own way.
+let panel;
+const whole = ({kept, total} = panel.state.usage) => total && total.files - kept.files <= 1 && total.bytes - kept.bytes < 5e4;
 const FIRST = 'After your first run, this browser keeps the files that run your programs. You can then see them here, and remove them.';
 const text = {
   title: 'Files that run your programs',
@@ -20,7 +24,7 @@ const text = {
   siteUnread: 'The site did not say whether this version can still be used.',
   siteUnreachable: 'The site could not be reached.',
   keep: 'Keep the files, so that programs start sooner next time',
-  kept: bytes => `Kept on this device: ${size(bytes)}. Your next run uses these files.`,
+  kept: bytes => `Kept on this device: ${size(bytes)}.${whole() ? ' Your next run uses these files.' : ''}`,
   onDevice: bytes => `On this device: ${size(bytes)}.`,
   verifyKept: 'Check the files', verify: 'Check the files',
   verifiedKept: 'Every file was checked and is undamaged.', verified: 'Every file was checked and is undamaged.',
@@ -61,7 +65,7 @@ export async function showKept(words) {
   if (shown) return;
   shown = true;
   words.textContent = words.textContent.replace(` ${FIRST}`, '');
-  const panel = mountRuntimeOffline({runtime: openFrame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
+  panel = mountRuntimeOffline({runtime: openFrame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
     report: document.querySelector('a[href$="#report-a-concern"]')?.href});
   // The browser goes on keeping files for some seconds after a run. The size follows while Settings is open.
   const settings = document.getElementById('app-status-dialog'), folder = new URL(pin.runtime_url).pathname;

@@ -7,12 +7,13 @@ const esc = text => String(text).replace(/[&<>"]/g, char => ({'&': '&amp;', '<':
 const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)}</code>` : esc(part)).join('');
 const plain = text => `<pre class="plain" tabindex="0"><code>${esc(text)}</code></pre>`;
 const bullets = lines => `<ul>\n${lines.map(line => `<li>${rich(line)}</li>`).join('\n')}\n</ul>`;
-const table = ({head, rows}) => `<table>
+// With large letters on a phone a table may be too wide. Then it scrolls in its box.
+const table = ({head, rows}) => `<div class="table-box"><table>
 <thead><tr>${head.map(cell => `<th scope="col">${rich(cell)}</th>`).join('')}</tr></thead>
 <tbody>
 ${rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(cell => `<td>${rich(cell)}</td>`).join('')}</tr>`).join('\n')}
 </tbody>
-</table>`;
+</table></div>`;
 const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.table ? table(item.table) : plain(item.code)).join('\n');
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
@@ -137,13 +138,14 @@ function choice({value, label, output}) {
 const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
 <p class="no-runtime">Programs cannot run here yet. The part that runs them is still being made.${sentence}</p>
 <div class="needs-runtime">
-<div class="controls">${order}<button type="button" data-restart hidden>Start again</button><button type="button" data-stop hidden>Stop</button></div>
+<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button></div>
 <p class="status" data-status role="status"></p>
 ${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
+` : ''}<div class="rounds" data-rounds hidden></div>
+<div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
 </section>`;
@@ -158,7 +160,9 @@ export function lessonPage(course, chapter, unit) {
   const data = {key, hex: unit.hex, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // The practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
-  const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? `Next: ${after.title[0].toLowerCase()}${after.title.slice(1)} (optional)` : `Next: ${name(after)}`} : following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
+  // From the task, the practice page is the next one. Who does not want it goes past it.
+  const past = after?.kind === 'practice' && following ? `<a href="../../${following.folder}/">Or go on to Chapter ${following.number}</a>` : '';
+  const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? 'Next: more practice (optional)' : `Next: ${name(after)}`} : following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const step = (name, title, body) => `<li class="step" data-step="${name}">
 <h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
 <div class="step-body">
@@ -171,7 +175,7 @@ ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
 </section>`;
   const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this one does.' : '', check: !lesson});
-  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a></div>`;
+  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
   const form = lesson ? `<div class="lesson-form is-steps">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
@@ -226,7 +230,7 @@ ${form}
 ${toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>
-<nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a></nav>`});
+<nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a>${past}</nav>`});
 }
 
 export const extraPage = (course, chapter, extra) => page(course, {title: `${extra.title} · ${course.name}`, up: '../../', script: 'download.mjs', body: `<p class="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Optional</span></p>
