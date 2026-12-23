@@ -16,16 +16,16 @@ const plain = row => row.replace(TEXT, '""').replace(/#.*/, '');
 export function buildHelp(source, build) {
   const rows = source.split('\n').map(plain);
   const first = build.messages.find(item => item.kind !== 'warning');
-  if (build.stage === 'size') return {line: 0, text: 'The program is too long for this page. Make it shorter.'};
-  if (build.stage === 'memory') return {line: 0, text: 'The program is too large to build here. Make it smaller.'};
+  if (build.stage === 'size') return {line: 0, text: 'The program is too long for this page. Make the program shorter.'};
+  if (build.stage === 'memory') return {line: 0, text: 'The program is too large to build here. Make the program smaller.'};
   // A lost quotation mark makes the assembler read on to the end of the program, so
   // its own message is about something else.
   const open = rows.findIndex(row => row.replace(/""/g, '').includes('"'));
-  if (open >= 0) return {line: open + 1, text: 'One quotation mark is missing on this line. The text needs one before it and one after it.'};
+  if (open >= 0) return {line: open + 1, text: 'One quotation mark is missing on this line. The text needs a quotation mark before it and another after it.'};
   if (build.stage === 'link') {
     if (/_start' not defined/.test(build.out)) {
       const label = rows.findIndex(row => /^\s*_start\s*:/.test(row));
-      if (label >= 0) return {line: label + 1, text: 'The label is here, but the tools that build the program cannot find it. A line above it has to say `.globl` and then the name of the label.'};
+      if (label >= 0) return {line: label + 1, text: 'The label is here, but the tools that build the program cannot find it. A line above the label has to say `.globl` and then the name of the label.'};
       return {line: 0, text: 'The computer does not know where to begin. The label `_start` has to stand above the first instruction, with a colon after it.'};
     }
     const name = /undefined reference to `(.+?)'/.exec(first?.text ?? '')?.[1];
@@ -35,18 +35,18 @@ export function buildHelp(source, build) {
   if (!first) return {line: 0, text: 'The assembler could not read the program.'};
   const {line} = first, code = rows[line - 1] ?? '';
   const odd = [...code].find(char => ODD[char]);
-  if (odd) return {line, text: `This line has a character that only looks like ${ODD[odd]}. Delete it and type it again. Some keyboards change it as you type.`};
+  if (odd) return {line, text: `This line has a character that only looks like ${ODD[odd]}. Delete that character and type it again. Some keyboards change a character as you type.`};
   if (code.includes('//')) return {line, text: 'A comment starts with `#` here, not with two slashes.'};
   const strange = [...code].find(char => char.charCodeAt(0) > 126);
-  if (strange) return {line, text: `The assembler cannot read the character \`${strange}\` on this line. Delete it.`};
+  if (strange) return {line, text: `The assembler cannot read the character \`${strange}\` on this line. Delete that character.`};
   const op = /^\s*(?:[\w.$]+:\s*)?(\S+)/.exec(code)?.[1] ?? '';
   if (/^unrecognized opcode/.test(first.text)) {
-    if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put one after the name on this line.'};
+    if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put a colon after the name on this line.'};
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
   }
   if (/improper shift amount/i.test(first.text)) return {line, text: `A shift moves the bits by 0 to ${/w$/.test(op) ? 31 : 63} places. Change the number after \`${op}\` on this line.`};
   if (/^illegal operands|requires absolute expression/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
-  if (/already defined/.test(first.text)) return {line, text: 'This name is there twice. A name can mark only one place.'};
+  if (/already defined/.test(first.text)) return {line, text: 'The program has the label on this line twice. A label can mark only one place.'};
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};
   if (/^bad expression|^junk|unsupported large constant/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
@@ -74,7 +74,7 @@ function operands(op, code, rows) {
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
-  if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma between them.`;
+  if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma after each part except the last.`;
   for (const [i, kind] of shape.entries()) {
     const part = parts[i], lower = part.toLowerCase();
     if (kind === 'register' && !(part in REGISTER)) {
@@ -87,27 +87,27 @@ function operands(op, code, rows) {
       if (part in REGISTER) return `${needs} There is a register where the number should be.`;
       if (SMALL.includes(op) && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return `The number after \`${op}\` has to be from -2048 to 2047.`;
       if (!NUMBER.test(part)) return /^[_a-z.]\w*$/i.test(part) && !rows.some(row => new RegExp(`^\\s*(${part}\\s*:|\\.equ\\s+${part}\\b)`).test(row))
-        ? `Nothing in the program says what \`${part}\` is. Check the spelling, or write a number.` : 'The assembler could not work out the number on this line. Look at the lines that it depends on.';
+        ? `Nothing in the program says what \`${part}\` is. Check the spelling, or write a number.` : 'The assembler could not work out the number on this line. Look at the lines that the number depends on.';
     }
   }
   return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
 }
 
 // A step outside the program. Line 0 is no line of it.
-export const PAST = 'The processor went on past the last line. What it runs now is not part of your program.';
+export const PAST = 'The processor went on past the last line. What the processor runs now is not part of your program.';
 
 // How a program ended, when it did not end well: {line, text}, or null when it did.
 export function endHelp({end, crash}) {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
-  if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped it.'};
+  if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
   // The program starts at 0x10000 and is small. Far from there, only a jump can have brought it.
-  if (crash?.past && (crash.address < 0x10000 || crash.address >= 0x200000)) return {line: 0, text: `The program jumped to address ${crash.address}, and it has no instruction there. So the system stopped it.`};
+  if (crash?.past && (crash.address < 0x10000 || crash.address >= 0x200000)) return {line: 0, text: `The program jumped to address ${crash.address}, where it has no instruction. So the system stopped the program.`};
   if (crash?.past) return {line: 0, text: 'The program ran past its last line, so the system stopped it. A program has to ask the system to end it.'};
-  const line = crash?.line ?? 0, here = line ? 'This line' : 'The program';
-  if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped it.`};
+  const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction';
+  if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped the program.`};
   if (end.signal === 5) return {line, text: `${here} asks for a debugger, and there is none here, so the program ended.`};
-  if (end.signal === 4) return {line, text: `${here} is an instruction that this processor does not have, so the system stopped the program.`};
+  if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
 }

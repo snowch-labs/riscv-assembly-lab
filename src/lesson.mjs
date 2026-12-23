@@ -168,13 +168,13 @@ function mount() {
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
         const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
-        feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'That is right.') : 'Not right yet.', outcome.text);
+        feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', outcome.text);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;
         if (outcome.pass) { record.done = true; save(); }
         draw();
-      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered('It ran past its last line'); }
-      else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'It ran to its end');
+      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered('Ran past its last line'); }
+      else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
     },
   }});
   redo = button('Try again', isLesson ? ' with this program' : '', fixAgain);

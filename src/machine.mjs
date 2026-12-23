@@ -89,7 +89,7 @@ async function connect() {
 }
 
 // What each source file of the runtime is, by the start of its name.
-const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD.md': 'How to build the runtime', 'gcc-objects': 'The parts of GCC in it',
+const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD.md': 'How to build the runtime', 'gcc-objects': 'The parts of GCC in the runtime',
   tinyemu: 'Source of the emulator', linux: 'Source of Linux', busybox: 'Source of BusyBox', binutils: 'Source of the assembler and linker', musl: 'Source of the C library',
   gcc: 'Source of GCC', emscripten: 'Source of the compiler for the emulator'};
 export const label = file => SOURCES[Object.keys(SOURCES).find(start => file.startsWith(start))];
@@ -110,7 +110,7 @@ function openEarly() {
   quiet(() => openFrame().then(opened => early = opened).catch(() => {}));
 }
 
-const AGAIN = 'Run or Step starts it again.';
+const AGAIN = 'Run or Step starts the code runner again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 // `place` is what the page is called.
 export function mountRunner(place = 'lesson') {
@@ -122,28 +122,30 @@ export function mountRunner(place = 'lesson') {
       recoveryPlace: place, introBack: `Back to ${place}`,
       memoryLabel: 'Memory in use', timeLabel: 'Last run',
       measureNote: 'The runtime does not report its memory yet. The time is from Run or Step to the result, and includes getting ready.',
-      timeoutHelp: 'It stops after this time without a run, and frees its memory. Each page starts it again. Saved in this browser.',
+      timeoutHelp: 'The code runner stops after this time without a run, and frees its memory. Each page starts the code runner again. Your choice is saved in this browser.',
       stopNote: 'Your programs are kept.',
-      introPurpose: 'A small RISC-V computer runs your programs. It is made of software, and it is called the guest. It uses the processor and memory of your device.',
-      introPolicy: name => `It stops after <span data-intro-minutes></span> minutes without a run. Use <strong>${name}</strong> in the header to change the time, or to stop it sooner. Your programs are kept.`,
+      introPurpose: 'A small RISC-V computer runs your programs. That computer is made of software, and it is called the guest. The guest uses the processor and memory of your device.',
+      introPolicy: name => `The guest stops after <span data-intro-minutes></span> minutes without a run. Use <strong>${name}</strong> in the header to change the time, or to stop the guest sooner. Your programs are kept.`,
       introStatus: Object.fromEntries(Object.entries({
         ...defaultText.introStatus,
-        preparing: () => 'The code runner is getting ready. This does not run your program.',
+        preparing: () => 'The code runner is getting ready. Your program does not run yet.',
         starting: 'The code runner is getting ready. Then your program starts.',
         building: 'Your program is getting ready to run.',
         running: 'Your program is running.',
-        done: 'Your program ran to its end. Go back to the lesson to see what it did.',
+        done: 'Your program ran to its end. Go back to the lesson to see what your program did.',
         // The reply to one step says nothing of an end.
         finished: 'Your program has done one step. Go back to the lesson to see what changed.',
-        'program-failed': 'Your program has ended. Go back to the lesson to see how it ended.',
+        'program-failed': 'Your program has ended. Go back to the lesson to see how your program ended.',
+        'run-failed': 'The run ended with an error. Go back to the lesson to read the error message.',
+        stopped: 'The run was stopped. Your program is kept. Go back to the lesson to run the program again.',
         prepared: 'The code runner is ready. Go back to the lesson, and then choose Run.',
       }).map(([phase, words]) => [phase, here(words)])),
     },
     messages: {
-      idle: 'It starts by itself when you choose Run or Step.',
+      idle: 'The code runner starts by itself when you choose Run or Step.',
       startFailed: error => error, waiting: READY,
-      idleStopped: minutes => `It stopped after ${minutes} minutes without a run. Your programs are kept.`,
-      released: `It has stopped, and its memory is free. ${AGAIN}`,
+      idleStopped: minutes => `The code runner stopped after ${minutes} minutes without a run. Your programs are kept.`,
+      released: `The code runner has stopped, and its memory is free. ${AGAIN}`,
       runStopped: `You stopped the code runner. Your program is kept. ${AGAIN}`,
       failed: `The code runner stopped. ${AGAIN}`,
       prepared: () => 'Ready to run your programs.', ready: 'Ready for another run.',

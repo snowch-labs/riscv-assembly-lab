@@ -10,13 +10,13 @@ import {NAMES, available, introduced, labels, openFrame, release} from './machin
 // may be missing: sw.js, which is small, and which the browser keeps in its own way.
 let panel;
 const whole = ({kept, total} = panel.state.usage) => total && total.files - kept.files <= 1 && total.bytes - kept.bytes < 5e4;
-const FIRST = 'After your first run, this browser keeps the files that run your programs. You can then see them here, and remove them.';
+const FIRST = 'After your first run, this browser keeps the files that run your programs. After that you can see those files here, and remove the files.';
 const text = {
   title: 'Files that run your programs',
   saved: {
-    none: 'Every program needs them. What is not kept on this device is downloaded when a program runs.',
-    partial: 'Some are saved on this device. The others are downloaded when a program runs.',
-    complete: 'They are all saved on this device.',
+    none: 'Every program needs these files. The files that are not on this device are downloaded when a program runs.',
+    partial: 'Some of the files are saved on this device. The other files are downloaded when a program runs.',
+    complete: 'All the files are saved on this device.',
   },
   reading: 'Looking for the files on this device\u2026',
   unread: 'The files on this device could not be read.',
@@ -28,24 +28,25 @@ const text = {
   onDevice: bytes => `On this device: ${size(bytes)}.`,
   verifyKept: 'Check the files', verify: 'Check the files',
   verifiedKept: 'Every file was checked and is undamaged.', verified: 'Every file was checked and is undamaged.',
-  verifyKeptFailed: count => `Damaged files: ${count}. Remove the files. The next run downloads them again.`,
-  verifyFailed: (missing, damaged) => `Missing or damaged files: ${missing + damaged}. Remove the files. The next run downloads them again.`,
+  verifyKeptFailed: count => `Damaged files: ${count}. Remove the files. The next run downloads the files again.`,
+  verifyFailed: (missing, damaged) => `Missing or damaged files: ${missing + damaged}. Remove the files. The next run downloads the files again.`,
   verifyNothing: 'There are no files on this device to check.',
   remove: 'Remove the files', removeKept: 'Remove the files',
   removeQuestion: ask, removeKeptQuestion: ask,
-  cancelRemove: 'Leave them here',
+  cancelRemove: 'Leave the files here',
+  actionFailed: 'The browser could not do what you chose. Try again.',
   removed: 'The files were removed.', removedKept: 'The files were removed.',
   clearing: 'Clearing this site\u2019s data in the browser removes these files too, and also your programs and your progress.',
   othersTitle: 'Files of other versions',
-  other: (version, bytes, files) => `Version ${version}: ${bytes === null ? `${files} files` : size(bytes)}. This course does not use it. Other courses on this site may.`,
+  other: (version, bytes, files) => `Version ${version}: ${bytes === null ? `${files} files` : size(bytes)}. This course does not use version ${version}. Other courses on this site may use that version.`,
   otherRelease: version => `Source files and release page of version ${version}`,
   otherNotices: version => `Notices and licences of version ${version}`,
   otherRemove: version => `Remove version ${version}`,
-  otherQuestion: version => `Remove version ${version} from this device? Other courses on this site that use it will download it again.`,
+  otherQuestion: version => `Remove version ${version} from this device? Other courses on this site that use version ${version} will download those files again.`,
   otherRemoved: version => `Version ${version} was removed from this device.`,
   status: {
     withdrawn: () => 'This version was withdrawn, so programs cannot run here now.',
-    warn: state => `This version is ${state}. It still runs.`,
+    warn: state => `This version is ${state}, but it still runs.`,
     noSave: '', update: 'This course uses a newer version now.',
   },
 };

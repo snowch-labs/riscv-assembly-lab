@@ -107,14 +107,14 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
     const which = ({line}) => rounds.several ? `the loop at line ${line}` : 'the loop', left = loop && !loop.inside, wait = PATIENCE / 1000;
-    if (stopped) return 'You stopped it.';
+    if (stopped) return 'You stopped the program.';
     if (far === 'leave' && !left && rounds.stuck?.count) {
       const {count} = rounds.shown = rounds.stuck;
-      return `${which(rounds.shown).replace('t', 'T')} has not ended after ${count === 1 ? '1 round' : `${count} rounds`}. It may never end.${columns(rounds.shown).length ? ' Look at the table: does a number move towards the end of the loop?' : ''}`;
+      return `${which(rounds.shown).replace('t', 'T')} has not ended after ${count === 1 ? '1 round' : `${count} rounds`}, and it may never end.${columns(rounds.shown).length ? ' Look at the table: does a number move towards the end of the loop?' : ''}`;
     }
     if (left && far === 'leave') rounds.shown = loop;
     const words = [left && `${which(loop).replace('t', 'T')} has ended.`, begins && `Round ${begins.count} of ${which(begins)} begins.`].filter(Boolean);
-    return words.join(' ') || `No new round has begun after ${wait} seconds. The program may go on like this for ever.`;
+    return words.join(' ') || `No new round has begun after ${wait} seconds. The program may go on for ever.`;
   }
   // `past`: the processor went on past the program, and what it did there is not the learner's.
   function drawRegisters(regs, changed = [], before = null, past = false) {
@@ -196,7 +196,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
     missed = here;
-    say('You stopped it.');
+    say('You stopped the program.');
     drawEditor();
     return 'stopped';
   }
@@ -303,14 +303,14 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     const names = [...changed].filter(number => !far || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     drawOutput(result);
-    const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped it.' : '';
+    const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
     drawRounds();
     if (result.live) {
       stepping = true; next = result.line;
       ui.restart.hidden = false;
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
-      const go = next ? `Next is line ${next}: \`${row(next)}\`` : 'There is no line after it.', asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
+      const go = next ? `Next is line ${next}: \`${row(next)}\`` : `There is no line after line ${result.ran}.`, asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
       say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);

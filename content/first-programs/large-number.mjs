@@ -16,7 +16,7 @@ export default {
   objective: 'See what the assembler makes of one line.',
   intro: [
     'You have used `li` to put small numbers in registers. This time the number is larger.',
-    'The processor cannot read your text. A tool called the assembler reads it first, and makes the instructions that the processor runs.',
+    'The processor cannot read your text. A tool called the assembler reads the text first, and makes the instructions that the processor runs.',
   ],
   program: program('li t0, 4097'),
   action: 'step',
@@ -24,32 +24,32 @@ export default {
   registers: ['t0'],
   question: {
     line: 5,
-    text: 'How many instructions does the assembler make from this line?',
+    text: 'How many instructions does the assembler make from line 5?',
     choices: [
       {value: '1', label: '1',
         mistake: 'One line of a program is always one instruction',
         head: 'You chose 1, but there are 2.',
-        text: 'The number is too large for one instruction. The first puts 4096 in `t0` and the second adds 1.'},
+        text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
       {value: '2', label: '2', right: true,
-        head: 'You chose 2. That is right.',
-        text: 'The number is too large for one instruction. The first puts 4096 in `t0` and the second adds 1.'},
+        head: 'You chose 2. Your guess is right.',
+        text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
       {value: 'none', label: 'None. The number is too large, so the assembler stops',
         mistake: 'A number that does not fit one instruction cannot be used',
         head: 'You chose none, but there are 2.',
-        text: 'The number is too large for one instruction, so the assembler uses two. The first puts 4096 in `t0` and the second adds 1.'},
+        text: 'The number is too large for one instruction, so the assembler uses two. The first instruction puts 4096 in `t0` and the second adds 1.'},
     ],
-    none: {head: 'There are 2.', text: 'The number is too large for one instruction. The first puts 4096 in `t0` and the second adds 1.'},
+    none: {head: 'There are 2.', text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
   },
   run: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
-    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger one. So for 4097 the assembler used `lui` first. The name is short for load upper immediate, and it can load 4096. A second instruction added the 1 that was missing, much as `addi` would.',
+    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first, which can load 4096. The name `lui` is short for load upper immediate. A second instruction added the 1 that was missing, much as `addi` would.',
     'A small number needs only one instruction. For 3, the assembler makes the same `addi` that you saw in lesson {stepping}.',
   ],
-  tries: ['Change 4097 to 2047 and step through it again. Then try 2048. How many steps does line 5 take each time?'],
+  tries: ['Change 4097 to 2047 and step through the program again. Then try 2048. How many steps does line 5 take each time?'],
   takeaway: 'One line of your program can become more than one instruction.',
   fix: {
-    goal: ['Line 8 should add 3000 to the number in `t0` and put the answer in `t1` but the assembler stops there. So nothing runs. The answer should be 3500.'],
+    goal: ['Line 8 should add 3000 to the number in `t0` and put the answer in `t1` but the assembler stops at line 8. So nothing runs. The answer should be 3500.'],
     program: asm`
 .text
 .globl _start
@@ -57,7 +57,7 @@ _start:
     # A number
     li t0, 500
 
-    # Add 3000 to it
+    # Add 3000 to the number
     addi t1, t0, 3000
 
 ${ENDING}`,
@@ -65,16 +65,16 @@ ${ENDING}`,
     expect: {t0: 500, t1: 3500},
     again: [{name: 't0', register: 't0', from: 500, to: 700, expect: {t0: 700, t1: 3700}}],
     hints: [
-      {phase: 'build', message: '^illegal operands', source: String.raw`\baddi\b.*\d{4}`, text: 'An `addi` has no room for 3000. How did the example get a large number into a register? What can then add two registers?'},
-      {phase: 'registers', regs: {t1: 2547}, text: 'The assembler accepts 2047, but that is not enough. There are still 953 to add.'},
+      {phase: 'build', message: '^illegal operands', source: String.raw`\baddi\b.*\d{4}`, text: 'An `addi` has no room for 3000. How did the example get a large number into a register? Which instruction can then add two registers?'},
+      {phase: 'registers', regs: {t1: 2547}, text: 'The assembler accepts 2047, but 2047 is not enough. There are still 953 to add.'},
       {phase: 'registers', wrong: ['t0'], text: 'The 500 in `t0` is lost. Load the 3000 into a register that nothing else uses.'},
       {phase: 'registers', regs: {t1: 3000}, text: 'Now 3000 is in `t1` but the number in `t0` has not been added to it.'},
       {phase: 'registers', regs: {t1: 500}, text: 'Nothing has been added to the 500 yet. Which register holds the 3000?'},
-      {phase: 'registers', regs: {t1: 0}, text: 'Nothing is in `t1` yet. The answer should go there.'},
+      {phase: 'registers', regs: {t1: 0}, text: 'Nothing is in `t1` yet. Put the answer in that register.'},
       {phase: 'registers', regs: {t1: 3000 * 4096 + 500}, text: 'With `lui` the number counts in steps of 4096. So 3000 is far too much here.'},
-      {phase: 'again', text: 'The answer 3500 is right for this number only. The page put 700 in `t0` and the answer did not follow. Let the processor add.'},
+      {phase: 'again', text: 'The answer 3500 is right for 500 only. The page put 700 in `t0` and the answer did not follow. Let the processor add.'},
     ],
     general: 'Two things have to happen. The 3000 has to get into a register, and then it has to be added to the number that `t0` holds.',
-    pass: 'An `addi` has no room for 3000, so it took one more instruction.',
+    pass: 'An `addi` has no room for 3000, so the addition took one more instruction.',
   },
 };
