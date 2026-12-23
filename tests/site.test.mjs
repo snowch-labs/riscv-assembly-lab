@@ -68,7 +68,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
     for (const {href, file} of [...trial.block.matchAll(/href="([^"]+)">([^<]+)<\/a>, /g)].map(([, href, file]) => ({href, file}))) assert.ok(label(file), `${file} has no plain name: ${href}`);
     assert.match(trial.check('html'), new RegExp(`All ${PAGES} pages pass`));
     // The check stops for any page that lacks a part of it, also for one with no Run button.
-    for (const name of ['chapter-1/stepping', 'chapter-1/task', 'chapter-1/more-practice', 'chapter-1/on-linux', 'playground']) {
+    for (const name of ['first-programs/stepping', 'first-programs/task', 'first-programs/more-practice', 'first-programs/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
       for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a href="#source-and-licences" data-source-link>Source and licences</a>']) {
         assert.equal(whole.split(part).length, 2, `${name}: ${part.slice(0, 40)}`);

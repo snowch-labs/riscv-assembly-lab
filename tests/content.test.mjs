@@ -97,6 +97,7 @@ test("the system's numbers are in one place", () => {
 test('numbers follow the order, and saved work does not depend on it', () => {
   const keys = units.map(unit => unit.key).filter(Boolean);
   assert.equal(new Set(keys).size, keys.length);
+  for (const chapter of COURSE.chapters) assert.ok(!/\d/.test(chapter.folder), `${chapter.folder}: a folder with a number in it goes wrong when a chapter moves or is split`);
   for (const chapter of COURSE.chapters) for (const [i, lesson] of chapter.lessons.entries()) {
     assert.equal(lesson.number, `${chapter.number}.${i + 1}`);
     assert.ok(!/\d/.test(lesson.id), `${lesson.id}: a name with a number in it goes wrong when lessons move`);

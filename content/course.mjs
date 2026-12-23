@@ -3,16 +3,16 @@
 // lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
-import first from './chapter-1/first-program.mjs';
-import stepping from './chapter-1/stepping.mjs';
-import add from './chapter-1/add.mjs';
-import total from './chapter-1/total.mjs';
-import large from './chapter-1/large-number.mjs';
-import start from './chapter-1/start.mjs';
-import end from './chapter-1/end.mjs';
-import task from './chapter-1/task.mjs';
-import practice from './chapter-1/practice.mjs';
-import linux from './chapter-1/linux.mjs';
+import first from './first-programs/first-program.mjs';
+import stepping from './first-programs/stepping.mjs';
+import add from './first-programs/add.mjs';
+import total from './first-programs/total.mjs';
+import large from './first-programs/large-number.mjs';
+import start from './first-programs/start.mjs';
+import end from './first-programs/end.mjs';
+import task from './first-programs/task.mjs';
+import practice from './first-programs/practice.mjs';
+import linux from './first-programs/linux.mjs';
 import hexadecimal from './chapter-2/hexadecimal.mjs';
 import negative from './chapter-2/negative.mjs';
 import wrap from './chapter-2/wrap.mjs';
@@ -52,7 +52,7 @@ const course = {
   playground,
   chapters: [{
     number: 1,
-    folder: 'chapter-1',
+    folder: 'first-programs',
     title: 'Your first programs',
     summary: 'Run a program one step at a time, add numbers, and end it.',
     lead: 'Start here. You run small programs, watch the numbers change inside the processor, and mend a program in every lesson.',
