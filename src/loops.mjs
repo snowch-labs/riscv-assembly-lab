@@ -80,6 +80,12 @@ export function follow(code, values) {
       const within = loops.filter(loop => loop.inside);
       return within.findLast(loop => loop.count > Math.max(1, loop.seen)) ?? within.sort((a, b) => b.count - a.count)[0];
     },
+    // Before the state after the first step: the state at the program's start, which the runtime
+    // does not give. A register that the first instruction changed held 0. A loop may begin there.
+    start({ran, regs, changed = []}) {
+      const first = code.find(({line}) => line === ran);
+      if (first && regs) this.step({live: true, pc: first.address, regs: Array.from(regs, (value, i) => changed.includes(i) ? 0n : value)});
+    },
     // Takes in the state after a step. Says which loop has begun a round, if one has.
     step(state) {
       const pc = Number(state.pc);

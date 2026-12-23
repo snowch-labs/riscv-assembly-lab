@@ -958,6 +958,18 @@ const layout = () => {
           await press('round'); await press('leave');
           assert.match(await status(), /^The loop has not ended after \d+ rounds\. It may never end\. Next is line 4/);
           assert.equal(await page.locator('[data-rounds]').isVisible(), false);
+          // Round 1 of a loop at the first instruction begins with the program, with 0 in each register.
+          await page.fill('[data-code]', `.globl _start\n_start:\n    addi t0, t0, 1\n    li t1, 3\n    blt t0, t1, _start\n${END}`);
+          const begun = () => page.locator('[data-rounds] tr').allInnerTexts().then(all => all.slice(1).map(text => text.trim().split(/\s+/).join(' ')));
+          await press('step-button');
+          assert.match(await status(), /^Line 3 ran\. Now t0 holds 1\. Next is line 4/);
+          assert.deepEqual(await begun(), ['1 0 0']);
+          await press('round');
+          assert.match(await status(), /^Round 2 of the loop begins\. Next is line 3/);
+          assert.deepEqual(await begun(), ['1 0 0', '2 1 3']);
+          await press('restart'); assert.deepEqual(await begun(), ['1 0 0']);
+          await press('leave'); assert.match(await status(), /^The loop has ended\. Next is line 6/);
+          assert.deepEqual(await begun(), ['1 0 0', '2 1 3', '3 2 3']);
           // The outer loop never ends, and the inner one does each time. Leave is about the outer one.
           await page.fill('[data-code]', `.globl _start\n_start:\n    li t0, 0\nouter:\n    li t1, 2000\ninner:\n    addi t1, t1, -1\n    bnez t1, inner\n    j outer\n`);
           await press('round'); await press('leave');

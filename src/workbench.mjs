@@ -282,15 +282,16 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     if (wrong) return wrong;
     if (stopped) return halted();
     if (again) rounds = follow(code, ({regs}) => watched().map(name => String(signed(regs[REGISTER[name]]))));
-    const before = again ? null : last, loop = rounds.loop, changed = new Set(), start = performance.now();
+    const before = again ? null : last, changed = new Set(), start = performance.now();
     rounds.mark();
-    let result, begins, first = again, late = false;
+    let result, begins, loop = rounds.loop, first = again, late = false;
     // Stop only has to end this loop. The program is then still at its line, with its rounds.
     between = true;
     do {
       result = await ask('step', {restart: first});
       // There is nowhere to type yet, so a program that reads finds the end of its input.
       if (result.waiting) result = await ask('end');
+      if (first) { rounds.start(result); loop = rounds.loop; }
       first = false;
       begins = rounds.step(result);
       for (const number of result.changed ?? []) changed.add(number);

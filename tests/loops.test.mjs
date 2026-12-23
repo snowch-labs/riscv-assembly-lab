@@ -19,7 +19,8 @@ test('the rounds of a loop, on the real runtime', real, async () => {
   const rounds = async source => {
     const build = await engine.build({source}), run = follow(build.code, ({regs}) => [regs[5], regs[6], regs[7]].map(String)), all = [];
     assert.ok(build.ok, build.out);
-    for (let state = await engine.step({restart: true}); ; state = await engine.step({})) {
+    for (let state = await engine.step({restart: true}), first = true; ; state = await engine.step({}), first = false) {
+      if (first) run.start(state);
       const begun = run.step(state);
       if (begun) all.push([begun.line, begun.count, ...begun.rows.at(-1).values].join(' '));
       if (!state.live) return {all, last: run.shown, loop: run.loop, loops: loopsOf(build.code)};
@@ -47,6 +48,8 @@ test('the rounds of a loop, on the real runtime', real, async () => {
     '5:1 10:1 10:2 10:3 5:2 10:1 10:2 10:3');
   // `tail` is a jump that is built as two instructions.
   assert.equal(await order(` li t0, 3\na:\n addi t0, t0, -1\n beqz t0, b\n tail a\nb:\n${END}`), '5:1 5:2 5:3');
+  // The first round begins with the program, before its first instruction has run.
+  assert.deepEqual((await rounds(`.globl _start\n_start:\n addi t0, t0, 1\n li t1, 3\n blt t0, t1, _start\n${END}`)).last.rows.map(({number, values}) => [number, ...values].join(' ')), ['1 0 0 0', '2 1 3 0', '3 2 3 0']);
   // A part stands before the line where the loop begins.
   assert.equal(await order(` li t0, 3\n j first\npart:\n addi t1, t1, 1\n j next\nfirst:\n andi t2, t0, 1\n beqz t2, part\nnext:\n addi t0, t0, -1\n bnez t0, first\n${END}`), '9:1 9:2 9:3');
   assert.deepEqual((await rounds('.globl _start\n_start:\n li a0, 0\n li a7, 93\n ecall\n')).all, []);
