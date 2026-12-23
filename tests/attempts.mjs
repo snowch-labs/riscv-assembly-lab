@@ -10,11 +10,12 @@
 //   wrong    [change, some words of the hint they must get]
 //
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
-// because each chapter has a `task`.
+// because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/chapter-1/practice.mjs';
 
 const EMPTY = practice.fix.program;
 const S = String.raw;
+const COLOURS = S`Red Green Blue\n`;
 const HI = 'Hi from RISC-V!\n';
 const YOURS = '# Your code here';
 const FAR = 'addi t1, t0, 3000';
@@ -264,6 +265,85 @@ export const ATTEMPTS = {
       [[[EMPTY, practice.answer.replace('t2, t2, t3', 't2, t0, t3')]], 'goes on from the last answer'],
       [[[EMPTY, practice.answer.replace(/    add .*\n/, '').replace(/add t2.*/, 'li t2, 50')]], 'these three numbers only'],
       [[[EMPTY, practice.answer.replace('.globl _start\n', '')]], 'cannot find it'],
+    ],
+  },
+  'play.lines': {
+    fault: {out: 'Red Green Blue\n', status: 0, hint: 'It still shows one line'},
+    right: [
+      [[COLOURS, String.raw`Red\nGreen\nBlue\n`]],
+      [[COLOURS, String.raw`Red\nGreen\nBlue`]],
+    ],
+    wrong: [
+      [[[COLOURS, String.raw`Red\n Green\n Blue\n`]], 'an extra space'],
+      [[[COLOURS, String.raw`Red \nGreen \nBlue\n`]], 'an extra space'],
+      [[[COLOURS, String.raw`Red\n\nGreen\n\nBlue\n`]], 'There is an empty line'],
+      [[[COLOURS, String.raw`Red\nGreen\nBlue\n\n`]], 'There is an empty line'],
+      [[[COLOURS, String.raw`Red\nGreen Blue\n`]], 'That is two lines'],
+      [[[COLOURS, String.raw`red\ngreen\nblue\n`]], 'Capital letters count'],
+      [[[COLOURS, 'Red/nGreen/nBlue/n']], 'The slash leans the wrong way'],
+      [[[COLOURS, S`RednGreennBlue\n`]], 'The backslash is missing'],
+      [[[COLOURS, S`Red\nGreen\nBlue\n`], ['.ascii', '.asciz']], 'a zero that does not show'],
+      [[['"Red', 'Red']], 'One quotation mark is missing'],
+      [[[COLOURS, '']], 'Nothing showed'],
+    ],
+  },
+  'play.bill': {
+    fault: {regs: {t0: 4, t1: 10, t3: 10, t2: 14}, status: 0, hint: 'One price has changed'},
+    right: [
+      [['add t1, t0, t1', 'add t2, t0, t1'], ['add t2, t0, t3', 'add t2, t2, t3']],
+      [['add t1, t0, t1', 'add t4, t0, t1'], ['add t2, t0, t3', 'add t2, t4, t3']],
+      [['add t1, t0, t1', 'li t2, 0\n    add t2, t2, t0\n    add t2, t2, t1'], ['add t2, t0, t3', 'add t2, t2, t3']],
+    ],
+    wrong: [
+      [[['add t2, t0, t3', 'add t2, t1, t3']], 'the price in `t1` is lost'],
+      [[['add t1, t0, t1', 'add t0, t0, t1']], 'One of the three prices has changed'],
+      [[['add t1, t0, t1', 'add t2, t0, t1']], 'the second price is missing'],
+      [[['add t1, t0, t1', 'add t2, t0, t1'], ['add t2, t0, t3', 'add t2, t1, t3']], 'the first price is missing'],
+      [[['    add t1, t0, t1\n', ''], ['add t2, t0, t3', 'add t2, t2, t3']], 'part of the bill is missing'],
+      [[['add t1, t0, t1', 'add t2, t2, t0\n    add t2, t2, t1'], ['add t2, t0, t3', 'add t2, t2, t3']], 'only if `t2` holds 0'],
+      [[['add t1, t0, t1', 'li t2, 10'], ['add t2, t0, t3', 'add t2, t2, t3']], 'right for these prices only'],
+      [[['add t1, t0, t1', 'add t2, t0, t1'], ['add t2, t0, t3', 'add t2, t2, t2\n    add t2, t2, t3']], 'ask which register got the sum'],
+    ],
+  },
+  'play.swap': {
+    fault: {regs: {t0: 3, t1: 8}, status: 0, hint: 'still where they began'},
+    right: [
+      [[YOURS, 'add t2, t0, x0\n    add t0, t1, x0\n    add t1, t2, x0']],
+      [[YOURS, 'add t2, t1, x0\n    add t1, t0, x0\n    add t0, t2, x0']],
+      [[YOURS, 'mv t5, t0\n    mv t0, t1\n    mv t1, t5']],
+      [[YOURS, 'add t0, t0, t1\n    sub t1, t0, t1\n    sub t0, t0, t1']],
+    ],
+    wrong: [
+      [[[YOURS, 'add t0, t1, x0\n    add t1, t0, x0']], 'both hold 8'],
+      [[[YOURS, 'add t1, t0, x0\n    add t0, t1, x0']], 'both hold 3'],
+      [[[YOURS, 'li t0, 8\n    li t1, 3']], 'right this time only'],
+      // Typed the other way round where the program starts, so nothing changes places.
+      [[['li t0, 3', 'li t0, 8'], ['li t1, 8', 'li t1, 3']], 'starts with other numbers'],
+      [[['    li t0, 3\n    li t1, 8\n', '    li t1, 3\n    li t0, 8\n']], 'starts with other numbers'],
+      [[['li t0, 3', 'addi t0, x0, 8'], ['li t1, 8', 'addi t1, x0, 3']], 'starts with other numbers'],
+      [[['li t0, 3', 'li t0, 8'], ['li t1, 8', 'li t1, 3'], [YOURS, 'mv t2, t0\n    mv t0, t1\n    mv t1, t2']], 'starts with other numbers'],
+      [[[YOURS, 'add t2, t0, t4\n    add t0, t1, t4\n    add t1, t2, t4']], 'Only `x0` is always 0'],
+      [[[YOURS, 'add t2, t0, x0\n    add t0, t2, x0\n    add t1, t2, t1']], 'two full glasses'],
+    ],
+  },
+  'play.five': {
+    fault: {regs: {t0: 4, t1: 0}, status: 0, hint: 'Nothing is in `t1` yet'},
+    right: [
+      [[YOURS, 'add t1, t0, t0\n    add t1, t1, t1\n    add t1, t1, t0']],
+      [[YOURS, 'add t1, t0, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0']],
+      [[YOURS, 'li t2, 5\n    mul t1, t0, t2']],
+    ],
+    wrong: [
+      [[[YOURS, 'add t0, t0, t0\n    add t1, t0, t0']], 'The number in `t0` has changed'],
+      [[[YOURS, 'add t1, t0, t0']], 'two times the number'],
+      [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t0']], 'three times the number'],
+      [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t1']], 'four times the number'],
+      [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t0\n    add t1, t1, t1']], 'one too many'],
+      [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t1\n    add t1, t1, t1']], 'eight times the number'],
+      [[[YOURS, 'li t1, 20']], 'right for 4 only'],
+      [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t1\n    addi t1, t1, 4']], 'right for 4 only'],
+      [[[YOURS, 'add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0']], 'only if `t1` holds 0'],
+      [[[YOURS, 'add t1, t0, x0']], 'how many times'],
     ],
   },
 };

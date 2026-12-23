@@ -25,6 +25,13 @@ export function rich(node, text) {
     return code;
   }));
 }
+// Whether an answer was right, as a heading and its text.
+export function feedback(node, right, head, text) {
+  const strong = document.createElement('strong'), words = document.createElement('span');
+  rich(strong, head); rich(words, text);
+  node.replaceChildren(strong, ' ', words);
+  node.classList.toggle('is-wrong', !right);
+}
 export const lookAt = line => line ? `Look at line ${line}.` : 'Look at the whole program.';
 const element = (name, className, text = '') => {
   const node = document.createElement(name);

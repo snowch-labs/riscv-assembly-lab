@@ -150,6 +150,25 @@ pre.plain{background:var(--code-bg);color:var(--code-ink);border-radius:.55rem;p
 .is-fixing .step-paper{display:block}
 }
 
+/* The playground. Narrow: the program, the buttons, and what a run shows. Wide: side by side. */
+.play{display:grid;gap:.8rem;scroll-margin-top:.5rem}
+.play>*{min-width:0}
+.play-file{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.play-file label,.play-keep label{font-weight:650}
+.play select,.play input{min-height:48px;min-width:0;flex:1 1 8rem;font:inherit;font-size:max(16px,1rem);color:inherit;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .6rem}
+.play-goal{border-left:4px solid var(--accent);padding-left:.8rem;scroll-margin-top:.5rem}
+.play-goal h2{margin:.1rem 0 .3rem}
+.play-run,.play-run [data-registers]{scroll-margin-block:.5rem}
+.play-run .controls{margin-top:0}
+.play-keep .controls{margin:0 0 .4rem}
+.play .onward{margin:.7rem 0}
+@media(max-width:30rem){.play>.card{padding:.6rem}.play>.play-code{padding-inline:.4rem}}
+.challenges li{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;padding:.5rem 0}
+.challenges .what{flex:1 1 6rem}
+.play .bar{flex-wrap:wrap}
+@media(min-width:48rem){.play{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;align-items:start}.play-file,.play-goal{grid-column:1/-1}.play-file select{max-width:26rem}.play-run{grid-column:2;grid-row:3/5;position:sticky;top:.5rem}.play-code{grid-row:3}.play-keep{grid-row:4}
+html:not(.can-run) .play-run{grid-column:1/-1}}
+
 .pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.5rem;border-top:1px solid var(--soft);padding:1rem 0;margin-top:1.5rem}
 .pager a{display:inline-flex;min-height:48px;align-items:center}
 footer{margin:1rem 0 2rem;border-top:1px solid var(--soft);font-size:.9rem}
@@ -181,5 +200,7 @@ footer h2{display:inline;font-size:1rem;margin:0}
 .state{flex:none;font-size:.88rem;color:var(--accent)}.is-done .state{color:var(--done)}
 .tick{flex:none;display:grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;border:1.5px solid var(--line);font-size:.85rem}
 .is-done .tick{background:var(--done);border-color:var(--done);color:var(--card)}.is-done .tick::before{content:"\2713"}
+[data-to-playground]{display:inline-flex;min-height:44px;align-items:center}
 .extras{list-style:none;padding:0}.extras li{margin:.4rem 0}.extras a{display:inline-flex;min-height:44px;align-items:center}
+#code-runner-dialog .start-times{margin-top:.8rem}.start-times p{margin:.1rem 0}
 @media print{.site-header,.pager,.controls,.done,.again{display:none}}

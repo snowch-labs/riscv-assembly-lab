@@ -7,9 +7,9 @@ import {COURSE, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean));
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
+const SKIP = new Set(['program', 'blank', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -17,7 +17,7 @@ function* texts(item, where) {
 }
 const all = [...texts({...COURSE, repository: 0}, 'course')];
 // The files of every chapter, as [name, source].
-const content = new URL('../content/', import.meta.url), files = fs.readdirSync(content, {recursive: true}).filter(name => /^chapter-.*\.mjs$/.test(name)).map(name => [name, fs.readFileSync(new URL(name, content), 'utf8')]);
+const content = new URL('../content/', import.meta.url), files = fs.readdirSync(content, {recursive: true}).filter(name => /^(chapter-|playground).*\.mjs$/.test(name)).map(name => [name, fs.readFileSync(new URL(name, content), 'utf8')]);
 
 test('inline code names one thing and never starts a sentence', () => {
   assert.ok(all.length > 200);
@@ -82,7 +82,7 @@ test('every lesson has all its parts', () => {
 });
 
 test('hints are for the learner, and never hold the answer', () => {
-  for (const unit of units.filter(unit => unit.fix)) if (unit.program) for (const change of ATTEMPTS[unit.key].right) for (const [, answer] of change) {
+  for (const unit of units.filter(unit => unit.fix)) if (unit.kind !== 'practice') for (const change of ATTEMPTS[unit.key].right) for (const [, answer] of change) {
     const line = answer.trim().split('\n')[0];
     if (!/\s/.test(line)) continue;
     for (const {text} of [...unit.fix.hints, {text: unit.fix.general}]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
@@ -94,7 +94,7 @@ test("the system's numbers are in one place", () => {
 });
 
 test('numbers follow the order, and saved work does not depend on it', () => {
-  const keys = units.map(unit => unit.key);
+  const keys = units.map(unit => unit.key).filter(Boolean);
   assert.equal(new Set(keys).size, keys.length);
   for (const chapter of COURSE.chapters) for (const [i, lesson] of chapter.lessons.entries()) {
     assert.equal(lesson.number, `${chapter.number}.${i + 1}`);
@@ -106,7 +106,7 @@ test('numbers follow the order, and saved work does not depend on it', () => {
 
 test('no two lessons have the same name, and each chapter has a task of its own', () => {
   const lesson = id => ({id, intro: ['See lesson {add}.']}), chapter = (number, ...names) => ({number, folder: `chapter-${number}`, lessons: names.map(lesson), task: lesson('task')});
-  const make = (...chapters) => numbered({playground: {}, chapters}).chapters;
+  const make = (...chapters) => numbered({playground: {challenges: []}, chapters}).chapters;
   assert.throws(() => make(chapter(1, 'add'), chapter(2, 'loop', 'add')), /Two lessons are called add: 1\.1 and 2\.2/);
   assert.throws(() => make(chapter(1, 'add', 'task')), /Two pages of chapter 1 are called task/);
   const [one, two] = make(chapter(1, 'add'), chapter(2, 'loop'));
