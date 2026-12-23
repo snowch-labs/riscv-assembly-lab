@@ -3,9 +3,9 @@
 This is a course in RISC-V assembly that runs in the browser. It starts from the
 beginning and goes one short lesson at a time.
 
-The course is being built. There is nothing to try yet. Chapter 1 is written, and
-so is a playground for your own programs. Programs can run here when the runtime, the
-part that runs them, is released.
+The course is being built. Chapter 1 and a playground for your own programs are the first
+parts. When `runtime.json` names a release of the runtime, they are online at
+[snowch-labs.github.io/riscv-assembly-lab](https://snowch-labs.github.io/riscv-assembly-lab/).
 
 ## Work on the course
 
@@ -22,8 +22,8 @@ your own computer. It prints the address.
 ## The runtime
 
 Programs run in a release of [runtime-riscv](https://github.com/snowch-labs/runtime-riscv).
-Its files are never kept here. `runtime.json` names the release, and it is empty until
-there is one. The pages then say that programs cannot run, and nothing is deployed.
+Its files are never kept here. `runtime.json` names the release, and that is called the
+pin. Without a pin the course is offline, and one small page says so.
 
 To pin a release, open a pull request with two files. `runtime.json` holds:
 
@@ -49,7 +49,8 @@ python3 -B runtime_pin.py release .work/runtime
 python3 -B runtime_pin.py fill .work/runtime
 ```
 
-Merging that pull request puts the course on GitHub Pages.
+Merging that pull request puts the course on GitHub Pages. The deploy stops if `main` has
+no ruleset. After adding one, start the workflow "Deploy the course" on `main` by hand.
 
 To try the lessons with a release that was built but not published, name the output
 folder of runtime-riscv's `tools/release/make.py`. The second command also runs every
@@ -107,6 +108,31 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
 | `src/playground.mjs`, `src/programs.mjs` | The playground page, and the learner's own programs, kept in the browser |
 | `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |
+
+## Take the course offline
+
+If it has to go at once, for example because of a licence concern:
+
+1. Open the [Pages settings](https://github.com/snowch-labs/riscv-assembly-lab/settings/pages).
+2. Next to "Your site is live at", open the menu with three dots and choose Unpublish site.
+3. Open the workflow ["Deploy the course"](https://github.com/snowch-labs/riscv-assembly-lab/actions/workflows/deploy.yml).
+   In its menu with three dots choose Disable workflow. Then no merge puts the course back.
+
+People then see GitHub's own page for a site that is not there. To put the course back,
+enable the workflow and start it on `main` by hand.
+
+A pull request can do it too. It takes longer, and one small page then says that the course
+is not online now:
+
+- **For the first release:** choose Revert on the pull request that pinned it, and merge the
+  new pull request.
+- **For a later release:** Revert goes back to the release before, and the course stays
+  online with that one. To go offline, [edit `runtime.json`](https://github.com/snowch-labs/riscv-assembly-lab/edit/main/runtime.json)
+  so that it holds only `{"runtimes": []}`, and merge that. To put the course back, revert it.
+
+All of this takes only the course offline. The runtime has a site of its own, and that stays
+up. If the concern is about the runtime,
+[take that version down](https://github.com/snowch-labs/runtime-riscv/blob/main/tools/release/README.md#take-a-version-down) too.
 
 ## Licence
 
