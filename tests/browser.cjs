@@ -54,7 +54,7 @@ const layout = () => {
 
 (async () => {
   const {COURSE} = await import('../content/course.mjs');
-  const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice].filter(Boolean));
+  const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice, item.second].filter(Boolean));
   const pages = ['', ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, 'playground/'];
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
@@ -1166,6 +1166,52 @@ const layout = () => {
         await go('text/room/'); await openStep(page, 'run'); await press(page, 'run');
         assert.deepEqual((await rows()).map(row => row.split('|').slice(0, 3).map(part => part.trim()).join(' ').trim()), ['room 72 H', '101 e', '108 l', '108 l', 'price 111']);
         assert.ok(await wide());
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    });
+    await check('instructions: line, address, number and words, with the next one marked as in the program', async () => {
+      for (const width of [320, 390, 820, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
+        const rows = () => page.$$eval('[data-instructions] tr', nodes => nodes.slice(1).map(node => [...node.cells].map(cell => cell.textContent).join(' | ')));
+        const shows = () => page.locator('[data-instructions]').isVisible();
+        await go('instructions/run-number/'); await openStep(page, 'run');
+        assert.equal(await shows(), false, 'nothing to show before the first step');
+        await press(page, 'step-button');
+        const first = await rows(), start = Number(first[0].split(' | ')[1]);
+        assert.deepEqual(first.slice(0, 4), [`4 | ${start} | 0x01400293 | addi t0, x0, 20`, `▸Next: 5 | ${start + 4} | 0x01600313 | addi t1, x0, 22`, `8 | ${start + 8} | 0x006283b3 | add t2, t0, t1`, `11 | ${start + 12} | 0x00000513 | addi a0, x0, 0`]);
+        // A screen reader hears the word, and not the mark.
+        const spoken = await page.locator('[data-instructions] table').ariaSnapshot();
+        assert.match(spoken, /table "What the processor gets"/);
+        assert.match(spoken, /cell "Next: 5"/);
+        assert.doesNotMatch(spoken, /▸/);
+        const look = await page.evaluate(() => {
+          const row = document.querySelector('.instructions .is-next'), marker = document.querySelector('[data-marker]'), box = row.closest('.rounds-box');
+          return {same: [...row.cells].every(cell => getComputedStyle(cell).backgroundColor === getComputedStyle(marker).backgroundColor), line: document.querySelector('[data-numbers]').textContent.split('\n').find(text => text.includes('▸'))?.replace(/\D/g, ''),
+            fits: box.scrollWidth <= box.clientWidth, page: document.documentElement.scrollWidth <= innerWidth, heads: [...box.querySelectorAll('th')].every(node => node.scrollWidth <= node.clientWidth), stop: box.tabIndex};
+        });
+        assert.deepEqual(look, {same: true, line: '5', fits: true, page: true, heads: true, stop: -1});
+        await press(page, 'run');
+        assert.ok((await rows()).every(row => !row.includes('Next')), 'nothing is next after the end');
+        await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('22', '23'));
+        assert.ok(await page.locator('.is-stale [data-instructions]').isVisible(), 'the old table stays, and looks old');
+        // A line that is built as two instructions has two rows, and the widest line still fits.
+        await page.fill('[data-code]', '.data\nlong_name:\n    .dword 5\n.text\n.globl _start\n_start:\n    la t0, long_name\n    addiw t2, t1, -2048\n    ld t1, -2048(t0)\n    beq t1, x0, long_label\nlong_label:\n    .word 0\n');
+        await press(page, 'step-button');
+        const all = await rows();
+        assert.equal(all.length, 6);
+        assert.match(all[1], /^▸Next: /);
+        assert.match(all[4], / \| beq t1, x0, long_label$/);
+        assert.match(all[5], / \| 0x00000000 \| only a number$/);
+        assert.ok(await page.evaluate(() => { const box = document.querySelector('[data-instructions] .rounds-box'); return box.scrollWidth <= box.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), `fits at ${width} px`);
+        // The chapter's other two forms: a distance in place of a label, and instructions in the Memory table.
+        await go('instructions/branch-distance/'); await openStep(page, 'run'); await press(page, 'step-button'); await press(page, 'step-button');
+        assert.match((await rows())[1], / \| beq t0, x0, \.\+12$/);
+        assert.match((await rows())[4], /^▸Next: /);
+        await go('instructions/find-registers/'); await openStep(page, 'run'); await press(page, 'step-button');
+        assert.equal(await page.locator('[data-instructions]').count(), 0);
+        assert.deepEqual(await page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].slice(1).map(cell => cell.innerText.trim()).join(' | '))), ['code | 0x00628e33 | t0']);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.deepEqual(errors, []);
         await context.close();
       }

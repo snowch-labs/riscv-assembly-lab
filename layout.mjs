@@ -82,7 +82,7 @@ const list = (chapter, base) => `<ol class="lessons">
 ${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
 </ol>
 <ul class="extras">
-${[[chapter.practice, 'More practice: '], [chapter.extra, '']].filter(([unit]) => unit).map(([unit, before]) => `<li><a href="${base}${unit.folder}/">${before}${esc(unit.title)}</a> <span class="objective">${rich(unit.objective)}</span></li>`).join('\n')}
+${[[chapter.practice, 'More practice: '], [chapter.second, 'More practice: '], [chapter.extra, '']].filter(([unit]) => unit).map(([unit, before]) => `<li><a href="${base}${unit.folder}/">${before}${esc(unit.title)}</a> <span class="objective">${rich(unit.objective)}</span></li>`).join('\n')}
 </ul>`;
 
 // The parts of the plan, with each chapter's number and, for a chapter that has pages, the chapter.
@@ -186,21 +186,21 @@ ${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}<div class="rounds" data-rounds hidden></div>
+` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}<div class="rounds" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
 </section>`;
 
 export function lessonPage(course, chapter, unit) {
-  const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? undefined : all[at + 1];
+  const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, hex: unit.hex, whole: unit.whole, memory: unit.memory, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
-  // The practice page is the last one of its chapter.
+  const data = {key, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
   const past = after?.kind === 'practice' && following ? `<a href="../../${following.folder}/">Or go on to Chapter ${following.number}</a>` : '';
@@ -291,7 +291,7 @@ ${plain(part.code)}`).join('\n')}
 
 // Every program on this page is the learner's own. The challenges are here whole, so they can be read without scripts.
 export function playgroundPage(course) {
-  const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean).map(unit => {
+  const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean).map(unit => {
     const title = isTask(unit) ? `Chapter ${chapter.number} task` : unit.kind === 'lesson' ? `Lesson ${unit.number}` : `Chapter ${chapter.number} more practice`;
     return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`}];
   })));

@@ -12,7 +12,7 @@ import {COURSE} from '../content/course.mjs';
 import {contents} from '../layout.mjs';
 
 // The home page, and for each chapter its own page and one for each unit. Then the playground.
-const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.extra].filter(Boolean).length, 2);
+const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 2);
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 build(out);
@@ -125,7 +125,8 @@ test('a chapter task leads to more practice, and past it to the next chapter', (
 });
 test('the practice page leads on to the next chapter, or back to its own, and never to a first lesson', () => {
   for (const [i, chapter] of COURSE.chapters.entries()) {
-    const text = fs.readFileSync(path.join(out, chapter.folder, chapter.practice.folder, 'index.html'), 'utf8'), next = COURSE.chapters[i + 1];
+    const text = fs.readFileSync(path.join(out, chapter.folder, (chapter.second ?? chapter.practice).folder, 'index.html'), 'utf8'), next = COURSE.chapters[i + 1];
+    if (chapter.second) assert.match(fs.readFileSync(path.join(out, chapter.folder, chapter.practice.folder, 'index.html'), 'utf8'), /Next: more practice \(optional\)<\/a>/);
     const [, href, words] = /data-done[^]*?<a class="button" href="([^"]+)">([^<]+)</.exec(text);
     assert.deepEqual([href, words], next ? [`../../${next.folder}/`, `Next: Chapter ${next.number}: ${next.title}`] : ['../', `Back to Chapter ${chapter.number}`]);
     assert.ok(text.includes(`<a href="${href}">${words}</a></nav>`));

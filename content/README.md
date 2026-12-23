@@ -117,7 +117,8 @@ page with more practice.
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
 | `hex` | The page also writes each register in hexadecimal |
 | `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
-| `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, and `false` leaves a label out |
+| `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
+| `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps |
