@@ -73,7 +73,7 @@ export default {
       {phase: 'registers', regs: {t3: 10}, text: 'Only the 10 is in `t3` at the end. Which register gets the 230?'},
       {phase: 'registers', regs: {t3: 25}, text: 'The program made the second point brighter. The first point is at distance 0.'},
       {phase: 'registers', source: String.raw`\bl[dwh]u?\b`, text: 'Your load takes more than one byte, so the second point came along. A point takes one byte only.'},
-      {phase: 'again', source: String.raw`^(?![^]*\bdots\s*:)`, text: 'The page puts other numbers at `dots` to check your program, and that name is gone. Put the name back in line 2.'},
+      {phase: 'again', source: String.raw`^(?![^]*\bdots\s*:)`, text: 'The page puts other numbers at `dots` to check your program, and that name is gone. Put the name back in front of the numbers.'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},
       {phase: 'again', text: 'The 240 is right for this point only. The page put other numbers at `dots` and `t3` was not 10 more than the first one. Load the brightness as a number from 0 to 255, and add 10.'},
     ],

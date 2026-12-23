@@ -38,6 +38,7 @@ test('what a line stored, in words', () => {
   assert.equal(changes([{address: 1, value: 2}]), '');
   assert.equal(changes([row(5n, undefined, 'price')]), 'Now memory at `price` holds 5. ');
   assert.equal(changes([row(83, '`S`')]), 'Now memory at 70 holds 83, the letter `S`. ');
+  assert.equal(changes([row(33, '`!`')]), 'Now memory at 70 holds 33, the character `!`. ');
   assert.equal(changes([row(32, 'space'), row(0, '')]), 'Now memory at 70 holds 32, the space. Now memory at 70 holds 0. ');
   assert.equal(changes([row(0), row(0), row(0)]), 'Now 3 rows of the Memory table have changed. ');
 });

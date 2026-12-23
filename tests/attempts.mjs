@@ -769,7 +769,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['4(t1)', '0(t1)']], 'adds 10 to the count'], [[['4(t1)', '0(t1)'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The number 18 is the count'], [[['sw t2, 0(t1)', 'sd t2, 4(t1)']], 'stores 8 bytes'], [[['sw t2, 0(t1)', 'sw t2, 8(t1)']], 'where the second thing begins'],
       [[['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'went to the second thing'], [[['4(t1)', '12(t1)'], ['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'raised the price of the second thing'], [[['    sw t2, 0(t1)\n', '']], 'as they were'],
-      [[['8, 120', '8, 130'], ['    sw t2, 0(t1)\n', '']], 'right for this shop only'], [[['addi t2, t2, 10', 'li t2, 130'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'right for this shop only'], [[['la t1, stock', 'li t1, 69896'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'moved the program'],
+      [[['8, 120', '8, 130'], ['    sw t2, 0(t1)\n', '']], 'right for this shop only'], [[['addi t2, t2, 10', 'li t2, 130'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'right for this shop only'], [[['la t1, stock', 'li t1, 69896'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'moved the program'], [[['lw t2', 'lbu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lh t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sb t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sh t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lhu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'],
       [[['sw t2, 0(t1)', 'sw t1, 0(t2)']], 'Look at the register in brackets'], [[['stock:', 'shop:'], ['t1, stock', 't1, shop'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The name `stock` is gone'], [[['sw t2, 0(t1)', 'sw t2, 1(t1)']], 'Load the price, add 10'],
     ],
   },
@@ -783,7 +783,7 @@ export const ATTEMPTS = {
       [['    addi t2, t2, 1\n    addi t0, t0, 1\n    bne t1, x0, loop\n', '    addi t0, t0, 1\n    sltu t3, x0, t1\n    add t2, t2, t3\n    bne t1, x0, loop\n']],
     ],
     wrong: [
-      [[['li t2, 0', 'li t2, -2']], 'one letter is missing'], [[['bne', 'beq']], 'one letter only'], [[['    addi t2, t2, 1\n', '']], 'Nothing was counted'], [[['    addi t0, t0, 1\n', '']], 'never ends'], [[['bne t1, x0, loop', 'j loop']], 'Which line should end the loop'],
+      [[['li t2, 0', 'li t2, -2']], 'one too low'], [[['bne', 'beq']], 'goes round again only when'], [[['    addi t2, t2, 1\n', ''], ['bne t1, x0, loop', 'bne t1, x0, loop\n    addi t2, t2, 1']], 'only 1 at the end'], [[['    li t2, 0\nloop:\n', 'loop:\n    li t2, 0\n']], 'only 1 at the end'], [[['    addi t2, t2, 1\n', '']], 'Nothing was counted'], [[['    li t2, 0\n', '    li t2, 0\n    li t3, 1\n']], 'has the 0 at the end in it'], [[['    addi t0, t0, 1\n', '']], 'never ends'], [[['bne t1, x0, loop', 'j loop']], 'Which line should end the loop'],
       [[['li t2, 0', 'la t2, word']], 'should have only the letters'], [[['bne t1, x0, loop', 'bne t1, x0, loop\n    li t2, 4']], 'right for this word only'], [[['Rain', 'Sun']], 'right for this word only'], [[['la t0, word', 'li t0, 69904'], ['li t2, 0', 'li t2, -1']], 'moved the program'],
       [[['    addi t2, t2, 1\n    addi t0, t0, 1\n', '    addi t0, t0, 1\n'], ['bne t1, x0, loop', 'beq t1, x0, done\n    addi t2, t2, 1\n    j loop\ndone:\n    addi t2, t2, 1\n    addi t2, t2, -1\n    bne t2, x0, over\n    li t2, 1\nover:']], 'a text with no letters'],
       [[['word:', 'name:'], ['t0, word', 't0, name'], ['li t2, 0', 'li t2, -1']], 'that name is gone'], [[['addi t0, t0, 1', 'addi t0, t0, 8']], 'should have only the letters'],
@@ -814,6 +814,7 @@ export const ATTEMPTS = {
       [['li t2, 6', 'li t2, 5'], ['    beq t3, x0, done\n', '']],
     ],
     wrong: [
+      [[['Barcelona', 'Barce']], 'the name Valencia'], [[['sb x0, 0(t1)', 'sb x0, -1(t1)']], 'Oslo and Paris'],
       [[['li t2, 6', 'li t2, 4']], 'one letter shorter'], [[['    sb x0, 0(t1)\n', '']], 'would not find its end'], [[['.zero 6', '.zero 7']], 'should stay as it was'], [[['li t2, 6', 'li t2, 7']], 'the 0 also fits'], [[['li t2, 6', 'li t2, 9']], 'the 0 also fits'],
       [[['la t1, room', 'li t1, 69938'], ['li t2, 6', 'li t2, 5']], 'moved the program'], [[['bne t2, x0, loop', 'j loop']], 'the 0 also fits'],
       [[['    addi t2, t2, -1\n', '']], 'the 0 also fits'], [[['li t2, 6', 'li t2, 5'], ['sb x0, 0(t1)', 'sb x0, 0(t1)\n    sb x0, 1(t1)']], 'Which line stores a byte after'], [[['.zero 6', '.asciz "Barce"'], ['    sb t3, 0(t1)\n', ''], ['li t2, 6', 'li t2, 5']], 'should stay as it was'],
@@ -829,7 +830,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[["' '", '0']], 'a text of two words'], [[['beq t1, t3, done', 'beq t1, x0, done']], 'a text of two words'], [[['    beq t1, t3, done\n    addi t2, t2, 1\n', '    beq t1, t3, done\n    addi t2, t2, 1\n    beq t1, x0, done\n']], 'has the 0 at the end of the text in it'],
-      [[['Monday', 'Monday ']], 'other texts without a space'], [[['    beq t1, t3, done\n', '    beq t1, t3, done\n    bne t1, x0, done\n']], 'Nothing was counted'], [[['done:\n', 'done:\n    li t2, 6\n']], 'other texts without a space'],
+      [[['Monday', 'Monday ']], 'other texts without a space'], [[['    beq t1, t3, done\n', '    beq t1, t3, done\n    bne t1, x0, done\n']], 'The count is 0 at the end'], [[['    addi t2, t2, 1\n', ''], ['beq t1, t3, done', 'beq t1, x0, done']], 'The count is 0 at the end'], [[['beq t1, t3, done', "beq t1, ' ', done"]], 'a number where a register should be'], [[['done:\n', 'done:\n    li t2, 6\n']], 'other texts without a space'],
       [[['    addi t0, t0, 1\n', '']], 'never ends'], [[["' '", "'x'"]], 'There is no space in this text'], [[['la t0, text', 'li t0, 69916'], ['    beq t1, t3, done\n', '    beq t1, t3, done\n    beq t1, x0, done\n']], 'moved the program'],
     ],
   },
@@ -839,7 +840,7 @@ export const ATTEMPTS = {
       [[YOURS, COPY]], [[YOURS, 'addi t2, t2, -1\n    beq t2, x0, done\nloop:\n    lbu t3, 0(t0)\n    beq t3, x0, done\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    addi t2, t2, -1\n    bne t2, x0, loop\ndone:\n    sb x0, 0(t1)']],
       [[YOURS, 'add t4, t1, t2\n    addi t4, t4, -1\nloop:\n    bgeu t1, t4, done\n    lb t3, 0(t0)\n    beqz t3, done\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    j loop\ndone:\n    sb x0, 0(t1)']],
       [[YOURS, 'li t5, 1\nloop:\n    sb x0, 0(t1)\n    beq t2, t5, done\n    lbu t3, 0(t0)\n    beq t3, x0, done\n    sb t3, 0(t1)\n    sb x0, 1(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    addi t2, t2, -1\n    j loop\ndone:']],
-      [[YOURS, COPY.replace('    beq t3, x0, done\n', '')]], [[YOURS, COPY.replace('    j loop', '    sb x0, 0(t1)\n    j loop')]],
+      [[YOURS, COPY.replace('    j loop', '    sb x0, 0(t1)\n    j loop')]],
     ],
     wrong: [
       [[[YOURS, 'loop:\n    lbu t3, 0(t0)\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    bne t3, x0, loop']], 'went on after the end of the room'], [[[YOURS, COPY.replace('\n    sb x0, 0(t1)', '')]], 'Store the 0 after the copy yourself'],
@@ -848,7 +849,7 @@ export const ATTEMPTS = {
       [[[YOURS, 'li t2, 5\nloop:\n    lbu t3, 0(t0)\n    beq t3, x0, done\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    addi t2, t2, -1\n    bne t2, x0, loop\ndone:\n    sb x0, 0(t1)']], 'other sizes in `t2`'],
       [[[YOURS, 'addi t2, t2, -1\nloop:\n    lbu t3, 0(t0)\n    beq t3, x0, done\n    sb t3, 0(t1)\n    addi t0, t0, 1\n    addi t1, t1, 1\n    addi t2, t2, -1\n    bne t2, x0, loop\ndone:\n    sb x0, 0(t1)']], 'a room of 1 byte'],
       [[[YOURS, COPY.replace('loop:\n', 'addi t2, t2, -1\nloop:\n')]], 'one letter more'], [[[YOURS, COPY.replace('    addi t0, t0, 1\n', '')]], 'In each round, look at two things'],
-      [[['.zero 6', '.zero 9']], 'should stay as it was'], [[['.zero 6', '.asciz "Eleph"']], 'should stay as it was'], [[['la t1, room', 'li t1, 69941'], [YOURS, COPY]], 'moved the program'], [[[YOURS, COPY.replace('beq t2, x0, done', 'nop')]], 'went on after the end of the room'],
+      [[[YOURS, COPY.replace('    beq t3, x0, done\n', '')]], 'from after the end of the text'], [[['.zero 6', '.zero 9']], 'should stay as it was'], [[['.zero 6', '.asciz "Eleph"']], 'should stay as it was'], [[['la t1, room', 'li t1, 69941'], [YOURS, COPY]], 'moved the program'], [[[YOURS, COPY.replace('beq t2, x0, done', 'nop')]], 'went on after the end of the room'],
     ],
   },
   'text/more-practice': {

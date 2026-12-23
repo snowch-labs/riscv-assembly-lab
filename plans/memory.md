@@ -110,6 +110,7 @@ In the task there is no loop yet.
 - Right answers of every kind pass: a count that starts at -1, a load of 8 bytes with a mask, a test at the
   top or at the bottom of the loop.
 - An answer uses only instructions that the learner has met by then. A test checks it.
+- A hint names an instruction, never the number of a line, because the learner may have added a line above.
 - "Place" means an address or a position in a list, never both in one lesson. In this chapter a letter has a
   distance, and "room" is the part of memory that a text may use.
 

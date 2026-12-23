@@ -76,7 +76,8 @@ const NEEDS = {
 function operands(op, code, rows) {
   const shape = MOVES.includes(op) ? ['register', 'place'] : SHAPE[op];
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
-  const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
+  // A space or a comma between single quotation marks is a number, and not a part of the line.
+  const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').replace(/'[ ,]'/g, "'x'").split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
   // What is wrong with a part that should be a register.
   const noRegister = (part, lower = part.toLowerCase()) => {

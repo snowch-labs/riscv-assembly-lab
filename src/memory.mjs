@@ -37,5 +37,5 @@ export function rows(wanted, held, before, registers) {
 export function changes(all) {
   const changed = all.filter(({was}) => was !== undefined);
   if (changed.length > 2) return `Now ${changed.length} rows of the Memory table have changed. `;
-  return changed.map(({address, name, value, letter}) => `Now memory at ${name ? `\`${name}\`` : address} holds ${letter ? `${value}, the ${letter.startsWith('`') ? 'letter ' : ''}${letter}` : value}. `).join('');
+  return changed.map(({address, name, value, letter}) => `Now memory at ${name ? `\`${name}\`` : address} holds ${letter ? `${value}, the ${/^`[a-z]`$/i.test(letter) ? 'letter ' : letter.startsWith('`') ? 'character ' : ''}${letter}` : value}. `).join('');
 }

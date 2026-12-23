@@ -54,7 +54,7 @@ ${ENDING}`,
     hints: [
       {phase: 'endless', text: 'The loop never ends. In each round the address in `t0` has to go up by 1, also when a character stays as it is. The loop has to leave at the 0.'},
       {phase: 'crash', text: 'The program used an address where it has no memory. Does the loop leave when it has loaded the 0 at the end of the text?'},
-      {phase: 'memory', source: String.raw`^(?![^]*\btext\s*:)`, text: 'The name `text` is gone, so the page cannot find your text. Put the name back in line 2.'},
+      {phase: 'memory', source: String.raw`^(?![^]*\btext\s*:)`, text: 'The name `text` is gone, so the page cannot find your text. Put the name back in front of the text.'},
       {phase: 'memory', holds: {text: 'Rain at 7!'}, text: 'The text in memory is as it was. Load each character, take 32 off if the character is a small letter, and store the result at the same address.'},
       {phase: 'memory', holds: {text: 'RA'}, text: 'The letters after the first small a are gone. A letter takes one byte. Does your store change only one byte?'},
       {phase: 'memory', holds: {text: '2AIN'}, text: 'The R at the start was a capital already, and your program took 32 off all the same. Change a character only if its number is from 97 to 122.'},

@@ -91,6 +91,11 @@ test('hints are for the learner, and never hold the answer', () => {
   }
 });
 
+// A learner may have added a line above. The first four chapters still have such hints.
+test('a hint names an instruction and not the number of a line', () => {
+  for (const chapter of COURSE.chapters.slice(4)) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) for (const {text} of fix.hints) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
+});
+
 test('a goal shows what Output should show as a block, and never in a sentence', () => {
   const shows = units.filter(unit => unit.fix?.expect.out);
   assert.ok(shows.length > 1);
