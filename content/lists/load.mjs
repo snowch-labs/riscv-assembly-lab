@@ -18,7 +18,7 @@ export default {
   title: 'Load a number from memory',
   objective: 'Get a number that is not in a register.',
   intro: [
-    'A processor has only a few registers, so programs keep most numbers in memory. Memory is a long row of numbered places. The number of a place is called its address.',
+    'The processor has only 32 registers, so programs keep most numbers in memory. Memory is a long row of numbered places. The number of a place is called its address.',
     'Lines 1 to 3 put the number 250 in memory, and the name `price` marks its place. Two instructions are new. The name `la` is short for load address, and `ld` is short for load doubleword. A doubleword has 64 bits, as many as a register.',
   ],
   program: program('price', 250, `    la t0, price

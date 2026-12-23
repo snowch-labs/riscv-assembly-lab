@@ -14,7 +14,7 @@ const table = ({head, rows}) => `<div class="table-box"><table>
 ${rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(cell => `<td>${rich(cell)}</td>`).join('')}</tr>`).join('\n')}
 </tbody>
 </table></div>`;
-const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.strong ? `<p><strong>${rich(item.strong)}</strong> ${rich(item.text)}</p>` : item.table ? table(item.table) : plain(item.code)).join('\n');
+const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.head ? `<h3>${rich(item.head)}</h3>` : item.list ? bullets(item.list) : item.strong ? `<p><strong>${rich(item.strong)}</strong> ${rich(item.text)}</p>` : item.table ? table(item.table) : plain(item.code)).join('\n');
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
