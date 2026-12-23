@@ -91,9 +91,9 @@ test('hints are for the learner, and never hold the answer', () => {
   }
 });
 
-// A learner may have added a line above. The first four chapters still have such hints.
+// A learner may have added a line above.
 test('a hint names an instruction and not the number of a line', () => {
-  for (const chapter of COURSE.chapters.slice(4)) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) for (const {text} of fix.hints) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
+  for (const chapter of COURSE.chapters) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
 });
 
 test('a goal shows what Output should show as a block, and never in a sentence', () => {

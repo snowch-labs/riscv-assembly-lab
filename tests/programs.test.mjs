@@ -42,7 +42,8 @@ async function stepped(engine) {
   for (let state = await engine.step({restart: true}); ; state = await engine.step({})) {
     lines.push(state.ran);
     if (!state.live) return {lines, state};
-    assert.ok(lines.length < 200, 'too many steps');
+    // A loop that goes on to the end of its memory takes some 15000 steps.
+    assert.ok(lines.length < 20000, 'too many steps');
   }
 }
 
