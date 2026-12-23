@@ -135,17 +135,27 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     on.busy?.();
   }
 
-  // Returns nothing when the program is built, and otherwise how it went wrong.
+  // The program is not to run, or its build was cut off.
+  function halted() {
+    next = 0; stepping = false; ui.restart.hidden = true;
+    if (shown) stale(true);
+    missed = here;
+    say('You stopped it.');
+    drawEditor();
+    return 'stopped';
+  }
+  // Returns nothing when the program is built and may run, and otherwise what came instead.
   async function build(ask, stage) {
+    if (stopped) return halted();
     if (built === text()) return;
     built = null;
     stage('Building\u2026', 'compiling');
     const source = text(), reply = await ask('build', {source});
     stage('Running\u2026', 'running');
-    if (reply.ok) { built = source; builds++; failed = false; return; }
+    if (reply.ok) { built = source; builds++; failed = false; return stopped ? halted() : undefined; }
+    if (reply.stage === 'stopped') return halted();
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
-    if (reply.stage === 'stopped') { missed = here; say('You stopped it.'); drawEditor(); return 'stopped'; }
     failed = true;
     say('The program did not build, so nothing ran.');
     const help = buildHelp(source, reply), told = on.buildFailed?.(source, reply, help);
@@ -154,10 +164,11 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   }
   // What the program did stays on the page while the lesson checks it.
   function running() { ui.stop.hidden = false; if (!reported) say('Running.'); }
-  let stopping;
+  let stopping, stopped = false;
   async function work(task) {
     if (busy) return;
     setBusy(true);
+    stopped = false;
     // A machine that is ready at once needs no words.
     let waiting = '', long = false;
     reported = false;
@@ -236,9 +247,9 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
-  // A stop that arrives while the program is only being loaded has no effect. So it is
-  // asked again until the run is over.
-  ui.stop.addEventListener('click', () => { interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
+  // The machine can only stop what it is doing. A stop that comes between two requests is
+  // remembered here, and the next one is not sent. It is also asked again until the run is over.
+  ui.stop.addEventListener('click', () => { stopped = true; interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
