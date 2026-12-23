@@ -93,7 +93,7 @@ fieldset{margin:.6rem 0;padding:0;border:0;min-width:0;display:grid;gap:.5rem}
 /* In a narrow column, as beside the program at 820 px, the letters get a little smaller, so that no heading is cut. */
 .memory .rounds-box{container-type:inline-size}.memory table{font-size:clamp(.75rem,calc(100cqi/22),1rem)}
 .memory td,.memory th{vertical-align:top;padding-inline:.35rem}.memory td:nth-child(3){font-weight:700;white-space:normal}.memory .is-changed{box-shadow:none}.memory .is-changed td:nth-child(3){box-shadow:inset 0 0 0 2px var(--accent)}.memory tr>:last-child{white-space:normal}
-.instructions td,.instructions th{padding-inline:.35rem}.instructions tr>:last-child{white-space:normal}.instructions .rounds-box{container-type:inline-size}.instructions table{font-size:clamp(.75rem,calc(100cqi/25),1rem)}
+.instructions td,.instructions th{padding-inline:.3rem}.instructions tr>:last-child{white-space:normal}.instructions .rounds-box{container-type:inline-size}.instructions table{font-size:clamp(.75rem,calc(100cqi/26),1rem)}
 .instructions tr.is-next>*{background:var(--code-next);color:var(--code-ink)}.instructions tr.is-next>:first-child{box-shadow:inset 4px 0 var(--mark)}
 .is-stale .register,.is-stale .output,.is-stale .rounds{border-style:dashed;opacity:.7}
 .output{margin:.3rem 0 .8rem;padding:.6rem .8rem;border:1px solid var(--soft);border-radius:.5rem;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere;min-height:3rem;max-height:16rem;overflow:auto}
