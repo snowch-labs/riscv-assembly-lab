@@ -4,7 +4,8 @@ This is a course in RISC-V assembly that runs in the browser. It starts from the
 beginning and goes one short lesson at a time.
 
 The course is being built. There is nothing to try yet. Chapter 1 is written, and
-its programs can run here when the runtime, the part that runs them, is released.
+so is a playground for your own programs. Programs can run here when the runtime, the
+part that runs them, is released.
 
 ## Work on the course
 
@@ -104,6 +105,7 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 | `src/header.mjs` | Puts the shared header and Settings on every page |
 | `src/steps.mjs` | Shows a lesson as four steps |
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
+| `src/playground.mjs`, `src/programs.mjs` | The playground page, and the learner's own programs, kept in the browser |
 | `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |
 
 ## Licence

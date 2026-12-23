@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: MIT
+// The playground: a blank program, and challenges for someone who has done Chapter 1.
+// A challenge is checked like a lesson's program to mend. README.md describes the fields.
+import {asm, ENDING, WRITE} from './system.mjs';
+
+const lines = text => asm`
+# The message
+.section .rodata
+message:
+    .ascii "${text}"
+.equ length, . - message
+
+.text
+.globl _start
+_start:
+    # Show the message
+    li a0, 1
+    la a1, message
+    li a2, length
+    li a7, ${WRITE}
+    ecall
+
+${ENDING}`;
+
+// The two numbers that the third challenge starts with are not both in the program.
+const START = String.raw`^(?![\s\S]*\b(?:li|addi)\s+t0\s*,(?:\s*(?:x0|zero)\s*,)?\s*3\b)|^(?![\s\S]*\b(?:li|addi)\s+t1\s*,(?:\s*(?:x0|zero)\s*,)?\s*8\b)`;
+
+export default {
+  folder: 'playground',
+  title: 'Playground',
+  objective: 'Write your own programs, or try a challenge.',
+  lead: 'Write your own programs here, run them, and watch the registers. Nothing you do here changes a lesson.',
+  blank: asm`
+.text
+.globl _start
+_start:
+    # Your code here
+
+
+${ENDING}`,
+  can: [
+    'run a whole program, or one instruction at a time',
+    'show each register that your program names, and what the program sends to Output',
+    'keep your programs in this browser, under names that you choose',
+    'save a program as a file, so that you can use it on a Linux computer',
+  ],
+  cannot: [
+    'show what is in memory',
+    'build one program from several files',
+    'let you type something into a program while it runs',
+  ],
+  challenges: [
+    {
+      id: 'play.lines',
+      title: 'Three lines',
+      objective: 'Show three lines with one message.',
+      fix: {
+        goal: ['Output should show these three lines:', {code: 'Red\nGreen\nBlue'}, 'You need to change only the text on line 4. Lesson {first-program} shows how a line ends.'],
+        program: lines(String.raw`Red Green Blue\n`),
+        expect: {out: 'Red\nGreen\nBlue'},
+        hints: [
+          {phase: 'output', out: '^$', text: 'Nothing showed. Only the text on line 4 needs a change, and it stays between its quotation marks.'},
+          {phase: 'output', out: '\\0$', text: 'The lines are right. But `.asciz` also sends one more character, a zero that does not show. Use `.ascii` as line 4 did.'},
+          {phase: 'output', out: '/n', text: 'The slash leans the wrong way. Compare it with the one at the end of the text.'},
+          {phase: 'output', out: '^Red ?n ?Green ?n ?Blue', text: 'The backslash is missing. It and the `n` after it belong together.'},
+          {phase: 'output', out: '^Red Green Blue$', text: 'It still shows one line. What stands for the end of a line inside the text?'},
+          {phase: 'output', out: String.raw`^Red *\n *Green *\n *Blue *$`, text: 'The three lines are there, but one has an extra space. A space next to a newline is part of the text too.'},
+          {phase: 'output', out: String.raw`^Red\n+Green\n+Blue\n*$`, text: 'There is an empty line. Each newline ends one line, so two together leave a gap.'},
+          {phase: 'output', out: String.raw`^[^\n]*\n[^\n]*$`, text: 'That is two lines. One more has to end early.'},
+        ],
+        general: 'Compare Output with the goal, one line at a time. Capital letters count too.',
+        pass: 'One message can hold as many lines as you like. Each newline ends one of them.',
+      },
+    },
+    {
+      id: 'play.bill',
+      title: 'The wrong bill',
+      objective: 'Find two faults by stepping.',
+      fix: {
+        goal: ['A shop adds up three prices: 4, 6 and 10. The total should be 20, but this program gets it wrong. Two lines have a fault. Use Step to find them. The program should:', {list: [
+          'leave each price in its own register',
+          'put the total in `t2`',
+        ]}],
+        program: asm`
+.text
+.globl _start
+_start:
+    # Three prices
+    li t0, 4
+    li t1, 6
+    li t3, 10
+
+    # The total
+    add t1, t0, t1
+    add t2, t0, t3
+
+${ENDING}`,
+        expect: {t0: 4, t1: 6, t3: 10, t2: 20},
+        again: [
+          {name: 't0', register: 't0', from: 4, to: 19, expect: {t0: 19, t1: 6, t3: 10, t2: 35}},
+          {name: 't1', register: 't1', from: 6, to: 7, expect: {t0: 4, t1: 7, t3: 10, t2: 21}},
+          {name: 't3', register: 't3', from: 10, to: 100, expect: {t0: 4, t1: 6, t3: 100, t2: 110}},
+        ],
+        hints: [
+          {phase: 'registers', regs: {t1: 10, t2: 14}, text: 'One price has changed. Step until line 10 has run and see which register gets the sum. Line 11 has a fault of its own.'},
+          {phase: 'registers', regs: {t1: 10, t2: 20}, text: 'The total is right, but the price in `t1` is lost. The first sum needs a place of its own.'},
+          {phase: 'registers', wrong: ['t0', 't1', 't3'], text: 'One of the three prices has changed. They should only be read.'},
+          {phase: 'registers', regs: {t2: 14}, text: 'That is 4 + 10, so the second price is missing. Which line should have added it?'},
+          {phase: 'registers', regs: {t2: 16}, text: 'That is 6 + 10, so the first price is missing. Which line should have added it?'},
+          {phase: 'registers', regs: {t2: 10}, text: 'The total is 10, so part of the bill is missing. Step through the two `add` lines and watch the total after each one.'},
+          {phase: 'start', text: 'Nearly. This works only if `t2` holds 0 before you put anything in it. On another computer it may not.'},
+          {phase: 'again', text: 'The total is right for these prices only. The page tried others, and the total did not follow. Let the processor add the registers.'},
+        ],
+        general: 'Step through the two `add` lines. After each one, ask which register got the sum, and whether that is where you want it.',
+        pass: 'You found both faults. The page also tried other prices, and the total was right each time.',
+      },
+    },
+    {
+      id: 'play.swap',
+      title: 'Change places',
+      objective: 'Swap the numbers in two registers.',
+      fix: {
+        goal: ['This program puts 3 in `t0` and 8 in `t1` when it starts. Make the two numbers change places. At the end:', {list: [
+          'the number from `t1` should be in `t0`',
+          'the number from `t0` should be in `t1`',
+        ]}, 'You may use other registers on the way.'],
+        program: asm`
+.text
+.globl _start
+_start:
+    # Two numbers
+    li t0, 3
+    li t1, 8
+
+    # Your code here
+
+
+${ENDING}`,
+        expect: {t0: 8, t1: 3},
+        again: [
+          {name: 't0', register: 't0', from: 3, to: 20, expect: {t0: 8, t1: 20}},
+          {name: 't1', register: 't1', from: 8, to: 30, expect: {t0: 30, t1: 3}},
+        ],
+        hints: [
+          {phase: 'registers', source: START, text: 'The program now starts with other numbers. Put 3 in `t0` and 8 in `t1` again, as on the first two lines before. Then write lines after them that make the numbers change places.'},
+          {phase: 'registers', regs: {t0: 3, t1: 8}, text: 'Both numbers are still where they began. Adding 0 to a number gives the same number, so an `add` with `x0` makes a copy.'},
+          {phase: 'registers', regs: {t0: 8, t1: 8}, text: 'Now both hold 8, and the 3 is gone. Writing to a register loses what was there. Where could the 3 wait?'},
+          {phase: 'registers', regs: {t0: 3, t1: 3}, text: 'Now both hold 3, and the 8 is gone. Writing to a register loses what was there. Where could the 8 wait?'},
+          {phase: 'start', text: 'Nearly. This works only if another register holds 0 to begin with. On another computer it may not. Only `x0` is always 0.'},
+          {phase: 'again', source: START, text: 'The program now starts with other numbers. Put 3 in `t0` and 8 in `t1` again, as on the first two lines before. Then write lines after them that make the numbers change places.'},
+          {phase: 'again', text: 'The two numbers are right this time only. The page began with others, and they did not change places. Copy the registers, whatever they hold.'},
+        ],
+        general: 'You want to swap two full glasses, and you have a third one that is empty. What do you pour first?',
+        pass: 'The numbers changed places. The page also tried other numbers, and that worked too. The usual way is a third register, which keeps one number safe while the other moves.',
+      },
+    },
+    {
+      id: 'play.five',
+      title: 'Five times',
+      objective: 'Multiply with additions only.',
+      fix: {
+        goal: ['Multiply the number in `t0` by five, using only what you know from Chapter 1. Your program should:', {list: ['put the answer in `t1`', 'leave the number in `t0` as it is']}, 'It can be done with three `add` lines, but any number of lines is right.'],
+        program: asm`
+.text
+.globl _start
+_start:
+    # One number
+    li t0, 4
+
+    # Your code here
+
+
+${ENDING}`,
+        expect: {t0: 4, t1: 20},
+        again: [{name: 't0', register: 't0', from: 4, to: 9, expect: {t0: 9, t1: 45}}],
+        hints: [
+          {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. It should only be read. Use `t1` for the answer.'},
+          {phase: 'registers', regs: {t1: 0}, text: 'Nothing is in `t1` yet. An `add` may read the same register twice. What does that give?'},
+          {phase: 'registers', regs: {t1: 8}, text: 'That is two times the number. A good start.'},
+          {phase: 'registers', regs: {t1: 12}, text: 'That is three times the number. Go on.'},
+          {phase: 'registers', regs: {t1: 16}, text: 'That is four times the number. One more to go.'},
+          {phase: 'registers', regs: {t1: 24}, text: 'That is six times the number, one too many.'},
+          {phase: 'registers', regs: {t1: 32}, text: 'That is eight times the number. Each time you add `t1` to itself it doubles.'},
+          {phase: 'start', text: 'Nearly. This works only if `t1` holds 0 before you put anything in it. On another computer it may not.'},
+          {phase: 'again', text: 'The number 20 is right for 4 only. The page tried 9, and the answer did not follow. Read `t0` itself, whatever it holds.'},
+        ],
+        general: 'Step through your lines. After each one, work out how many times the first number is in `t1` now.',
+        pass: 'Your program multiplies by five. The page also tried another number, and the answer was right. With additions only, three lines are enough: twice the number, four times, and then once more.',
+      },
+    },
+  ],
+};

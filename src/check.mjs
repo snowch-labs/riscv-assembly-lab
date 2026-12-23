@@ -19,7 +19,11 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
 export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
 const code = source => source.replace(/#.*/g, '');
-const copies = again => again.register in again.expect;
+// A register that should hold the changed number at the end may get it from another one, so
+// the page also changes the number wherever it is first seen. If the number should move
+// somewhere else, only its own register counts: two numbers typed the other way round
+// would pass if any register did.
+const copies = again => String(again.expect[again.register]) === String(again.to);
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.

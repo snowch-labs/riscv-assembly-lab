@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {COURSE} from './content/course.mjs';
-import {chapterPage, extraPage, homePage, lessonPage} from './layout.mjs';
+import {chapterPage, extraPage, homePage, lessonPage, playgroundPage} from './layout.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -42,6 +42,7 @@ export function build(out, {pin, block} = pinned()) {
   write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
   write('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')));
   write('index.html', homePage(course));
+  write(`${course.playground.folder}/index.html`, playgroundPage(course));
   for (const chapter of course.chapters) {
     write(`${chapter.folder}/index.html`, chapterPage(course, chapter));
     for (const unit of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit));

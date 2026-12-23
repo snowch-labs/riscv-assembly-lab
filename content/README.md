@@ -2,7 +2,8 @@
 
 A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
-numbers and the last lines that every program shares.
+numbers and the last lines that every program shares. `playground.mjs` holds the
+blank program and the challenges of the playground page. A challenge is a `fix` with a title.
 
 ## How to plan a chapter
 
@@ -106,6 +107,11 @@ In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block
 hint is used when everything it names is true. The first one that fits is shown, so
 put the particular ones first. `tests/attempts.mjs` holds right and wrong answers for
 every program to mend. Add to it whenever a hint is added.
+
+In `again` the page changes the number `from` in `register` to `to` and expects `expect`. If
+the register should still hold `to` at the end, the learner may also have brought the number
+there from another register. If it should hold something else, only `register` itself counts.
+So a program that should move numbers cannot pass by typing them somewhere else.
 
 ## The kinds of hint
 

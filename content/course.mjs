@@ -13,6 +13,7 @@ import end from './chapter-1/end.mjs';
 import task from './chapter-1/task.mjs';
 import practice from './chapter-1/practice.mjs';
 import linux from './chapter-1/linux.mjs';
+import playground from './playground.mjs';
 
 const course = {
   name: 'RISC-V Assembly',
@@ -31,6 +32,7 @@ const course = {
     ],
     plan: 'Chapters 1 to 6 are the main course, and they end with a project. The chapters after that are optional.',
   },
+  playground,
   chapters: [{
     number: 1,
     folder: 'chapter-1',
@@ -48,8 +50,8 @@ const course = {
 // number depends on the order. In text, {end} stands for the number of the lesson `end`.
 // Programs and patterns are left as they are. So a lesson's name is the only one of its
 // kind in the whole course. The pages of a chapter also differ in their names.
-const NOT_TEXT = new Set(['program', 'answer', 'code', 'source', 'message', 'out', 'output', 'id']);
-export function numbered({chapters, ...rest}) {
+const NOT_TEXT = new Set(['program', 'blank', 'answer', 'code', 'source', 'message', 'out', 'output', 'id']);
+export function numbered({chapters, playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
@@ -64,6 +66,6 @@ export function numbered({chapters, ...rest}) {
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
-  return {...rest, chapters: fill(chapters)};
+  return {...rest, playground: fill({...playground, challenges: playground.challenges.map(item => ({...item, key: item.id}))}), chapters: fill(chapters)};
 }
 export const COURSE = numbered(course);

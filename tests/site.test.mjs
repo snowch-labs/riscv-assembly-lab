@@ -21,7 +21,7 @@ test('no runtime file is in the site or the repository', () => {
 });
 test('every page says that programs cannot run yet, and asks nothing of other sites', () => {
   const pages = files.filter(name => name.endsWith('.html'));
-  assert.equal(pages.length, 12);
+  assert.equal(pages.length, 13);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
     if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
@@ -33,7 +33,7 @@ test('every page has its own Source and licences: the two warnings first, then t
   const site = path.join(out, 'pinned'), block = '<div data-runtime="a-release">The files of a release</div>\n';
   build(site, {pin: {runtimes: [{tag: 'a-release'}]}, block});
   const pages = fs.readdirSync(site, {recursive: true}).filter(name => name.endsWith('.html'));
-  assert.equal(pages.length, 12);
+  assert.equal(pages.length, 13);
   for (const name of pages) {
     const text = fs.readFileSync(path.join(site, name), 'utf8'), [section] = /(?<=<section id="source-and-licences"[^>]*>\n)[^]*?(?=<\/section>)/.exec(text) ?? [''];
     assert.match(section, /^<p>Use trusted code only\. Keep secrets out of the guest\b/, name);
@@ -47,9 +47,9 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
   build(site, trial);
   try {
     for (const {href, file} of [...trial.block.matchAll(/href="([^"]+)">([^<]+)<\/a>, /g)].map(([, href, file]) => ({href, file}))) assert.ok(label(file), `${file} has no plain name: ${href}`);
-    assert.match(trial.check('html'), /All 12 pages pass/);
+    assert.match(trial.check('html'), /All 13 pages pass/);
     // The check stops for any page that lacks a part of it, also for one with no Run button.
-    for (const name of ['chapter-1/stepping', 'chapter-1/task', 'chapter-1/more-practice', 'chapter-1/on-linux']) {
+    for (const name of ['chapter-1/stepping', 'chapter-1/task', 'chapter-1/more-practice', 'chapter-1/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
       for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a href="#source-and-licences" data-source-link>Source and licences</a>']) {
         assert.equal(whole.split(part).length, 2, `${name}: ${part.slice(0, 40)}`);
