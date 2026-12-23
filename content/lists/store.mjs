@@ -18,7 +18,7 @@ export default {
   title: 'Store a number in memory',
   objective: 'Change a number that is in memory.',
   intro: [
-    'An `ld` copies a number from memory to a register. For the way back there is `sd` and it copies a number from a register to memory. The name `sd` is short for store doubleword, and to store means to put in memory.',
+    'An `ld` copies a number from memory to a register. For the way back there is `sd` and it copies a number from a register to memory. The name `sd` is short for store doubleword.',
     'This program counts visitors. The number of visitors so far is in memory, and one more visitor comes in. Line 9 loads the number, line 10 adds 1, and line 11 stores the sum.',
   ],
   program: program('visitors', 99, `    la t0, visitors

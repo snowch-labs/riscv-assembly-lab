@@ -50,7 +50,7 @@ export default {
   why: [
     'Each thing takes 8 bytes here: 4 for the count and 4 for the price. So the second thing begins at distance 8, and its price is 4 bytes further on.',
     'One address is enough for all four numbers, because every thing has the same parts in the same order.',
-    'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` which is short for store word. It works in the same way as `sd` does.',
+    'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` which is short for store word. An `sw` works in the same way as `sd` does.',
   ],
   tries: ['Change the 12 in line 10 so that the program loads how many are left of the second thing. Decide on the distance first.'],
   takeaway: 'Keep the parts of a thing side by side. The address says which thing, and the distance says which part.',

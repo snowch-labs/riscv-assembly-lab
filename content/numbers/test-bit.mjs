@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'Programs often keep several small answers in one number, one bit for each. Then you need to look at one bit and leave out the others.',
-    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The instruction `andi` compares two numbers bit by bit. A bit of the answer is 1 only when that bit is 1 in both numbers.',
+    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The name `andi` is short for “and immediate”. A bit of the answer is 1 only when that bit is 1 in one number and in the other, and the second number stands in the line.',
   ],
   program: asm`
 .text
@@ -44,9 +44,8 @@ ${ENDING}`,
   run: 'Choose Step until line 8 has run.',
   why: [
     'The answer is 0x20 because bit 5 is on. If bit 5 were off, the answer would be 0. So 0 means off, and any other answer means on.',
-    'The name `andi` is short for “and immediate”. A bit has to be 1 in one number and in the other, and the second number stands in the line.',
     'A number that picks out bits, such as 0x20 here, is called a mask.',
-    'The instruction `ori` is short for “or immediate”. It works bit by bit too. A bit of its answer is 1 when that bit is 1 in one of the numbers or in both. So `ori` switches on each bit that is 1 in the mask, and leaves the other bits alone.',
+    'The name `ori` is short for “or immediate”. An `ori` works bit by bit too. A bit of its answer is 1 when that bit is 1 in one of the numbers or in both. So `ori` switches on each bit that is 1 in the mask, and leaves the other bits alone.',
   ],
   tries: ['Change 0xb4 to 0x94 and step through the program again. Bit 5 is off in 0x94. What is in `t1` now?'],
   takeaway: 'A mask with `andi` keeps the bits you ask for, and makes every other bit 0.',

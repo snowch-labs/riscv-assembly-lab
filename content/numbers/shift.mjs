@@ -7,7 +7,7 @@ export default {
   objective: 'See what a shift does to a negative number.',
   hex: true,
   intro: [
-    'A shift moves all the bits of a number to the left or to the right. The instruction `srli` moves the bits right and puts zeros in the empty places on the left.',
+    'A shift moves all the bits of a number to the left or to the right. The name `srli` is short for shift right logical. An `srli` moves the bits right, and logical means that zeros fill the empty places on the left.',
     'In decimal, moving the digits of 800 one place right gives 80, a tenth. Bits count in twos, so one place right gives a half. Two places give a quarter: from 8 you get 2.',
   ],
   program: asm`
@@ -44,9 +44,8 @@ ${ENDING}`,
   run: 'Choose Step until line 8 has run. Compare the first digits of the two numbers in hexadecimal.',
   why: [
     'The pattern began with ffff and now it begins with 3fff. The digit 3 is 0011. The two zeros came in from the left.',
-    'For a signed number there is `srai` and it fills the empty places with copies of the leftmost bit. So a negative number stays negative, and -8 gives -2.',
-    'The names `srli` and `srai` are short for shift right logical and shift right arithmetic. Logical means that zeros come in, and arithmetic means that the sign of the number stays.',
-    'The `i` at the end stands for immediate, because the number of places stands in the line. To the left there is only `slli` which is short for shift left logical. Each place makes a number twice as large.',
+    'For a signed number there is `srai` and it fills the empty places with copies of the leftmost bit. So a negative number stays negative, and -8 gives -2. The name `srai` is short for shift right arithmetic, and arithmetic means that the sign of the number stays.',
+    'The `i` at the end of both names stands for immediate, because the number of places stands in the line. To the left there is only `slli` which is short for shift left logical. Each place makes a number twice as large.',
   ],
   tries: ['Change -8 to 8 and step through the program again. Then change `srli` to `slli` and look at what four times 8 is.'],
   takeaway: 'Use `srli` for unsigned numbers and `srai` for signed numbers.',

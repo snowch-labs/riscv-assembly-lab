@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'A program can use the same lines more than once. The program jumps to those lines, and afterwards it has to come back to where it was.',
-    'The instruction `jal` jumps to a label, and it keeps the way back in a register. Later `jr` jumps to the address that a register holds. An address is a number that says where something is in memory.',
+    'The name `jal` is short for jump and link. A `jal` jumps to a label, and the link is the way back that `jal` keeps in a register. The name `jr` is short for jump register. Later a `jr` jumps to the address that a register holds. An address is a number that says where something is in memory.',
   ],
   program: asm`
 .text
@@ -49,8 +49,7 @@ ${ENDING}`,
   run: 'Choose Step until the program ends. Watch which line is next after each jump.',
   why: [
     'Line 5 jumped to line 11. When line 12 jumped to the address in `t0` the program went on with line 6. So `t1` became 14 and then 15.',
-    'The name `jal` is short for jump and link. The link is the way back that `jal` keeps in a register.',
-    'The name `jr` is short for jump to register, because the register holds the address to jump to. The address itself is a large number, and you do not need to know that number.',
+    'The address in `t0` is a large number, and you do not need to know that number.',
     'The `j` on line 7 jumps too, but it keeps no way back.',
   ],
   tries: ['Add the line below after line 5 and step through the program again. How many times does line 11 run, and what is in `t1` at the end?', {code: '    jal t0, twice'}],
