@@ -67,14 +67,14 @@ export default {
     ],
     hints: [
       {phase: 'crash', source: String.raw`\becall\b[^]*\bli\s+a7`, text: 'The request came too early. The system reads `a7` when the request is made. So the lines that fill `a0` and `a7` have to come before it.'},
-      {phase: 'crash', source: String.raw`\becall\b`, text: 'The request did not end the program. Compare `a7` with the number that means: end this program.'},
-      {phase: 'crash', text: 'The program ran on past its last line. Which instruction makes the request?'},
+      {phase: 'crash', source: String.raw`\becall\b`, text: 'The request did not end the program. Compare `a7` with the number that means: end this program. Every program before this one has it in its last three lines.'},
+      {phase: 'crash', text: 'The program ran on past its last line, because nothing makes the request. Which instruction does that? Below the lines that fill `a0` and `a7` is the place for it.'},
       {phase: 'status', source: String.raw`\becall\b[^]*\becall\b`, text: 'There are two requests now, and the first one still comes too early. The system puts its answer in `a0` and that is not 0. Keep only the request at the end.'},
       {phase: 'status', text: 'The program asked to end, but the exit status is not 0. Look at the number in `a0` when it asks.'},
       {phase: 'registers', text: 'The ending works now. But `t2` should hold 42, as line 7 worked out to begin with.'},
       {phase: 'again', text: 'The ending works now. But `t2` should come from line 7, which adds the two registers.'},
     ],
-    general: 'What has to be ready before the program makes its request?',
+    general: 'The last three lines end the program. Which two registers have to be ready before `ecall` makes the request?',
     pass: 'The program sets up its request first, and then makes it.',
   },
 };

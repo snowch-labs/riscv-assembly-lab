@@ -2,7 +2,7 @@
 // The playground: the learner's own programs and the challenges, in the same editor as
 // the lessons. Every change is kept at once, so there is nothing to save by hand.
 import {available, mountRunner} from './machine.mjs';
-import {REGISTER, buildHint, trials, verdict} from './check.mjs';
+import {REGISTER, advice, buildHint, trials, verdict} from './check.mjs';
 import {KEY, arrived, change, fileName, freeName, read} from './programs.mjs';
 import {saveFile} from './save-file.mjs';
 import {feedback, lookAt, mountWorkbench} from './workbench.mjs';
@@ -97,6 +97,8 @@ const wait = () => {
 // Whether the program in the editor has to stay: it runs, or it would be lost.
 const stay = () => wait() || lost && !confirm('This browser did not keep your program. Leave it, and lose your changes?');
 
+const told = new Set();                  // the hints that this page has given
+
 function mount() {
   bench = mountWorkbench(root, {registers: named, on: {
     busy() { main(); if (!bench.busy) reveal(); },
@@ -116,7 +118,7 @@ function mount() {
       const outcome = verdict(challenge.fix, current.source, await ask('trials', trials(challenge.fix)));
       if (outcome.pass) change(all => { if (!all.done.includes(challenge.id)) all.done.push(challenge.id); });
       passed = outcome.pass;
-      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'That is right.' : 'Not right yet.', outcome.text);
+      feedback($('fix-feedback'), outcome.pass, outcome.pass ? 'That is right.' : 'Not right yet.', advice(told, outcome), outcome.output);
       $('fix-feedback').hidden = false;
       $('next').textContent = nextChallenge() ? `Next challenge: ${nextChallenge().title}` : 'Write your own program';
       draw();

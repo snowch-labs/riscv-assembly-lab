@@ -68,7 +68,7 @@ ${ENDING}`,
     hints: [
       {phase: 'registers', wrong: ['t0'], text: 'The number in `t0` has changed. It should only be read. Work on the copy in `t2` instead.'},
       {phase: 'registers', regs: {t2: -10}, source: String.raw`\baddi\b[^]*\bnot\b`, text: 'The `not` writes a new number in `t2` so what you put there before it is lost. In which order do the two things have to happen?'},
-      {phase: 'registers', regs: {t2: -10}, text: 'Every bit is turned, and the answer is one too low. What comes after `not` when you make a negative?'},
+      {phase: 'registers', regs: {t2: -10}, text: 'Every bit is turned, and the answer is one too low. A negative needs one more step after `not` on a new line below line 8. What is that step?'},
       {phase: 'registers', regs: {t2: -11}, text: 'Now the answer is two too low. It was one too low before, so the 1 has to go the other way.'},
       {phase: 'registers', regs: {t2: -8}, text: 'Now the answer is one too high. Was 1 added twice, or added before the bits were turned as well?'},
       {phase: 'again', text: 'The answer -9 is right for 9 only. The page put other numbers in `t0` and the answer did not follow. Work it out from `t0` itself.'},
