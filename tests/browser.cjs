@@ -638,15 +638,45 @@ const layout = () => {
       await is(page, 'fix', 'Run and check');
       await context.close();
     });
-    await check('nothing of the runtime loads before the first run, and then only from its own folder', async () => {
-      const {page, context, go} = await open(live), seen = [];
-      context.on('request', request => seen.push(new URL(request.url())));
-      await go('chapter-1/first-program/'); await openStep(page, 'run');
-      assert.ok(seen.every(({href}) => href.startsWith(live)));
-      await press(page, 'run');
-      const folder = new URL('/runtime-riscv/', live).href;
-      assert.ok(seen.some(({href}) => href.startsWith(folder)));
-      assert.deepEqual(seen.map(({href}) => href).filter(href => !href.startsWith(live) && !href.startsWith(folder)), []);
+    await check('nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more', async () => {
+      const {page, context, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href;
+      let seen = [];
+      context.on('request', request => seen.push(request.url()));
+      const other = () => seen.filter(href => !href.startsWith(live)), wait = () => page.waitForTimeout(1500);
+      await go('chapter-1/first-program/'); await openStep(page, 'run'); await wait();
+      assert.deepEqual(other(), []);
+      await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
+      assert.ok(other().some(href => href.endsWith('/machine.gz')));
+      assert.deepEqual(other().filter(href => !href.startsWith(folder)), []);
+      await page.waitForTimeout(4000);
+      seen = [];
+      await go('chapter-1/stepping/'); await wait();
+      const early = new Set(other().map(href => href.split('/').at(-1)));
+      assert.ok(early.has('frame.html'));
+      assert.deepEqual([...early].filter(name => !['frame.html', 'frame.mjs', 'download.mjs', 'sw.js'].includes(name)), []);
+      assert.equal(page.workers().length, 0, 'the machine does not start');
+      assert.match(await page.locator('#code-runner-open').getAttribute('data-state'), /stopped/);
+      await context.close();
+    });
+    await check('Code runner shows the middle of the last five start times, and leaves out the opening that downloads', async () => {
+      const {page, context, errors, go} = await open(live), panel = page.locator('.start-times');
+      await go('chapter-1/first-program/'); await openStep(page, 'run'); await press(page, 'run');
+      // The runtime keeps its files a moment after the first run.
+      await page.waitForTimeout(6000);
+      for (let i = 0; i <= 5; i++) {
+        await page.click('#code-runner-open');
+        if (i < 5) assert.match(await panel.innerText(), new RegExp(`^Start times on this device\\s+${i} of 5 page openings so far\\. runtime-riscv v[\\d.]+(-rc\\.\\d+)?\\.$`));
+        else {
+          assert.match(await panel.innerText(), /^Start times on this device\s+Ready: \d+\.\d s \(limit 2 s\)\s+First result: \d+\.\d s \(limit 3 s\)\s+Middle of the last 5 page openings\. runtime-riscv v/);
+          assert.deepEqual(await page.evaluate(contrast), []);
+          if (shots) await page.screenshot({path: path.join(shots, 'start-times-390.png')});
+          break;
+        }
+        await page.reload(); await page.waitForSelector('article[data-ready]');
+        // A step back or a second run changes nothing.
+        await press(page, 'run'); await press(page, 'run');
+      }
+      assert.deepEqual(errors, []);
       await context.close();
     });
     await check('a runtime that does not arrive is not the learner\'s mistake, and the next try works', async () => {

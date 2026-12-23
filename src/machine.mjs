@@ -6,9 +6,11 @@
 import {machineBackend} from './shell/backends.mjs';
 import {mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
+import {preferenceKeys} from './shell/code-runner-settings.mjs';
+import {seconds, startTimes} from './start-times.mjs';
 
 const root = new URL('../', import.meta.url), client = {};
-let pin, runner, frame;
+let pin, runner, frame, times;
 
 // The pinned runtime, or null when there is none yet.
 export const available = () => pin ??= fetch(new URL('runtime.json', root), {cache: 'no-cache'})
@@ -30,22 +32,28 @@ const OTHER = 'Something went wrong on this page, not in your program. Load the 
 const plain = error => Object.assign(Error(WORDS[error.detail?.frameCode ?? error.code] ?? OTHER), {reload: false, cause: error});
 const READY = 'Getting ready\u2026';
 
-function createMachine() {
-  let asked = false, running = false, quiet;
+// `open` gives the runtime's frame, and `times` hears of each start.
+export function machine(open, times) {
+  let asked = false, running = false, quiet, frame;
   return {
     async boot({stage, crash}) {
       try {
-        frame = openRuntimeFrame((await available()).runtime_url, {title: 'The machine that runs your programs'});
+        times?.starting();
+        frame = await open();
         await frame.retry();
         quiet = frame.onEvent(({event, state}) => {
           if (event === 'network' && !running) stage(state === 'waiting' ? 'The network is slow. Still trying\u2026' : READY, 'starting');
           if (event === 'crash' && running) { running = false; crash(Error(WORDS.crash)); }
         });
         asked = true;
+        // Asked before the start, so it also says how many files were here already.
+        const hello = frame.call('hello');
+        hello.catch(() => { /* The start says why. */ });
         await frame.call('start', {}, (done, all) => stage(`${READY} ${Math.min(99, Math.round(done / all * 100))}%`, 'starting'));
-        const {features} = await frame.call('hello');
+        const {features, storage, keep, kept} = await hello;
         if (!['assembly', 'interrupt'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
         running = true;
+        times?.ready(storage && keep ? kept?.files ?? 0 : undefined, async () => (await frame.call('usage')).total.files);
       } catch (error) { throw plain(error); }
     },
     async exec({task}, {stage}) {
@@ -58,6 +66,8 @@ function createMachine() {
     },
   };
 }
+// The page's one frame. Opening it starts nothing.
+const openFrame = async () => frame = openRuntimeFrame((await available()).runtime_url, {title: 'The machine that runs your programs'});
 
 // What each source file of the runtime is, by the start of its name.
 const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD.md': 'How to build the runtime', 'gcc-objects': 'The parts of GCC in it',
@@ -66,12 +76,23 @@ const SOURCES = {'runtime-riscv-source': 'The runtime\u2019s own source', 'BUILD
 export const label = file => SOURCES[Object.keys(SOURCES).find(start => file.startsWith(start))];
 const labels = () => Object.fromEntries([...document.querySelectorAll('.source-files a')].map(link => link.textContent.trim()).filter(label).map(file => [file, label(file)]));
 
+const NAMES = {appId: 'riscv-assembly-lab', introVersion: 1};
+// Opens the runtime's frame while the learner reads, so that the first run waits for less.
+// This starts no machine, and it fetches none of the machine's files. Nothing at all is
+// fetched until the learner has closed the introduction, which holds the warnings.
+function openEarly() {
+  try { if (localStorage.getItem(preferenceKeys(NAMES).intro) !== '1') return; } catch { return; }
+  const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
+  // A frame that does not come is tried again at the first run, which then says why.
+  quiet(() => openFrame().catch(() => {}));
+}
+
 const AGAIN = 'Run or Step starts it again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 export function mountRunner() {
   runner = mountCodeRunner({
-    appId: 'riscv-assembly-lab', introVersion: 1, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
-    createBackend: machineBackend(createMachine, {stages: {booting: READY}}),
+    ...NAMES, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
+    createBackend: machineBackend(() => machine(openFrame, times), {stages: {booting: READY}}),
     text: {
       recoveryPlace: 'lesson',
       memoryLabel: 'Memory in use', timeLabel: 'Last run',
@@ -114,6 +135,24 @@ export function mountRunner() {
   link.textContent = 'Source and licences';
   more.append(link);
   document.getElementById('code-runner-dialog').append(more);
+  available().then(showTimes);
+  openEarly();
+}
+// The times go at the end of the Code runner panel. The page passes no judgement on them.
+function showTimes({tag, version}) {
+  const part = document.createElement('div'), heading = document.createElement('p'), name = tag.slice(0, -version.length - 1);
+  part.className = 'runner-setting-note start-times';
+  heading.append(Object.assign(document.createElement('strong'), {textContent: 'Start times on this device'}));
+  const draw = () => {
+    const said = times.said;
+    part.hidden = !said;
+    if (said) part.replaceChildren(heading, ...(said.ready === undefined ? [`${said.count} of ${said.of} page openings so far. ${name} ${version}.`] :
+      [`Ready: ${seconds(said.ready)} (limit 2 s)`, `First result: ${seconds(said.result)} (limit 3 s)`, `Middle of the last ${said.of} page openings. ${name} ${version}.`])
+      .map(text => Object.assign(document.createElement('p'), {textContent: text})));
+  };
+  times = startTimes({runner, version, changed: draw});
+  document.getElementById('code-runner-dialog').append(part);
+  draw();
 }
 
 // Runs task(ask, stage) on the machine, which starts if it has to. ask(name, data) is one
