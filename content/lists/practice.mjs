@@ -58,7 +58,7 @@ ${ENDING}`,
     hints: [
       {phase: 'endless', text: 'The loop never ends. In each round the two addresses have to come 8 bytes closer to the middle from both sides. Then the branch has to notice that they have met.'},
       {phase: 'crash', text: 'The program used an address where it has no memory. Step through the first round and compare both addresses with the rows of the Memory table.'},
-      {phase: 'memory', source: String.raw`^(?![^]*\blist\s*:)`, text: 'The name `list` is gone, so the page cannot find your numbers. Put the name back in line 2.'},
+      {phase: 'memory', source: String.raw`^(?![^]*\blist\s*:)`, text: 'The name `list` is gone, so the page cannot find your numbers. Put the name back in front of the numbers.'},
       {phase: 'memory', source: String.raw`^(?![^]*\bsd\b)`, holds: {list: [1, 2, 3, 4, 5]}, text: 'The list is as it was. First find the address of the last number. Then load both ends, and store each number at the other end.'},
       {phase: 'memory', source: String.raw`^(?![^]*\bsd\b[^]*\bsd\b)`, text: 'There is only one `sd` in your program. To swap two numbers takes two stores, one at each end. Which store is missing?'},
       {phase: 'memory', source: String.raw`\bld\s+(\w+)\s*,\s*0?\((\w+)\)[^]*\bsd\s+\1\s*,\s*0?\(\2\)`, holds: {list: [1, 2, 3, 4, 5]}, text: 'The list is as it was, because each `sd` puts a number back at the address where that number came from. Which register holds the number for the other end?'},
