@@ -22,6 +22,7 @@ export default {
     'The page may speak of the system. The system is the software that starts programs and does jobs for them.',
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),
+  focus: [10, 11],
   action: 'run',
   output: true,
   registers: ['t2', 'a0', 'a7'],

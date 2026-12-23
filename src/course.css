@@ -60,6 +60,7 @@ a.button{display:inline-flex;align-items:center;justify-content:center;font-weig
 .editor textarea{flex:1;min-width:0;margin:0;border:0;padding:0 2px 0 4px;background:none;color:inherit;font:inherit;resize:none;overflow:auto hidden;white-space:pre;position:relative;display:block}
 .marker{position:absolute;left:0;right:0;height:24px;background:var(--code-next);border-left:4px solid var(--mark)}
 .marker.is-error{background:var(--code-error)}
+.marker.is-look{border-left-color:var(--code-dim)}
 .editor:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .editor textarea:focus{outline:0}
 .question{font-weight:700}

@@ -31,9 +31,10 @@ export default {
   title: 'Run your first program',
   objective: 'Run a whole program and see what it shows.',
   intro: [
-    'This program shows a short message and then ends. The message is on line 4.',
-    'Most of the other lines will mean nothing to you yet, and that is fine. Later lessons take the program apart.',
+    'This program shows a short message and then ends.',
+    {strong: 'For now, you only need the marked line, line 4.', text: 'The other lines may mean nothing to you yet, and that is fine. The next lessons explain them, and mark the lines to read.'},
   ],
+  focus: [4],
   program: program(String.raw`Hi from RISC-V!\n`),
   action: 'run',
   noStep: true,

@@ -88,7 +88,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, focus, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -105,14 +105,22 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
   const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
 
+  // The lines that a lesson asks for, marked until its program has run or been changed.
+  const given = ui.code.value, looks = (focus ?? []).map(line => {
+    const node = element('div', 'marker is-look');
+    node.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
+    ui.marker.before(node);
+    return node;
+  });
   function drawEditor() {
-    const count = text().replace(/\n$/, '').split('\n').length, line = next || error;
+    const count = text().replace(/\n$/, '').split('\n').length, line = next || error, look = !line && ran === undefined && text() === given;
     ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n');
     // The end of the text is a line of its own. Without room for it, the text moves up when the
     // cursor goes there, and the numbers and the bar are then beside the wrong lines.
     ui.code.style.height = text().split('\n').length * LINE + (ui.code.scrollWidth > ui.code.clientWidth ? 16 : 0) + 'px';
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
+    for (const node of looks) node.hidden = !look;
     ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
     drawLoopButtons();
   }

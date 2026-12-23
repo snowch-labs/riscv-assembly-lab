@@ -1522,6 +1522,33 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    await check('the lessons of Chapter 1 mark the lines to read, until the program has run or changed', async () => {
+      const {page, context, errors, go} = await open(live);
+      await go('first-programs/first-program/');
+      const marked = () => page.evaluate(() => {
+        const code = document.querySelector('[data-code]'), top = code.getBoundingClientRect().top + parseFloat(getComputedStyle(code).paddingTop);
+        return [...document.querySelectorAll('.marker')].filter(node => !node.hidden).map(node => { const box = node.getBoundingClientRect(); return 1 + Math.round((box.top - top) / box.height); });
+      });
+      const at = [4], code = page.locator('[data-code]'), source = await code.inputValue();
+      assert.deepEqual(await marked(), at);
+      await code.fill(source + '#');
+      assert.deepEqual(await marked(), []);
+      await code.fill(source);
+      assert.deepEqual(await marked(), at);
+      await page.locator('[name=guess]').first().check();
+      if (!await page.locator('[data-run]').isVisible()) await page.click('[data-step=run] .step-title button');
+      await page.click('[data-run]'); await settled(page);
+      assert.deepEqual(await marked(), []);
+      for (const lesson of COURSE.chapters.slice(0, 2).flatMap(item => item.lessons)) { await go(`${lesson.key}/`); assert.deepEqual(await marked(), lesson.focus ?? [], lesson.key); }
+      // The first step marks only the line that is next.
+      await go(`${chapter.lessons[1].key}/`);
+      await page.locator('[name=guess]').first().check();
+      if (!await page.locator('[data-step-button]').isVisible()) await page.click('[data-step=run] .step-title button');
+      await page.click('[data-step-button]'); await settled(page);
+      assert.equal((await marked()).length, 1);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more', async () => {
       const {page, context, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href;
       let seen = [];

@@ -19,6 +19,7 @@ export default {
     'The processor cannot read your text. A tool called the assembler reads the text first, and makes the instructions that the processor runs.',
   ],
   program: program('li t0, 4097'),
+  focus: [5],
   action: 'step',
   stepOnly: true,
   registers: ['t0'],

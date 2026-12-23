@@ -21,6 +21,7 @@ export default {
     'One `add` reads two registers, so it cannot add three numbers at once. This program needs two `add` lines.',
     'After line 8 the register `t2` holds the sum of the first two numbers. The third number waits in register `t3` until line 9 needs it.',
   ],
+  focus: [5, 6, 7, 8, 9],
   program: program('Add three numbers', '', '    add t2, t2, t3\n'),
   action: 'step',
   registers: ['t0', 't1', 't2', 't3'],
