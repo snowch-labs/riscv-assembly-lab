@@ -3,8 +3,8 @@
 This is a course in RISC-V assembly that runs in the browser. It starts from the
 beginning and goes one short lesson at a time.
 
-The course is being built. Chapter 1 and a playground for your own programs are the first
-parts. When `runtime.json` names a release of the runtime, they are online at
+The course is being built. Chapters 1 to 3 and a playground for your own programs are the
+first parts. When `runtime.json` names a release of the runtime, they are online at
 [snowch-labs.github.io/riscv-assembly-lab](https://snowch-labs.github.io/riscv-assembly-lab/).
 
 ## Work on the course

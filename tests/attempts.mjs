@@ -18,6 +18,7 @@ const S = String.raw;
 const COLOURS = S`Red Green Blue\n`;
 const HI = 'Hi from RISC-V!\n';
 const YOURS = '# Your code here';
+const DRAW = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
 const FAR = 'addi t1, t0, 3000';
 const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
 const LATE = ['_start:\n', ''];
@@ -268,7 +269,7 @@ export const ATTEMPTS = {
       [[[EMPTY, practice.answer.replace('.globl _start\n', '')]], 'cannot find it'],
     ],
   },
-  'chapter-2/hexadecimal': {
+  'numbers/hexadecimal': {
     example: {regs: {t0: 42}, status: 0, lines: [5, 8, 9, 10]},
     tries: [{change: [['0x2a', '42']], regs: {t0: 42}, status: 0}, {change: [['0x2a', '0b101010']], regs: {t0: 42}, status: 0}],
     fault: {regs: {t0: 0x2f, t2: 0x43}, status: 0, hint: 'The processor added twenty'},
@@ -282,7 +283,7 @@ export const ATTEMPTS = {
       [[['t0, 20', 't0, 0x2a']], 'What is it worth'],
     ],
   },
-  'chapter-2/negative': {
+  'numbers/negative': {
     example: {regs: {t0: -5}, status: 0, lines: [5, 8, 9, 10]},
     tries: [{change: [['-5', '-1']], regs: {t0: -1}, status: 0}, {change: [['-5', '-16']], regs: {t0: -16}, status: 0}],
     fault: {regs: {t0: 9, t2: -10}, status: 0, hint: 'one too low'},
@@ -297,7 +298,7 @@ export const ATTEMPTS = {
       [[['li t0, 9', 'li t0, -9']], 'should only be read'],
     ],
   },
-  'chapter-2/wrap': {
+  'numbers/wrap': {
     example: {regs: {t0: 0}, status: 0, lines: [5, 8, 11, 12, 13]},
     tries: [{change: [['t0, 1', 't0, 3']], regs: {t0: 2}, status: 0}],
     fault: {regs: {t2: -5}, status: 0, hint: 'it is negative'},
@@ -310,7 +311,7 @@ export const ATTEMPTS = {
       [[['sub t2, t0, t1', 'mv t2, t1']], 'How far it counted is'],
     ],
   },
-  'chapter-2/carry': {
+  'numbers/carry': {
     example: {regs: {t0: -1, t1: 2, t2: 1}, status: 0, lines: [5, 6, 9, 12, 13, 14]},
     tries: [{change: [['0xffffffffffffffff', '6']], regs: {t1: 9, t2: 0}, status: 0}],
     fault: {regs: {t2: 4, t3: 0}, status: 0, hint: 'The program says that the sum fits'},
@@ -332,7 +333,7 @@ export const ATTEMPTS = {
       [[['sltu t3', 'sltv t3']], 'does not know `sltv`'],
     ],
   },
-  'chapter-2/words': {
+  'numbers/words': {
     example: {regs: {t0: 0x7fffffff, t1: 1, t2: -0x80000000}, status: 0, lines: [6, 6, 7, 10, 13, 14, 15]},
     tries: [{change: [['addw', 'add']], regs: {t2: 0x80000000}, status: 0}],
     fault: {regs: {t2: -0x80000001}, status: 0, hint: 'has more than 32 bits'},
@@ -347,7 +348,7 @@ export const ATTEMPTS = {
       [[['sub t2, t0, t1', 'subw t2, t1, t0']], 'the wrong way round'],
     ],
   },
-  'chapter-2/test-bit': {
+  'numbers/test-bit': {
     example: {regs: {t0: 0xb4, t1: 0x20}, status: 0, lines: [5, 8, 11, 12, 13]},
     tries: [{change: [['li t0, 0xb4', 'li t0, 0x94']], regs: {t1: 0}, status: 0}],
     fault: {regs: {t0: 0xb5, t2: 0xb6}, status: 0, hint: 'carried into the next bit'},
@@ -367,7 +368,7 @@ export const ATTEMPTS = {
       [[['addi t2, t0, 1', 'ori t2, t0, t1']], 'a register where the number should be'],
     ],
   },
-  'chapter-2/flip-bit': {
+  'numbers/flip-bit': {
     example: {regs: {t0: 0xb4, t1: 0x94}, status: 0, lines: [5, 8, 11, 12, 13]},
     tries: [{change: [['xori t1, t0, 0x20\n', 'xori t1, t0, 0x20\n    xori t1, t1, 0x20\n']], regs: {t1: 0xb4}, status: 0}],
     fault: {regs: {t0: 0x1b4, t2: 0xa4}, status: 0, hint: 'has a ninth bit'},
@@ -388,7 +389,7 @@ export const ATTEMPTS = {
       [[['andi t2, t0, 0xef', 'andi t0, t0, ~0x10\n    mv t2, t0']], 'should only be read'],
     ],
   },
-  'chapter-2/shift': {
+  'numbers/shift': {
     example: {regs: {t0: -8, t1: 0x3ffffffffffffffen}, status: 0, lines: [5, 8, 11, 12, 13]},
     tries: [{change: [['-8', '8']], regs: {t1: 2}, status: 0}, {change: [['-8', '8'], ['srli', 'slli']], regs: {t1: 32}, status: 0}],
     fault: {regs: {t0: -40}, status: 0, hint: 'zeros came in from the left'},
@@ -407,7 +408,7 @@ export const ATTEMPTS = {
       [[['srli t2, t0, 3', 'neg t2, t0\n    srli t2, t2, 3\n    neg t2, t2']], 'right for -40 only'],
     ],
   },
-  'chapter-2/compare': {
+  'numbers/compare': {
     example: {regs: {t0: -0x8000000000000000, t1: 5, t2: 1}, status: 0, lines: [5, 5, 8, 9, 12, 13, 14]},
     tries: [{change: [['slt t2', 'sltu t2']], regs: {t2: 0}, status: 0}],
     fault: {regs: {t1: -3, t2: 12, t0: 0}, status: 0, hint: 'reads -3 as a very large number'},
@@ -425,7 +426,7 @@ export const ATTEMPTS = {
       [[['li t1, -3', 'li t1, 3']], 'should only be read'],
     ],
   },
-  'chapter-2/overflow': {
+  'numbers/overflow': {
     example: {regs: {t0: 0x7fffffffffffffffn, t1: 1, t2: -0x8000000000000000, t3: 1}, status: 0, lines: [5, 5, 5, 6, 9, 10, 13, 14, 15]},
     tries: [{change: [['0x7fffffffffffffff', '100']], regs: {t2: 101, t3: 0}, status: 0}],
     fault: {regs: {t2: 2, t3: 1, t4: 1, t5: 1}, status: 0, hint: 'they agree and the sum fits'},
@@ -441,7 +442,7 @@ export const ATTEMPTS = {
       [[['add t2, t0, t1', 'sub t2, t0, t1']], 'should stay as line 7'],
     ],
   },
-  'chapter-2/branch': {
+  'decisions/branch': {
     example: {regs: {t0: 7, t1: 5, t2: 5}, status: 0, lines: [4, 5, 6, 9, 10, 16, 17, 18]},
     tries: [{change: [['li t0, 7', 'li t0, 3']], regs: {t2: 3}, status: 0, lines: [4, 5, 6, 13, 16, 17, 18]}],
     fault: {regs: {t0: 50, t2: 4}, status: 0, hint: 'exactly 50'},
@@ -460,7 +461,7 @@ export const ATTEMPTS = {
       [[['li t2, 4', 'li t2, 5'], ['li t2, 0', 'li t2, 7']], 'The cost should be 0 or 4'],
     ],
   },
-  'chapter-2/jump': {
+  'decisions/jump': {
     example: {regs: {t1: 15}, status: 0, lines: [4, 5, 11, 12, 6, 7, 16, 17, 18]},
     tries: [{change: [['    jal t0, twice\n', '    jal t0, twice\n    jal t0, twice\n']], regs: {t1: 29}, status: 0}],
     fault: {crash: true, help: 'jumped to address 0,', hint: 'nothing has put one there yet'},
@@ -481,7 +482,7 @@ export const ATTEMPTS = {
       [[['jr t0', 'j done']], 'come back both times'],
     ],
   },
-  'chapter-2/loop': {
+  'decisions/loop': {
     example: {regs: {t0: 3, t1: 4, t2: 6}, status: 0, lines: [4, 5, 6, 9, 10, 11, 12, 9, 10, 11, 12, 9, 10, 11, 12, 9, 16, 17, 18]},
     tries: [{change: [['li t0, 3', 'li t0, 0']], regs: {t2: 0}, status: 0, never: 10}],
     fault: {regs: {t2: 64}, status: 0, hint: 'once too often'},
@@ -500,7 +501,7 @@ export const ATTEMPTS = {
       [[['add t2, t2, t2', 'addi t2, t2, 2']], 'as many times as'],
     ],
   },
-  'chapter-2/multiply': {
+  'decisions/multiply': {
     example: {regs: {t0: -2, t1: 3, t2: -6, t3: -1}, status: 0, lines: [5, 6, 9, 10, 13, 14, 15]},
     tries: [{change: [['-2', '2']], regs: {t2: 6, t3: 0}, status: 0}],
     fault: {regs: {t2: -10, t3: -1}, status: 0, hint: 'reads the bits in `t0` as -1'},
@@ -511,7 +512,7 @@ export const ATTEMPTS = {
       [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at the instruction'],
     ],
   },
-  'chapter-2/divide': {
+  'decisions/divide': {
     example: {regs: {t0: -7, t1: 3, t2: -2, t3: -1}, status: 0, lines: [5, 6, 9, 10, 13, 14, 15]},
     tries: [{change: [['-7\n', '7\n']], regs: {t2: 2, t3: 1}, status: 0}, {change: [['-7\n', '7\n'], ['t1, 3', 't1, 0']], regs: {t2: -1, t3: 7}, status: 0}],
     fault: {regs: {t1: 135, t3: 2, t4: 1}, status: 0, hint: 'share 135 by 2'},
@@ -525,7 +526,7 @@ export const ATTEMPTS = {
       [[['rem t4, t1, t3', 'mul t4, t3, t2']], 'the remainder when you share'], [[['rem t4, t1, t3', 'sub t4, t1, t2']], 'the remainder when you share'],
     ],
   },
-  'chapter-2/task': {
+  'decisions/task': {
     fault: {regs: {t0: 4096, t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
     right: [
       [[YOURS, COUNT]],
@@ -547,7 +548,7 @@ export const ATTEMPTS = {
       [[[YOURS, COUNT.replace(/    divu.*\n/, '')]], 'never ends'],
     ],
   },
-  'chapter-2/more-practice': {
+  'numbers/task': {
     fault: {regs: {t0: 0xb4, t1: 5, t2: 0}, status: 0, hint: 'Move it to the right end first'},
     right: [
       [[YOURS, 'srl t2, t0, t1\n    andi t2, t2, 1']],
@@ -560,6 +561,46 @@ export const ATTEMPTS = {
       [[[YOURS, 'li t2, 1']], 'bit 5 of 0xb4 only'], [[[YOURS, 'srli t2, t0, 5\n    andi t2, t2, 1']], 'bit 5 of 0xb4 only'],
       [[[YOURS, 'andi t2, t0, 1']], 'Move it to the right end first'], [[[YOURS, 'srl t0, t0, t1\n    andi t2, t0, 1']], 'should only be read'],
       [[[YOURS, 'sll t2, t0, t1']], 'Two steps are enough'],
+    ],
+  },
+  'numbers/more-practice': {
+    fault: {regs: {t0: 17, t2: 0}, status: 0, hint: 'because 17 is a possible day'},
+    right: [
+      [[YOURS, 'addi t1, t0, -1\n    sltiu t2, t1, 31']],
+      [[YOURS, 'slti t1, t0, 1\n    slti t2, t0, 32\n    xor t2, t2, t1']],
+      [[YOURS, 'slti t1, t0, 1\n    slti t2, t0, 32\n    sub t2, t2, t1']],
+      [[YOURS, 'slt t1, x0, t0\n    slti t2, t0, 32\n    and t2, t2, t1']],
+      [[YOURS, 'addi t2, t0, -1\n    li t1, 31\n    sltu t2, t2, t1']],
+    ],
+    wrong: [
+      [[[YOURS, 'slti t2, t0, 32']], 'Does it look at the lower end'],
+      [[[YOURS, 'addi t1, t0, -1\n    slti t2, t1, 31']], 'Does it look at the lower end'],
+      [[[YOURS, 'sltiu t2, t0, 32']], 'so that the first one is 0'],
+      [[[YOURS, 'slt t2, x0, t0']], 'Does it look at the upper end'],
+      [[[YOURS, 'addi t1, t0, -1\n    sltiu t2, t1, 32']], 'one too high'],
+      [[[YOURS, 'addi t1, t0, -1\n    sltiu t2, t1, 30']], 'asks for less than 31'],
+      [[[YOURS, 'addi t1, t0, -2\n    sltiu t2, t1, 30']], 'The first day counts too'],
+      [[[YOURS, 'li t2, 1']], 'not for every number'], [[[YOURS, 'sltiu t2, t0, 31']], 'not for every number'],
+      [[[YOURS, 'addi t0, t0, -1\n    sltiu t2, t0, 31']], 'should only be read'],
+      [[[YOURS, 'slti t2, t0, 1']], 'because 17 is a possible day'],
+      [[[YOURS, 'mv t2, t0']], 'should be 1 or 0'],
+    ],
+  },
+  'decisions/more-practice': {
+    fault: {regs: {t0: 26, t3: 0}, status: 0, hint: 'Begin with the product'},
+    right: [
+      [[YOURS, DRAW]], [[YOURS, DRAW.replace('mulw', 'mul')]],
+      [[YOURS, 'mul t0, t0, t1\n    add t0, t0, t2\n    slli t0, t0, 32\n    srli t0, t0, 32\n    li t3, 52\n    remu t3, t0, t3\n    addi t3, t3, 1']],
+      [[YOURS, 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    divuw t4, t0, t3\n    mulw t4, t4, t3\n    subw t3, t0, t4\n    addi t3, t3, 1']],
+    ],
+    wrong: [
+      [[[YOURS, DRAW.replace('remuw', 'remw')]], 'A card below 0'],
+      [[[YOURS, DRAW.replace('remuw', 'remu')]], 'the upper half is full of ones'],
+      [[[YOURS, DRAW.replace('mulw', 'mul').replace('addw', 'add').replace('remuw', 'remu')]], 'more than 32 bits'],
+      [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes from the product alone'],
+      [[[YOURS, DRAW.replace('\n    addi t3, t3, 1', '')]], 'The first card should be 1'],
+      [[[YOURS, 'li t3, 20']], 'right for 26 only'],
+      [[[YOURS, DRAW.replace('remuw', 'divuw')]], 'the four parts one after the other'],
     ],
   },
   'play.lines': {

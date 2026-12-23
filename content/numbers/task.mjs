@@ -2,17 +2,16 @@
 import {asm, ENDING} from '../system.mjs';
 
 export default {
-  id: 'more-practice',
+  id: 'task',
   title: 'Ask about any bit',
-  objective: 'Optional. Shift by a number in a register.',
+  objective: 'Write the lines that look at one bit.',
   hex: true,
   intro: [
-    'In lesson {test-bit} the mask was part of the program, so it always asked about the same bit. This time the number of the bit is in a register.',
-    'A shift can take the number of places from a register too. The instruction `srl` is `srli` with a register at the end. In the same way there are `sll` and `sra` for the others.',
+    'This time you write the work yourself. Lesson {test-bit} has the mask, and lesson {shift} has the shift.',
+    'One thing is new. A shift can take the number of places from a register. Then its name has no `i` at the end. The shift to the right is `srl` then.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2'],
-  answer: 'srl t2, t0, t1\n    andi t2, t2, 1',
   fix: {
     goal: ['Is a bit of the number in `t0` on or off? The register `t1` says which bit. Remember that the first one is bit 0.', {list: [
       'Put 1 in `t2` when the bit is on',
