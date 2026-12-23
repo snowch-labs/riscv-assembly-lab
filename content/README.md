@@ -18,15 +18,16 @@ blank program and the challenges of the playground page. A challenge is a `fix` 
 5. **Write the example and the question of every lesson before the text of any.** Gaps and
    repeats show here, and they are cheap to mend.
 
-To add the chapter, make a folder such as `chapter-2` with one file for each lesson, for
-the task and for the practice page. Then import them in `course.mjs` and add the chapter to
+To add the chapter, make a folder such as `loops` with one file for each lesson, for
+the task and for the practice page. The folder's name has no number in it. It is in the
+address of each page and in the name of the saved work, and a chapter may move later. Then import them in `course.mjs` and add the chapter to
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
 numbers come from that. A lesson's name is used once in the whole course, and the build
 stops if it is used again. The task of every chapter is called `task`.
 
 ## How to write a lesson
 
-Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
+Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
 
 1. **Choose one idea.** If the text needs "also", it may be two lessons.
 2. **Look at what comes before it.** Use only words, registers and instructions that an
