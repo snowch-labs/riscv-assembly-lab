@@ -4,6 +4,7 @@
 // so the page is whole without scripts, without a runtime and on paper.
 //
 // This is C Foundry's site/chapters/steps.mjs at 4bf84b2, to become one shared file.
+// What keeps the page still is as in the same file at 4e4be9a.
 // Changed here: the names and words, and what a program that runs one instruction at
 // a time needs. Each such place says "Step:". Keep the rest as it is there.
 //
@@ -39,6 +40,13 @@ function make(tag, className = '', text = '') {
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
+}
+
+// Only new words are written. A tap on a button takes the focus from what the
+// learner typed, which can draw the steps again in the middle of the tap. WebKit
+// drops a tap whose words were replaced meanwhile.
+function write(node, words) {
+  if (node.textContent !== words) node.textContent = words;
 }
 
 // Not in a closed step or a closed list. An empty line has no size, but it counts.
@@ -145,7 +153,7 @@ export function mountSteps(lesson, {bring, moved}) {
 
   const wide = matchMedia(WIDE), path = location.pathname;
   let current = 'read', ran = '', told = false, wasBusy = false, left = false;
-  let quiet = -Infinity, gliding = false, rest = 0;
+  let quiet = -Infinity, gliding = false, rest = 0, drawn = false;
   const tooSoon = () => gliding || performance.now() - quiet < REST_MS;
   const height = () => visualViewport?.height ?? innerHeight;
 
@@ -179,12 +187,17 @@ export function mountSteps(lesson, {bring, moved}) {
       why: !told ? '' : !choice ? 'Answer: ' + form.answerText : right ? 'Your guess was right' : 'The answer was ' + form.answer,
       fix: running('fix') ? 'Still running' : missed('fix') ? 'Did not finish' : done ? 'Fixed' : lesson.fix !== null && lesson.fix !== form.fix.faulty ? 'Not fixed yet' : '',
     };
+    const title = row(current).button, stood = title.getBoundingClientRect().top;
     for (const {id, item, result: line, done: word} of rows) {
       item.classList.toggle('is-done', seen[id]);
-      word.textContent = seen[id] ? ', done' : '';
-      line.textContent = result[id];
+      write(word, seen[id] ? ', done' : '');
+      write(line, result[id]);
     }
-    row('read').body.querySelector('[data-next]').textContent = choice || marked ? ONWARD.run : 'Skip the guess';
+    // A result line that comes in a step above moves the open step down. Not
+    // every browser keeps the page still by itself. The first draw moves nothing.
+    const slid = title.getBoundingClientRect().top - stood;
+    if (drawn && !wide.matches && stood < height() && Math.abs(slid) > 1) scrollBy({top: slid, behavior: 'instant'});
+    write(row('read').body.querySelector('[data-next]'), choice || marked ? ONWARD.run : 'Skip the guess');
     // One main button at a time: what is needed next. That is Build and run, until
     // the program has run or is fixed.
     const finished = done && lesson.fix === passed;
@@ -205,8 +218,8 @@ export function mountSteps(lesson, {bring, moved}) {
       missed('example') ? ['The program did not finish. Step 2 says why.', 'Run the program again'] :
       lesson.live ? ['The program has to run further first. Then the answer is here.', 'Go on with the program'] :
       ['Run the program first. Then the answer is here.', 'Run the program'];
-    first.firstChild.textContent = words;
-    first.lastChild.textContent = 'Go to step 2: ' + name;
+    write(first.firstChild, words);
+    write(first.lastChild, 'Go to step 2: ' + name);
     // A build of the other program holds the editor. The step says so, and leaves
     // out what is about a program that is not there yet.
     root.classList.toggle('is-waiting', waiting());
@@ -241,24 +254,40 @@ export function mountSteps(lesson, {bring, moved}) {
   // program. While a build runs the editor stays as it is, and changes after it.
   const rightProgram = () => { if (!lesson.busy) bring(program()); };
 
+  // Run and check takes the last hint away, and the next one comes a moment later.
+  // On a phone the hint stands above the button. So its room stays meanwhile, and the
+  // button stays under the finger. C Foundry's file does not have this yet.
+  const kept = make('div');
+  function hold(clear) {
+    const controls = run.querySelector('.controls'), top = () => controls.getBoundingClientRect().top, before = top();
+    clear();
+    if (wide.matches || !visible(controls) || before - top() <= 1) return;
+    end.after(kept);
+    // With its margins, which change when something stands between them.
+    kept.style.height = '1px';
+    kept.style.height = Math.max(1, 1 + before - top()) + 'px';
+  }
+
   // Called after anything changed in the lesson.
   function changed() {
     const ended = wasBusy && !lesson.busy, came = ended && lesson.mode !== program();
+    if (ended) kept.remove();
+    // What the last run left goes away first. A left side that gets shorter meanwhile would slide.
+    if (ended) run.style.minHeight = '';
+    else if (!wasBusy && lesson.busy) run.style.minHeight = run.offsetHeight + 'px';
     if (!wasBusy && lesson.busy) notice.remove();
     wasBusy = lesson.busy;
-    const title = row(current).button, place = title.getBoundingClientRect().top;
     // A build that failed needs the code beside its messages.
     if (ended && current === 'run' && lesson.mode === 'example' && failed()) listing.open = true;
     const checked = ended && current === 'fix' && lesson.mode === 'fix' && !form.fixFeedback.hidden;
     if (checked && !form.fixFeedback.classList.contains('is-wrong')) passed = lesson.fix;
+    // The page keeps its height until it is clear where the result stands.
+    if (checked) root.style.minHeight = root.offsetHeight + 'px';
     rightProgram();
     arrange();
     render();
     offerReset();
     if (came && form.announce) form.announce.textContent = (current === 'fix' ? 'The program to fix' : 'The example') + ' is in the editor now.';
-    // On a phone the step above may have got a line about its result. The buttons stay under the finger.
-    const moved = ended && !wide.matches ? title.getBoundingClientRect().top - place : 0;
-    if (Math.abs(moved) > 1) scrollBy({top: moved, behavior: 'instant'});
     // Step: between two instructions the code and its marked line stay where they are.
     if (ended && !lesson.live) { showOutput(); showNext(); }
     if (checked) showResult();
@@ -333,7 +362,9 @@ export function mountSteps(lesson, {bring, moved}) {
     const box = form.fixFeedback.getBoundingClientRect();
     const part = form.donebar.hidden ? wide.matches ? form.fixFeedback : code : form.donebar;
     const over = part.getBoundingClientRect().bottom - height() + 8;
-    glide(box.top < 8 ? box.top - 8 : over > 0 ? Math.min(over, box.top - 8) : 0);
+    const by = box.top < 8 ? box.top - 8 : over > 0 ? Math.min(over, box.top - 8) : 0;
+    reserve(by);
+    glide(by);
   }
   function glide(by) {
     if (Math.abs(by) <= 1) return;
@@ -466,7 +497,7 @@ export function mountSteps(lesson, {bring, moved}) {
   if (globalThis.visualViewport) listen(visualViewport, 'resize', seen);
 
   return {
-    changed, render, restart, reserve,
+    changed, render, restart, reserve, hold,
     // The first step to show: the one the address names, or where the learner was.
     start(place) {
       ({ran, told} = place);
@@ -478,6 +509,7 @@ export function mountSteps(lesson, {bring, moved}) {
       if (named() && document.documentElement.scrollTop) row(id).button.scrollIntoView({block: 'nearest', behavior: 'instant'});
       // Nothing has gone from under a finger yet.
       quiet = -Infinity;
+      drawn = true;
     },
     // The question again, from the start.
     ask() {

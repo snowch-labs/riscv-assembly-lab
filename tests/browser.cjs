@@ -281,10 +281,22 @@ const layout = () => {
           missing: show('.lesson-form :is(p, [data-status])').filter(node => !node.closest('.lesson-explain, .feedback')).map(node => node.textContent)
             .flatMap(text => ['Step', 'Run', 'Run and check', 'Reset example', 'Start again', 'Stop', 'Next round', 'Leave the loop'].filter(name => new RegExp(`\\b[Cc]hoose ${name}\\b(?! and)`).test(text) && !buttons.includes(name)).map(name => `${name} in: ${text}`)),
           words: show('.step-need p, .step-wait').map(node => node.textContent).join(' | '),
+          // The lesson moves forward: what a step uses is in it, or beside the steps on a wide screen.
+          lacking: (() => {
+            const step = document.querySelector('[data-step]:has(.step-body:not([hidden]))'), form = step.closest('.lesson-form'), id = step.dataset.step, within = node => step.contains(node) || node.closest('.steps-bench');
+            const early = show('.step-need, .step-wait').length > 0, code = document.querySelector('[data-code]'), controls = document.querySelector('.lesson-run .controls');
+            const uses = {read: [code], run: [code, controls], why: [code], fix: [code, controls]}[id], open = {read: [code], run: [controls], why: [code], fix: [code, controls]}[id];
+            return early ? [] : [
+              ...uses.filter(node => !within(node)).map(node => `not in step ${id}: ${node.className}`),
+              ...open.filter(node => !node.checkVisibility()).map(node => `not shown in step ${id}: ${node.className}`),
+              ...show('[data-output], [data-registers-box], [data-problem], [data-fix-feedback], .answer').filter(node => !within(node)).map(node => `elsewhere: ${node.className || node.tagName}`),
+              ...show('.step-body p').filter(node => /\bstep [1-4]\b|\bgo back\b/i.test(node.textContent)).map(node => `sends back: ${node.textContent}`),
+            ];
+          })(),
           sideways: document.documentElement.scrollWidth > innerWidth,
         };
       });
-      assert.deepEqual([seen.open, seen.missing, seen.sideways], [[id], [], false]);
+      assert.deepEqual([seen.open, seen.missing, seen.lacking, seen.sideways], [[id], [], [], false]);
       assert.equal(await main(page), button);
       assert.equal(seen.words, words ?? '');
     };
@@ -321,6 +333,8 @@ const layout = () => {
         // Try it brings the program and its buttons.
         await page.click('.lesson-try > summary');
         await page.locator(unit.stepOnly ? '[data-step-button]' : '[data-run]').waitFor();
+        await press(page, unit.noStep ? 'run' : 'step-button');
+        assert.deepEqual(await page.evaluate(() => ['[data-code]', '.lesson-run .controls', '[data-status]'].filter(name => { const node = document.querySelector(name); return !node.checkVisibility() || !node.closest('.lesson-try, .steps-bench'); })), [], 'Try it has the program, the buttons and what they say');
         await page.click('.lesson-try > summary');
         await openStep(page, 'read');
         await page.check(`input[value="${right.value}"]`);
@@ -366,6 +380,86 @@ const layout = () => {
       assert.equal(await homeMark(page, unit.key), '');
       assert.deepEqual(errors, []);
       await context.close();
+    });
+    // The step or the button that the learner uses stays where it is on the screen when something appears.
+    // STEADY=1 prints every movement.
+    // One lesson with Run alone, one that ends with a crash, one with a table of rounds and one with a table of memory.
+    const STEADY = ['first-programs/first-program', 'first-programs/end', 'decisions/loop', 'text/byte-order'].map(key => units.find(unit => unit.key === key));
+    // Here the page moves on purpose, after the learner's own tap, to bring what the tap was for into view.
+    const BRINGS = {
+      'the program ends': 'Next comes into view under the output',
+      'a wrong check': 'the hint and the program under it come into view',
+      'the same check again': 'the hint comes into view when it was above the screen',
+      'a right check': 'Lesson done and the way on come into view',
+    };
+    for (const width of [390, 820]) await check(`steady at ${width} px: the step and the button in use stay in their place`, async () => {
+      const found = [];
+      for (const unit of STEADY) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}}), other = await context.newPage();
+        page.on('dialog', dialog => dialog.accept());
+        // How far the title of the open step and the pressed button go, in any frame until 400 ms after the change.
+        const stays = async (what, selector, act) => {
+          const pressed = selector && page.locator(selector).first();
+          if (await pressed?.evaluate(node => { const box = node.getBoundingClientRect(), out = box.top < 8 || box.bottom > innerHeight - 8; if (out) node.scrollIntoView({block: 'center', behavior: 'instant'}); return out; })) await rest(page);
+          await page.evaluate(selector => {
+            const title = document.querySelector('.step-title [aria-current=step]'), button = selector && [...document.querySelectorAll(selector)].find(node => node.checkVisibility());
+            const place = node => node?.checkVisibility() ? node.getBoundingClientRect().top : null, from = {title: place(title), button: place(button), page: scrollY}, far = window.far = {title: 0, button: 0, scrolled: 0, on: true};
+            const watch = () => {
+              for (const [name, node] of [['title', title], ['button', button]]) { const now = place(node); if (now !== null && from[name] !== null && Math.abs(now - from[name]) > Math.abs(far[name])) far[name] = now - from[name]; }
+              if (button && place(button) === null) far.gone = true;
+              far.scrolled = scrollY - from.page;
+              if (far.on) requestAnimationFrame(watch);
+            };
+            far.look = watch;
+            watch();
+          }, selector);
+          if (act) await act(); else await pressed.click();
+          await settled(page); await rest(page);
+          const {title, button, scrolled, gone} = await page.evaluate(() => { const {far} = window; far.on = false; far.look(); return {...far, look: null}; });
+          // The pressed button is the one to stay. A change that nobody pressed for must leave the title of the step.
+          const moved = Math.abs(!selector || gone ? title : button);
+          found.push({where: `${unit.key}: ${what}`, what, title: Math.round(title), button: selector && !gone ? Math.round(button) : null, scrolled: Math.round(scrolled), moved});
+        };
+        const button = unit.noStep ? '[data-run]' : '[data-step-button]', ended = async () => /ended|ran past|stopped|broke off|system/.test(await page.locator('.lesson-run').innerText()) && !/Next is line/.test(await text(page, 'status'));
+        await go(`${unit.key}/`); await other.goto(`${live}${unit.key}/`); await other.waitForSelector('article[data-ready]');
+        // Step 1, a guess and another guess.
+        for (const {value} of unit.question.choices.slice(0, 2)) await stays('a guess', `.choice:has([value="${value}"])`);
+        await page.click('text=Start this lesson again'); await rest(page);
+        await next(page, 'run');
+        // Step 2, line by line without a guess, so that a result line comes above. Then the whole program.
+        for (let i = 0; !unit.noStep && i < 40 && !await ended(); i++) {
+          await stays(i ? 'a step' : 'the first step', '[data-step-button]');
+          if (await ended()) found.at(-1).what = 'the program ends';
+        }
+        await page.click('text=Start this lesson again'); await rest(page); await next(page, 'run');
+        // A guess in another tab puts a result line above this step.
+        await other.bringToFront(); await other.reload(); await other.waitForSelector('article[data-ready]');
+        if (!await other.locator('.choice').first().isVisible()) await openStep(other, 'read');
+        await stays('a result line above', width < 768 ? null : button, async () => { await other.check(`input[value="${unit.question.choices[0].value}"]`); await rest(other); });
+        await page.bringToFront();
+        if (!unit.stepOnly) await stays('the program ends', '[data-run]'); else await through(page);
+        if (await page.locator('[data-next=why]').isVisible()) {
+          await next(page, 'why');
+          await stays('Try it opens', '.lesson-try > summary');
+          await stays('Try it runs', button);
+          await next(page, 'fix');
+        } else await openStep(page, 'fix');
+        // Step 4: typing, three wrong checks, the answer, and the check that passes.
+        const wrong = ['# one', '# two', '# three'];
+        for (const [i, words] of wrong.entries()) {
+          await stays('typing', '[data-code]', async () => { await page.locator('[data-code]').evaluate((node, words) => { node.focus({preventScroll: true}); node.value = node.value.replace(/\s*$/, ` ${words}\n`); node.dispatchEvent(new Event('input', {bubbles: true})); }, words); });
+          await stays('a wrong check', '[data-run]');
+          if (i === 0) await stays('the same check again', '[data-run]');
+        }
+        await stays('Show the answer', '[data-answer] button');
+        await page.fill('[data-code]', mend(unit.fix.program, ATTEMPTS[unit.key].right[0]));
+        await stays('a right check', '[data-run]');
+        assert.ok(await page.locator('[data-done]').isVisible(), `${unit.key} is fixed`);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      if (process.env.STEADY) for (const {where, title, button, scrolled} of found) if (Math.abs(title) > 1 || Math.abs(button) > 1 || Math.abs(scrolled) > 1) console.log(`     ${where}: title ${title}, button ${button ?? 'gone'}, page ${scrolled}`);
+      assert.deepEqual(found.filter(({what, moved, scrolled}) => moved > 2 && !(BRINGS[what] && (what !== 'the same check again' || Math.abs(scrolled) > 1))).map(({where, title, button}) => `${where}: title ${title}, button ${button}`), []);
     });
     for (const width of [320, 390, 820]) await check(`early and out of order, at ${width} px: every state has its text and one main button`, async () => {
       const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}}), given = chapter.lessons[1];

@@ -145,12 +145,12 @@ pre.plain{background:var(--code-bg);color:var(--code-ink);border-radius:.55rem;p
 .is-steps .step-slot:last-child>.lesson-card{margin-bottom:0}
 .step-more>summary+.step-slot .bar:has([data-reset][hidden]){position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden}
 .is-steps .controls{margin-top:.2rem}
-.is-steps .bar{min-height:44px}
+.is-steps .bar{min-height:44px}.is-steps .bar [data-reset]{min-height:44px;padding-block:0}
 .is-problem{color:inherit;font-weight:650}
 @media(max-width:30rem){.lesson-code{margin-inline:-.45rem}.lesson-code :is(.bar,.small){padding-inline:.35rem}.step-body{padding:0 .6rem .8rem}.step-body[hidden]{padding:0}.step-title button,.step-title:not(:has(button)){padding:.5rem .6rem}}
 /* From 48rem the code and Output stay on the left, and the steps change beside them. */
 .steps-bench{display:none}
-.is-wide .steps-bench{display:block;position:sticky;top:.5rem;min-width:0;max-height:calc(var(--seen,100vh) - 1rem);overflow:auto;border:1px solid var(--line);border-radius:.75rem;background:var(--card);padding:.7rem}
+.is-wide .steps-bench{display:block;overflow-anchor:none;position:sticky;top:.5rem;min-width:0;max-height:calc(var(--seen,100vh) - 1rem);overflow:auto;border:1px solid var(--line);border-radius:.75rem;background:var(--card);padding:.7rem}
 .lesson-form.is-steps.is-wide{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:1rem;align-items:start}
 .is-wide .steps{grid-column:2}
 .is-wide .steps-bench .lesson-run{margin-top:.8rem}

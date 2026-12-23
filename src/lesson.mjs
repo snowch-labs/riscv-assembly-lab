@@ -160,7 +160,10 @@ function mount() {
   if (isLesson && place.step === 'fix') record.mode = 'fix';
   bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, memory, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
-    start() { $('fix-feedback').hidden = redo.parentNode.hidden = true; },
+    start() {
+      const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };
+      if (steps) steps.hold(clear); else clear();
+    },
     edited() { save(true); draw(); steps?.render(); },
     // Where the other hints are, and in view: the program and its marked line are below it.
     buildFailed(source, reply, help) {
