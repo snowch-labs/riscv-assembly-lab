@@ -52,7 +52,7 @@ export function build(out, {pin, block} = pinned()) {
   write(`${course.playground.folder}/index.html`, playgroundPage(course));
   for (const chapter of course.chapters) {
     write(`${chapter.folder}/index.html`, chapterPage(course, chapter));
-    for (const unit of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit));
+    for (const unit of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit));
     if (chapter.extra) write(`${chapter.folder}/${chapter.extra.folder}/index.html`, extraPage(course, chapter, chapter.extra));
   }
 }

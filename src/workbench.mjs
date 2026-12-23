@@ -12,6 +12,7 @@
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
+import {instructions} from './instructions.mjs';
 import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
@@ -87,9 +88,9 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
-  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'),
+  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [];
@@ -98,7 +99,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false, held = null;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
@@ -173,7 +174,26 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     fitRounds();
     return all;
   }
-  const fitRounds = () => { for (const part of [ui.rounds, ui.memory]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+  // The instructions of the program that ran, for a page that shows them. The next one has the mark that its line has in the
+  // program, and `pc` is its address. A line such as `la` has two rows, and the mark is at the first one that has not run.
+  function drawInstructions(pc) {
+    if (!ui.list) return;
+    const cell = (text, name = 'td') => element(name, '', text), line = cells => { const node = element('tr'); node.append(...cells); return node; };
+    const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'What the processor gets');
+    title.id = 'instructions-title';
+    table.setAttribute('aria-labelledby', title.id);
+    table.append(line(['Line', 'Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, line: from, number, text}) => {
+      const is = address === pc, first = cell(''), node = line([first, cell(String(address)), cell(number), cell(text)]);
+      if (is) { first.append(Object.assign(element('span'), {ariaHidden: 'true', textContent: '\u25B8'}), element('span', 'visually-hidden', 'Next: ')); node.className = 'is-next'; }
+      first.append(String(from));
+      return node;
+    }));
+    box.append(table);
+    ui.list.replaceChildren(title, box);
+    ui.list.hidden = false;
+    fitRounds();
+  }
+  const fitRounds = () => { for (const part of [ui.rounds, ui.memory, ui.list]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -214,7 +234,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   function clear() {
     next = error = 0; stepping = shown = failed = false; last = rounds = held = null; ran = undefined;
     ui.rounds.hidden = true;
-    if (ui.memory) ui.memory.hidden = true;
+    for (const table of [ui.memory, ui.list]) if (table) table.hidden = true;
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
   }
@@ -343,7 +363,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     held = null;
     const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
     shown = reported = true; stale(false);
-    rounds = null; drawRounds();
+    rounds = null; drawRounds(); drawInstructions();
     drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
@@ -398,7 +418,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
-    drawRounds();
+    drawRounds(); drawInstructions(result.live ? Number(result.pc) : undefined);
     if (result.live) {
       stepping = true; next = result.line;
       ui.restart.hidden = false;
