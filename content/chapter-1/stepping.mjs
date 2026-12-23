@@ -17,12 +17,10 @@ export default {
   title: 'Step through a program',
   objective: 'Run one instruction at a time and watch the registers.',
   intro: [
-    'The processor is the part of a computer that runs programs. It does one small job at a time, called an instruction. A register is a place inside the processor that holds one number.',
-    'Line 5 is an instruction. The name `addi` is short for add immediate, which means: add a number that is written in the line. This one reads the register `x0` and adds 3. Then it writes the answer to `t0` because that register is named first.',
-    'The register `x0` is special. It always holds 0.',
+    'The processor runs a program one small job at a time. Each job is called an instruction. A register is a place inside the processor that holds one number.',
+    'Line 5 adds 3 to the number in the register `x0` and writes the answer to `t0` because that register is named first. The number in `x0` is always 0.',
   ],
   program: program(3, 'x0, 4', 1),
-  note: 'Lines 1 to 3 say where the program starts. Lines 10 to 12 end it. Lessons {start} and {end} explain them.',
   action: 'step',
   registers: ['x0', 't0', 't1', 't2'],
   question: {
@@ -47,6 +45,8 @@ export default {
       'Line 6 puts 4 in `t1` and does not look at `t0` at all.',
       'Line 7 does use an earlier answer. It reads `t1` and adds 1, so `t2` gets 5.',
     ]},
+    'The name `addi` is short for add immediate. That is a number written in the line itself.',
+    'Lines 1 to 3 say where the program starts. Lines 10 to 12 end it. Lessons {start} and {end} explain them.',
   ],
   tries: ['Change the 4 on line 6 to 9. Which registers will be different at the end? Decide first, then run it.'],
   takeaway: 'An `addi` reads only the second register in its line. It writes the answer to the first one.',

@@ -61,6 +61,7 @@ test('every lesson has all its parts', () => {
     const {question, fix} = lesson, where = lesson.key;
     for (const part of ['title', 'objective', 'intro', 'program', 'action', 'question', 'run', 'why', 'tries', 'takeaway', 'fix']) assert.ok(lesson[part]?.length ?? lesson[part], `${where}: ${part}`);
     assert.ok(['run', 'step'].includes(lesson.action));
+    assert.ok(lesson.intro.length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
     assert.ok(lesson.output || lesson.registers.length, `${where}: nothing to watch`);
     assert.ok(lesson.registers.length <= 4, `${where}: more registers than fit in a row on a phone`);
     assert.equal(question.choices.filter(choice => choice.right).length, 1, where);

@@ -153,6 +153,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   }
   // What the program did stays on the page while the lesson checks it.
   function running() { ui.stop.hidden = false; if (!reported) say('Running.'); }
+  let stopping;
   async function work(task) {
     if (busy) return;
     setBusy(true);
@@ -179,6 +180,7 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
       say(reason.message);
     } finally {
       clearTimeout(slow);
+      clearInterval(stopping);
       setBusy(false);
     }
   }
@@ -233,7 +235,9 @@ export function mountWorkbench(root, {registers = [], on = {}} = {}) {
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
-  ui.stop.addEventListener('click', interrupt);
+  // A stop that arrives while the program is only being loaded has no effect. So it is
+  // asked again until the run is over.
+  ui.stop.addEventListener('click', () => { interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;

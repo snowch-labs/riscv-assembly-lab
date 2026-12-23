@@ -83,6 +83,14 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       assert.ok(result.text.includes(fault.hint), result.text);
       note(unit.key, 'fault', 'as given', `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
+    // One line of the example, copied over a line of the program, must not mend it. That needs no thought.
+    if (unit.program) await t.test(`${unit.key}: no line copied from the example mends it`, async () => {
+      const code = source => [...new Set(source.split('\n').filter(line => /^\s+[a-z]/.test(line)))], own = code(unit.fix.program);
+      for (const line of code(unit.program).filter(line => !own.includes(line))) for (const old of own) {
+        const result = await check(engine, unit.fix, unit.fix.program.replace(old, () => line));
+        assert.equal(result.pass, false, `"${line.trim()}" in place of "${old.trim()}"`);
+      }
+    });
     for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);

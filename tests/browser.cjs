@@ -831,6 +831,14 @@ const layout = () => {
       await page.locator('[data-stop]').click({timeout: 60000});
       await settled(page);
       assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./);
+      // Stop at the very start of a run, when the program may not be there yet.
+      for (let i = 0; i < 12; i++) {
+        await page.click('[data-run]');
+        await page.waitForTimeout(i * 5);
+        await page.evaluate(() => document.querySelector('[data-stop]').click());
+        await settled(page);
+        assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./, `stop ${i}`);
+      }
       await context.close();
     });
     await check('a browser that keeps nothing says so in the lesson and on the home page', async () => {
@@ -864,6 +872,40 @@ const layout = () => {
       assert.match(await text(page, 'guess-feedback'), /^You chose B/);
       await reach('[data-next=fix]'); await page.keyboard.press('Enter'); await rest(page);
       await is(page, 'fix', 'Run and check');
+      await context.close();
+    });
+    await check('Settings shows the files that the browser keeps, removes them, and keeps nothing when asked', async () => {
+      const {page, context, errors, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href, seen = [];
+      context.on('request', request => { if (request.url().startsWith(folder)) seen.push(request.url()); });
+      const settings = async () => { await page.keyboard.press('Escape'); await page.click('#app-status-open'); };
+      const says = words => page.waitForFunction(source => new RegExp(source).test(document.getElementById('app-status-dialog').innerText), words);
+      const kept = () => page.evaluate(async () => (await caches.keys()).filter(name => name.includes('/runtime-riscv/v')).length);
+      await go('playground/'); await settings(); await says('After your first run, this browser keeps the files');
+      assert.deepEqual(seen, []);
+      await page.keyboard.press('Escape');
+      await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
+      for (let i = 0; i < 60 && !await kept(); i++) await page.waitForTimeout(500);
+      await page.waitForTimeout(3000);
+      await go('chapter-1/'); await settings(); await says('Kept on this device: 3\\.\\d MB');
+      assert.ok(!/Linux|undefined|Save /.test((await page.locator('#app-status-dialog').innerText()).replace(/Source of Linux/g, '')));
+      assert.equal(await page.locator('#runtime-save').isVisible(), false);
+      await page.locator('#runtime-sources-line summary').click();
+      assert.equal(await page.locator('#runtime-sources .runtime-sources a, #runtime-source-files a').count(), 17);
+      await page.locator('#runtime-sources-line summary').click();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({width, height: height(width)});
+        assert.ok(await page.locator('#app-status-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), `${width}`);
+      }
+      assert.deepEqual(await page.evaluate(contrast), []);
+      await page.uncheck('#runtime-keep'); await says('Nothing more is kept');
+      await page.click('#runtime-remove'); await page.click('#runtime-confirm-remove'); await says('The files were removed');
+      assert.equal(await kept(), 0);
+      // Nothing is kept from now on, and programs still run.
+      await go('playground/'); await press(page, 'run');
+      assert.match(await text(page, 'status'), /^The program ran to its end/);
+      await page.waitForTimeout(3000);
+      assert.equal(await kept(), 0);
+      assert.deepEqual(errors, []);
       await context.close();
     });
     await check('nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more', async () => {
