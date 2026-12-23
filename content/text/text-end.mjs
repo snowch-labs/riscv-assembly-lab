@@ -78,7 +78,7 @@ loop:
       {phase: 'crash', text: 'The loop went on until the address in `t0` had left the memory of the program. Which line should end the loop when `t1` holds the 0?'},
       {phase: 'registers', regs: {t2: 5}, text: 'The count has the 0 at the end in it. In the last round `t1` holds 0, and the program adds 1 for that round too.'},
       {phase: 'registers', source: String.raw`\b(?:beqz\s+t1|beq\s+(?:t1\s*,\s*(?:x0|zero)|(?:x0|zero)\s*,\s*t1))\s*,\s*loop\b`, text: 'The loop goes round again only when `t1` holds 0, and the first letter is not 0. When should the loop go round again?'},
-      {phase: 'registers', regs: {t2: 1}, text: 'The count is only 1 at the end. Step through the program and see which lines run in every round. The line that adds 1 to `t2` has to be one of those lines, but not the `li` above it.'},
+      {phase: 'registers', regs: {t2: 1}, text: 'The count is only 1 at the end. Step through the program and see which lines run in every round. The line that adds 1 to `t2` has to be one of those lines. The `li` that sets `t2` to 0 has to stay before the loop.'},
       {phase: 'registers', regs: {t2: 3}, text: 'Now the count is one too low, because the word has 4 letters. Step through the program and compare `t2` with the letters that the loop has loaded.'},
       {phase: 'registers', regs: {t2: 0}, text: 'Nothing was counted, or the loop ended before the first letter. Step through the first round and watch `t1` and `t2` in turn.'},
       {phase: 'again', source: String.raw`^(?![^]*\bword\s*:)`, text: 'The page puts other words at `word` to check your program, and that name is gone. Put the name back in front of the text.'},
