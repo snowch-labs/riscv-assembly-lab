@@ -42,7 +42,7 @@ export default {
       {value: 'C', label: 'Half of the 250',
         mistake: 'Every number in memory takes 8 bytes',
         head: 'You chose C, but line 10 loads the 400.',
-        text: 'That would happen if each number took 8 bytes. A `.word` puts only 4 bytes in memory for each number, so the four numbers are at 0, 4, 8 and 12.'},
+        text: 'Line 10 would load half of the 250 if each number took 8 bytes. A `.word` puts only 4 bytes in memory for each number, so the four numbers are at 0, 4, 8 and 12.'},
     ],
     none: {head: 'Line 10 loads the 400, as in B.', text: 'The first number is at distance 0. So the four numbers are at 0, 4, 8 and 12.'},
   },

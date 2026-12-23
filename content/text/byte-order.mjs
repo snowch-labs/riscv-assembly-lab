@@ -50,7 +50,7 @@ export default {
   run: 'Choose Step three times. Then read the Memory table from the top to the bottom, and compare the table with the number on line 3.',
   why: [
     'The table begins with 0x88 and ends with 0x11. So the byte that is worth least has the lowest address. This order is called little-endian, because the little end comes first.',
-    'An `ld` puts the 8 bytes back in the right order. So you do not see the order as long as a program loads and stores whole numbers. You see it when a program loads single bytes of a longer number.',
+    'An `ld` puts the 8 bytes back in the right order. So you do not see the order as long as a program loads and stores whole numbers. You see the order when a program loads single bytes of a longer number.',
     'Most computers and phones use this order today. In some files and on networks the byte that is worth most comes first.',
   ],
   tries: ['Change the number in line 3 to 1. Which row of the Memory table holds the 1? Decide first, then run the program.'],

@@ -6,7 +6,7 @@ export default {
   title: 'Stop at the end of the room',
   objective: 'See what a copy does when the text is too long.',
   intro: [
-    'This program copies a text, byte by byte, until it has copied the 0. Line 3 keeps 4 bytes free for the copy, and all four hold 0 at first. After them, line 4 puts a price in memory.',
+    'This program copies a text, byte by byte, until it has copied the 0. Line 3 keeps 4 bytes free for the copy, and all four hold 0 at first. After those 4 bytes, line 4 puts a price in memory.',
     'The text on line 2 has 5 letters and the 0, so it takes 6 bytes. A name such as `text` may stand on the same line as what it names.',
   ],
   program: asm`
@@ -57,7 +57,7 @@ ${ENDING}`,
     'In real programs this fault is called a buffer overflow. Many attacks on computers began with a text that was too long for its room.',
     'So a loop that copies a text needs two reasons to stop: the 0 of the text, and the end of the room.',
   ],
-  tries: ['Make the room large enough on line 3, so that the price stays 45. How many bytes does it need? Decide first, then run the program.'],
+  tries: ['Make the room large enough on line 3, so that the price stays 45. How many bytes does the room need? Decide first, then run the program.'],
   takeaway: 'Nothing stops a store at the end of a room. The program itself has to count the bytes that are left.',
   fix: {
     goal: ['This program counts the bytes that are left, and cuts a name that is too long. The room has 6 bytes, so at the end it should hold Barce and a 0. The price should still be 45. But the price is 0 at the end.'],

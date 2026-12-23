@@ -45,7 +45,7 @@ ${ENDING}`,
       {value: 'B', label: 'The end of the room, after 8 rounds',
         mistake: 'The system watches over each room',
         head: 'You chose B, but the program broke off only after 3824 rounds.',
-        text: 'Linux does not know about the room. It stops a program only when an address is outside all the memory that the program has.'},
+        text: 'Linux does not know about the room. Linux stops a program only when an address is outside all the memory that the program has.'},
       {value: 'C', label: 'Linux, when the address is outside the program\'s memory', right: true,
         head: 'You chose C. Your guess is right.',
         text: 'The program broke off after 3824 rounds. Linux does not know about the room, but it knows which memory the program has.'},
@@ -61,7 +61,7 @@ ${ENDING}`,
   tries: ['Change the 1 in line 12 to 8. How many rounds does the loop make now? Decide first, then run the program.'],
   takeaway: 'Linux notices a wrong address only outside the program\'s memory. Give every loop an end that always comes.',
   fix: {
-    goal: ['How many letters does the first word of a text have? The loop counts until it finds the space after the word. But this text is a single word with no space, so `t2` holds far too much. It should hold 6.'],
+    goal: ['How many letters does the first word of a text have? The loop counts until it finds the space after the word. But this text is a single word with no space, so `t2` holds far too much. At the end `t2` should hold 6.'],
     program: asm`
 .data
 text:
