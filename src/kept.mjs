@@ -20,6 +20,9 @@ const text = {
   },
   reading: 'Looking for the files on this device\u2026',
   unread: 'The files on this device could not be read.',
+  canSave: 'Your browser keeps these files after a run, so that programs start sooner next time.',
+  cannotSave: 'Your browser blocks storage for this site, so the files are downloaded again for each visit.',
+  look: 'Show details', lookSave: 'Show details',
   sizeUnknown: '', sizeMissing: '', siteReading: '',
   siteUnread: 'The site did not say whether this version can still be used.',
   siteUnreachable: 'The site could not be reached.',
@@ -54,8 +57,8 @@ function size(bytes) { return bytes < 1e5 ? 'less than 0.1 MB' : `${(bytes / 1e6
 function ask() { return 'Remove these files from this device? A program that runs stops first. Your programs and your progress are kept. The next run downloads the files again.'; }
 
 let shown = false;
-export async function showKept(words) {
-  const pin = await available();
+export async function showKept() {
+  const words = document.querySelector('#course-status p'), pin = await available();
   if (shown || !pin) return;
   // Before the introduction nothing of the runtime is fetched, not even to look. Then nothing
   // is kept either, unless the browser forgot only that the introduction was closed.
@@ -77,4 +80,11 @@ export async function showKept(words) {
     if (files > last && files !== panel.state.usage?.kept.files) panel.refresh();
     last = files;
   }, 1000);
+}
+
+// A program has run with the files of this version, so the files of older versions can go. No
+// learner has to remove them. Only files that nobody saved go (shell/runtime-offline.mjs).
+export async function tidyKept() {
+  await showKept();
+  await panel?.tidy();
 }

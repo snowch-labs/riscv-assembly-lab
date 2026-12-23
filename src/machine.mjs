@@ -190,8 +190,14 @@ export const work = (task, tell) => new Promise((done, fail) => runner.execute(c
   if (reply.cancelled) fail(Error(reply.stage));
   else if (reply.stage) tell(reply.stage, reply.phase);
   else if (reply.error) fail(Error(reply.error));
-  else done();
+  else { done(); tidy(); }
 }));
+let tidied = false;
+function tidy() {
+  if (tidied) return;
+  tidied = true;
+  import('./kept.mjs').then(({tidyKept}) => tidyKept()).catch(() => { tidied = false; });
+}
 // Ends the program that runs. The machine goes on.
 export const interrupt = () => frame.call('interrupt').catch(() => { /* The request that it was for says why. */ });
 // The machine has gone, and with it the program that it held.

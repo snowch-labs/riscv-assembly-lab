@@ -2,13 +2,21 @@
    dialog. The ids keep the older App status names, which courses use. */
 #app-status-open { display:flex; flex-direction:column; align-items:start; line-height:1.4; text-align:left; max-width:230px; }
 #app-status-summary { font-size:.78em; color:var(--muted); overflow-wrap:anywhere; }
-#app-status-dialog { background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px 24px; box-sizing:border-box; width:min(600px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px); overflow:auto; }
+/* Open from the top, not centred: the panel grows when its Linux part has
+   loaded, and nothing that can be tapped may move then. The gutter keeps the
+   width when a scrollbar appears. */
+#app-status-dialog { background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px 24px; box-sizing:border-box; margin-block:12px auto; scrollbar-gutter:stable; width:min(600px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px); overflow:auto; }
 #app-status-dialog::backdrop { background:#0009; }
 /* A line above each part, and no box: a course's own section style may draw one. */
 #app-status-dialog section { border:0; border-top:1px solid var(--line); border-radius:0; box-shadow:none; background:none; padding:12px 0 0; margin:12px 0 0; }
 #app-status-dialog h3 { font-size:18px; line-height:1.3; margin:0 0 6px; }
 #app-status-dialog p { font-size:14px; line-height:1.4; margin:0 0 8px; overflow-wrap:anywhere; }
 #app-status-dialog p:empty { margin:0; }
+/* Until the learner asks for this part and its choices are known, only these show. */
+#app-status-dialog :is([data-unasked],[data-settling])>:not(.runtime-heading,.runtime-state,#runtime-warning,.runtime-look,#runtime-sources-line,.runtime-storage-note,#runtime-announcement),
+[data-unasked] :is(#runtime-size,#runtime-sets-left,#runtime-remove-shared),#runtime-status:not([data-unasked],[data-settling])>.runtime-look { display:none; }
+/* Between the two, the button and the source line keep their places, and cannot be tapped. */
+#app-status-dialog [data-settling]:not([data-unasked])>:is(.runtime-look,#runtime-sources-line) { visibility:hidden; }
 .runtime-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; }
 #app-status-dialog .runtime-heading p,#app-status-dialog .runtime-storage-note { color:var(--muted); font-size:13px; }
 #app-status-dialog .runtime-heading :is(h3,p) { margin-bottom:4px; }
@@ -39,6 +47,11 @@
 #runtime-sets-state:empty { display:none; }
 #runtime-set-list,#runtime-other-list { margin:0; padding-left:1.2rem; font-size:14px; line-height:1.4; }
 #runtime-set-list li,#runtime-other-list li { overflow-wrap:anywhere; margin-bottom:8px; }
+/* Start the course again, and what it did, where the learner lands. */
+#course-reset-note:empty,#course-reset .status-actions[hidden] { display:none; }
+.course-reset-notice { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:12px 16px; margin:12px 0; }
+.course-reset-notice p { margin:0; outline:0; }
+.course-reset-notice button { min-height:44px; font:inherit; padding:8px 14px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink); cursor:pointer; }
 /* The offer after the first build: a notice in the lesson, never a dialog. */
 .runtime-offer { border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:12px 16px; margin:12px 0; }
 .runtime-offer p { margin:0 0 8px; overflow-wrap:anywhere; }

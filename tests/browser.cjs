@@ -253,6 +253,35 @@ const layout = () => {
     for (const address of pages) { await go(address); assert.equal(await page.evaluate(() => document.getAnimations().length), 0); }
     await context.close();
   });
+  await check('Start the course again clears the lessons and keeps the playground, and Undo brings the work back', async () => {
+    const {page, context, errors, go} = await open(plain);
+    await go('');
+    const all = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([name]) => /^riscv-assembly:(lesson|playground)/.test(name)).sort()));
+    await page.click('#app-status-open'); assert.equal(await page.locator('#course-reset').isVisible(), false, 'there is nothing to clear yet');
+    const before = await page.evaluate(() => {
+      localStorage.setItem('riscv-assembly:lesson:first-programs/first-program', JSON.stringify({done: true, choice: 'A'}));
+      localStorage.setItem('riscv-assembly:playground', JSON.stringify({open: 'a', programs: [{id: 'a', name: 'Mine', source: 'nop'}], done: []}));
+    }).then(all);
+    await go('first-programs/first-program/'); await page.click('#app-status-open'); await page.click('#course-reset-start');
+    assert.equal(await page.textContent('#course-reset-question'), 'Start RISC-V Assembly again? This clears your programs, your answers and the done marks in 1 lesson or task. ' +
+      'Your programs in the playground, your settings and other courses stay.');
+    await page.click('#course-reset-confirm'); await page.waitForSelector('.course-reset-notice');
+    assert.equal(await page.locator('li.is-done').count(), 0);
+    assert.deepEqual(Object.keys(await all()), ['riscv-assembly:playground']);
+    await page.goBack(); await page.waitForTimeout(500);
+    assert.equal(await page.locator('[name=guess]:checked').count(), 0, 'Back shows the lesson as new');
+    await go(''); await page.click('#app-status-open');
+    assert.equal(await page.textContent('#course-reset-start'), 'Bring my work back');
+    await page.click('#course-reset-start'); await page.waitForSelector('li.is-done');
+    assert.deepEqual(await all(), before);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({width, height: height(width)}); await page.click('#app-status-open'); await page.click('#course-reset-start');
+      assert.ok(await page.locator('#app-status-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), `${width}`);
+      await page.click('#course-reset-cancel'); await page.keyboard.press('Escape');
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
   await check('Settings keeps a theme, goes back to the device\'s, and says that nothing is saved for offline use', async () => {
     const {page, context, go} = await open(plain, {colorScheme: 'light'}), theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     await go(''); await page.click('#app-status-open'); await page.getByLabel('Dark').check();
@@ -1482,7 +1511,7 @@ const layout = () => {
       await is(page, 'fix', 'Run and check');
       await context.close();
     });
-    await check('Settings shows the files that the browser keeps, removes them, and keeps nothing when asked', async () => {
+    await check('Settings shows the files that the browser keeps, and removes them', async () => {
       const {page, context, errors, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href, seen = [];
       context.on('request', request => { if (request.url().startsWith(folder)) seen.push(request.url()); });
       const settings = async () => { await page.keyboard.press('Escape'); await page.click('#app-status-open'); };
@@ -1511,14 +1540,29 @@ const layout = () => {
       await page.evaluate(async () => { const cache = await caches.open((await caches.keys()).find(name => name.includes('/runtime-riscv/v'))); await cache.delete((await cache.keys()).find(({url}) => url.endsWith('/machine.gz'))); });
       await go('first-programs/'); await settings(); await says('Kept on this device: \\d\\.\\d MB\\.');
       assert.doesNotMatch(await page.locator('#app-status-dialog').innerText(), /Your next run uses these files/);
-      await page.uncheck('#runtime-keep'); await says('Nothing more is kept');
+      assert.equal(await page.locator('#runtime-keep').isVisible(), false, 'files are kept without a question');
       await page.click('#runtime-remove'); await page.click('#runtime-confirm-remove'); await says('The files were removed');
       assert.equal(await kept(), 0);
-      // Nothing is kept from now on, and programs still run.
+      // Programs still run after that, and the browser keeps the files again.
       await go('playground/'); await press(page, 'run');
       assert.match(await text(page, 'status'), /^The program ran to its end/);
-      await page.waitForTimeout(3000);
-      assert.equal(await kept(), 0);
+      await page.waitForFunction(async () => (await caches.keys()).some(name => name.includes('/runtime-riscv/v')));
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('files that an older version left go by themselves after a run, and a file of anything else stays', async () => {
+      const {page, context, errors, go} = await open(live), names = () => page.evaluate(async () => (await caches.keys()).map(name => name.replace(location.origin, '')).sort());
+      await go('first-programs/');
+      await page.evaluate(async () => { for (const folder of ['runtime-riscv/v0.1.0-rc.1/', 'runtime-riscv/v9.0.0/', 'runtime-linux/v0.2.0-rc.2/'])
+        await (await caches.open(`runtime ${location.origin}/${folder}`)).put('/x', new Response('old')); });
+      await page.click('#app-status-open'); await page.waitForTimeout(1500);
+      assert.doesNotMatch(await page.locator('#app-status-dialog').innerText(), /rc\.1|other versions/i);
+      assert.ok((await names()).includes('runtime /runtime-riscv/v0.1.0-rc.1/'), 'opening Settings removes nothing');
+      await page.keyboard.press('Escape');
+      await go('playground/'); await press(page, 'run');
+      await page.waitForFunction(async () => !(await caches.keys()).some(name => name.includes('runtime-riscv/v0.1.0-rc.1')));
+      const left = await names();
+      assert.ok(left.includes('runtime /runtime-riscv/v9.0.0/') && left.includes('runtime /runtime-linux/v0.2.0-rc.2/'), left.join());
       assert.deepEqual(errors, []);
       await context.close();
     });

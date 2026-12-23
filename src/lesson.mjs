@@ -217,6 +217,8 @@ function mount() {
     draw();
     steps?.changed();
   });
+  // Back can show this page as it was. If its work was cleared since then, the page starts as new.
+  addEventListener('pageshow', event => { if (event.persisted && worthKeeping() && !Object.keys(read(id)).length) location.reload(); });
 
   bench.load(record[record.mode] ?? given[record.mode], record.mode);
   draw();
