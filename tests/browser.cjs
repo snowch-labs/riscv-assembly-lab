@@ -1550,7 +1550,7 @@ const layout = () => {
       await go(`${chapter.lessons[6].key}/`);
       await page.locator('[name=guess]').first().check();
       if (!await page.locator('[data-step-button]').isVisible()) await page.click('[data-step=run] .step-title button');
-      for (let i = 0; i < 4; i++) { await page.click('[data-step-button]'); await settled(page); assert.ok((await marked()).length <= 1, `step ${i + 1}`); }
+      for (let i = 0; i < 6; i++) { await page.click('[data-step-button]'); await settled(page); assert.ok((await marked()).length <= 1, `step ${i + 1}`); }
       assert.deepEqual(errors, []);
       await context.close();
     });
