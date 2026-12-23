@@ -798,7 +798,7 @@ const layout = () => {
       assert.match(await say('Hi and Bye'), /word and should not show.*Which word should have/);
       assert.equal(await told.locator('pre').count(), 0);
       // The same place again, by another way.
-      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye on line 4, .* put \\n in that place/);
+      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye in the text, .* put \\n in that place/);
       assert.match(await say('Hello'), /exactly this:/);
       assert.equal(await told.locator('pre').innerText(), goal);
       assert.match(await say('Hi\nBye'), /^Fixed\. .*goes on to the next line/);

@@ -54,12 +54,12 @@ export const ATTEMPTS = {
     passes: [[BREAKS, 'goes on to the next line']],
     wrong: [
       // Two lines of the program for two lines of Output.
-      [[['Hi Bye', S`Hi"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
-      [[['Hi Bye', S`Hi "` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
-      [[['Hi Bye', S`Hi and"` + '\n    .ascii "Bye']], 'at the end of the text on line 4', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi"` + '\n    .ascii "Bye']], 'at the end of the first text', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi "` + '\n    .ascii "Bye']], 'at the end of the first text', 'only `Hi` with'],
+      [[['Hi Bye', S`Hi and"` + '\n    .ascii "Bye']], 'at the end of the first text', 'only `Hi` with'],
       [[['Hi Bye', S`Hi\n"` + '\n    .ascii "and Bye']], 'Take that word out of the text'],
-      [[['Hi Bye', S`Hi\n"` + '\n    .ascii " Bye']], 'the texts on lines 4 and 5'],
-      [[['Hi Bye', S`Hi \n"` + '\n    .ascii "Bye']], 'the texts on lines 4 and 5'],
+      [[['Hi Bye', S`Hi\n"` + '\n    .ascii " Bye']], 'Look at both texts'],
+      [[['Hi Bye', S`Hi \n"` + '\n    .ascii "Bye']], 'Look at both texts'],
       [[[S`Hi Bye\n`, 'Hi Bye']], 'has no `\\n` any more', PLAINLY],
       [[[S`Hi Bye\n`, 'HiBye']], 'has no `\\n` any more', PLAINLY],
       // The goal once had the word "and" between the two words, and a learner typed it.
@@ -131,12 +131,12 @@ export const ATTEMPTS = {
       [[['t1, t0, 20', 't1, t0, 10']], 'only while `t0` holds 10'],
       [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, x0, 25']], 'does not use `t1` for the answer'],
       [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 15']], 'not for the right reason'],
-      [[['t0, x0, 10', 't0, x0, 0']], 'has to go on putting 10'],
-      [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 5']], 'Put line 7 back as it was'],
+      [[['t0, x0, 10', 't0, x0, 0']], 'should hold 10 as before'],
+      [[['t1, t0, 20', 't1, x0, 20'], ['t2, t1, 5', 't2, t0, 5']], 'Put the `addi` for `t2` back as it was'],
       [[['t1, t0, 20', 't1, t2, 20']], 'holds 0 before you'],
-      [[['t1, t0, 20', 't0, x0, 20']], 'After line 6'],
-      [[['t1, t0, 20', 't1, x0, 4']], 'After line 6'],
-      [[['t0, x0, 10', 't0, x0, 3'], ['t1, t0, 20', 't1, x0, 4'], ['t2, t1, 5', 't2, t1, 1']], 'After line 6'],
+      [[['t1, t0, 20', 't0, x0, 20']], 'When the `addi` for `t1` has run'],
+      [[['t1, t0, 20', 't1, x0, 4']], 'When the `addi` for `t1` has run'],
+      [[['t0, x0, 10', 't0, x0, 3'], ['t1, t0, 20', 't1, x0, 4'], ['t2, t1, 5', 't2, t1, 1']], 'When the `addi` for `t1` has run'],
       [[['t1, t0, 20', 't1, xo, 20']], 'with a zero'],
       [[['li a7, 93', 'li a7, 9']], 'three lines'],
       [[['li a0, 0', 'li a0, 1']], 'three lines'],
@@ -146,7 +146,7 @@ export const ATTEMPTS = {
   'first-programs/add': {
     example: {regs: {t0: 7, t1: 5, t2: 12}, out: '', status: 0, lines: [5, 6, 7, 10, 11, 12]},
     tries: [{change: [['t2, t0, t1', 't2, t0, t0']], regs: {t0: 7, t1: 5, t2: 14}, status: 0}],
-    fault: {regs: {t0: 0, t1: 5, t2: 5}, status: 0, hint: 'changed `t1` because it is named first'},
+    fault: {regs: {t0: 0, t1: 5, t2: 5}, status: 0, hint: 'changed `t1` because that register is named first'},
     right: [
       [['t1, t2, t0', 't0, t1, t2']],
       [['t1, t2, t0', 't0, t2, t1']],
@@ -231,7 +231,7 @@ export const ATTEMPTS = {
   'first-programs/start': {
     example: {out: HI, status: 0, first: 11},
     tries: [{change: [['\n_start:\n', '\n    li a0, 5\n_start:\n']], out: HI, status: 0, first: 12, never: 9}],
-    fault: {regs: {t0: 0, t1: 4}, status: 0, hint: 'Line 3 did not run'},
+    fault: {regs: {t0: 0, t1: 4}, status: 0, hint: 'The line that puts 3 in `t0` did not run'},
     right: [
       [LATE, ['.globl _start\n', '.globl _start\n_start:\n']],
       [LATE, ['.globl _start\n', '_start:\n.globl _start\n']],
@@ -275,9 +275,9 @@ export const ATTEMPTS = {
       [[['    ecall\n', '    # ecall\n']], 'ran on past its last line'],
       [[['    li a0, 0\n    ecall\n    li a7, 93\n', '    li a0, 1\n    li a7, 93\n    ecall\n']], 'exit status is not 0'],
       [[['    li a0, 0\n    ecall\n    li a7, 93\n', '    li a7, 93\n    li a0, 42\n    ecall\n']], 'exit status is not 0'],
-      [[['    add t2, t0, t1\n', ''], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'as line 7 worked out'],
-      [[['add t2, t0, t1', 'li t2, 42'], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'come from line 7'],
-      [[['add t2, t0, t1', 'addi t2, t0, 22'], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'come from line 7'],
+      [[['    add t2, t0, t1\n', ''], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'the sum that the `add` worked out'],
+      [[['add t2, t0, t1', 'li t2, 42'], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'come from the `add` of the two registers'],
+      [[['add t2, t0, t1', 'addi t2, t0, 22'], ['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'come from the `add` of the two registers'],
       [[['    ecall\n    li a7, 93\n', '    li a7, 93\n    ecal\n']], 'does not know `ecal`'],
       [[['    li a0, 0\n    ecall\n    li a7, 93\n', '    li a7, 93\n    ecall\n']], 'holds 0 before you'],
     ],
@@ -422,7 +422,7 @@ export const ATTEMPTS = {
       [[['addi t2, t0, 1', 'li t2, 0xb5']], 'when bit 0 is on already'],
       [[['addi t2, t0, 1', 'andi t2, t0, 0xff\n    ori t2, t2, 1']], 'a number with more bits'],
       [[['addi t2, t0, 1', 'ori t0, t0, 2\n    mv t2, t0']], 'should only read'],
-      [[['addi t2, t0, 1', 'ori t2, t0, 0x20\n    addi t2, t2, 9']], 'Line 8 needs that instruction'],
+      [[['addi t2, t0, 1', 'ori t2, t0, 0x20\n    addi t2, t2, 9']], 'The program needs that instruction'],
       [[['addi t2, t0, 1', 'ori t2, t0, t1']], 'a register where the number should be'],
     ],
   },
@@ -499,7 +499,7 @@ export const ATTEMPTS = {
       [[['or t5', 'and t5']], 'the two answers agree and the sum fits'], [[['or t5', 'sub t5']], 'right for the sum of 5'],
       [[['or t5, t3, t4', 'li t5, 0']], 'right for the sum of 5'], [[['or t5', 'sltu t5']], 'right for the sum of 5'],
       [[['or t5', 'add t5']], 'Which instruction gives 0'],
-      [[['add t2, t0, t1', 'sub t2, t0, t1']], 'Leave `t2` as line 7'],
+      [[['add t2, t0, t1', 'sub t2, t0, t1']], 'Leave `t2` as the `add` worked it out'],
     ],
   },
   'decisions/branch': {
@@ -524,7 +524,7 @@ export const ATTEMPTS = {
   'decisions/jump': {
     example: {regs: {t1: 15}, status: 0, lines: [4, 5, 11, 12, 6, 7, 16, 17, 18]},
     tries: [{change: [['    jal t0, twice\n', '    jal t0, twice\n    jal t0, twice\n']], regs: {t1: 29}, status: 0}],
-    fault: {crash: true, help: 'jumped to address 0,', hint: 'no line has put an address'},
+    fault: {crash: true, help: 'jumped to address 0,', hint: 'that register holds no address yet'},
     right: [
       [['    j twice', '    jal t0, twice']],
       [['    j twice\n    jal t0, twice\n', '    jal t2, twice\n    jal t2, twice\n'], ['jr t0', 'jr t2']],
@@ -533,7 +533,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['j twice', 'jal x0, twice']], 'keeps no way back'],
-      [[['jr t0', 'ret']], 'Line 13 was right'], [[['jr t0', 'jr t1']], 'Line 13 was right'],
+      [[['jr t0', 'ret']], 'The `jr` was right as it stood'], [[['jr t0', 'jr t1']], 'The `jr` was right as it stood'],
       [[['j twice', 'jal t2, twice']], 'in another register now'],
       [[['    j twice\n', '']], 'only once'], [[['    j twice\n    jal t0, twice\n', '']], 'Nothing was made twice'],
       [[['    j twice', '    jal t1, twice']], 'The way back is in `t1`'],
@@ -573,7 +573,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['mulh ', 'mul ']], 'the lower half again'], [[['mulh t3, t0, t1', 'mulhsu t3, t1, t0']], 'first number as signed'],
       [[['mulh t3, t0, t1', 'li t3, 9']], 'these two numbers only'], [[['mulh t3, t0, t1', 'mulhsu t3, t0, t1']], 'reads the bits in `t0` as -1'],
-      [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at line 10'],
+      [[['mul t2', 'mulhu t2']], 'Only the upper half'], [[['mulh t3, t0, t1', 'mv t3, t1']], 'look at the instruction for the upper half'],
     ],
   },
   'decisions/divide': {
