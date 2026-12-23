@@ -384,7 +384,7 @@ const layout = () => {
     // The step or the button that the learner uses stays where it is on the screen when something appears.
     // STEADY=1 prints every movement.
     // One lesson with Run alone, one that ends with a crash, one with a table of rounds and one with a table of memory.
-    const STEADY = ['first-programs/first-program', 'first-programs/end', 'decisions/loop', 'text/byte-order'].map(key => units.find(unit => unit.key === key));
+    const STEADY = ['first-programs/first-program', 'first-programs/end', 'decisions/loop', 'text/byte-order', 'instructions/next-instruction'].map(key => units.find(unit => unit.key === key));
     // Here the page moves on purpose, after the learner's own tap, to bring what the tap was for into view.
     const BRINGS = {
       'the program ends': 'Next comes into view under the output',
