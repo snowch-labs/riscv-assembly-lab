@@ -34,7 +34,7 @@ from that list. A chapter without pages is plain text there, marked Planned.
 - To move, split or rename a chapter that is not written, change its line. A chapter's number is its
   place in the list.
 - To make a part optional, give it `optional: true`. The main course ends before the first optional
-  part, and the home page names that chapter.
+  part, and the home page says so.
 
 ## How to write a lesson
 

@@ -1206,6 +1206,17 @@ const layout = () => {
       await go('');
       const [first, second] = await opened();
       assert.deepEqual([first, second], [false, true]);
+      await page.unroute(plain);
+      // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
+      await page.evaluate(keys => keys.forEach(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}')), COURSE.chapters.flatMap(item => [...item.lessons, item.task]).map(unit => unit.key));
+      await go('');
+      const ready = COURSE.chapters.at(-1), planned = COURSE.plan.flatMap(part => part.chapters).length > ready.number;
+      const card = page.locator('[data-next]'), link = card.locator('[data-next-link]');
+      assert.equal(await card.locator('[data-next-label]').innerText(), planned ? 'Every lesson so far is done' : 'Every lesson is done');
+      assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
+      assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
+      const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
+      assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === at));
       assert.deepEqual(errors, []);
       await context.close();
     });

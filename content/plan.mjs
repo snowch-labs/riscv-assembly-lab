@@ -14,7 +14,7 @@ export const PLAN = [
     {folder: 'lists'},
     {folder: 'text', title: 'Text and bytes', summary: 'Read and change single bytes, and copy text without passing the end of its room.'},
     {folder: 'instructions', title: 'Instructions as numbers', summary: 'Read an instruction as a number, and say which instruction runs next.'},
-    {folder: 'large-numbers', title: 'Large numbers and addresses', summary: 'Build a number that is too large for one instruction, and find data from where the program is.'},
+    {folder: 'large-numbers', title: 'Large numbers and addresses', summary: 'Build a number that is too large for one instruction, and find data by its distance from the instruction.'},
   ]},
   {title: 'Functions and whole programs', summary: 'Write functions, join files, and finish a project of your own.', chapters: [
     {folder: 'functions', title: 'Functions', summary: 'Call a function with values, and return to the right place.'},
@@ -33,12 +33,12 @@ export const PLAN = [
   ]},
   {title: 'Threads and Linux', summary: 'Share memory between threads, and see what Linux does for a program.', optional: true, chapters: [
     {folder: 'threads', title: 'Sharing memory', summary: 'Let two threads change one number without losing an update.'},
-    {folder: 'memory-order', title: 'The order of loads and stores', summary: 'Say what a second processor may see, and put a fence where the order matters.'},
+    {folder: 'memory-order', title: 'The order of loads and stores', summary: 'See in which order another processor sees your changes, and keep the order that your program needs.'},
     {folder: 'system-calls', title: 'How Linux runs a program', summary: 'Ask Linux to do work, and see what happens when a program breaks a rule.'},
     {folder: 'address-translation', title: 'Every program has its own memory', summary: 'Turn a program\'s address into a real one, and see how Linux switches programs.'},
   ]},
   {title: 'Without an operating system', summary: 'Start a machine from nothing, and control lights and buttons.', optional: true, chapters: [
-    {folder: 'bare-metal', title: 'Starting from nothing', summary: 'Write a program that starts without Linux, and print through a serial port.'},
+    {folder: 'bare-metal', title: 'Starting from nothing', summary: 'Write a program that starts without Linux, and send text from the machine to your screen.'},
     {folder: 'interrupts', title: 'Timers and interrupts', summary: 'Let a timer interrupt your program, and continue where the program stopped.'},
     {folder: 'pico', title: 'A real board', summary: 'Blink a light and read a button on a Raspberry Pi Pico 2. You need this board.'},
     {folder: 'pico-interrupts', title: 'Reacting on a real board', summary: 'React to a button at once, and use both processors of the board. You need the same board.'},

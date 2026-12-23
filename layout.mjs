@@ -115,8 +115,8 @@ const plannedChapter = ({number, title, summary}) => `<li><span class="n"><span 
 <p class="objective">${rich(summary)}</p></div></li>`;
 // The first part with a chapter to read is open. home.mjs opens the part where the learner is.
 function partOf({title, summary, optional, chapters}, i, open) {
-  const live = chapters.filter(chapter => chapter.live), planned = chapters.filter(chapter => !chapter.live), many = `chapter${chapters.length === 1 ? '' : 's'}`;
-  const count = live.length ? `${chapters.length} ${many}${planned.length ? `, ${planned.length} planned` : ''}` : `${planned.length} planned ${many}`;
+  const live = chapters.filter(chapter => chapter.live), planned = chapters.filter(chapter => !chapter.live), many = list => `chapter${list.length === 1 ? '' : 's'}`;
+  const count = live.length ? `${live.length} ${many(live)} ready${planned.length ? `, ${planned.length} planned` : ''}` : `${planned.length} planned ${many(planned)}`;
   return `<details class="part"${open ? ' open' : ''}>
 <summary><span class="eyebrow">Part ${i + 1}${optional ? ' · Optional' : ''}</span>
 <h3>${esc(title)}</h3>
@@ -129,7 +129,10 @@ ${planned.map(plannedChapter).join('\n')}
 }
 
 export function homePage(course) {
-  const {parts, main, total, open} = contents(course.plan, course.chapters);
+  const {parts, main, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
+  const notes = [main < total && `Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`,
+    ready < total && 'Chapters marked “Planned” do not exist yet. The plan can change.'].filter(Boolean).join(' ');
+  const rest = ready < main ? ` The course is not complete yet: ${ready + 1 === main ? `Chapter ${main} is` : `Chapters ${ready + 1} to ${main} are`} planned.` : '';
   const first = course.chapters[0], start = first.lessons[0];
   return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
@@ -144,13 +147,13 @@ ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 <a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
 <h2>Contents</h2>
-${total > course.chapters.length ? '<p class="small">Chapters marked “Planned” do not exist yet. The plan can change.</p>\n' : ''}${parts.map((part, i) => partOf(part, i, i === open)).join('\n')}
+${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf(part, i, i === open)).join('\n')}
 <h2 id="playground">${esc(course.playground.title)}</h2>
 <ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
 <h2>What you will learn</h2>
 <p>${rich(course.goal.text)}</p>
 ${bullets(course.goal.list)}
-<p>${rich(course.goal.plan.replaceAll('{main}', main))}</p>`});
+<p>${rich(course.goal.end)}${rest}</p>`});
 }
 
 export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${chapter.number}: ${chapter.title} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>

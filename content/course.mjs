@@ -50,15 +50,15 @@ const course = {
   lead: 'Write very small programs and watch what each line does inside the processor. Assembly is the language closest to the one a processor runs. RISC-V is a design for processors that anyone may use.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
   goal: {
-    text: 'By the end you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
+    text: 'After the main course you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
     list: [
       'read a 20-line program that you have not seen before',
       'write a short program for a task',
       'find a fault by running one instruction at a time',
       'explain the assembly that comes out of a small C function',
     ],
-    // {main} is the number of the last chapter before the optional parts of plan.mjs.
-    plan: 'Chapters 1 to {main} are the main course, and they end with a project. The chapters after Chapter {main} are optional.',
+    // The home page adds which chapters of the main course are still planned.
+    end: 'The main course ends with a project.',
   },
   playground,
   plan: PLAN,
