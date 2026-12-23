@@ -313,7 +313,9 @@ export function mountSteps(lesson, {bring, moved}) {
 
   // Only as tall as it takes to keep the page from sliding when a step gets
   // shorter: a browser moves a page that has become too short for its place.
-  function reserve(by = 0) {
+  // grow: while the learner types, room that the page has stays. An open keyboard makes the
+  // window low for a moment, and the page needs its height again when the keyboard closes.
+  function reserve(by = 0, grow = false) {
     const natural = wide.matches ? Math.max(bench.offsetHeight, list.offsetHeight) : list.offsetHeight;
     const page = document.documentElement.scrollHeight - root.offsetHeight + natural;
     const short = Math.max(scrollY, scrollY + by) + innerHeight - page;
@@ -322,7 +324,8 @@ export function mountSteps(lesson, {bring, moved}) {
     const above = 8 - (root.getBoundingClientRect().top - by);
     const stay = wide.matches && above > 0 ? above + bench.offsetHeight - natural : 0;
     const more = Math.max(short, stay);
-    root.style.minHeight = more > 0 ? natural + more + 'px' : '';
+    const least = Math.max(more > 0 ? natural + more : 0, grow ? parseFloat(root.style.minHeight) || 0 : 0);
+    root.style.minHeight = least ? least + 'px' : '';
   }
 
   // The part of a step to see first: what to do, with the start of what comes of it.

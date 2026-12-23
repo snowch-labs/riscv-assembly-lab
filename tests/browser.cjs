@@ -461,6 +461,24 @@ const layout = () => {
       if (process.env.STEADY) for (const {where, title, button, scrolled} of found) if (Math.abs(title) > 1 || Math.abs(button) > 1 || Math.abs(scrolled) > 1) console.log(`     ${where}: title ${title}, button ${button ?? 'gone'}, page ${scrolled}`);
       assert.deepEqual(found.filter(({what, moved, scrolled}) => moved > 2 && !(BRINGS[what] && (what !== 'the same check again' || Math.abs(scrolled) > 1))).map(({where, title, button}) => `${where}: title ${title}, button ${button}`), []);
     });
+    // A keyboard makes the window low while the learner types. When it closes, the page is where it was.
+    await check('at 820 px: the page stays when a keyboard opens, the learner types, and the keyboard closes', async () => {
+      const {page, context, errors, go} = await open(live, {viewport: {width: 820, height: 1180}}), unit = chapter.lessons[6];
+      page.on('dialog', dialog => dialog.accept());
+      await go(`${unit.key}/`); await next(page, 'run'); await through(page); await openStep(page, 'fix');
+      await page.locator('[data-code]').evaluate(node => { node.value += '# one\n'; node.dispatchEvent(new Event('input', {bubbles: true})); });
+      await page.click('[data-run]'); await settled(page); await rest(page);
+      await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})); await rest(page);
+      const before = await page.evaluate(() => scrollY);
+      assert.ok(before > 100, `the page is scrolled: ${before}`);
+      await page.setViewportSize({width: 820, height: 700}); await rest(page);
+      for (const words of ['# two', '# three']) await page.locator('[data-code]').evaluate((node, words) => { node.focus({preventScroll: true}); node.value += words + '\n'; node.dispatchEvent(new Event('input', {bubbles: true})); }, words);
+      await page.setViewportSize({width: 820, height: 1180}); await rest(page);
+      const after = await page.evaluate(() => scrollY);
+      assert.ok(Math.abs(after - before) <= 2, `from ${before} to ${after}`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     for (const width of [320, 390, 820]) await check(`early and out of order, at ${width} px: every state has its text and one main button`, async () => {
       const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}}), given = chapter.lessons[1];
       let accept = true;

@@ -165,7 +165,7 @@ function mount() {
       if (steps) steps.hold(clear); else clear();
     },
     // The first change adds a line under the program. Beside the steps, the page makes room for it.
-    edited() { save(true); draw(); steps?.render(); steps?.reserve(); },
+    edited() { save(true); draw(); steps?.render(); steps?.reserve(0, true); },
     // Where the other hints are, and in view: the program and its marked line are below it.
     buildFailed(source, reply, help) {
       if (!fixing()) return false;
