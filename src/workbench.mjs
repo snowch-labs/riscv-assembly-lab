@@ -25,6 +25,13 @@ export function rich(node, text) {
     return code;
   }));
 }
+// Whether an answer was right, as a heading and its text.
+export function feedback(node, right, head, text) {
+  const strong = document.createElement('strong'), words = document.createElement('span');
+  rich(strong, head); rich(words, text);
+  node.replaceChildren(strong, ' ', words);
+  node.classList.toggle('is-wrong', !right);
+}
 export const lookAt = line => line ? `Look at line ${line}.` : 'Look at the whole program.';
 const element = (name, className, text = '') => {
   const node = document.createElement(name);
@@ -147,6 +154,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   }
   // What the program did stays on the page while the lesson checks it.
   function running() { ui.stop.hidden = false; if (!reported) say('Running.'); }
+  let stopping;
   async function work(task) {
     if (busy) return;
     setBusy(true);
@@ -173,6 +181,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
       say(reason.message);
     } finally {
       clearTimeout(slow);
+      clearInterval(stopping);
       setBusy(false);
     }
   }
@@ -227,7 +236,9 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   ui.run.addEventListener('click', run);
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
-  ui.stop.addEventListener('click', interrupt);
+  // A stop that arrives while the program is only being loaded has no effect. So it is
+  // asked again until the run is over.
+  ui.stop.addEventListener('click', () => { interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
   ui.code.addEventListener('input', () => {
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;

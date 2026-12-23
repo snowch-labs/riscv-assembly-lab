@@ -2,7 +2,8 @@
 """The two checks around a deploy of main. .github/workflows/deploy.yml runs them.
 
 They follow C Foundry's deploy.py. Merging a pull request is the approval, and
-reverting it is the way back.
+reverting it is the way back from a change to the course. Reverting the first pin
+does not take the course offline. README.md says how to do that.
 
   deploy.py gate   only main's head, protected, with its check passed, and with
                    the shared project's files from a revision on that project's main

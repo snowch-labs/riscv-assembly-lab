@@ -2,7 +2,8 @@
 
 A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
-numbers and the last lines that every program shares.
+numbers and the last lines that every program shares. `playground.mjs` holds the
+blank program and the challenges of the playground page. A challenge is a `fix` with a title.
 
 ## How to plan a chapter
 
@@ -46,7 +47,8 @@ Chapter 1 is the model. `chapter-1/add.mjs` is a good one to copy.
    `riscv64-linux-gnu-as`, `ld` and `objdump -d` show what the assembler made, and
    `qemu-riscv64` runs it.
 7. **Give a program to mend that the example does not solve.** Use other numbers and
-   other registers, or put the fault in another line. Copying the example must fail. A
+   other registers, or put the fault in another line. Copying the example must fail,
+   and so must copying any one line of it. A
    learner who has the idea needs one small change.
 8. **Check what the program does, not how it is written.** Every right way passes. Say
    in `again` which numbers the page changes, for each number that the answer depends
@@ -90,7 +92,7 @@ page with more practice.
 | --- | --- |
 | `id` | The lesson's name. It is in the page's address, and the learner's saved work goes by it, so it never changes. No number in it |
 | `title`, `objective` | The heading, and the line in the chapter's list |
-| `intro`, `note` | What the learner reads before the question |
+| `intro`, `note` | What the learner reads before the question. At most two short things in all. The rest belongs in `why` |
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
@@ -109,6 +111,11 @@ In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block
 hint is used when everything it names is true. The first one that fits is shown, so
 put the particular ones first. `tests/attempts.mjs` holds right and wrong answers for
 every program to mend. Add to it whenever a hint is added.
+
+In `again` the page changes the number `from` in `register` to `to` and expects `expect`. If
+the register should still hold `to` at the end, the learner may also have brought the number
+there from another register. If it should hold something else, only `register` itself counts.
+So a program that should move numbers cannot pass by typing them somewhere else.
 
 ## The kinds of hint
 

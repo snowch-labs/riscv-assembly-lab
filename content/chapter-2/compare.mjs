@@ -46,35 +46,35 @@ ${ENDING}`,
   tries: ['Change `slt` to `sltu` on line 9 and step through it again. The bits stay the same. What is in `t2` now?'],
   takeaway: 'The bits do not say if a number is signed. Your choice of instruction does.',
   fix: {
-    goal: ['The numbers in `t0` and `t1` are temperatures below and above zero. This program should put 1 in `t2` when the one in `t0` is colder, and 0 when it is not. Here it is colder, but the program says 0.'],
+    goal: ['The numbers in `t1` and `t2` are temperatures below and above zero. This program should put 1 in `t0` when the one in `t1` is colder, and 0 when it is not. Here it is colder, but the program says 0.'],
     program: asm`
 .text
 .globl _start
 _start:
     # Two temperatures
-    li t0, -3
-    li t1, 12
+    li t1, -3
+    li t2, 12
 
     # Is the first one colder?
-    sltu t2, t0, t1
+    sltu t0, t1, t2
 
 ${ENDING}`,
     registers: ['t0', 't1', 't2'],
-    expect: {t0: -3, t1: 12, t2: 1},
+    expect: {t1: -3, t2: 12, t0: 1},
     again: [
-      {name: 'warmer', register: 't0', from: -3, to: 20, expect: {t0: 20, t1: 12, t2: 0}},
-      {name: 'equal', register: 't0', from: -3, to: 12, expect: {t0: 12, t1: 12, t2: 0}},
-      {name: 'both below', register: 't1', from: 12, to: -9, expect: {t0: -3, t1: -9, t2: 0}},
-      {name: 'both above', register: 't0', from: -3, to: 4, expect: {t0: 4, t1: 12, t2: 1}},
+      {name: 'warmer', register: 't1', from: -3, to: 20, expect: {t1: 20, t2: 12, t0: 0}},
+      {name: 'equal', register: 't1', from: -3, to: 12, expect: {t1: 12, t2: 12, t0: 0}},
+      {name: 'both below', register: 't2', from: 12, to: -9, expect: {t1: -3, t2: -9, t0: 0}},
+      {name: 'both above', register: 't1', from: -3, to: 4, expect: {t1: 4, t2: 12, t0: 1}},
     ],
     hints: [
-      {phase: 'registers', wrong: ['t0', 't1'], text: 'One of the temperatures has changed. They should only be read.'},
-      {phase: 'registers', regs: {t2: 0}, source: String.raw`\bslt\b`, text: 'Now the program asks if the second temperature is colder. Look at the order of the registers.'},
-      {phase: 'registers', regs: {t2: 0}, text: 'The program reads -3 as a very large number. Which comparison knows about negative numbers?'},
+      {phase: 'registers', wrong: ['t1', 't2'], text: 'One of the temperatures has changed. They should only be read.'},
+      {phase: 'registers', regs: {t0: 0}, source: String.raw`\bslt\b`, text: 'Now the program asks if the second temperature is colder. Look at the order of the registers.'},
+      {phase: 'registers', regs: {t0: 0}, text: 'The program reads -3 as a very large number. Which comparison knows about negative numbers?'},
       {phase: 'again', source: String.raw`\bsltu\b`, text: 'It says 1 here, but only by luck. The page tried other temperatures. The numbers can be negative, and `sltu` does not know that.'},
-      {phase: 'again', text: 'It says 1 here, but it is wrong for other temperatures. A 1 should come only when `t0` is colder. Compare the two registers.'},
+      {phase: 'again', text: 'It says 1 here, but it is wrong for other temperatures. A 1 should come only when `t1` is colder. Compare the two registers.'},
     ],
-    general: 'The answer in `t2` should be 1 or 0. Which comparison reads its two numbers as signed?',
+    general: 'The answer in `t0` should be 1 or 0. Which comparison reads its two numbers as signed?',
     pass: 'The program now compares signed numbers, and it is right below zero too.',
   },
 };

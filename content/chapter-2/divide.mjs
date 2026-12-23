@@ -52,32 +52,32 @@ ${ENDING}`,
   tries: ['Change -7 to 7 and step through it again. Then change the 3 to 0. What do you get?'],
   takeaway: 'A signed division goes towards 0, and what is left has the sign of the first number.',
   fix: {
-    goal: ['A film lasts 135 minutes. This program should put the whole hours in `t2` and the minutes that are left in `t3` too. That is 2 hours and 15 minutes. The number in `t0` should stay as it is.'],
+    goal: ['A film lasts 135 minutes. This program should put the whole hours in `t3` and the minutes that are left in `t4` too. That is 2 hours and 15 minutes. The number in `t1` should stay as it is.'],
     program: asm`
 .text
 .globl _start
 _start:
     # Minutes, and one hour
-    li t0, 135
-    li t1, 60
+    li t1, 135
+    li t2, 60
 
     # Hours, and minutes left
-    div t2, t0, t1
-    rem t3, t0, t2
+    div t3, t1, t2
+    rem t4, t1, t3
 
 ${ENDING}`,
-    registers: ['t0', 't1', 't2', 't3'],
-    expect: {t0: 135, t2: 2, t3: 15},
+    registers: ['t1', 't2', 't3', 't4'],
+    expect: {t1: 135, t3: 2, t4: 15},
     again: [
-      {name: 'long', register: 't0', from: 135, to: 200, expect: {t0: 200, t2: 3, t3: 20}},
-      {name: 'short', register: 't0', from: 135, to: 45, expect: {t0: 45, t2: 0, t3: 45}},
+      {name: 'long', register: 't1', from: 135, to: 200, expect: {t1: 200, t3: 3, t4: 20}},
+      {name: 'short', register: 't1', from: 135, to: 45, expect: {t1: 45, t3: 0, t4: 45}},
     ],
     hints: [
-      {phase: 'registers', wrong: ['t0'], text: 'The minutes in `t0` have changed. They should only be read.'},
-      {phase: 'registers', wrong: ['t2'], text: 'The 2 hours were right, and now they are not. Only the minutes need a change.'},
-      {phase: 'registers', regs: {t3: 1}, text: 'That is what is left when you share 135 by 2. By which number should you share the minutes?'},
-      {phase: 'registers', regs: {t3: 60}, text: 'That is what is left when you share 60 by 135. The two numbers are the wrong way round.'},
-      {phase: 'again', text: 'It is right for 135 minutes only. The page tried other films, and the answer did not follow. Work both answers out from `t0` itself.'},
+      {phase: 'registers', wrong: ['t1'], text: 'The minutes in `t1` have changed. They should only be read.'},
+      {phase: 'registers', wrong: ['t3'], text: 'The 2 hours were right, and now they are not. Only the minutes need a change.'},
+      {phase: 'registers', regs: {t4: 1}, text: 'That is what is left when you share 135 by 2. By which number should you share the minutes?'},
+      {phase: 'registers', regs: {t4: 60}, text: 'That is what is left when you share 60 by 135. The two numbers are the wrong way round.'},
+      {phase: 'again', text: 'It is right for 135 minutes only. The page tried other films, and the answer did not follow. Work both answers out from `t1` itself.'},
     ],
     general: 'The minutes that are left are the remainder when you share all the minutes by 60.',
     pass: 'Hours and minutes are right. The page also tried a longer film and a very short one.',
