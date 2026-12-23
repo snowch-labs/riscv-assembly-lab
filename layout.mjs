@@ -153,7 +153,8 @@ ${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf
 <h2>What you will learn</h2>
 <p>${rich(course.goal.text)}</p>
 ${bullets(course.goal.list)}
-<p>${rich(course.goal.end)}${rest}</p>`});
+<p>${rich(course.goal.end)}${rest}</p>
+<p class="place"><a href="/">All courses</a></p>`});
 }
 
 export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${chapter.number}: ${chapter.title} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>
