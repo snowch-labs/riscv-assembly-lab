@@ -19,7 +19,7 @@ export default {
   title: 'Find the number inside',
   objective: 'See why an `addi` cannot add every number.',
   intro: [
-    'In lesson {large-number} the assembler did not take an `addi` with a large number. Now you can find out why. The number that an `addi` adds is a part of the instruction, so it has to share the 32 bits with everything else.',
+    'In lesson {large-number} the assembler did not take an `addi` with a large number. The number that an `addi` adds is a part of the instruction, so it has to share the 32 bits with everything else.',
     'The top 12 bits, 20 to 31, hold the number. Line 11 moves them to the right end.',
   ],
   program: program('addi t1, t0, -5', '0xffb28313', `    la t0, code
@@ -52,7 +52,7 @@ export default {
   why: [
     'Three hexadecimal digits are 12 bits. The instruction begins with ffb, and in 12 bits this is -5.',
     'With 12 signed bits you can count from -2048 to 2047. So an `addi` cannot add 3000: no place in the instruction can hold that number.',
-    'The distance in an `ld` or an `lw` stands at the same place, so it has the same limits. For a larger number the assembler needs more than one instruction.',
+    'The distance in an `ld` or an `lw` stands at the same place, so it has the same limits.',
   ],
   tries: ['Change the number on line 4 to 0x7ff28313. Which number does this `addi` add? Decide first, then run the program.'],
   takeaway: 'An `addi` has 12 bits for its number, so the number goes from -2048 to 2047.',

@@ -7,7 +7,7 @@ export default {
   objective: 'Find out which instructions the processor really has.',
   intro: [
     'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
-    'The program below uses four such words. When you run it, a table shows which instructions the assembler makes out of the words.',
+    'When you run the program, a table shows which instructions the assembler makes out of such words.',
   ],
   program: asm`
 .text

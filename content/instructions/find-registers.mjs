@@ -55,7 +55,7 @@ export default {
     {table: {head: ['Bits', 'What they say', 'Here'], rows: [['15 to 19', 'first register', '5, `t0`'], ['7 to 11', 'where the sum goes', '28, `t3`']]}},
     'The 5 bits of the second register stand just to the left of these.',
     'Line 11 moved bit 7 to the right end. Line 12 kept 5 bits and cleared all the others, because 31 is 11111 in binary.',
-    'With 5 bits you can count from 0 to 31, so a processor of this kind has 32 registers. The other bits of the number say that this is an `add` instruction.',
+    'With 5 bits you can count from 0 to 31, and that is enough for every register. The other bits of the number say that this is an `add` instruction.',
   ],
   tries: ['Change the number on line 4 to 0x00628fb3. In which register does the sum go now? Decide first, then run the program.'],
   takeaway: 'An instruction names a register with 5 bits, always at the same place.',

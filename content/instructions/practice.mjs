@@ -6,7 +6,7 @@ export default {
   title: 'Count the branches',
   objective: 'Optional. Go through a list of instructions.',
   intro: [
-    'How often does a program decide something? One way to find out is to count its branches. The rightmost 7 bits of an instruction say what kind it is, and for every branch those bits are 99.',
+    'The rightmost 7 bits of an instruction say what kind it is, and for every branch those bits are 99.',
     'The list ends with a 0, as a text does. The number 0 is not an instruction.',
   ],
   action: 'run',
