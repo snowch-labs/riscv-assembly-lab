@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What the Memory table shows: a row for each doubleword that the program has given a name
 // to, or that stands after one. It has no page code, so tests can use it.
-import {signed} from './check.mjs';
-
 const SIZE = 8, PLACES = 4, MOST = 256;
 
 // The labels of a built program that name numbers in memory, as requests for their bytes.
@@ -17,8 +15,6 @@ export function rows(wanted, held, before, registers) {
   return wanted.flatMap(({label, address}, i) => Array.from({length: Math.floor((held[i]?.length ?? 0) / SIZE)}, (_, n) => {
     const at = n * SIZE, start = address + at, now = value(held[i], at), then = before?.[i] && value(before[i], at);
     return {address: start, name: n ? '' : label, value: now, was: then === undefined || then === null || then === now ? undefined : then,
-      here: registers.map(([name, number]) => ({name, into: signed(number) - BigInt(start)})).filter(({into}) => into >= 0n && into < SIZE)};
+      here: registers.filter(([, number]) => number >= BigInt(start) && number < BigInt(start + SIZE)).map(([name, number]) => ({name, at: Number(number)}))};
   }));
 }
-// What the last column says of a register that points into the row, and not to its start.
-export const inside = into => into ? `${into} ${into === 1n ? 'byte' : 'bytes'} in` : '';

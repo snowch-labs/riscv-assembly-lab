@@ -98,6 +98,7 @@ page with more practice.
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
 | `hex` | The page also writes each register in hexadecimal |
+| `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
 | `memory` | The page also shows the Memory table: a row for each number of 8 bytes that has a name in `.data` |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |

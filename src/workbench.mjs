@@ -7,11 +7,12 @@
 // on.ended(result, ask). It calls on.buildFailed(source, reply, {line, text}), which
 // returns true when the page itself has shown what is wrong. A page with two programs
 // changes between them with swap(). `registers` is a list of names, or a function that
-// gives them for the program in the editor.
+// gives them for the program in the editor. With `whole` a step does a whole line, also a
+// line that is built as several instructions.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
-import {inside, places, rows} from './memory.mjs';
+import {places, rows} from './memory.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
 const LINE = 24;                          // the editor's line height in course.css
@@ -48,7 +49,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -114,11 +115,11 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'Memory');
     title.id = 'memory-title';
     table.setAttribute('aria-labelledby', title.id);
-    const heads = ['Address', 'Name', 'Holds', 'Points here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
+    const heads = ['Address', 'Name', 'Holds', 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
     table.append(line(heads), ...rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]])).map(({address, name, value, was, here}) => {
       const holds = cell(String(value)), points = cell('');
       // A line for each register, so that the table is not too wide for a phone.
-      for (const {name, into} of here) { const each = element('div', '', `\`${name}\``); if (into) each.append(' ', element('span', 'small', inside(into))); points.append(each); }
+      for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
       const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, points]);
       if (was !== undefined) { holds.append(element('span', 'was', `was ${was}`)); node.className = 'is-changed'; }
       return node;
@@ -309,6 +310,17 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     for (const {address, length} of wanted) all.push((await ask('read', {address, length})).bytes);
     return all;
   }
+  // The rest of the line that has just begun. Each instruction of a line has a higher address than
+  // the one before it, so a line that jumps back to itself does not hold this up.
+  async function lineEnd(ask, state) {
+    const all = code.filter(({line}) => line === state.ran).map(({address}) => address), changed = new Set(state.changed);
+    for (let at = all[0]; state.live && !stopped && all.includes(Number(state.pc)) && Number(state.pc) > at;) {
+      at = Number(state.pc);
+      state = await ask('step');
+      for (const number of state.changed ?? []) changed.add(number);
+    }
+    return {...state, changed: [...changed]};
+  }
   // One line, or with `far` as many as it takes until a round begins or the loop is left.
   const step = (restart = false, far = '') => work(async (ask, stage) => {
     const again = restart || !stepping || built !== text();
@@ -325,6 +337,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
       result = await ask('step', {restart: first});
       // There is nowhere to type yet, so a program that reads finds the end of its input.
       if (result.waiting) result = await ask('end');
+      if (whole) result = await lineEnd(ask, result);
       if (first) { rounds.start(result); loop = rounds.loop; }
       first = false;
       begins = rounds.step(result);
@@ -336,7 +349,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
     shown = reported = true; stale(false);
-    const names = [...changed].filter(number => !far || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
+    const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     if (bytes) drawMemory(bytes, result.regs);
     drawOutput(result);

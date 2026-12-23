@@ -26,6 +26,7 @@ export default {
   action: 'step',
   registers: ['t0', 't1'],
   memory: true,
+  whole: true,
   question: {
     line: 8,
     until: 9,
@@ -45,9 +46,9 @@ export default {
     ],
     none: {head: 'The register `t0` holds an address, as in B.', text: 'Line 8 finds out where the place `price` is. The 250 stays in memory until line 9 loads the number.'},
   },
-  run: 'Choose Step until line 9 is next. Line 8 takes two steps. Compare `t0` with the address in the Memory table. Then choose Step once more, and see what `t1` holds.',
+  run: 'Choose Step once. Compare `t0` with the address in the Memory table. Then choose Step again, and see what `t1` holds.',
   why: [
-    'After line 8 the number in `t0` was the address in the Memory table. So the table says `t0` under Points here. A register that holds an address points to that place.',
+    'After line 8 the number in `t0` was the address in the Memory table. So the table names `t0` in its last column. A register that holds an address points to that place.',
     'Line 9 went to that place and copied the 250 to the register `t1` as well. The brackets mean: use the number in `t0` as an address. The 0 is a distance, so line 9 loads from exactly that address.',
   ],
   tries: ['Change the 250 in line 3 to another number. Does the number in `t0` change, or the number in `t1`? Decide first, then run the program.'],
@@ -68,7 +69,7 @@ export default {
       {phase: 'registers', regs: {t2: 40}, text: 'Now `t2` holds the 40 from memory, but the 5 new coins are missing.'},
       {phase: 'registers', regs: {t2: 5}, text: 'The program added 5 to a register that holds 0. Which register holds the 40?'},
       {phase: 'registers', source: String.raw`\bld\b`, text: 'The program loads from memory now, but `t2` is not 45. Which register gets the 40, and which register does the `addi` read?'},
-      {phase: 'registers', text: 'The program added 5 to an address, because `t1` holds the address of the 40 and not the 40. The Memory table shows where `t2` points now. What has to happen before the `addi` runs?'},
+      {phase: 'registers', text: 'The program added 5 to an address, because `t1` holds the address of the 40 and not the 40. The Memory table shows that `t2` now points to a place after the start of the 40. What has to happen before the `addi` runs?'},
       {phase: 'again', source: String.raw`^(?![^]*\bcoins\s*:)`, text: 'The page puts another number at `coins` to check your program, and that name is gone. Put the name back in line 2.'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},
       {phase: 'again', text: 'The number 45 is right for 40 coins only. The page put 88 at `coins` and your answer did not follow. Let the program load the number from memory.'},

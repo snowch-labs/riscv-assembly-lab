@@ -239,7 +239,7 @@ const layout = () => {
         assert.deepEqual(shown, unit.question.choices.map(choice => plainText(`${/^[A-Z]$/.test(choice.value) ? `${choice.value} ` : ''}${choice.output ?? choice.label ?? choice.value}`)));
         const wrong = unit.question.choices.find(choice => !choice.right), right = unit.question.choices.find(choice => choice.right);
         assert.equal(await page.locator('[data-explain]').isVisible(), false, 'the answer shows before the run');
-        await is(page, 'read', 'Skip the guess, and run the program');
+        await is(page, 'read', 'Skip the guess');
         await page.check(`input[value="${wrong.value}"]`);
         await is(page, 'read', 'Next: run the program');
         await next(page, 'run');
@@ -301,7 +301,7 @@ const layout = () => {
       await page.click(`text=Start this ${unit.question ? 'lesson' : 'task'} again`);
       await rest(page);
       assert.equal(await page.inputValue('[data-code]'), unit.question ? unit.program : unit.fix.program);
-      if (unit.question) await is(page, 'read', 'Skip the guess, and run the program');
+      if (unit.question) await is(page, 'read', 'Skip the guess');
       await go('');
       assert.equal(await page.locator(`li[data-lesson="${unit.key}"] [data-state]`).innerText(), '');
       assert.deepEqual(errors, []);
@@ -386,7 +386,7 @@ const layout = () => {
       await openStep(page, 'why');
       await is(page, 'why', 'Next: fix a program');
       await page.click('[data-step=why] [data-ask] button'); await rest(page);
-      await is(page, 'read', 'Skip the guess, and run the program');
+      await is(page, 'read', 'Skip the guess');
       // A changed program does not answer the question. Reset example leads back.
       const mine = given.program.replace('x0, 4', 'x0, 9');
       await page.fill('[data-code]', mine);
@@ -395,7 +395,7 @@ const layout = () => {
       await page.click('.step-need button:visible'); await rest(page);
       await is(page, 'run', 'Step', 'You have changed the program. The question is about the program as given.');
       await press(page, 'run'); await rest(page);
-      await is(page, 'run', 'Reset example', 'This was the changed program. The question is about the program as given.');
+      await is(page, 'run', 'Reset example', 'The last run was of your changed program. The question is about the program as given.');
       if (width !== 320) assert.ok(await inView(page, '[data-step=run] .step-need button'));
       await page.fill('[data-code]', mine.replace('addi t1', 'adi t1'));
       await press(page, 'run'); await rest(page);
@@ -860,14 +860,15 @@ const layout = () => {
         await go('lists/load/'); await openStep(page, 'run');
         assert.equal(await shows(), false, 'nothing to show before the first step');
         const steps = [];
-        for (let i = 0; i < 3; i++) { await press(page, 'step-button'); steps.push(...await rows()); }
-        assert.deepEqual(steps, ['69888 | price | 250 |', '69888 | price | 250 | t0', '69888 | price | 250 | t0']);
+        for (let i = 0; i < 2; i++) { await press(page, 'step-button'); steps.push(...await rows()); }
+        assert.deepEqual(steps, ['69888 | price | 250 | t0', '69888 | price | 250 | t0']);
+        assert.match(await text(page, 'status'), /^Line 9 ran\. Now t1 holds 250\./);
         // Another program: two numbers, one of them stored, with a register inside a row.
         const source = await page.inputValue('[data-code]');
         await page.fill('[data-code]', source.replace('.dword 250', '.dword 250, -3').replace('ld t1, 0(t0)', 'addi t1, t0, 13\n    sd x0, 0(t0)'));
         assert.ok(await page.locator('.is-stale [data-memory]').isVisible(), 'the old table stays, and looks old');
-        for (let i = 0; i < 4; i++) await press(page, 'step-button');
-        assert.deepEqual((await rows()).map(row => row.replace(/^\d+/, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 5 bytes in']);
+        for (let i = 0; i < 3; i++) await press(page, 'step-button');
+        assert.deepEqual((await rows()).map(row => row.replace(/\d{5}/g, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 at N']);
         await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3']);
         await press(page, 'restart');
@@ -1003,7 +1004,7 @@ const layout = () => {
           // The outer loop never ends, and the inner one does each time. Leave is about the outer one.
           await page.fill('[data-code]', `.globl _start\n_start:\n    li t0, 0\nouter:\n    li t1, 2000\ninner:\n    addi t1, t1, -1\n    bnez t1, inner\n    j outer\n`);
           await press('round'); await press('leave');
-          assert.match(await status(), /^The loop at line 5 has not ended after \d+ rounds\./);
+          assert.match(await status(), /^The loop at line 5 has not ended after \d+ rounds, and it may never end\./);
           assert.equal(await title(), 'Each time line 5 was next');
         }
         assert.deepEqual(errors, []);
