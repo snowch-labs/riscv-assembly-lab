@@ -3,6 +3,7 @@
 // lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
+import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
 import add from './first-programs/add.mjs';
@@ -49,9 +50,11 @@ const course = {
       'find a fault by running one instruction at a time',
       'explain the assembly that comes out of a small C function',
     ],
-    plan: 'Chapters 1 to 7 are the main course, and they end with a project. The chapters after Chapter 7 are optional.',
+    // {main} is the number of the last chapter before the optional parts of plan.mjs.
+    plan: 'Chapters 1 to {main} are the main course, and they end with a project. The chapters after Chapter {main} are optional.',
   },
   playground,
+  plan: PLAN,
   chapters: [{
     number: 1,
     folder: 'first-programs',

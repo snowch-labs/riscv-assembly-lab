@@ -28,8 +28,15 @@ function show() {
   link.href = target.querySelector('a').getAttribute('href');
 }
 
+// The part with the lesson that the card leads to is open, once, when the page opens.
+function openPart() {
+  const here = [...document.querySelectorAll('li[data-lesson]')].find(item => item.querySelector('[data-state]').textContent === 'Next')?.closest('details');
+  if (here) for (const part of document.querySelectorAll('details.part')) part.open = part === here;
+}
+
 if (globalThis.document) {
   show();
+  openPart();
   addEventListener('storage', event => { if (isRecord(event.key)) show(); });
   available().then(found => document.documentElement.classList.toggle('can-run', Boolean(found)));
 }

@@ -22,8 +22,19 @@ To add the chapter, make a folder such as `loops` with one file for each lesson,
 the task and for the practice page. The folder's name has no number in it. It is in the
 address of each page and in the name of the saved work, and a chapter may move later. Then import them in `course.mjs` and add the chapter to
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
-numbers come from that. A lesson's name is used once in the whole course, and the build
+numbers come from that. `plan.mjs` must have a chapter with the same folder at the same place, or
+the build stops. The planned chapter on the home page then becomes a link. A lesson's name is used once in the whole course, and the build
 stops if it is used again. The task of every chapter is called `task`.
+
+## How to change the plan
+
+`plan.mjs` lists every chapter by part, also the ones that are not written. The home page is made
+from that list. A chapter without pages is plain text there, marked Planned.
+
+- To move, split or rename a chapter that is not written, change its line. A chapter's number is its
+  place in the list.
+- To make a part optional, give it `optional: true`. The main course ends before the first optional
+  part, and the home page names that chapter.
 
 ## How to write a lesson
 
