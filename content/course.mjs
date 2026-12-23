@@ -3,6 +3,7 @@
 // lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
+import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
 import add from './first-programs/add.mjs';
@@ -67,16 +68,18 @@ const course = {
   lead: 'Write very small programs and watch what each line does inside the processor. Assembly is the language closest to the one a processor runs. RISC-V is a design for processors that anyone may use.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
   goal: {
-    text: 'By the end you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
+    text: 'After the main course you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
     list: [
       'read a 20-line program that you have not seen before',
       'write a short program for a task',
       'find a fault by running one instruction at a time',
       'explain the assembly that comes out of a small C function',
     ],
-    plan: 'Chapters 1 to 8 are the main course, and they end with a project. The chapters after Chapter 8 are optional.',
+    // The home page adds which chapters of the main course are still planned.
+    end: 'The main course ends with a project.',
   },
   playground,
+  plan: PLAN,
   chapters: [{
     number: 1,
     folder: 'first-programs',

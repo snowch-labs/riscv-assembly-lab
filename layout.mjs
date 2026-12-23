@@ -85,7 +85,54 @@ ${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${un
 ${[[chapter.practice, 'More practice: '], [chapter.second, 'More practice: '], [chapter.extra, '']].filter(([unit]) => unit).map(([unit, before]) => `<li><a href="${base}${unit.folder}/">${before}${esc(unit.title)}</a> <span class="objective">${rich(unit.objective)}</span></li>`).join('\n')}
 </ul>`;
 
+// The parts of the plan, with each chapter's number and, for a chapter that has pages, the chapter.
+export function contents(plan, chapters) {
+  let number = 0, optional = false;
+  const seen = new Set(), parts = plan.map(part => {
+    if (optional && !part.optional) throw Error(`The part ${part.title} is not optional, but a part before it is.`);
+    optional = Boolean(part.optional);
+    return {...part, optional, chapters: part.chapters.map(item => {
+      const live = chapters.find(({folder}) => folder === item.folder);
+      number++;
+      if (seen.has(item.folder)) throw Error(`The plan has the chapter ${item.folder} twice.`);
+      seen.add(item.folder);
+      if (live && live.number !== number) throw Error(`${live.title} is Chapter ${live.number} in course.mjs and Chapter ${number} in plan.mjs.`);
+      if (!live && !(item.title && item.summary)) throw Error(`The chapter ${item.folder} has no pages, so plan.mjs needs its title and summary.`);
+      return {...item, number, live};
+    })};
+  });
+  for (const {folder} of chapters) if (!seen.has(folder)) throw Error(`The chapter ${folder} is not in plan.mjs.`);
+  const main = parts.filter(part => !part.optional).reduce((sum, part) => sum + part.chapters.length, 0);
+  return {parts, main, total: number, open: parts.findIndex(part => part.chapters.some(({live}) => live))};
+}
+const liveChapter = chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
+<p class="eyebrow">Chapter ${chapter.number}</p>
+<h4 id="chapter-${chapter.number}"><a href="${chapter.folder}/">${esc(chapter.title)}</a></h4>
+<p>${rich(chapter.summary)}</p>
+${list(chapter, `${chapter.folder}/`)}
+</section>`;
+const plannedChapter = ({number, title, summary}) => `<li><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <div class="what"><p><strong>${esc(title)}</strong> <span class="planned-mark">Planned</span></p>
+<p class="objective">${rich(summary)}</p></div></li>`;
+// The first part with a chapter to read is open. home.mjs opens the part where the learner is.
+function partOf({title, summary, optional, chapters}, i, open) {
+  const live = chapters.filter(chapter => chapter.live), planned = chapters.filter(chapter => !chapter.live), many = list => `chapter${list.length === 1 ? '' : 's'}`;
+  const count = live.length ? `${live.length} ${many(live)} ready${planned.length ? `, ${planned.length} planned` : ''}` : `${planned.length} planned ${many(planned)}`;
+  return `<details class="part"${open ? ' open' : ''}>
+<summary><span class="eyebrow">Part ${i + 1}${optional ? ' · Optional' : ''}</span>
+<h3>${esc(title)}</h3>
+<span class="part-summary">${rich(summary)}</span>
+<span class="small">${count}</span></summary>
+${[...live.map(chapter => liveChapter(chapter.live)), planned.length && `<ul class="planned">
+${planned.map(plannedChapter).join('\n')}
+</ul>`].filter(Boolean).join('\n')}
+</details>`;
+}
+
 export function homePage(course) {
+  const {parts, main, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
+  const notes = [main < total && `Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`,
+    ready < total && 'Chapters marked “Planned” do not exist yet. The plan can change.'].filter(Boolean).join(' ');
+  const rest = ready < main ? ` The course is not complete yet: ${ready + 1 === main ? `Chapter ${main} is` : `Chapters ${ready + 1} to ${main} are`} planned.` : '';
   const first = course.chapters[0], start = first.lessons[0];
   return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
@@ -100,19 +147,13 @@ ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 <a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
 <h2>Contents</h2>
-${course.chapters.map(chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
-<p class="eyebrow">Chapter ${chapter.number}</p>
-<h3 id="chapter-${chapter.number}"><a href="${chapter.folder}/">${esc(chapter.title)}</a></h3>
-<p>${rich(chapter.summary)}</p>
-${list(chapter, `${chapter.folder}/`)}
-</section>`).join('\n')}
-<p>More chapters are on the way.</p>
+${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf(part, i, i === open)).join('\n')}
 <h2 id="playground">${esc(course.playground.title)}</h2>
 <ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
 <h2>What you will learn</h2>
 <p>${rich(course.goal.text)}</p>
 ${bullets(course.goal.list)}
-<p>${rich(course.goal.plan)}</p>`});
+<p>${rich(course.goal.end)}${rest}</p>`});
 }
 
 export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${chapter.number}: ${chapter.title} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>
