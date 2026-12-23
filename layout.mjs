@@ -180,9 +180,9 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <p class="status" data-status role="status"></p>
 ${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
-<dl class="registers${unit.hex ? ' has-hex' : ''}" data-registers aria-labelledby="registers-title"></dl>
+<dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}<div class="rounds" data-rounds hidden></div>
+` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}<div class="rounds" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
@@ -195,7 +195,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, hex: unit.hex, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, hex: unit.hex, whole: unit.whole, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // The practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

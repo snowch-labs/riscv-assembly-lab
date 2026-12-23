@@ -7,10 +7,12 @@
 // on.ended(result, ask). It calls on.buildFailed(source, reply, {line, text}), which
 // returns true when the page itself has shown what is wrong. A page with two programs
 // changes between them with swap(). `registers` is a list of names, or a function that
-// gives them for the program in the editor.
+// gives them for the program in the editor. With `whole` a step does a whole line, also a
+// line that is built as several instructions.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
+import {places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
@@ -85,18 +87,18 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
-  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'),
+  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
-  let busy = false, chosen = null, between = false, built = null, builds = 0, code = [];
+  let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [];
   // What belongs to the program in the editor. `ran` is the source that ran last.
   // `rounds` follows the loops of a program that is stepped through.
   let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
-  let missed = null, here = '', reported = false;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds].filter(Boolean);
+  let missed = null, here = '', reported = false, held = null;
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
@@ -140,7 +142,37 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     box.scrollLeft = before;
     fitRounds();
   }
-  const fitRounds = () => { const box = ui.rounds.querySelector('.rounds-box'); if (box) fitBox(box, ui.rounds.querySelector('h3').textContent); };
+  // The numbers in memory, for a page that shows them. `regs` are the registers at that moment.
+  // Returns the rows whose number has changed.
+  function drawMemory(bytes, regs) {
+    const before = held;
+    // Nothing comes back when the program broke off. The table of its last step stays.
+    if (ui.memory && !wanted.length) ui.memory.hidden = true;
+    if (!ui.memory || !bytes?.some(Boolean)) return [];
+    held = bytes;
+    const all = rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]]));
+    const cell = (text, name = 'td') => element(name, '', text), line = cells => { const node = element('tr'); node.append(...cells); return node; };
+    const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'Memory');
+    title.id = 'memory-title';
+    table.setAttribute('aria-labelledby', title.id);
+    const heads = ['Address', 'Name', 'Holds', 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
+    table.append(line(heads), ...all.map(({address, name, value, was, here}) => {
+      const holds = cell(''), points = cell('');
+      // A long number may go on in a second line, so that the table is not too wide for a phone.
+      for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
+      // A line for each register, so that the table is not too wide for a phone.
+      for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
+      const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, points]);
+      if (was !== undefined) { holds.append(element('span', 'was', `was ${was}`)); node.className = 'is-changed'; }
+      return node;
+    }));
+    box.append(table);
+    ui.memory.replaceChildren(title, box);
+    ui.memory.hidden = false;
+    fitRounds();
+    return all.filter(({was}) => was !== undefined);
+  }
+  const fitRounds = () => { for (const part of [ui.rounds, ui.memory]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -179,8 +211,9 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = failed = false; last = rounds = null; ran = undefined;
+    next = error = 0; stepping = shown = failed = false; last = rounds = held = null; ran = undefined;
     ui.rounds.hidden = true;
+    if (ui.memory) ui.memory.hidden = true;
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
   }
@@ -200,12 +233,12 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: text(), nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, stepping, shown, next, error, last, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, shown, next, error, last, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear();
     if (!back || back.source !== source) return;
-    ({rounds, stepping, shown, next, error, last, ran, failed} = back);
+    ({rounds, held, stepping, shown, next, error, last, ran, failed} = back);
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
     stale(back.stale);
@@ -246,7 +279,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
     stage('Building\u2026', 'compiling');
     const source = text(), reply = await ask('build', {source});
     stage('Running\u2026', 'running');
-    if (reply.ok) { built = source; builds++; code = reply.code; failed = false; return stopped ? halted() : undefined; }
+    if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels) : []; held = null; failed = false; return stopped ? halted() : undefined; }
     if (reply.stage === 'stopped') return halted();
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
@@ -306,13 +339,31 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
   const run = () => work(async (ask, stage) => {
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
-    const result = await ask('run', {limit: 5000});
+    held = null;
+    const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
     shown = reported = true; stale(false);
     rounds = null; drawRounds();
-    drawRegisters(result.regs, [], null, result.crash?.past); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
+  // The bytes of each place that the page shows. The program is between two instructions.
+  async function memory(ask) {
+    const all = [];
+    for (const {address, length} of wanted) all.push((await ask('read', {address, length})).bytes);
+    return all;
+  }
+  // The rest of the line that has just begun. Each instruction of a line has a higher address than
+  // the one before it, so a line that jumps back to itself does not hold this up.
+  async function lineEnd(ask, state) {
+    const all = code.filter(({line}) => line === state.ran).map(({address}) => address), changed = new Set(state.changed);
+    for (let at = all[0]; state.live && !stopped && all.includes(Number(state.pc)) && Number(state.pc) > at;) {
+      at = Number(state.pc);
+      state = await ask('step');
+      for (const number of state.changed ?? []) changed.add(number);
+    }
+    return {...state, changed: [...changed]};
+  }
   // One line, or with `far` as many as it takes until a round begins or the loop is left.
   const step = (restart = false, far = '') => work(async (ask, stage) => {
     const again = restart || !stepping || built !== text();
@@ -329,6 +380,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
       result = await ask('step', {restart: first});
       // There is nowhere to type yet, so a program that reads finds the end of its input.
       if (result.waiting) result = await ask('end');
+      if (whole) result = await lineEnd(ask, result);
       if (first) { rounds.start(result); loop = rounds.loop; }
       first = false;
       begins = rounds.step(result);
@@ -337,9 +389,12 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
       late = performance.now() - start > PATIENCE * (far === 'leave' && !begins ? 1.1 : 1);
     } while (far && result.live && result.ran && !stopped && !late && !(loop && !loop.inside) && !(begins && far === 'round'));
     between = false;
+    if (again) held = null;
+    const bytes = result.live && result.regs ? await memory(ask) : null;
     shown = reported = true; stale(false);
-    const names = [...changed].filter(number => !far || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
+    const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
+    const stored = (bytes ? drawMemory(bytes, result.regs) : []).map(({address, name, value}) => `Now memory at ${name ? `\`${name}\`` : address} holds ${value}. `);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
     drawRounds();
@@ -349,7 +404,7 @@ export function mountWorkbench(root, {registers = [], hex = false, on = {}} = {}
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const go = next ? `Next is line ${next}: \`${row(next)}\`` : `There is no line after line ${result.ran}.`, asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `).join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), ...stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);

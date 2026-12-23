@@ -11,7 +11,7 @@ export const PLAN = [
     {folder: 'decisions'},
   ]},
   {title: 'Memory and instructions', summary: 'Keep data in memory, and see that instructions are numbers too.', chapters: [
-    {folder: 'lists', title: 'Lists of numbers', summary: 'Load numbers from memory, store numbers there, and go through a list.'},
+    {folder: 'lists'},
     {folder: 'text', title: 'Text and bytes', summary: 'Read and change single bytes, and copy text without passing the end of its room.'},
     {folder: 'instructions', title: 'Instructions as numbers', summary: 'Read an instruction as a number, and find the register and the address inside.'},
   ]},
