@@ -132,3 +132,8 @@ test('the practice page leads on to the next chapter, or back to its own, and ne
     assert.ok(text.includes(`<a href="${href}">${words}</a></nav>`));
   }
 });
+test('course.json has the number of chapters for the home page of all courses, and the home page links there', () => {
+  const {total} = contents(COURSE.plan, COURSE.chapters), ready = COURSE.chapters.length;
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'course.json'), 'utf8')), {chapters: {ready, planned: total - ready}});
+  assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /<a href="\/">All courses<\/a><\/p>\n<\/main>/);
+});
