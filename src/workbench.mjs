@@ -12,7 +12,7 @@
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
-import {places, rows} from './memory.mjs';
+import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
@@ -87,7 +87,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -143,7 +143,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     fitRounds();
   }
   // The numbers in memory, for a page that shows them. `regs` are the registers at that moment.
-  // Returns the rows whose number has changed.
+  // Returns the rows.
   function drawMemory(bytes, regs) {
     const before = held;
     // Nothing comes back when the program broke off. The table of its last step stays.
@@ -155,14 +155,15 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'Memory');
     title.id = 'memory-title';
     table.setAttribute('aria-labelledby', title.id);
-    const heads = ['Address', 'Name', 'Holds', 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
-    table.append(line(heads), ...all.map(({address, name, value, was, here}) => {
+    const letters = all.some(({letter}) => letter !== undefined);
+    const heads = ['Address', 'Name', 'Holds', ...letters ? ['Letter'] : [], 'Register pointing here'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; });
+    table.append(line(heads), ...all.map(({address, name, value, was, letter = '', here}) => {
       const holds = cell(''), points = cell('');
       // A long number may go on in a second line, so that the table is not too wide for a phone.
       for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
       // A line for each register, so that the table is not too wide for a phone.
       for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
-      const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, points]);
+      const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, ...letters ? [cell(letter)] : [], points]);
       if (was !== undefined) { holds.append(element('span', 'was', `was ${was}`)); node.className = 'is-changed'; }
       return node;
     }));
@@ -170,7 +171,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     ui.memory.replaceChildren(title, box);
     ui.memory.hidden = false;
     fitRounds();
-    return all.filter(({was}) => was !== undefined);
+    return all;
   }
   const fitRounds = () => { for (const part of [ui.rounds, ui.memory]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
@@ -279,7 +280,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     stage('Building\u2026', 'compiling');
     const source = text(), reply = await ask('build', {source});
     stage('Running\u2026', 'running');
-    if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels) : []; held = null; failed = false; return stopped ? halted() : undefined; }
+    if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels, kinds) : []; held = null; failed = false; return stopped ? halted() : undefined; }
     if (reply.stage === 'stopped') return halted();
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
@@ -394,7 +395,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     shown = reported = true; stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
-    const stored = (bytes ? drawMemory(bytes, result.regs) : []).map(({address, name, value}) => `Now memory at ${name ? `\`${name}\`` : address} holds ${value}. `);
+    const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
     drawRounds();
@@ -404,7 +405,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const go = next ? `Next is line ${next}: \`${row(next)}\`` : `There is no line after line ${result.ran}.`, asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), ...stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);

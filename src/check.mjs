@@ -10,7 +10,7 @@
 //            from the wrong register.
 // For a program with numbers in memory, the page can also put other numbers there before the
 // program starts, or put the whole program at another address. `expect.memory` says what should
-// be there when the program ends: {name: [number, ...]}.
+// be there when the program ends: {name: [number, ...]}, or a text, or numbers of another size.
 // Where the changed register must also end with the new number, a second run changes
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
@@ -28,16 +28,18 @@ const code = source => source.replace(/#.*/g, '');
 // would pass if any register did.
 const copies = again => Boolean(again.register) && String(again.expect[again.register]) === String(again.to);
 
-// Numbers as they are in memory, 8 bytes for each.
-const doublewords = numbers => new Uint8Array(new BigInt64Array(numbers.map(BigInt)).buffer);
+// What a lesson says about memory, as bytes: a list of numbers has 8 bytes for each, {words: [...]} has 4,
+// {bytes: [...]} has 1, and a text has a byte for each letter and a 0 at the end.
+const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(what + '\0') : what.bytes ? new Uint8Array(what.bytes) :
+  new Uint8Array((what.words ? new Int32Array(what.words) : new BigInt64Array(what.map(BigInt))).buffer);
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
 export function trials(fix) {
-  const list = [{}, {start: 1000}], memory = Object.entries(fix.expect.memory ?? {}).map(([label, numbers]) => ({label, length: numbers.length * 8}));
+  const list = [{}, {start: 1000}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;
-    if (!register) { list.push({...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: doublewords(numbers)}))}), ...(address && {address})}); continue; }
+    if (!register) { list.push({...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
     const change = {register, from, to};
     // Twice, for a program that puts the number there twice. Each change is made once.
     list.push({changes: [change, change]});
@@ -50,7 +52,8 @@ const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in R
   .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
 // The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
 // in which trials() asked, which is the order of `all`.
-const same = (item, numbers) => { const should = doublewords(numbers); return item?.bytes?.length === should.length && should.every((byte, i) => byte === item.bytes[i]); };
+// What stands after a short text does not count.
+const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && should.every((byte, i) => byte === item.bytes[i]); };
 const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
 const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
   && (expect.out === undefined || shown(result.out) === expect.out);

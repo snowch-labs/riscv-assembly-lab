@@ -10,7 +10,7 @@ import {ATTEMPTS} from './attempts.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number']);
+const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -89,6 +89,11 @@ test('hints are for the learner, and never hold the answer', () => {
     if (!/\s/.test(line)) continue;
     for (const text of [...unit.fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), unit.fix.general]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
   }
+});
+
+// A learner may have added a line above. The first four chapters still have such hints.
+test('a hint names an instruction and not the number of a line', () => {
+  for (const chapter of COURSE.chapters.slice(4)) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice].filter(Boolean)) for (const {text} of fix.hints) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
 });
 
 test('a goal shows what Output should show as a block, and never in a sentence', () => {
