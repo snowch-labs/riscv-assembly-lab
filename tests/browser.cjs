@@ -152,7 +152,11 @@ const layout = () => {
     for (const address of pages) for (const width of [390, 1280]) {
       await page.setViewportSize({width, height: height(width)});
       await go(address);
-      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      // In a font as wide as those of some devices, so that every computer finds the same.
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+        for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
+      });
       const {wide} = await page.evaluate(layout);
       assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
     }

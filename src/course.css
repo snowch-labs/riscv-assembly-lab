@@ -9,7 +9,7 @@ font:106%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper);-we
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!important}
-body{--side:clamp(.75rem,4vw,3rem);max-width:72rem;margin:auto;padding:0 var(--side)}
+body{--side:clamp(.75rem,4vw,3rem);max-width:72rem;margin:auto;padding:0 var(--side);overflow-wrap:break-word}
 main:focus,section:focus{outline:none}
 a,summary{color:var(--accent);font-weight:650}
 summary{cursor:pointer;min-height:44px;align-content:center}
@@ -196,6 +196,7 @@ footer h2{display:inline;font-size:1rem;margin:0}
 .lessons{list-style:none;margin:.6rem 0;padding:0;border-top:1px solid var(--soft)}
 .lessons li{border-bottom:1px solid var(--soft);margin:0}
 .lessons a{display:flex;gap:.6rem;align-items:center;min-height:48px;padding:.5rem 0;color:var(--ink);text-decoration:none}
+.lessons .what{min-width:0;overflow-wrap:anywhere}
 .lessons a:hover .name{text-decoration:underline}
 .n{flex:none;width:2.6rem;font-weight:400;color:var(--muted)}
 .what{flex:1;min-width:0}
