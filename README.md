@@ -32,10 +32,10 @@ To pin a release, open a pull request with two files. `runtime.json` holds:
   "runtimes": [
     {
       "repository": "snowch-labs/runtime-riscv",
-      "tag": "runtime-riscv-v0.1.0-rc.1",
+      "tag": "runtime-riscv-v0.1.0-rc.2",
       "commit": "the commit of the tag",
       "inventory_sha256": "the SHA-256 of inventory.json, from the release page",
-      "runtime_url": "https://snowch-labs.github.io/runtime-riscv/v0.1.0-rc.1/"
+      "runtime_url": "https://snowch-labs.github.io/runtime-riscv/v0.1.0-rc.2/"
     }
   ]
 }
