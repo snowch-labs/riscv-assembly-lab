@@ -272,7 +272,11 @@ const layout = () => {
     assert.equal(await page.locator('[name=guess]:checked').count(), 0, 'Back shows the lesson as new');
     await go(''); await page.click('#app-status-open');
     assert.equal(await page.textContent('#course-reset-start'), 'Bring my work back');
-    await page.click('#course-reset-start'); await page.waitForSelector('li.is-done');
+    await page.click('#course-reset-start');
+    // A failure here says what the page and the browser hold, so that it explains itself.
+    await page.waitForSelector('li.is-done').catch(async () => { throw new Error('The work did not come back: ' + await page.evaluate(() => JSON.stringify({
+      ready: document.readyState, open: document.querySelector('#app-status-dialog')?.open, note: document.querySelector('#course-reset-note')?.textContent, start: document.querySelector('#course-reset-start')?.textContent,
+      notice: document.querySelector('.course-reset-notice')?.textContent, marks: document.querySelectorAll('li.is-done').length, local: Object.keys(localStorage), session: {...sessionStorage}}))); });
     assert.deepEqual(await all(), before);
     for (const width of WIDTHS) {
       await page.setViewportSize({width, height: height(width)}); await page.click('#app-status-open'); await page.click('#course-reset-start');
