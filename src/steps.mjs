@@ -246,6 +246,7 @@ export function mountSteps(lesson, {bring, moved}) {
     const ended = wasBusy && !lesson.busy, came = ended && lesson.mode !== program();
     if (!wasBusy && lesson.busy) notice.remove();
     wasBusy = lesson.busy;
+    const title = row(current).button, place = title.getBoundingClientRect().top;
     // A build that failed needs the code beside its messages.
     if (ended && current === 'run' && lesson.mode === 'example' && failed()) listing.open = true;
     const checked = ended && current === 'fix' && lesson.mode === 'fix' && !form.fixFeedback.hidden;
@@ -255,6 +256,9 @@ export function mountSteps(lesson, {bring, moved}) {
     render();
     offerReset();
     if (came && form.announce) form.announce.textContent = (current === 'fix' ? 'The program to fix' : 'The example') + ' is in the editor now.';
+    // On a phone the step above may have got a line about its result. The buttons stay under the finger.
+    const moved = ended && !wide.matches ? title.getBoundingClientRect().top - place : 0;
+    if (Math.abs(moved) > 1) scrollBy({top: moved, behavior: 'instant'});
     // Step: between two instructions the code and its marked line stay where they are.
     if (ended && !lesson.live) { showOutput(); showNext(); }
     if (checked) showResult();
