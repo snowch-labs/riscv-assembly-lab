@@ -62,7 +62,7 @@ const SHAPE = {
     'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
   ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
   ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
-  li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'], ld: ['register', 'place'],
+  sd: ['register', 'place'], li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'], ld: ['register', 'place'],
 };
 const NEEDS = {
   'register register number': 'two registers and then a number', 'register register register': 'three registers',
@@ -74,7 +74,7 @@ function operands(op, code, rows) {
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
-  if (op === 'ld') return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'The register in brackets has to hold the address.'}`;
+  if (op === 'ld' || op === 'sd') return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'The register in brackets has to hold the address.'}`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
   if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma after each part except the last.`;
   for (const [i, kind] of shape.entries()) {

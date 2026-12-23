@@ -33,6 +33,12 @@ import divide from './decisions/divide.mjs';
 import digits from './decisions/task.mjs';
 import card from './decisions/practice.mjs';
 import load from './lists/load.mjs';
+import store from './lists/store.mjs';
+import nextNumber from './lists/next-number.mjs';
+import walk from './lists/walk.mjs';
+import place from './lists/place.mjs';
+import largest from './lists/task.mjs';
+import reverse from './lists/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -87,7 +93,9 @@ const course = {
     title: 'Lists of numbers',
     summary: 'Load numbers from memory, store numbers there, and go through a list.',
     lead: 'Until now every number of a program was in a register. Here your programs keep numbers in memory, one after the other, and go through a whole list with a loop.',
-    lessons: [load],
+    lessons: [load, store, nextNumber, walk, place],
+    task: largest,
+    practice: reverse,
   }],
 };
 

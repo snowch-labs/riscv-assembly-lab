@@ -9,7 +9,8 @@
 //            the lesson says. This finds an answer that was typed in, or worked out
 //            from the wrong register.
 // For a program with numbers in memory, the page can also put other numbers there before the
-// program starts, or put the whole program at another address.
+// program starts, or put the whole program at another address. `expect.memory` says what should
+// be there when the program ends: {name: [number, ...]}.
 // Where the changed register must also end with the new number, a second run changes
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
@@ -33,7 +34,7 @@ const doublewords = numbers => new Uint8Array(new BigInt64Array(numbers.map(BigI
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
 export function trials(fix) {
-  const list = [{}, {start: 1000}];
+  const list = [{}, {start: 1000}], memory = Object.entries(fix.expect.memory ?? {}).map(([label, numbers]) => ({label, length: numbers.length * 8}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;
     if (!register) { list.push({...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: doublewords(numbers)}))}), ...(address && {address})}); continue; }
@@ -42,12 +43,16 @@ export function trials(fix) {
     list.push({changes: [change, change]});
     if (copies(again)) list.push({changes: [{from, to}]});
   }
-  return {trials: list, maxSteps: 20000};
+  return {trials: list, maxSteps: 20000, ...(memory.length && {memory})};
 }
 
-const wrongIn = (result, expect) => Object.keys(expect).filter(name => name !== 'out')
+const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in REGISTER)
   .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
-const good = (result, expect) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length
+// The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
+// in which trials() asked, which is the order of `all`.
+const same = (item, numbers) => { const should = doublewords(numbers); return item?.bytes?.length === should.length && should.every((byte, i) => byte === item.bytes[i]); };
+const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
+const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
   && (expect.out === undefined || shown(result.out) === expect.out);
 
 const USUAL = {
@@ -64,6 +69,7 @@ function hint(fix, phase, facts) {
     && (!item.source || new RegExp(item.source).test(code(source)))
     && (item.out === undefined || new RegExp(item.out).test(out))
     && Object.entries(item.regs ?? {}).every(([name, value]) => result?.regs && signed(result.regs[REGISTER[name]]) === BigInt(value))
+    && Object.entries(item.holds ?? {}).every(([name, numbers]) => same(result?.memory?.[Object.keys(fix.expect.memory).indexOf(name)], numbers))
     && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
     && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join()));
   return found;
@@ -100,13 +106,15 @@ export function verdict(fix, source, results) {
   if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out) return fail('output', {out: shown(first.out)});
   const wrong = wrongIn(first, fix.expect);
   if (wrong.length) return fail('registers', {wrong});
-  if (!good(start, fix.expect)) return fail('start');
+  const places = misplaced(first, fix.expect, fix.expect);
+  if (places.length) return fail('memory', {wrong: places});
+  if (!good(start, fix.expect, fix.expect)) return fail('start');
   const fails = [];
   for (const again of fix.again ?? []) {
     const runs = [rest.shift()];
     if (copies(again)) runs.push(rest.shift());
     // A run in which the page could not change the number proves nothing.
-    if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect))) fails.push(again.name);
+    if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect, fix.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
   // Some right answers need another word than `pass`.

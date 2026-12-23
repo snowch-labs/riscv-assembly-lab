@@ -28,6 +28,8 @@ const FAR = 'addi t1, t0, 3000';
 const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
 const LATE = ['_start:\n', ''];
 
+const LARGEST = 'ld t2, 0(t0)\nloop:\n    ld t3, 0(t0)\n    ble t3, t2, next\n    mv t2, t3\nnext:\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop';
+const REVERSE = 'slli t2, t1, 3\n    add t2, t0, t2\nloop:\n    addi t2, t2, -8\n    bgeu t0, t2, done\n    ld t3, 0(t0)\n    ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)\n    addi t0, t0, 8\n    j loop\ndone:';
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -599,6 +601,105 @@ export const ATTEMPTS = {
       [[['la t1, coins', 'li t1, 69892\n    ld t1, 0(t1)']], 'moved the program'],
       [[['addi t2', 'ld t1, t1\n    addi t2']], 'brackets'], [[['addi t2', 'ld t1, 0(coins)\n    addi t2']], 'brackets'], [[['la t1', 'li t1']], 'Use `la`'],
       [[['addi t2', 'ld t1, 0 t1\n    addi t2']], 'brackets'], [[['addi t2', 'ld t1\n    addi t2']], 'brackets'], [[['t1, coins', 't1, coin']], 'nothing in the program has that name'],
+    ],
+  },
+  'lists/store': {
+    example: {regs: {t0: 69896, t1: 100}, status: 0, lines: [8, 8, 9, 10, 11, 14, 15, 16]},
+    tries: [{change: [['    sd t1, 0(t0)\n', '']], regs: {t1: 100}, status: 0}],
+    fault: {crash: true, hint: 'used the 45 as an address', help: 'part of memory that the program may not use'},
+    right: [
+      [['sd t1, 0(t2)', 'sd t2, 0(t1)']], [['sd t1, 0(t2)', 'sd t2, (t1)']], [['sd t1, 0(t2)', 'sd t2, best, t3']],
+      [['la t1', 'la t3'], ['sd t1, 0(t2)', 'sd t2, 0(t3)']], [['sd t1, 0(t2)', 'mv t3, t2\n    sd t3, 0(t1)']],
+    ],
+    wrong: [
+      [[['sd t1, 0(t2)', 'sd t1, 0(t1)']], 'holds the address and not the score'], [[['sd t1, 0(t2)', 'sd t2, 0(t2)']], 'Look at the register in brackets'],
+      [[['sd t1, 0(t2)', 'ld t2, 0(t1)']], 'copies the other way'], [[['sd t1, 0(t2)', 'ld t1, 0(t2)']], 'used the 45 as an address'],
+      [[['sd t1, 0(t2)', 'sd t2, 8(t1)']], 'is a distance'], [[['    sd t1, 0(t2)\n', '']], 'Something has to store'],
+      [[['sd t1, 0(t2)', 'mv t1, t2']], 'Something has to store'], [[['sd t1, 0(t2)', 'li t3, 45\n    sd t3, 0(t1)']], 'another score in `t2`'],
+      [[['.dword 30', '.dword 45'], ['    sd t1, 0(t2)\n', '']], 'does not store a score'],
+      [[['la t1, best', 'li t1, 69892'], ['sd t1, 0(t2)', 'sd t2, 0(t1)']], 'moved the program'], [[['best:', 'top:'], ['t1, best', 't1, top'], ['sd t1, 0(t2)', 'sd t2, 0(t1)']], 'The name `best` is gone'],
+      [[['sd t1, 0(t2)', 'sd t2, t1']], 'brackets'], [[['sd t1, 0(t2)', 'sd 0(t1), t2']], 'After `sd`'], [[['sd t1, 0(t2)', 'ld t3, 0(t1)\n    sd t3, 0(t1)']], 'Does any line change'],
+    ],
+  },
+  'lists/next-number': {
+    example: {regs: {t0: 69892, t1: 98, t2: 125}, status: 0, lines: [8, 8, 9, 10, 13, 14, 15]},
+    tries: [{change: [['16(t0)', '0(t0)']], regs: {t2: 110}, status: 0}],
+    fault: {regs: {t1: 3, t2: '576460752303423488'}, status: 0, hint: 'in no row of the Memory table'},
+    right: [
+      [['1(t0)', '8(t0)']], [['ld t2, 1(t0)', 'addi t3, t0, 8\n    ld t2, 0(t3)']], [['ld t2, 1(t0)', 'ld t2, pair+8']],
+      [['ld t1, 0(t0)\n    ld t2, 1(t0)', 'ld t2, 8(t0)\n    ld t1, 0(t0)']],
+    ],
+    wrong: [
+      [[['1(t0)', '0(t0)']], 'both numbers are 3'], [[['1(t0)', '16(t0)']], 'from a place after the list'], [[['1(t0)', '2(t0)']], 'still loads from a place between two rows'], [[['1(t0)', '4(t0)']], 'between two rows'],
+      [[['1(t0)', '64(t0)']], 'from a place after the list'], [[['ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)', 'ld t2, 8(t0)\n    sd t1, 0(t0)\n    sd t2, 8(t0)']], 'as they did at the start'],
+      [[['ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)', 'ld t2, 8(t0)\n    sd t2, 0(t0)\n    ld t1, 0(t0)\n    sd t1, 8(t0)']], 'both numbers are 8'],
+      [[['3, 8', '8, 3'], ['    ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)\n', '']], 'right for 3 and 8 only'],
+      [[['ld t1, 0(t0)\n    ld t2, 1(t0)', 'li t1, 3\n    li t2, 8']], 'right for 3 and 8 only'], [[['la t0, pair', 'li t0, 69900'], ['1(t0)', '8(t0)']], 'moved the program'],
+      [[['ld t2, 1(t0)', 'ld t2, 1(t1)']], 'no memory'], [[['pair:', 'two:'], ['t0, pair', 't0, two'], ['1(t0)', '8(t0)']], 'The name `pair` is gone'],
+    ],
+  },
+  'lists/walk': {
+    example: {regs: {t0: 69936, t1: 0, t2: 13, t3: 2}, status: 0, lines: [8, 8, 9, 10, 12, 13, 14, 15, 16, 12, 13, 14, 15, 16, 12, 13, 14, 15, 16, 18, 19, 20]},
+    tries: [{change: [['4, 7, 2', '4, 7, 2, 10']], regs: {t2: 13}, status: 0}, {change: [['4, 7, 2', '4, 7, 2, 10'], ['t1, 3', 't1, 4']], regs: {t2: 23}, status: 0}],
+    fault: {regs: {t2: 138, t3: 100}, status: 0, hint: 'the 12 is missing'},
+    right: [
+      [['    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n']], [['ld t3, 0(t0)', 'ld t3, -8(t0)']],
+      [['la t0, sold', 'la t0, sold-8']], [['la t0, sold', 'la t0, sold\n    addi t0, t0, -8']], [['    addi t0, t0, 8\n    ld t3, 0(t0)\n', '    ld t3, 0(t0)\n    addi t0, t0, 8\n']],
+    ],
+    wrong: [
+      [[['t1, 3', 't1, 2']], 'the 12 is still missing'], [[['    addi t0, t0, 8\n', '']], 'adds the 12 three times'], [[['t1, 3', 't1, 2'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'last day is missing'],
+      [[['t1, 3', 't1, 4'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'once too often'], [[['.dword 100', '.dword 12']], 'these three days only'], [[['li t2, 0', 'li t2, -88']], 'these three days only'],
+      [[['add t2, t2, t3', 'mv t2, t3'], ['ld t3, 0(t0)', 'ld t3, -8(t0)']], 'only the last number'], [[['add t2, t2, t3', 'add t2, t2, x0']], 'Nothing was added'],
+      [[['    addi t1, t1, -1\n', '']], 'has to go down by 1'], [[['    addi t1, t1, -1\n', ''], ['    addi t0, t0, 8\n', '']], 'never ends'], [[['la t0, sold', 'li t0, 69904']], 'moved the program'], [[['    bne t1, x0, loop\n', '    bne t1, x0, loop\n    li t2, 50\n']], 'these three days only'],
+      [[['ld t3, 0(t0)', 'ld t3, 8(t0)']], 'Step through the first round'], [[['addi t0, t0, 8', 'addi t0, t0, 1']], 'Step through the first round'],
+      [[['    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n'], ['    addi t1, t1, -1\n    bne t1, x0, loop\n', '    la t4, price\n    bltu t0, t4, loop\n']], 'a count of 2'],
+    ],
+  },
+  'lists/place': {
+    example: {regs: {t0: 69900, t1: 2, t2: 69916, t3: 4}, status: 0, lines: [8, 8, 9, 10, 11, 12, 15, 16, 17]},
+    tries: [{change: [['li t1, 2', 'li t1, 0']], regs: {t3: 5}, status: 0}, {change: [['li t1, 2', 'li t1, 4']], regs: {t3: '8316303531241917249'}, status: 0}],
+    fault: {regs: {t3: '5497558138880'}, status: 0, hint: 'adds only 3 to the address'},
+    right: [
+      [['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], [['add t2, t0, t1', 'slli t1, t1, 3\n    add t2, t0, t1']], [['add t2, t0, t1', 'li t4, 8\n    mul t2, t1, t4\n    add t2, t0, t2']],
+      [['add t2, t0, t1', 'add t2, t1, t1\n    add t2, t2, t2\n    add t2, t2, t2\n    add t2, t2, t0']],
+    ],
+    wrong: [
+      [[['ld t3, 0(t2)', 'ld t3, 24(t0)']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 24']], 'asked for places 0 and 1'], [[['li t1, 3', 'li t1, 4'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'away from the start of the list'],
+      [[['li t1, 3', 'li t1, 2'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'price at place 2'], [[['add t2, t0, t1', 'slli t2, t1, 3']], 'address of the list still part'],
+      [[['add t2, t0, t1', 'add t2, t0, t1\n    slli t2, t2, 3']], 'no memory'], [[['add t2, t0, t1', 'slli t2, t1, 2\n    add t2, t0, t2']], '8 times the place yet'], [[['add t2, t0, t1', 'slli t2, t1, 8\n    add t2, t0, t2']], '8 times the place yet'],
+      [[['ld t3, 0(t2)', 'ld t3, 0(t0)']], 'price at place 0'], [[['ld t3, 0(t2)', 'ld t3, 8(t0)']], 'price at place 1'], [[['ld t3, 0(t2)', 'li t3, 9']], 'right for this list only'],
+      [[['la t0, prices', 'li t0, 69900'], ['add t2, t0, t1', 'slli t2, t1, 3\n    add t2, t0, t2']], 'moved the program'], [[['ld t3, 0(t2)', 'ld t3, t1(t0)']], 'After `ld`'],
+      [[['add t2, t0, t1', 'mul t2, t1, 8\n    add t2, t0, t2']], 'three registers'],
+    ],
+  },
+  'lists/task': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
+    right: [
+      [[YOURS, LARGEST]], [[YOURS, LARGEST.replace('ble t3, t2', 'bge t2, t3')]], [[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, -9223372036854775808')]],
+      [[YOURS, 'slli t4, t1, 3\n    add t4, t0, t4\n    ld t2, 0(t0)\nloop:\n    addi t0, t0, 8\n    beq t0, t4, done\n    ld t3, 0(t0)\n    blt t3, t2, loop\n    mv t2, t3\n    j loop\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, 'li t2, 45']], 'right for this list only'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, 0')]], 'only numbers below 0'], [[[YOURS, LARGEST.replace('ble', 'bleu')]], 'reads both numbers as signed'],
+      [[[YOURS, LARGEST.replace('ble', 'bge')]], 'smallest number'], [[[YOURS, LARGEST.replace('    ble t3, t2, next\n', '')]], 'last number of the list'], [[[YOURS, 'ld t2, 0(t0)']], 'first number of the list'],
+      [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n', '')]], 'first number of the list'], [[[YOURS, LARGEST.replace('    addi t1, t1, -1\n', '')]], 'end the loop in time'], [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n    addi t1, t1, -1\n', '')]], 'never ends'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, 0').replace('ble t3, t2, next\n    mv t2, t3', 'add t2, t2, t3')]], 'sum of the whole list'],
+      [[[YOURS, LARGEST.replace('loop:', '    addi t1, t1, -1\nloop:')]], 'at the end, and your program did not see'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)\n', '')]], 'before you put anything there'],
+      [[[YOURS, LARGEST.replace('    addi t1, t1, -1\n    bne t1, x0, loop', '    la t4, list+32\n    bne t0, t4, loop')]], 'a count of 1'], [[['la t0, list', 'li t0, 69916'], [YOURS, LARGEST]], 'moved the program'],
+      [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'ld t2, 8(t0)\n    addi t0, t0, 8\n    addi t1, t1, -1')]], 'right for this list only'], [[[YOURS, LARGEST.replace('addi t0, t0, 8', 'addi t0, t0, 1')]], 'Load the first number'],
+    ],
+  },
+  'lists/more-practice': {
+    fault: {status: 0, hint: 'The list is as it was'},
+    right: [
+      [[YOURS, REVERSE]], [[YOURS, REVERSE.replace('slli t2, t1, 3', 'li t5, 8\n    mul t2, t1, t5')]],
+      [[YOURS, 'addi t2, t1, -1\n    slli t2, t2, 3\n    add t2, t0, t2\n    j test\nloop:\n    ld t3, 0(t0)\n    ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)\n    addi t0, t0, 8\n    addi t2, t2, -8\ntest:\n    bltu t0, t2, loop']],
+    ],
+    wrong: [
+      [[['1, 2, 3, 4, 5', '5, 4, 3, 2, 1']], 'right for these five numbers only'], [[[YOURS, 'ld t3, 0(t0)\n    ld t4, 32(t0)\n    sd t4, 0(t0)\n    sd t3, 32(t0)']], 'The two ends have changed places'],
+      [[[YOURS, 'ld t3, 0(t0)\n    ld t4, 32(t0)\n    sd t4, 0(t0)\n    sd t3, 32(t0)\n    ld t3, 8(t0)\n    ld t4, 24(t0)\n    sd t4, 8(t0)\n    sd t3, 24(t0)']], 'counts of 4 and 1'],
+      [[[YOURS, REVERSE.replace('ld t4, 0(t2)\n    sd t4, 0(t0)\n    sd t3, 0(t2)', 'ld t4, 0(t2)\n    sd t4, 0(t0)\n    ld t3, 0(t0)\n    sd t3, 0(t2)')]], 'the 1 and the 2 are lost'],
+      [[[YOURS, REVERSE.replace('bgeu t0, t2, done', 'beq t0, t2, done')]], 'pass each other'], [[[YOURS, REVERSE.replace('    addi t2, t2, -8\n', '').replace('    j loop', '    addi t2, t2, -8\n    j loop')]], 'at place 4'],
+      [[['list:', 'row:'], ['t0, list', 't0, row'], [YOURS, REVERSE]], 'The name `list` is gone'], [[['la t0, list', 'li t0, 69928'], [YOURS, REVERSE]], 'moved the program'],
+      [[[YOURS, REVERSE.replace('    addi t0, t0, 8\n', '')]], 'at place 4'], [[[YOURS, REVERSE.replace('    bgeu t0, t2, done\n', '')]], 'no memory'],
     ],
   },
   'decisions/task': {
