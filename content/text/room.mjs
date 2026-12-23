@@ -29,7 +29,7 @@ loop:
 ${ENDING}`,
   action: 'step',
   registers: ['t0', 't1', 't2'],
-  memory: {text: false, room: 'letters', price: 'numbers'},
+  memory: {text: false, city: false, room: 'letters', price: 'numbers'},
   whole: true,
   question: {
     line: 13,

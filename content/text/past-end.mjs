@@ -31,7 +31,7 @@ loop:
 ${ENDING}`,
   action: 'run',
   registers: ['t0', 't1'],
-  memory: {room: 'numbers'},
+  memory: {room: 'numbers', text: 'letters'},
   whole: true,
   question: {
     line: 11,

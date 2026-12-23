@@ -185,7 +185,7 @@ function mount() {
         if (outcome.pass) { record.done = true; save(); }
         else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
-      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered('Ran past its last line'); }
+      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered(result.crash.past ? 'Ran past its last line' : 'The system stopped the program'); }
       else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
     },
   }});
