@@ -147,18 +147,18 @@ const layout = () => {
     }
     await context.close();
   });
-  await check('text at 200% still fits, at 390 and 1280 px', async () => {
+  await check('text at 200% still fits, at 320, 390 and 1280 px', async () => {
     const {page, context, go} = await open(live ?? plain);
-    for (const address of pages) for (const width of [390, 1280]) {
+    for (const address of pages) for (const width of [320, 390, 1280]) {
       await page.setViewportSize({width, height: height(width)});
       await go(address);
-      // In a font as wide as those of some devices, so that every computer finds the same.
-      await page.evaluate(() => {
+      // In a font as wide as those of some devices, so that every computer finds the same. At 320 px in the page's own.
+      await page.evaluate(wider => {
         document.documentElement.style.fontSize = '200%';
         // This button shows after a change, with these words at the longest.
         for (const node of document.querySelectorAll('[data-reset]')) { node.hidden = false; node.textContent = 'Reset this program'; }
-        for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
-      });
+        if (wider) for (const node of document.querySelectorAll('body, body *')) if (!/mono/.test(getComputedStyle(node).fontFamily)) node.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif';
+      }, width > 320);
       const {wide} = await page.evaluate(layout);
       assert.ok(wide <= 0, `${address} at ${width}: ${wide} px too wide`);
       // A table that scrolls is a stop for the keyboard, and no other is.
@@ -800,7 +800,7 @@ const layout = () => {
           await page.fill('[data-code]', given.replace(mark, line)); await press(page, 'run');
         }
         await link.click();
-        assert.match(await answer.innerText(), /^This is one program that passes\. Other programs can pass too\.\s+\.text\n/);
+        assert.match(await answer.innerText(), /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {

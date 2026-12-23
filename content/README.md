@@ -164,6 +164,7 @@ given a hint with the same `more`. So `text` points to the place, and `more` say
 After three wrong tries the page offers the answer. `solution` holds it: `change`, a list of
 `[old text, new text]` for the program, and `why`, one sentence. The page works out which lines to
 show and where they go. Where the program has a comment such as `# Your code here`, it shows a
-whole program. A test runs every answer.
+whole program. A test runs every answer. An answer uses only instructions that the page or an
+earlier one has shown or named, and a test checks that too.
 
 When no `output` hint fits, the page shows `general` and under it the block that Output should show.
