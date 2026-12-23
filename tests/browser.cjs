@@ -1546,6 +1546,11 @@ const layout = () => {
       if (!await page.locator('[data-step-button]').isVisible()) await page.click('[data-step=run] .step-title button');
       await page.click('[data-step-button]'); await settled(page);
       assert.equal((await marked()).length, 1);
+      // Lesson 1.7 steps past its last line. There is no next line then, and the marks stay away.
+      await go(`${chapter.lessons[6].key}/`);
+      await page.locator('[name=guess]').first().check();
+      if (!await page.locator('[data-step-button]').isVisible()) await page.click('[data-step=run] .step-title button');
+      for (let i = 0; i < 4; i++) { await page.click('[data-step-button]'); await settled(page); assert.ok((await marked()).length <= 1, `step ${i + 1}`); }
       assert.deepEqual(errors, []);
       await context.close();
     });
