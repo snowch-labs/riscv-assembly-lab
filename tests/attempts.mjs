@@ -592,6 +592,7 @@ export const ATTEMPTS = {
       [['la t1, coins', 'ld t1, coins']], [['addi t2', 'ld t1, (t1)\n    addi t2']], [['addi t2, t1, 5', 'ld t1, 0(t1)\n    li t3, 5\n    add t2, t1, t3']],
     ],
     wrong: [
+      [[['addi t2, t1, 5', 'addi t2, coins, 5']], 'marks a place in the program'], [[['addi t2, t1, 5', 'addi t2, 0(t1), 5']], 'Load the number into a register first'],
       [[['addi t2', 'ld t1, 0(t0)\n    addi t2']], 'nothing puts an address in `t0`'], [[['la t1, coins\n', 'la t1, coins\n    ld t1, 0(t1)\n    ld t1, 0(t1)\n']], 'that number is not the address'],
       [[['la t1, coins', 'ld t1, coins\n    ld t1, 0(t1)']], 'that number is not the address'],
       [[['addi t2, t1, 5', 'ld t2, 0(t1)']], '5 new coins are missing'], [[['addi t2', 'ld t3, 0(t1)\n    addi t2']], 'which register does the `addi` read'],
@@ -612,6 +613,7 @@ export const ATTEMPTS = {
       [['la t1', 'la t3'], ['sd t1, 0(t2)', 'sd t2, 0(t3)']], [['sd t1, 0(t2)', 'mv t3, t2\n    sd t3, 0(t1)']],
     ],
     wrong: [
+      [[['sd t1, 0(t2)', 'sd 45, 0(t1)']], 'a number where the first register should be'], [[['sd t1, 0(t2)', 'sd t2 0(t1)']], 'Put a comma after the first register'],
       [[['sd t1, 0(t2)', 'sd t1, 0(t1)']], 'holds the address and not the score'], [[['sd t1, 0(t2)', 'sd t2, 0(t2)']], 'Look at the register in brackets'],
       [[['sd t1, 0(t2)', 'ld t2, 0(t1)']], 'copies the other way'], [[['sd t1, 0(t2)', 'ld t1, 0(t2)']], 'used the 45 as an address'],
       [[['sd t1, 0(t2)', 'sd t2, 8(t1)']], 'is a distance'], [[['    sd t1, 0(t2)\n', '']], 'Something has to store'],
@@ -635,6 +637,7 @@ export const ATTEMPTS = {
       [[['ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)', 'ld t2, 8(t0)\n    sd t2, 0(t0)\n    ld t1, 0(t0)\n    sd t1, 8(t0)']], 'both numbers are 8'],
       [[['3, 8', '8, 3'], ['    ld t1, 0(t0)\n    ld t2, 1(t0)\n    sd t2, 0(t0)\n    sd t1, 8(t0)\n', '']], 'right for 3 and 8 only'],
       [[['ld t1, 0(t0)\n    ld t2, 1(t0)', 'li t1, 3\n    li t2, 8']], 'right for 3 and 8 only'], [[['la t0, pair', 'li t0, 69900'], ['1(t0)', '8(t0)']], 'moved the program'],
+      [[['ld t2, 1(t0)', 'addi t0, t0, 8\n    ld t2, 0(t0)']], 'counts from the new address'], [[['ld t2, 1(t0)', 'ld t2, t1(t0)']], 'a register where the number should be'], [[['sd t2, 0(t0)', 'sd t2, 1(t0)']], 'Load both numbers first'],
       [[['ld t2, 1(t0)', 'ld t2, 1(t1)']], 'no memory'], [[['pair:', 'two:'], ['t0, pair', 't0, two'], ['1(t0)', '8(t0)']], 'The name `pair` is gone'],
     ],
   },
@@ -684,6 +687,7 @@ export const ATTEMPTS = {
       [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n', '')]], 'first number of the list'], [[[YOURS, LARGEST.replace('    addi t1, t1, -1\n', '')]], 'end the loop in time'], [[[YOURS, LARGEST.replace('    addi t0, t0, 8\n    addi t1, t1, -1\n', '')]], 'never ends'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'li t2, 0').replace('ble t3, t2, next\n    mv t2, t3', 'add t2, t2, t3')]], 'sum of the whole list'],
       [[[YOURS, LARGEST.replace('loop:', '    addi t1, t1, -1\nloop:')]], 'at the end, and your program did not see'], [[[YOURS, LARGEST.replace('ld t2, 0(t0)\n', '')]], 'before you put anything there'],
       [[[YOURS, LARGEST.replace('    addi t1, t1, -1\n    bne t1, x0, loop', '    la t4, list+32\n    bne t0, t4, loop')]], 'a count of 1'], [[['la t0, list', 'li t0, 69916'], [YOURS, LARGEST]], 'moved the program'],
+      [[[YOURS, 'ld t2, 0(t0)\nloop:\n    addi t0, t0, 8\n    ld t3, 0(t0)\n    ble t3, t2, next\n    mv t2, t3\nnext:\n    addi t1, t1, -1\n    bne t1, x0, loop']], 'before it loads'],
       [[[YOURS, LARGEST.replace('ld t2, 0(t0)', 'ld t2, 8(t0)\n    addi t0, t0, 8\n    addi t1, t1, -1')]], 'right for this list only'], [[[YOURS, LARGEST.replace('addi t0, t0, 8', 'addi t0, t0, 1')]], 'Load the first number'],
     ],
   },

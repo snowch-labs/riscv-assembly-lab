@@ -74,6 +74,12 @@ function operands(op, code, rows) {
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
+  if (op === 'ld' || op === 'sd') {
+    if (NUMBER.test(parts[0])) return `${needs} There is a number where the first register should be.`;
+    if (parts.length === 1 && /^\w+\s+\S/.test(parts[0])) return `${needs} Put a comma after the first register.`;
+    const [, before, inside] = /^(.*?)\s*\(\s*(\w+)\s*\)$/.exec(parts[1] ?? '') ?? [];
+    if (inside in REGISTER && before in REGISTER) return `${needs} There is a register where the number should be.`;
+  }
   if (op === 'ld' || op === 'sd') return `${needs} ${/\(\s*\)|\([^)]*$/.test(code) || !/\(/.test(code) ? 'The brackets go around the register that holds the address.' : 'The register in brackets has to hold the address.'}`;
   if (parts.length > shape.length) return `${needs} There is too much here.`;
   if (parts.length < shape.length || parts.some(part => part === '' || /\s/.test(part))) return `${needs} Put a comma after each part except the last.`;
@@ -83,6 +89,8 @@ function operands(op, code, rows) {
       if (lower in REGISTER) return `Write the names of registers in small letters: \`${lower}\` and not \`${part}\` here.`;
       if (lower === 'xo') return 'There is a letter O in this line where a zero should be. The register is `x0` with a zero.';
       if (NUMBER.test(part)) return `${needs} There is a number where a register should be.`;
+      if (part.includes('(')) return `${needs} Only a load or a store can use brackets. Load the number into a register first.`;
+      if (rows.some(row => row.trim().startsWith(`${part}:`))) return `${needs} The name \`${part}\` marks a place in the program, and it is not a register.`;
       return `The assembler does not know a register called \`${part}\` here. Check the spelling.`;
     }
     if (kind === 'number') {
