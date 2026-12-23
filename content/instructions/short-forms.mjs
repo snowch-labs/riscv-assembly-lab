@@ -7,7 +7,7 @@ export default {
   objective: 'Find out which instructions the processor really has.',
   intro: [
     'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
-    'When you run the program, a table shows which instructions the assembler makes out of such words. The new name `neg` is short for negate: this instruction changes the sign of a number.',
+    'When you run the program, a table shows which instructions the assembler makes out of such words. The new word `neg` is short for negate, and changes the sign of a number.',
   ],
   program: asm`
 .text

@@ -44,7 +44,7 @@ ${ENDING}`,
   run: 'Choose Step three times. Find line 8 in the new table, and read the number and the instruction in this row.',
   why: [
     'The number of every instruction has 32 bits. The assembler turns your words into these numbers.',
-    'The assembler makes the number 0x006283b3 for an `add` with these three registers.',
+    'The number on line 8 stands for an addition. The processor adds `t0` and `t1` when it gets this number. The sum goes to `t2` as the number says.',
   ],
   tries: ['Put the line below in place of line 8. Is the number in the table the same? Decide first, then run the program.', {code: '    add t2, t0, t1'}],
   takeaway: 'An instruction is a number of 32 bits. The words are for people.',
