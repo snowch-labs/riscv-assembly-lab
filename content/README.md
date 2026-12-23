@@ -36,7 +36,7 @@ The build also writes `course.json`, the number of chapters that the
 - To move, split or rename a chapter that is not written, change its line. A chapter's number is its
   place in the list.
 - To make a part optional, give it `optional: true`. The main course ends before the first optional
-  part, and the home page says so.
+  part, and the home page puts the optional parts last, under Optional.
 
 ## How to write a lesson
 

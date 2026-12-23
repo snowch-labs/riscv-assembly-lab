@@ -105,34 +105,26 @@ export function contents(plan, chapters) {
   const main = parts.filter(part => !part.optional).reduce((sum, part) => sum + part.chapters.length, 0);
   return {parts, main, total: number, open: parts.findIndex(part => part.chapters.some(({live}) => live))};
 }
-const liveChapter = chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
-<p class="eyebrow">Chapter ${chapter.number}</p>
-<h4 id="chapter-${chapter.number}"><a href="${chapter.folder}/">${esc(chapter.title)}</a></h4>
-<p>${rich(chapter.summary)}</p>
-${list(chapter, `${chapter.folder}/`)}
-</section>`;
-const plannedChapter = ({number, title, summary}) => `<li><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <div class="what"><p><strong>${esc(title)}</strong> <span class="planned-mark">Planned</span></p>
-<p class="objective">${rich(summary)}</p></div></li>`;
+// One row for each chapter. Its lessons are on the chapter's page.
+const liveChapter = ({number, folder, title}) => `<li><a href="${folder}/" data-chapter="${folder}"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="name">${esc(title)}</span> <span class="state" data-state></span></a></li>`;
+const plannedChapter = ({number, title}) => `<li><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="name">${esc(title)}</span> <span class="state">Planned</span></li>`;
+// Every part has the same form, whether its chapters are ready or not, so the page shows the whole course.
 // The first part with a chapter to read is open. home.mjs opens the part where the learner is.
-function partOf({title, summary, optional, chapters}, i, open) {
-  const live = chapters.filter(chapter => chapter.live), planned = chapters.filter(chapter => !chapter.live), many = list => `chapter${list.length === 1 ? '' : 's'}`;
-  const count = live.length ? `${live.length} ${many(live)} ready${planned.length ? `, ${planned.length} planned` : ''}` : `${planned.length} planned ${many(planned)}`;
-  return `<details class="part"${open ? ' open' : ''}>
-<summary><span class="eyebrow">Part ${i + 1}${optional ? ' · Optional' : ''}</span>
-<h3>${esc(title)}</h3>
-<span class="part-summary">${rich(summary)}</span>
-<span class="small">${count}</span></summary>
-${[...live.map(chapter => liveChapter(chapter.live)), planned.length && `<ul class="planned">
-${planned.map(plannedChapter).join('\n')}
-</ul>`].filter(Boolean).join('\n')}
+const partOf = ({title, summary, chapters}, i, open) => `<details class="part"${open ? ' open' : ''}>
+<summary><span class="n"><span class="visually-hidden">Part </span>${i + 1}</span> <h3>${esc(title)}</h3></summary>
+<p class="part-summary">${rich(summary)}</p>
+<ul class="chapters">
+${chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)).join('\n')}
+</ul>
 </details>`;
-}
+const partsOf = (parts, open) => parts.map((part, i) => (part.optional && !parts[i - 1]?.optional ? '<p class="eyebrow extra">Optional</p>\n' : '') + partOf(part, i, i === open)).join('\n');
+// The lessons in course order, for the card and the counts in home.mjs.
+const lessonData = chapters => JSON.stringify(chapters.map(chapter => ({folder: chapter.folder, number: chapter.number, title: chapter.title,
+  lessons: units(chapter).map(unit => ({key: unit.key, folder: unit.folder, name: isTask(unit) ? `Task ${unit.title}` : `${unit.number} ${unit.title}`}))}))).replace(/</g, '\\u003c');
 
 export function homePage(course) {
-  const {parts, main, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
-  const notes = [main < total && `Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`,
-    ready < total && 'Chapters marked “Planned” do not exist yet. The plan can change.'].filter(Boolean).join(' ');
-  const rest = ready < main ? ` The course is not complete yet: ${ready + 1 === main ? `Chapter ${main} is` : `Chapters ${ready + 1} to ${main} are`} planned.` : '';
+  const {parts, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
+  const next = ready < total ? ` data-planned="Chapter ${ready + 1}"` : '';
   const first = course.chapters[0], start = first.lessons[0];
   return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
@@ -140,20 +132,17 @@ export function homePage(course) {
 ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 </ul>
 <p class="notice no-runtime">This course is being built. You can read the lessons, but programs cannot run here yet.</p>
-<section class="card next" aria-labelledby="next-label" data-next>
+<section class="card next" aria-labelledby="next-label" data-next${next}>
 <div><p class="eyebrow" id="next-label" data-next-label>Start</p>
 <p class="next-title" data-next-title>${esc(name(start))}</p>
 <p class="small" data-next-progress>Your progress is kept in this browser.</p></div>
 <a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
 <h2>Contents</h2>
-${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf(part, i, i === open)).join('\n')}
+${partsOf(parts, open)}
+<script type="application/json" data-course>${lessonData(course.chapters)}</script>
 <h2 id="playground">${esc(course.playground.title)}</h2>
 <ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
-<h2>What you will learn</h2>
-<p>${rich(course.goal.text)}</p>
-${bullets(course.goal.list)}
-<p>${rich(course.goal.end)}${rest}</p>
 <p class="place"><a href="/">All courses</a></p>`});
 }
 

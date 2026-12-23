@@ -41,7 +41,7 @@ const contrast = () => {
 };
 const layout = () => {
   const wide = document.documentElement.scrollWidth - innerWidth, small = [];
-  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .choice, .brand, .header-actions a, .extras a, [data-to-playground], summary')) {
+  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .chapters a, .choice, .brand, .header-actions a, .extras a, [data-to-playground], summary')) {
     if (!node.checkVisibility()) continue;
     const box = node.getBoundingClientRect();
     if (box.height < 43.5 || box.width < 43.5) small.push(`${node.textContent.trim().slice(0, 25)} ${box.width.toFixed()}x${box.height.toFixed()}`);
@@ -79,12 +79,16 @@ const layout = () => {
   const settled = page => page.waitForFunction(() => document.querySelector('[data-run]').getAttribute('aria-disabled') !== 'true');
   const press = async (page, name) => { await page.click(`[data-${name}]`); await settled(page); };
   const text = (page, name) => page.locator(`[data-${name}]`).innerText();
-  // The mark beside a lesson on the home page, as a learner sees it. Its part may be closed, and the learner opens it.
-  const homeMark = async (page, key) => {
-    const item = page.locator(`li[data-lesson="${key}"]`), part = page.locator('details.part').filter({has: item});
+  // How many lessons of this lesson's chapter are done, as its row on the home page says. The part may be closed, and the learner opens it.
+  const homeCount = async (page, key) => {
+    const [folder] = key.split('/'), item = page.locator(`[data-chapter="${folder}"]`), part = page.locator('main > details.part').filter({has: item});
     if (!await part.evaluate(node => node.open)) await part.locator('summary').first().click();
-    assert.ok(await item.isVisible(), `${key} is on the home page`);
-    return item.locator('[data-state]').innerText();
+    assert.ok(await item.isVisible(), `the chapter of ${key} is on the home page`);
+    const words = await item.locator('[data-state]').innerText(), {lessons} = COURSE.chapters.find(chapter => chapter.folder === folder);
+    if (words === '') return 0;
+    if (words === 'Done') return lessons.length + 1;
+    assert.match(words, new RegExp(`^\\d+ of ${lessons.length + 1} done$`));
+    return parseInt(words);
   };
   // Runs the example to its end. Some lessons have only Step for that.
   const through = async page => {
@@ -118,7 +122,7 @@ const layout = () => {
     });
   }
 
-  await check('a finished lesson of each part has its mark on the home page', async () => {
+  await check('a finished lesson of each part counts on the home page, and has its mark on the page of its chapter', async () => {
     for (const width of [390, 1280]) for (const part of COURSE.plan) {
       const first = COURSE.chapters.find(item => part.chapters.some(({folder}) => folder === item.folder));
       if (!first) continue;
@@ -126,20 +130,26 @@ const layout = () => {
       await go('');
       await page.evaluate(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}'), done.key);
       await go('');
-      assert.equal(await homeMark(page, done.key), 'Done', `${done.key} at ${width} px`);
-      assert.notEqual(await homeMark(page, other.key), 'Done', `${other.key} at ${width} px`);
+      assert.equal(await homeCount(page, done.key), 1, `${done.key} at ${width} px`);
+      await page.click(`main [data-chapter="${first.folder}"]`); await page.waitForSelector('li[data-lesson].is-done');
+      assert.deepEqual(await page.locator('li[data-lesson] [data-state]').evaluateAll(all => all.slice(0, 3).map(node => node.textContent)), ['Done', 'Next', ''], `${other.key} at ${width} px`);
       assert.deepEqual(errors, []);
       await context.close();
     }
   });
   await check('the home page opens the part where the learner is, and Tab goes past planned chapters', async () => {
     const {page, context, errors, go} = await open(plain);
-    const opened = () => page.locator('main details.part').evaluateAll(all => all.map(part => part.open));
+    const opened = () => page.locator('main > details.part').evaluateAll(all => all.map(part => part.open));
     await go('');
-    const closed = Array(COURSE.plan.length - 1).fill(false);
+    const rows = COURSE.plan.length, closed = Array(rows - 1).fill(false);
     assert.deepEqual(await opened(), [true, ...closed]);
-    assert.equal(await page.locator('.planned').locator('a, button, input, [tabindex], [role], [data-lesson]').count(), 0);
-    const last = page.locator('main details.part').last();
+    // Chapters stand here and lessons do not. The page of the chapter has them.
+    assert.deepEqual(await page.locator('main .chapters a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.chapters.map(({folder}) => `${folder}/`));
+    assert.equal(await page.locator('main li[data-lesson]').count(), 0);
+    assert.equal(await page.locator('main .chapters li:not(:has(a))').count(), COURSE.plan.flatMap(part => part.chapters).length - COURSE.chapters.length);
+    assert.equal(await page.locator('main .chapters li:not(:has(a))').locator('button, input, [tabindex], [role]').count(), 0);
+    // Every part is in one list, also the parts with nothing to read yet.
+    const last = page.locator('main > details.part').last();
     await last.locator('summary').click();
     assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
     await page.locator('main details.part').evaluateAll(all => all.forEach(part => { part.open = true; }));
@@ -148,14 +158,15 @@ const layout = () => {
       const {wide, small, twice, unnamed} = await page.evaluate(layout);
       assert.deepEqual([wide, small, twice, unnamed, await page.evaluate(contrast)], [0, [], [], 0, []], `every part open at ${width}`);
     }
-    await page.locator('.part').nth(COURSE.plan.length - 2).locator('summary').focus();
+    const before = page.locator('main details.part').nth(await page.locator('main details.part').count() - 2);
+    await before.locator('summary').focus();
     await page.keyboard.press('Tab');
     assert.ok(await last.locator('summary').evaluate(node => node === document.activeElement));
     // The second part, when every lesson of the first is done.
     const store = chapters => page.evaluate(keys => keys.forEach(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}')), chapters.flatMap(item => [...item.lessons, item.task]).map(unit => unit.key));
     await store(COURSE.chapters.filter(item => COURSE.plan[0].chapters.some(({folder}) => folder === item.folder)));
     await go('');
-    assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === 1));
+    assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === 1));
     // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
     await store(COURSE.chapters);
     await go('');
@@ -165,7 +176,8 @@ const layout = () => {
     assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
     assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
     const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
-    assert.deepEqual(await opened(), COURSE.plan.map((part, i) => i === at));
+    assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === at));
+    assert.deepEqual(await page.locator('main .chapters a [data-state]').evaluateAll(all => all.map(node => node.textContent)), COURSE.chapters.map(() => 'Done'));
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -369,7 +381,7 @@ const layout = () => {
       assert.ok(await page.locator('[data-done]').isVisible());
       if (unit.question) assert.match(await main(page), /^Next: /);
       await go('');
-      assert.equal(await homeMark(page, unit.key), 'Done');
+      assert.equal(await homeCount(page, unit.key), 1);
       // Start again puts it all back.
       await go(`${unit.key}/`);
       await page.click(`text=Start this ${unit.question ? 'lesson' : 'task'} again`);
@@ -377,7 +389,7 @@ const layout = () => {
       assert.equal(await page.inputValue('[data-code]'), unit.question ? unit.program : unit.fix.program);
       if (unit.question) await is(page, 'read', 'Skip the guess');
       await go('');
-      assert.equal(await homeMark(page, unit.key), '');
+      assert.equal(await homeCount(page, unit.key), 0);
       assert.deepEqual(errors, []);
       await context.close();
     });
@@ -949,7 +961,7 @@ const layout = () => {
       await page.waitForSelector('[data-done]:not([hidden])');
       assert.match(await text(page, 'fix-feedback'), /^Fixed\./);
       await go('');
-      assert.equal(await homeMark(page, 'first-programs/add'), 'Done');
+      assert.equal(await homeCount(page, 'first-programs/add'), 1);
       // The next lesson has its own count.
       await go('first-programs/running-total/'); await openStep(page, 'fix');
       assert.deepEqual(await seen(), [false, false]);

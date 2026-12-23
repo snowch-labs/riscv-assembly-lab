@@ -65,19 +65,9 @@ const course = {
   mark: 'RV',
   repository: 'https://github.com/snowch-labs/riscv-assembly-lab',
   heading: 'Learn RISC-V assembly',
-  lead: 'Write very small programs and watch what each line does inside the processor. Assembly is the language closest to the one a processor runs. RISC-V is a design for processors that anyone may use.',
+  // The page says once what the course is for: here, with what a learner can do at the end.
+  lead: 'Assembly is the language closest to the one a processor runs, and RISC-V is a design for processors that anyone may use. Here you write small programs, watch what each line does, and learn to read, write and mend RISC-V programs on real Linux.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
-  goal: {
-    text: 'After the main course you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
-    list: [
-      'read a 20-line program that you have not seen before',
-      'write a short program for a task',
-      'find a fault by running one instruction at a time',
-      'explain the assembly that comes out of a small C function',
-    ],
-    // The home page adds which chapters of the main course are still planned.
-    end: 'The main course ends with a project.',
-  },
   playground,
   plan: PLAN,
   chapters: [{

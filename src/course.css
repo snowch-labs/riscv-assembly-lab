@@ -210,15 +210,29 @@ footer h2{display:inline;font-size:1rem;margin:0}
 .next>div{flex:1 1 14rem}.next p{margin:.1rem 0}
 .next-title{font-weight:700;font-size:1.15rem}
 .eyebrow{font-size:.85rem;font-weight:700;color:var(--muted);margin:0}
-.chapter{margin:0 0 1.2rem}.chapter h4{font-size:1.15rem;margin:.1rem 0}.chapter h4 a{display:inline-flex;min-height:44px;align-items:center}
-.part{border-top:1px solid var(--soft)}.part:last-of-type{border-bottom:1px solid var(--soft)}
-.part>summary{list-style:none;position:relative;display:grid;gap:.15rem;padding:.9rem 2rem .9rem 0;color:var(--ink);font-weight:400}
+.part{container-type:inline-size;border-top:1px solid var(--soft);max-width:46rem}
+main>.part:last-of-type{border-bottom:1px solid var(--soft)}
+.part>summary{list-style:none;display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:0 .5rem;align-items:center;min-height:48px;padding:.4rem 0;color:var(--ink);font-weight:400}
+.part>summary .n{color:var(--muted)}.part h3{font-size:1.06rem;line-height:1.3;margin:0;overflow-wrap:anywhere}
 .part>summary::-webkit-details-marker{display:none}
-.part>summary::after{content:"\25BE";content:"\25BE" / "";position:absolute;right:.2rem;top:50%;transform:translateY(-50%);font-size:1.1rem;color:var(--muted)}
+.part>summary::after{content:"\25BE";content:"\25BE" / "";padding-right:.2rem;color:var(--muted)}
 .part[open]>summary::after{content:"\25B4";content:"\25B4" / ""}
-.part>summary h3{font-size:1.2rem;margin:0}.part>summary:hover h3{text-decoration:underline}
-.planned{list-style:none;margin:0;padding:0 0 .7rem}.planned li{display:flex;gap:.6rem;margin:0;padding:.5rem 0}.planned p{margin:0}
-.planned-mark{margin-left:.4rem;font-size:.85rem;color:var(--muted)}
+.part>summary:hover h3{text-decoration:underline}
+.part>:not(summary){margin-left:2.2rem}
+@container (max-width:14rem){.part>:not(summary){margin-left:0}}
+.part-summary{margin:0 0 .6rem;color:var(--muted);font-size:.92rem}
+.eyebrow.extra{margin:1.3rem 0 .4rem}
+/* One row for each chapter: its number, its title, and how much is done. */
+.chapters{container-type:inline-size;list-style:none;margin:0 0 .9rem;padding:0;max-width:46rem}
+.chapters li{margin:0;border-top:1px solid var(--soft)}
+.chapters a,.chapters li:not(:has(a)){display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:0 .5rem;align-items:center;min-height:48px;padding:.55rem 0;color:var(--ink);text-decoration:none}
+.chapters :is(.n,.state){color:var(--muted)}.chapters .state{font-size:.92rem;white-space:nowrap}
+.chapters .name{min-width:0;overflow-wrap:anywhere}.chapters a .name{color:var(--accent);font-weight:650;text-decoration:underline}
+.chapters .is-done .state::before{content:"\2713";content:"\2713" / "";margin-right:.3rem}
+/* With very large text the count stands under the title, so that words stay whole. */
+@container (max-width:16rem){.chapters a,.chapters li:not(:has(a)){grid-template-columns:1.7rem minmax(0,1fr)}.chapters .state{grid-column:2;white-space:normal}}
+/* Very large text on a small phone: the number stands above the title. */
+@container (max-width:10rem){.part>summary{grid-template-columns:minmax(0,1fr) auto}.part>summary .n{grid-column:1/-1}.chapters a,.chapters li:not(:has(a)){grid-template-columns:minmax(0,1fr)}.chapters .state{grid-column:1}}
 table{border-collapse:collapse;margin:.8rem 0}
 th,td{padding:.35rem min(.7rem,2vw);border:1px solid var(--soft);text-align:left;font-weight:400}
 thead th{font-weight:700}
