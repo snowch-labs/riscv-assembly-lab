@@ -10,6 +10,7 @@ export default {
   intro: [
     'So far you compared two registers. The instruction `slti` compares a register with a number that stands in the line. Its partner `sltiu` does the same, and reads both numbers as unsigned.',
     'Both instructions put 1 in the first register for yes, and 0 for no.',
+    'You know `andi` from lesson {test-bit}. The instruction `and` does the same with two registers.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2'],
