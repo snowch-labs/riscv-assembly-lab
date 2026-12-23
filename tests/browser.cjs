@@ -68,8 +68,10 @@ const layout = () => {
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('response', reply => { if (reply.status() >= 400) errors.push(`${reply.status()} ${reply.url()}`); });
     const go = async address => {
-      await page.goto(base + address, {waitUntil: 'networkidle'});
-      if (/chapter-\d+\/./.test(address) && !/on-linux/.test(address)) await page.waitForSelector('article[data-ready]');
+      const reply = await page.goto(base + address, {waitUntil: 'networkidle'});
+      if (reply && reply.status() >= 400) throw new Error(`${address} answered ${reply.status()}`);
+      // A page that does not start says why, so that a failure on the live site explains itself.
+      if (await page.locator('[data-lesson-data]').count()) await page.waitForSelector('article[data-ready]').catch(() => { throw new Error(`${address} did not start: ${errors.join(' | ') || 'the page has no error'}`); });
       if (/playground/.test(address)) await page.waitForSelector('[data-playground][data-ready]');
     };
     return {page, context, errors, go};
@@ -984,6 +986,34 @@ const layout = () => {
         await page.fill('[data-code]', source.replace(/^[^]*(?=\.text)/, '').replace(/ {4}la.*\n {4}ld.*\n/, '')); await press(page, 'run');
         assert.equal(await shows(), false);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    });
+    await check('memory: single bytes, letters and words, each as the lesson says', async () => {
+      for (const width of [320, 390, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
+        const heads = () => page.$$eval('[data-memory] th', nodes => nodes.map(node => node.textContent));
+        const rows = () => page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].slice(1).map(cell => cell.innerText.trim().replace(/\s+/g, ' ')).join(' | ').trim()));
+        const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await go('text/change-letter/'); await openStep(page, 'run');
+        for (let i = 0; i < 3; i++) await press(page, 'step-button');
+        assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Letter', 'Register pointing here']);
+        assert.deepEqual(await rows(), ['word | 83 was 72 | S | t0', '| 97 | a |', '| 110 | n |', '| 100 | d |', '| 0 |  |']);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at word holds 83, the letter S\. Next is line/);
+        assert.ok(await wide());
+        await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('sb t1', 'sd t1'));
+        for (let i = 0; i < 3; i++) await press(page, 'step-button');
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. Next is line/);
+        await go('text/parts/'); await openStep(page, 'run'); await press(page, 'step-button');
+        assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Register pointing here']);
+        assert.deepEqual(await rows(), ['stock | 12 | t0', '| 250 |', '| 30 |', '| 400 |']);
+        await go('text/byte-order/'); await openStep(page, 'run'); await press(page, 'step-button');
+        assert.deepEqual((await rows()).map(row => row.split('|')[1].trim()), ['0x88', '0x77', '0x66', '0x55', '0x44', '0x33', '0x22', '0x11']);
+        // A copy that is too long goes over the number after its room.
+        await go('text/room/'); await openStep(page, 'run'); await press(page, 'run');
+        assert.deepEqual((await rows()).map(row => row.split('|').slice(0, 3).map(part => part.trim()).join(' ').trim()), ['room 72 H', '101 e', '108 l', '108 l', 'price 111']);
+        assert.ok(await wide());
         assert.deepEqual(errors, []);
         await context.close();
       }
