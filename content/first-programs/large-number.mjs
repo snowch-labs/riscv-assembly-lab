@@ -80,6 +80,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 3500 is right for 500 only. The page put 700 in `t0` and the answer did not follow. Let the processor add.'},
     ],
     general: 'Two things have to happen. The 3000 has to get into a register, and then it has to be added to the number that `t0` holds.',
+    solution: {change: [['addi t1, t0, 3000', 'li t2, 3000\n    add t1, t0, t2']],
+      why: 'An `li` can put any number in a register, and then `add` needs only registers.'},
     pass: 'An `addi` has no room for 3000, so the addition took one more instruction.',
   },
 };

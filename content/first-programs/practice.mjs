@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
-// Optional, so it does not count in the chapter's progress.
-export default {
-  id: 'more-practice',
-  title: 'Write a whole program',
-  objective: 'Optional. Start from an empty file.',
-  intro: ['So far you have changed programs that were already there. This time the file is empty. Write every line, or look back at a lesson for the lines you do not remember.'],
-  action: 'run',
-  registers: ['t0', 't1', 't2', 't3'],
-  answer: asm`
+const ANSWER = asm`
 .text
 .globl _start
 _start:
@@ -19,7 +11,17 @@ _start:
     add t2, t0, t1
     add t2, t2, t3
 
-${ENDING}`,
+${ENDING}`;
+
+// Optional, so it does not count in the chapter's progress.
+export default {
+  id: 'more-practice',
+  title: 'Write a whole program',
+  objective: 'Optional. Start from an empty file.',
+  intro: ['So far you have changed programs that were already there. This time the file is empty. Write every line, or look back at a lesson for the lines you do not remember.'],
+  action: 'run',
+  registers: ['t0', 't1', 't2', 't3'],
+  answer: ANSWER,
   fix: {
     goal: ['Write a program that adds three numbers. It should:', {list: [
       'put 30 in `t0` and 12 in `t1`',
@@ -44,6 +46,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The sum is right for these three numbers only. The page tried other numbers, and `t2` did not follow. Let the processor add the registers.'},
     ],
     general: 'The three numbers are there, but the sum is not right yet. Lesson {running-total} shows how a total goes on from the last answer.',
+    solution: {change: [['# Write your program here\n', ANSWER]],
+      why: 'The program fills three registers, adds two numbers and then the third, and asks the system to end it.'},
     pass: 'You wrote a whole program. The page also tried other numbers, and the sum was right each time.',
   },
 };

@@ -75,6 +75,8 @@ export default {
       {phase: 'again', text: 'The ending works now. But `t2` should come from line 7, which adds the two registers.'},
     ],
     general: 'The last three lines end the program. Which two registers have to be ready before `ecall` makes the request?',
+    solution: {change: [[`    ecall\n    li a7, ${EXIT}\n`, `    li a7, ${EXIT}\n    ecall\n`]],
+      why: 'The system reads `a7` when the request is made, so the line that fills `a7` has to come first.'},
     pass: 'The program sets up its request first, and then makes it.',
   },
 };

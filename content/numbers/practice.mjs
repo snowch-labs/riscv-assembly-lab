@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
+const ANSWER = 'addi t1, t0, -1\n    sltiu t2, t1, 31';
+
 export default {
   id: 'more-practice',
   title: 'Is the day possible?',
@@ -11,7 +13,7 @@ export default {
   ],
   action: 'run',
   registers: ['t0', 't1', 't2'],
-  answer: 'addi t1, t0, -1\n    sltiu t2, t1, 31',
+  answer: ANSWER,
   fix: {
     goal: ['A month has at most 31 days. Can the number in `t0` be the day of a month? The number in `t0` is signed, so it can also be below 0.', {list: [
       'Put 1 in `t2` when the number is from 1 to 31',
@@ -50,6 +52,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right for 17, but not for every number. Try 0, 1, 31 and 32 in place of 17 yourself.'},
     ],
     general: 'The answer in `t2` should be 1 or 0. One way is to ask about each end, and then to put the two answers together.',
+    solution: {change: [['# Your code here', ANSWER]],
+      why: 'One less than the day is from 0 to 30, and every number outside that is too large when it is read as unsigned.'},
     pass: 'Your program knows both ends. There is also a way with two instructions. Take 1 away first, and then one unsigned comparison is enough. The day 0 becomes -1, and -1 read as unsigned is a very large number.',
   },
 };

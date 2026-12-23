@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
 
+const ANSWER = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
+
 export default {
   id: 'more-practice',
   title: 'Draw a card',
@@ -12,7 +14,7 @@ export default {
   ],
   action: 'run',
   registers: ['t0', 't1', 't2', 't3'],
-  answer: 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1',
+  answer: ANSWER,
   fix: {
     goal: ['Draw a card. Put its number from 1 to 52 in `t3` and work with 32 bits all the way.', {list: [
       'Multiply `t0` by `t1`',
@@ -52,6 +54,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The card is right for 26 only. The page began with other numbers, and the card did not follow. Work the card out from `t0` each time.'},
     ],
     general: 'Do the four parts one after the other, and step through your lines. After the sum, the page shows a number of 32 bits.',
+    solution: {change: [['# Your code here', ANSWER]],
+      why: 'The product and the sum wrap at 32 bits, and `remuw` gives what is left when the sum is read as unsigned.'},
     pass: 'You drew a card, and the page drew some more. Put the sum in `t0` and the next card can come from it.',
   },
 };

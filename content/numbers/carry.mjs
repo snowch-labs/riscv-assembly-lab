@@ -81,6 +81,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The program is right to say 1 here, but it is wrong for other numbers. A 1 should come only when the sum wrapped. Compare the sum itself with one of the two numbers.'},
     ],
     general: 'A sum that wrapped is less than each of the two numbers. Which register holds the sum, and where does that register belong on line 10?',
+    solution: {change: [['t3, t0, t2', 't3, t2, t0']],
+      why: 'A sum that wrapped is less than the numbers it was made from, so line 10 has to ask if `t2` is less than `t0` here.'},
     pass: 'The program now notices when a sum does not fit, and says 0 when it does.',
   },
 };

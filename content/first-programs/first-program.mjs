@@ -103,6 +103,8 @@ export default {
       {phase: 'output', out: '^$', text: 'Nothing showed. Only the text on line 4 needs a change, and it stays between its quotation marks. Are the other lines as they were?'},
     ],
     general: 'Only the text on line 4 needs a change. Output should show exactly this:',
+    solution: {change: [['Hi Bye', String.raw`Hi\nBye`]],
+      why: 'The first line ends right after `Hi` because a newline stands there now.'},
     pass: 'A newline ends the line wherever it stands in the text.',
   },
 };

@@ -86,6 +86,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 32 is right for 5 times only. The page put other numbers in `t0` and the answer did not follow. Let the loop count the rounds.'},
     ],
     general: 'Step through the loop and count the rounds. The loop should run as many times as `t0` says at the beginning.',
+    solution: {change: [['bge t0, x0', 'bne t0, x0']],
+      why: 'The branch now jumps back only while `t0` is not 0, so the loop stops when no round is left.'},
     pass: 'The loop now stops when nothing is left to do. The page also tried 1 and 3 times.',
   },
 };

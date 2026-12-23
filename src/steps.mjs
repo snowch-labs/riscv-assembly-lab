@@ -132,7 +132,7 @@ export function mountSteps(lesson, {bring, moved}) {
   source.setAttribute('aria-label', 'The example');
   example.append(source);
   const how = form.section.querySelector('.step-how'), end = make('div');
-  end.append(form.fixFeedback, form.redo.parentNode, form.donebar);
+  end.append(form.fixFeedback, form.helped, form.redo.parentNode, form.donebar);
   how.after(end);
   row('fix').body.append(example, slots.fix.code, slots.fix.run);
   const notice = make('p', 'small step-notice'), wait = make('p', 'small step-wait');

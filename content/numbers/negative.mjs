@@ -74,6 +74,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer -9 is right for 9 only. The page put other numbers in `t0` and the answer did not follow. Work the answer out from `t0` itself.'},
     ],
     general: 'Two steps make a negative: turn every bit, and then add 1. Which of the two steps does the program do?',
+    solution: {change: [['not t2, t0', 'not t2, t0\n    addi t2, t2, 1']],
+      why: 'To make a negative, turn every bit and then add 1, and line 8 only turns the bits.'},
     pass: 'You turned every bit and then added 1. The same two steps turn a negative number into a positive one too.',
   },
 };

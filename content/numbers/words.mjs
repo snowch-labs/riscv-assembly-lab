@@ -81,6 +81,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer 0x7fffffff is right for these two numbers only. The page tried other numbers, and `t2` did not follow. Work the answer out from both registers.'},
     ],
     general: 'The answer should have 32 bits, with copies of its leftmost bit in the upper half. Which letter did the example have at the end of its instruction?',
+    solution: {change: [['sub t2', 'subw t2']],
+      why: 'The letter w at the end of the name makes the instruction work with 32 bits.'},
     pass: 'The answer wraps at 32 bits, and the upper half of the register holds copies of the leftmost of those 32 bits.',
   },
 };

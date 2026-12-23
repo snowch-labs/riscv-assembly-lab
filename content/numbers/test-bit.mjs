@@ -77,6 +77,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right when bit 0 is on already. The page also tried a number with bit 0 off, and a number with more bits. Start from the whole of `t0` and switch bit 0 on.'},
     ],
     general: 'All the bits of `t0` should come through, and bit 0 should be 1 at the end. Which instruction in this lesson can switch a bit on? Line 8 needs that instruction.',
+    solution: {change: [['addi t2', 'ori t2']],
+      why: 'With `ori` a bit is 1 in the answer when that bit is 1 in either number, and nothing is ever carried.'},
     pass: 'Bit 0 is on at the end, whether it was on or off before.',
   },
 };

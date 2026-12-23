@@ -81,6 +81,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is right for these two numbers only. The page tried other numbers, and the upper half did not follow.'},
     ],
     general: 'Both numbers are unsigned. The lower half in `t2` is right, so look at line 10, which makes the upper half.',
+    solution: {change: [['mulh ', 'mulhu ']],
+      why: 'The letter u at the end of the name makes the instruction read both numbers as unsigned.'},
     pass: 'Both halves are right for unsigned numbers.',
   },
 };

@@ -90,6 +90,10 @@ fieldset{margin:.6rem 0;padding:0;border:0;min-width:0;display:grid;gap:.5rem}
 .is-stale .register,.is-stale .output,.is-stale .rounds{border-style:dashed;opacity:.7}
 .output{margin:.3rem 0 .8rem;padding:.6rem .8rem;border:1px solid var(--soft);border-radius:.5rem;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere;min-height:3rem;max-height:16rem;overflow:auto}
 .output:empty::before{content:attr(data-empty);font-family:system-ui,sans-serif;color:var(--muted)}
+.answer{border-left:4px solid var(--soft);padding-left:.8rem;margin:.4rem 0 .8rem;scroll-margin:.5rem;container-type:inline-size}
+/* A whole program: its longest line has 33 characters, and each is .605 as wide as it is high. */
+.answer>p{margin:.2rem 0}
+.answer pre{padding:.5rem;font-size:max(.8rem,min(1em,calc((100cqi - 1.05rem)/20.5)))}
 .takeaway{border-left:4px solid var(--accent);padding-left:.8rem;margin:1rem 0 0}
 pre.plain{background:var(--code-bg);color:var(--code-ink);border-radius:.55rem;padding:.7rem;margin:.6rem 0;overflow:auto}
 .done{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;background:var(--good-bg);border:1px solid var(--done);border-radius:.75rem;padding:.8rem 1.1rem}

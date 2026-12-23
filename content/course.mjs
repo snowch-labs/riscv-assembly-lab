@@ -87,7 +87,7 @@ const course = {
 // number depends on the order. In text, {end} stands for the number of the lesson `end`.
 // Programs and patterns are left as they are. So a lesson's name is the only one of its
 // kind in the whole course. The pages of a chapter also differ in their names.
-const NOT_TEXT = new Set(['program', 'blank', 'answer', 'code', 'source', 'message', 'out', 'output', 'id']);
+const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 export function numbered({chapters, playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {

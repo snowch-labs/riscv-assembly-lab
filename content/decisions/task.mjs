@@ -50,6 +50,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The count is right for 4096, but not for every number. Try 9, 10 and 99999 in place of 4096 yourself, and step through the loop.'},
     ],
     general: 'Copy the number. Then divide the copy by 10 and add 1 to the count, and go round again as long as something is left.',
+    solution: {change: [['# Your code here', 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop']],
+      why: 'Each round takes one digit away and counts that digit, and the test stands at the end, so that 0 has one digit too.'},
     pass: 'You wrote a loop yourself. The page also tried 0, and numbers with up to 20 digits.',
   },
 };

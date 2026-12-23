@@ -82,6 +82,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The answer is 7, but it does not come from the number in `t0` now. Leave both `addi` lines as they were. Only the start is in the wrong place.'},
     ],
     general: 'Choose Step once and see which line runs first. The program begins at the label `_start` wherever that label stands. Which lines should stand below that label?',
+    solution: {change: [['    addi t0, x0, 3\n_start:\n', '_start:\n    addi t0, x0, 3\n']],
+      why: 'The processor begins at the label, so both `addi` lines have to stand below the label.'},
     pass: 'The processor begins at the label, and now both `addi` lines come after it.',
   },
 };

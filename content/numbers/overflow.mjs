@@ -84,6 +84,8 @@ ${ENDING}`,
       {phase: 'again', text: 'The program is right for the sum of 5 and -3. The page also tried sums that do not fit, and other sums that do. Work out `t5` from the two answers on lines 10 and 11.'},
     ],
     general: 'The sum fits when `t3` and `t4` agree. Which instruction gives 0 for two equal bits, and 1 for two different bits?',
+    solution: {change: [['or t5', 'xor t5']],
+      why: 'The answer of `xor` is 1 only when the two bits are different, and different answers mean that the sum did not fit.'},
     pass: 'The program now notices when a signed sum goes past either end.',
   },
 };
