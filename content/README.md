@@ -30,6 +30,8 @@ stops if it is used again. The task of every chapter is called `task`.
 
 `plan.mjs` lists every chapter by part, also the ones that are not written. The home page is made
 from that list. A chapter without pages is plain text there, marked Planned.
+The build also writes `course.json`, the number of chapters that the
+[home page of all courses](https://snowch-labs.github.io/) shows.
 
 - To move, split or rename a chapter that is not written, change its line. A chapter's number is its
   place in the list.
