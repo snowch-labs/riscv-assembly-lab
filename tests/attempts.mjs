@@ -860,7 +860,7 @@ export const ATTEMPTS = {
     wrong: [
       [[[YOURS, 'loop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    addi t1, t1, -32\n    sb t1, 0(t0)\n    addi t0, t0, 1\n    j loop\ndone:']], 'a capital already'], [[[YOURS, CAPITALS.replace('    bltu t3, t1, next\n', '')]], 'both ends count'], [[[YOURS, CAPITALS.replace("'z'", "'y'")]], 'both ends count'],
       [[[YOURS, CAPITALS.replace('bltu t1, t2, next', 'bgeu t2, t1, next')]], 'Leave all others as they are'], [[[YOURS, 'loop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    andi t1, t1, 0xdf\n    sb t1, 0(t0)\n    addi t0, t0, 1\n    j loop\ndone:']], 'The space after the first word is gone'],
-      [[[YOURS, CAPITALS.replace('    sb t1, 0(t0)\n', '')]], 'as it was'], [[[YOURS, CAPITALS.replace('next:\n    addi t0, t0, 1\n', 'next:\n')]], 'never ends'], [[['Rain at 7!', 'RAIN AT 7!']], 'right for this text only'], [[['la t0, text', 'li t0, 69884'], [YOURS, CAPITALS]], 'moved the program'],
+      [[[YOURS, CAPITALS.replace('    sb t1, 0(t0)\n', '')]], 'as it was'], [[[YOURS, CAPITALS.replace('next:\n    addi t0, t0, 1\n', 'next:\n')]], 'never ends'], [[['Rain at 7!', 'RAIN AT 7!']], 'right for this text only'], [[['la t0, text', 'li t0, 69924'], [YOURS, CAPITALS]], 'moved the program'],
       [[[YOURS, CAPITALS.replace('beq t1, x0, done', 'nop')]], 'Does the loop leave'], [[[YOURS, CAPITALS.replace('sb t1', 'sd t1')]], 'change only one byte'],
     ],
   },
