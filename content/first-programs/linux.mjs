@@ -9,7 +9,7 @@ export default {
   intro: [
     'Your program is an ordinary text file. The tools that this course uses are free, and you can run them on your own Linux computer. You cannot do this on a phone. Nothing later depends on it.',
   ],
-  download: {from: `chapter-1/${first.id}`, file: 'hello.s', program: first.program,
+  download: {from: `first-programs/${first.id}`, file: 'hello.s', program: first.program,
     text: 'This is the program from lesson {first-program}, with your changes if this browser has any.',
     more: 'You can do the same with any program that you write in the playground. Download it there. In the commands below, put its name where you see hello.'},
   parts: [

@@ -69,7 +69,7 @@ result within 3 seconds of Run. The phone is at least three years old, the files
 already, and each time is the middle of five page openings. Measure again for each new
 version of the runtime.
 
-1. On the phone, open [lesson 1](https://snowch-labs.github.io/riscv-assembly-lab/chapter-1/first-program/).
+1. On the phone, open [lesson 1](https://snowch-labs.github.io/riscv-assembly-lab/first-programs/first-program/).
 2. Go to step 2 and choose Run. This opening downloads the runtime, so it does not count.
    Close the introduction if it opens.
 3. Wait ten seconds, so that the phone can keep the files.
