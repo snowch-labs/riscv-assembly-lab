@@ -13,10 +13,12 @@ export const PLAN = [
   {title: 'Memory and instructions', summary: 'Keep data in memory, and see that instructions are numbers too.', chapters: [
     {folder: 'lists'},
     {folder: 'text', title: 'Text and bytes', summary: 'Read and change single bytes, and copy text without passing the end of its room.'},
-    {folder: 'instructions', title: 'Instructions as numbers', summary: 'Read an instruction as a number, and find the register and the address inside.'},
+    {folder: 'instructions', title: 'Instructions as numbers', summary: 'Read an instruction as a number, and say which instruction runs next.'},
+    {folder: 'large-numbers', title: 'Large numbers and addresses', summary: 'Build a number that is too large for one instruction, and find data from where the program is.'},
   ]},
   {title: 'Functions and whole programs', summary: 'Write functions, join files, and finish a project of your own.', chapters: [
     {folder: 'functions', title: 'Functions', summary: 'Call a function with values, and return to the right place.'},
+    {folder: 'working-with-c', title: 'Working with C', summary: 'Let C and assembly call each other, and explain what a C compiler writes.'},
     {folder: 'whole-programs', title: 'From files to a program', summary: 'Join several files into one program, fix a missing name, and finish a project.'},
   ]},
   {title: 'How a processor gets fast', summary: 'See why the same program can run quickly or slowly.', optional: true, chapters: [
@@ -39,6 +41,6 @@ export const PLAN = [
     {folder: 'bare-metal', title: 'Starting from nothing', summary: 'Write a program that starts without Linux, and print through a serial port.'},
     {folder: 'interrupts', title: 'Timers and interrupts', summary: 'Let a timer interrupt your program, and continue where the program stopped.'},
     {folder: 'pico', title: 'A real board', summary: 'Blink a light and read a button on a Raspberry Pi Pico 2. You need this board.'},
-    {folder: 'pico-interrupts', title: 'Reacting on a real board', summary: 'React to a button at once, and use both processors of the board.'},
+    {folder: 'pico-interrupts', title: 'Reacting on a real board', summary: 'React to a button at once, and use both processors of the board. You need the same board.'},
   ]},
 ];
