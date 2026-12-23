@@ -106,33 +106,18 @@ export function contents(plan, chapters) {
   return {parts, main, total: number, open: parts.findIndex(part => part.chapters.some(({live}) => live))};
 }
 // One row for each chapter. Its lessons are on the chapter's page.
-const liveChapter = ({number, folder, title, lessons}) => `<li><a href="${folder}/" data-chapter="${folder}"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="name">${esc(title)}</span> <span class="state" data-state>${lessons.length} lesson${lessons.length === 1 ? '' : 's'}</span></a></li>`;
+const liveChapter = ({number, folder, title}) => `<li><a href="${folder}/" data-chapter="${folder}"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="name">${esc(title)}</span> <span class="state" data-state></span></a></li>`;
 const plannedChapter = ({number, title}) => `<li><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="name">${esc(title)}</span> <span class="state">Planned</span></li>`;
-const many = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+// Every part has the same form, whether its chapters are ready or not, so the page shows the whole course.
 // The first part with a chapter to read is open. home.mjs opens the part where the learner is.
-function partOf({title, summary, optional, chapters}, i, open, level = 3) {
-  const live = chapters.filter(chapter => chapter.live).length, planned = chapters.length - live;
-  const count = live ? `${many(live, 'chapter')} ready${planned ? `, ${planned} planned` : ''}` : many(planned, 'planned chapter');
-  return `<details class="part"${open ? ' open' : ''}>
-<summary><span class="eyebrow">Part ${i + 1}${optional ? ' · Optional' : ''}</span>
-<h${level}>${esc(title)}</h${level}>
-<span class="part-summary">${rich(summary)}</span>
-<span class="small">${count}</span></summary>
+const partOf = ({title, summary, chapters}, i, open) => `<details class="part"${open ? ' open' : ''}>
+<summary><span class="n"><span class="visually-hidden">Part </span>${i + 1}</span> <h3>${esc(title)}</h3></summary>
+<p class="part-summary">${rich(summary)}</p>
 <ul class="chapters">
 ${chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)).join('\n')}
 </ul>
 </details>`;
-}
-// Parts with nothing to read yet share one closed row at the end.
-function partsOf(parts, open) {
-  const all = parts.map((part, i) => ({part, i})), later = all.filter(({part}) => !part.chapters.some(({live}) => live)), together = later.length > 1;
-  const shown = together ? all.filter(item => !later.includes(item)) : all;
-  return [...shown.map(({part, i}) => partOf(part, i, i === open)), together && `<details class="part">
-<summary><h3>Planned parts</h3>
-<span class="small">${many(later.length, 'part')} with ${many(later.reduce((sum, {part}) => sum + part.chapters.length, 0), 'chapter')}. The plan can change.</span></summary>
-${later.map(({part, i}) => partOf(part, i, false, 4)).join('\n')}
-</details>`].filter(Boolean).join('\n');
-}
+const partsOf = (parts, open) => parts.map((part, i) => (part.optional && !parts[i - 1]?.optional ? '<p class="eyebrow extra">Optional</p>\n' : '') + partOf(part, i, i === open)).join('\n');
 // The lessons in course order, for the card and the counts in home.mjs.
 const lessonData = chapters => JSON.stringify(chapters.map(chapter => ({folder: chapter.folder, number: chapter.number, title: chapter.title,
   lessons: units(chapter).map(unit => ({key: unit.key, folder: unit.folder, name: isTask(unit) ? `Task ${unit.title}` : `${unit.number} ${unit.title}`}))}))).replace(/</g, '\\u003c');

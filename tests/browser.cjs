@@ -85,7 +85,7 @@ const layout = () => {
     if (!await part.evaluate(node => node.open)) await part.locator('summary').first().click();
     assert.ok(await item.isVisible(), `the chapter of ${key} is on the home page`);
     const words = await item.locator('[data-state]').innerText(), {lessons} = COURSE.chapters.find(chapter => chapter.folder === folder);
-    if (words === `${lessons.length} lessons`) return 0;
+    if (words === '') return 0;
     if (words === 'Done') return lessons.length + 1;
     assert.match(words, new RegExp(`^\\d+ of ${lessons.length + 1} done$`));
     return parseInt(words);
@@ -141,18 +141,16 @@ const layout = () => {
     const {page, context, errors, go} = await open(plain);
     const opened = () => page.locator('main > details.part').evaluateAll(all => all.map(part => part.open));
     await go('');
-    const shown = COURSE.plan.map((part, i) => i).filter(i => COURSE.plan[i].chapters.some(({folder}) => COURSE.chapters.some(chapter => chapter.folder === folder)));
-    const later = COURSE.plan.length - shown.length, rows = shown.length + (later > 1 ? 1 : later), closed = Array(rows - 1).fill(false);
+    const rows = COURSE.plan.length, closed = Array(rows - 1).fill(false);
     assert.deepEqual(await opened(), [true, ...closed]);
     // Chapters stand here and lessons do not. The page of the chapter has them.
     assert.deepEqual(await page.locator('main .chapters a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.chapters.map(({folder}) => `${folder}/`));
     assert.equal(await page.locator('main li[data-lesson]').count(), 0);
     assert.equal(await page.locator('main .chapters li:not(:has(a))').count(), COURSE.plan.flatMap(part => part.chapters).length - COURSE.chapters.length);
     assert.equal(await page.locator('main .chapters li:not(:has(a))').locator('button, input, [tabindex], [role]').count(), 0);
-    // The parts with nothing to read yet are together in the last row, and open one by one.
-    const last = page.locator('main details.part').last();
-    await page.locator('main > details.part').last().locator('> summary').click();
-    if (later > 1) await last.locator('summary').click();
+    // Every part is in one list, also the parts with nothing to read yet.
+    const last = page.locator('main > details.part').last();
+    await last.locator('summary').click();
     assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
     await page.locator('main details.part').evaluateAll(all => all.forEach(part => { part.open = true; }));
     for (const width of [320, 390, 1024]) {

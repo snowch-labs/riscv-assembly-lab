@@ -10,10 +10,10 @@ export function plan(done) {
   return {state: !count ? 'start' : next < 0 ? 'finished' : 'continue', next: next < 0 ? null : next, count};
 }
 
-// What a chapter's row says: how much is done, or how many lessons there are.
-export const progress = (done, lessons) => {
+// What a chapter's row says once the learner has done some of it.
+export const progress = done => {
   const count = done.filter(Boolean).length;
-  return count === done.length ? 'Done' : count ? `${count} of ${done.length} done` : `${lessons} lesson${lessons === 1 ? '' : 's'}`;
+  return count === done.length ? 'Done' : count ? `${count} of ${done.length} done` : '';
 };
 const isDone = ({key}) => read(key).done === true;
 
@@ -33,7 +33,7 @@ function showCourse(chapters) {
   for (const chapter of chapters) {
     const row = document.querySelector(`[data-chapter="${chapter.folder}"]`), own = chapter.lessons.map(isDone);
     row.classList.toggle('is-done', own.every(Boolean));
-    row.querySelector('[data-state]').textContent = progress(own, chapter.lessons.filter(({name}) => !name.startsWith('Task ')).length);
+    row.querySelector('[data-state]').textContent = progress(own);
   }
   const card = document.querySelector('[data-next]'), part = name => card.querySelector(`[data-next-${name}]`), link = part('link');
   part('progress').textContent = (count ? `${count} of ${lessons.length} done. ` : '') + (works() ? 'Your progress is kept in this browser.' : 'This browser does not keep your progress. Its settings may not allow it.');

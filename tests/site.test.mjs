@@ -91,10 +91,10 @@ test('the home page has every chapter of the plan in order, and only a chapter w
   assert.deepEqual([...text.matchAll(/<li><span class="n"><span class="visually-hidden">Chapter <\/span>(\d+)<\/span> <span class="name">([^<]+)<\/span> <span class="state">Planned<\/span><\/li>/g)].map(([, number, title]) => [Number(number), title]),
     waiting.map(({number, title}) => [number, title]));
   assert.equal(text.match(/<details class="part" open>/g).length, 1);
-  // The parts with nothing to read yet share one row. A course with none, or with one, has no such row.
-  const later = COURSE.plan.filter(part => !part.chapters.some(({folder}) => live.some(item => item.folder === folder))), together = later.length > 1;
-  assert.equal(text.match(/<details class="part"/g).length, COURSE.plan.length + Number(together));
-  if (together) assert.ok(text.includes(`${later.length} parts with ${later.flatMap(part => part.chapters).length} chapters. The plan can change.`));
+  // Every part is in one list and has the same form, whether its chapters are ready or not.
+  assert.deepEqual([...text.matchAll(/<summary><span class="n"><span class="visually-hidden">Part <\/span>(\d+)<\/span> <h3>([^<]+)<\/h3><\/summary>\n<p class="part-summary">[^\n]+<\/p>\n<ul class="chapters">/g)].map(([, number, title]) => [Number(number), title]),
+    COURSE.plan.map(({title}, i) => [i + 1, title]));
+  assert.equal(text.match(/<details class="part"/g).length, COURSE.plan.length);
   // The lessons are data here, in order, and each is a link on its chapter's page.
   const data = JSON.parse(/<script type="application\/json" data-course>([^<]*)<\/script>/.exec(text)[1]);
   assert.deepEqual(data.map(({folder, number}) => [folder, number]), COURSE.chapters.map(({folder, number}) => [folder, number]));
@@ -103,7 +103,8 @@ test('the home page has every chapter of the plan in order, and only a chapter w
     assert.deepEqual(lessons.map(({key, folder}) => [key, `${folder}/`]), [...page.matchAll(/<li data-lesson="([^"]+)"><a href="([^"]+)">/g)].map(([, key, href]) => [key, href]));
   }
   assert.doesNotMatch(text, /<li data-lesson/);
-  assert.equal(text.match(/Part \d+ · Optional</g)?.length ?? 0, COURSE.plan.filter(part => part.optional).length);
+  // The optional parts stand last, under one word.
+  assert.deepEqual(text.split('<p class="eyebrow extra">Optional</p>').map(piece => piece.split('<details class="part"').length - 1), [false, true].map(optional => COURSE.plan.filter(part => Boolean(part.optional) === optional).length));
   // What the course is for stands once, in the introduction.
   assert.doesNotMatch(text, /What you will learn/);
 });
@@ -124,7 +125,7 @@ test('the card starts the course, continues it, and knows the end', () => {
   assert.deepEqual(plan([true, true]), {state: 'finished', next: null, count: 2});
 });
 test('a chapter says how much of it is done', () => {
-  assert.deepEqual([progress([false, false, false], 2), progress([false, false], 1), progress([true, false, false], 2), progress([true, true, true], 2)], ['2 lessons', '1 lesson', '1 of 3 done', 'Done']);
+  assert.deepEqual([progress([false, false, false]), progress([true, false, false]), progress([true, true, true])], ['', '1 of 3 done', 'Done']);
 });
 test('a chapter task leads to more practice, and past it to the next chapter', () => {
   for (const [i, chapter] of COURSE.chapters.entries()) {
