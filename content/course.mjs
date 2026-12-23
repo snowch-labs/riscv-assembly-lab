@@ -61,6 +61,10 @@ import branchPieces from './instructions/second.mjs';
 import upperPart from './large-numbers/upper-part.mjs';
 import lowerPart from './large-numbers/lower-part.mjs';
 import takeAway from './large-numbers/take-away.mjs';
+import inMemory from './large-numbers/in-memory.mjs';
+import nearProgram from './large-numbers/near-program.mjs';
+import splitNumber from './large-numbers/task.mjs';
+import surprise from './large-numbers/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -145,7 +149,9 @@ const course = {
     title: 'Large numbers and addresses',
     summary: 'Build a number that is too large for one instruction, and find data by its distance from the instruction.',
     lead: 'Some numbers do not fit in one instruction. Here you build such numbers from two parts, and see how a program finds its data wherever the program is in memory.',
-    lessons: [upperPart, lowerPart, takeAway],
+    lessons: [upperPart, lowerPart, takeAway, inMemory, nearProgram],
+    task: splitNumber,
+    practice: surprise,
   }],
 };
 
