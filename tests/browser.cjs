@@ -215,7 +215,7 @@ const layout = () => {
         return {
           open: [...document.querySelectorAll('[data-step]')].filter(item => !item.querySelector('.step-body').hasAttribute('hidden')).map(item => item.dataset.step),
           missing: show('.lesson-form :is(p, [data-status])').filter(node => !node.closest('.lesson-explain, .feedback')).map(node => node.textContent)
-            .flatMap(text => ['Step', 'Run', 'Run and check', 'Reset example', 'Start again', 'Stop'].filter(name => new RegExp(`\\b[Cc]hoose ${name}\\b(?! and)`).test(text) && !buttons.includes(name)).map(name => `${name} in: ${text}`)),
+            .flatMap(text => ['Step', 'Run', 'Run and check', 'Reset example', 'Start again', 'Stop', 'Next round', 'Leave the loop'].filter(name => new RegExp(`\\b[Cc]hoose ${name}\\b(?! and)`).test(text) && !buttons.includes(name)).map(name => `${name} in: ${text}`)),
           words: show('.step-need p, .step-wait').map(node => node.textContent).join(' | '),
           sideways: document.documentElement.scrollWidth > innerWidth,
         };
@@ -844,6 +844,60 @@ const layout = () => {
         assert.match(await page.locator('.lesson-run').innerText(), /You stopped (it|the program)\./, `stop ${i}`);
       }
       await context.close();
+    });
+    await check('a loop: each round in a table, out of a long one in one go, and Stop out of an endless one', async () => {
+      for (const width of [320, 390, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
+        const shown = () => page.$$eval('.controls button', nodes => nodes.filter(node => node.checkVisibility()).map(node => node.textContent));
+        const status = () => page.locator('[data-status]').innerText();
+        const rows = () => page.$$eval('[data-rounds] tr', nodes => nodes.map(node => [...node.cells].map(cell => cell.textContent).join(' ')));
+        const next = async (button = 'round') => { await page.click(`[data-${button}]`); await settled(page); };
+        const change = async (from, to) => { const source = await page.inputValue('[data-code]'); assert.ok(source.includes(from)); await page.fill('[data-code]', source.replace(from, to)); };
+        await go('decisions/loop/'); await openStep(page, 'run');
+        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round']);
+        await next();
+        assert.equal(await status(), 'Round 1 of the loop begins. Next is line 9: blt t0, t1, done');
+        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round', 'Start again', 'Leave the loop']);
+        const place = await page.locator('[data-round]').boundingBox();
+        // Step and Next round go together.
+        for (let i = 0; i < 4; i++) { await page.click('[data-step-button]'); await settled(page); }
+        await next();
+        assert.deepEqual(await rows(), ['Round t0 t1 t2', '1 3 1 0', '2 3 2 1', '3 3 3 3']);
+        assert.deepEqual(await page.$$eval('.register .was', nodes => nodes.map(node => node.textContent)), ['', 'was 2', 'was 1']);
+        assert.deepEqual(await page.locator('[data-round]').boundingBox(), place, 'the button stays where it is');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await next(); await next();
+        assert.equal(await status(), 'The loop has ended. Next is line 16: li a0, 0');
+        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round', 'Start again']);
+        assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'no answer before the end');
+        await next();
+        assert.equal(await status(), 'Line 18 ran, and the program ended.');
+        await openStep(page, 'why');
+        assert.equal(await page.locator('[data-guess-feedback]').isVisible(), true);
+        // Out of a long loop, by the keyboard. The focus does not go away with the button.
+        await openStep(page, 'run');
+        await change('li t0, 3', 'li t0, 100');
+        await next();
+        await page.focus('[data-leave]'); await page.keyboard.press('Enter'); await settled(page);
+        assert.equal(await status(), 'The loop has ended. Next is line 16: li a0, 0');
+        assert.match(await page.locator('[data-rounds]').innerText(), /The last 5 of 101 rounds\./);
+        assert.equal((await rows()).at(-1), '101 100 101 5050');
+        assert.ok(await page.evaluate(() => document.activeElement.matches('[data-round]')), 'the focus is on Next round');
+        // An endless one: it waits after 3 seconds, and Stop ends it before that.
+        await change('addi t1, t1, 1', 'addi t1, t1, 0');
+        await next(); await next('leave');
+        assert.match(await status(), /^Round \d{2,} of the loop begins\. Next is line 9/);
+        await page.click('[data-leave]'); await page.waitForSelector('[data-stop]:visible'); await page.click('[data-stop]'); await settled(page);
+        assert.equal(await status(), 'You stopped it.');
+        // Run shows no rounds, and a program without a loop has no button for them.
+        await change('addi t1, t1, 0', 'addi t1, t1, 1');
+        await page.click('[data-run]'); await settled(page);
+        assert.equal(await page.locator('[data-rounds]').isVisible(), false);
+        await change('j loop', 'j done');
+        assert.deepEqual(await shown(), ['Step', 'Run']);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
     });
     await check('a Stop that gets lost on its way is asked again, until the program has stopped', async () => {
       const {page, context, go} = await open(live);
