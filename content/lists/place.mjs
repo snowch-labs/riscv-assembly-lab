@@ -52,7 +52,7 @@ export default {
   why: [
     'A shift to the left by one bit makes a number twice as large. So a shift by 3 bits makes a number 8 times as large, and line 10 turned the place 2 into 16. That is the distance in bytes.',
     'Line 11 added the distance to the address of the list, and then `t2` pointed to the 4. The register `t0` still holds the address of the list, ready for another place.',
-    'The places begin at 0 in most programming languages too. The place is how many numbers you have to pass to get there, and to reach the first one you pass none.',
+    'The places begin at 0, because the place is how many numbers you have to pass, and to reach the first one you pass none.',
   ],
   tries: ['Change the 2 in line 9 to 0 and run the program. Then change the 0 to 4. The list has no place 4, so what does the program load?'],
   takeaway: 'The address of a number is the address of the list plus 8 times its place. The first place is 0.',

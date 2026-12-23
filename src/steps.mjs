@@ -133,7 +133,7 @@ export function mountSteps(lesson, {bring, moved}) {
   example.append(source);
   const how = form.section.querySelector('.step-how'), end = make('div');
   end.append(form.fixFeedback, form.helped, form.redo.parentNode, form.donebar);
-  how.after(end);
+  form.section.querySelector('[data-fix-source]').before(end);
   row('fix').body.append(example, slots.fix.code, slots.fix.run);
   const notice = make('p', 'small step-notice'), wait = make('p', 'small step-wait');
   // The fix that passed. While it is in the editor, the next lesson is the main button.
@@ -191,7 +191,7 @@ export function mountSteps(lesson, {bring, moved}) {
     root.classList.toggle('is-onward', current === 'fix' ? finished : current !== 'run' || marked || changedRun());
     // Step: a program to mend is for Run and check, whatever the example is for.
     root.classList.toggle('is-checking', lesson.mode === 'fix');
-    how.hidden = finished && !form.fixFeedback.hidden;
+    if (how) how.hidden = finished && !form.fixFeedback.hidden;
     last.firstChild.classList.toggle('primary', marked);
     onward.hidden = !marked;
     again.lastChild.classList.toggle('primary', changedRun());

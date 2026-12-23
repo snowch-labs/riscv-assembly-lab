@@ -41,7 +41,6 @@ ${ENDING}`,
   run: 'Choose Step once, so that line 5 runs. Then look at the number in decimal and in hexadecimal.',
   why: [
     'The register holds the pattern 0xfffffffffffffffb. The page reads that pattern as -5. This way of storing negative numbers is called two\'s complement.',
-    'The same bits can also mean a very large number without a sign, 18446744073709551611. The bits do not say which number you mean. The instructions that you choose decide.',
     'To make the negative of a number, turn every 0 into a 1 and every 1 into a 0, and then add 1. The instruction `not` turns every bit. From 5 a `not` makes -6, and adding 1 gives -5.',
   ],
   tries: ['Change -5 to -1 and look at the pattern. Then try -16. Which digits are not `f` now?'],

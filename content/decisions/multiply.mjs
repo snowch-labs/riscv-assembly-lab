@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'Two numbers of 64 bits can make a product of 128 bits. One register is too small for 128 bits, so there is an instruction for each half.',
-    'The instruction `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed.',
+    'The name `mul` is short for multiply. A `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed. The `h` stands for high.',
   ],
   program: asm`
 .text
@@ -47,7 +47,7 @@ ${ENDING}`,
   why: [
     'The two halves belong together: first the 64 bits in `t3` and then the 64 bits in `t2` as well. Together the two halves are the number -6 in 128 bits.',
     'Most programs use only `mul` because their products are small enough for one register. The upper half tells you when a product is too large for one register.',
-    'For unsigned numbers the upper half comes from `mulhu` instead. The lower half is the same for signed and unsigned numbers. The same is true for a sum.',
+    'For unsigned numbers the upper half comes from `mulhu` instead. The lower half is the same for signed and unsigned numbers.',
   ],
   tries: ['Change -2 to 2 and step through the program again. What does the upper half hold for a small positive product?'],
   takeaway: 'Use `mul` for the lower half of a product. The upper half depends on how you read the numbers.',

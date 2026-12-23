@@ -19,7 +19,6 @@ export default {
   objective: 'Read a register and write to it in the same line.',
   intro: [
     'One `add` reads two registers, so it cannot add three numbers at once. This program needs two `add` lines.',
-    'After line 8 the register `t2` holds the sum of the first two numbers. The third number waits in register `t3` until line 9 needs it.',
   ],
   program: program('Add three numbers', '', '    add t2, t2, t3\n'),
   action: 'step',

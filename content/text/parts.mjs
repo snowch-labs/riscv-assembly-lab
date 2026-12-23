@@ -49,9 +49,8 @@ export default {
   run: 'Choose Step two times. Then find the address in `t0` in the Memory table, and count 12 bytes on from there.',
   why: [
     'Each thing takes 8 bytes here: 4 for the count and 4 for the price. So the second thing begins at distance 8, and its price is 4 bytes further on.',
-    'One address is enough for all four numbers, because every thing has the same parts in the same order. In the language C such a thing is called a struct.',
-    'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` and it works in the same way as `sd` does.',
-    'Many programs keep a number of 4 bytes at an address that is a multiple of 4. Some processors are slow with other addresses, or stop the program. In this course other addresses work too.',
+    'One address is enough for all four numbers, because every thing has the same parts in the same order.',
+    'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` which is short for store word. An `sw` works in the same way as `sd` does.',
   ],
   tries: ['Change the 12 in line 10 so that the program loads how many are left of the second thing. Decide on the distance first.'],
   takeaway: 'Keep the parts of a thing side by side. The address says which thing, and the distance says which part.',

@@ -43,7 +43,7 @@ export default {
   run: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
-    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first, which can load 4096. The name `lui` is short for load upper immediate. A second instruction added the 1 that was missing, much as `addi` would.',
+    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first. The name `lui` is short for load upper immediate, because `lui` loads the upper part of a number, here 4096. A second instruction added the 1 that was missing.',
     'A small number needs only one instruction. For 3, the assembler makes the same `addi` that you saw in lesson {stepping}.',
   ],
   tries: ['Change 4097 to 2047 and step through the program again. Then try 2048. How many steps does line 5 take each time?'],
