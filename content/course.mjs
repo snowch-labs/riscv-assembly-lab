@@ -39,6 +39,15 @@ import walk from './lists/walk.mjs';
 import place from './lists/place.mjs';
 import largest from './lists/task.mjs';
 import reverse from './lists/practice.mjs';
+import loadByte from './text/load-byte.mjs';
+import byteOrder from './text/byte-order.mjs';
+import parts from './text/parts.mjs';
+import textEnd from './text/text-end.mjs';
+import changeLetter from './text/change-letter.mjs';
+import room from './text/room.mjs';
+import pastEnd from './text/past-end.mjs';
+import copyText from './text/task.mjs';
+import capitals from './text/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -96,6 +105,15 @@ const course = {
     lessons: [load, store, nextNumber, walk, place],
     task: largest,
     practice: reverse,
+  }, {
+    number: 5,
+    folder: 'text',
+    title: 'Text and bytes',
+    summary: 'Read and change single bytes, and copy text without passing the end of its room.',
+    lead: 'Until now every number in memory took 8 bytes. Here your programs load and store single bytes, go through a text, and stop before the room in memory is full.',
+    lessons: [loadByte, byteOrder, parts, textEnd, changeLetter, room, pastEnd],
+    task: copyText,
+    practice: capitals,
   }],
 };
 

@@ -50,6 +50,7 @@ export function buildHelp(source, build) {
   if (/already defined/.test(first.text)) return {line, text: 'The program has the label on this line twice. A label can mark only one place.'};
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};
+  if (/^junk/.test(first.text) && /\.(byte|half|word|dword|quad)\b/.test(code)) return {line, text: 'The assembler cannot read all the numbers on this line. Write only numbers, with a comma between two of them.'};
   if (/^bad expression|^junk|unsupported large constant/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
   return {line, text: 'The assembler could not read this line.'};
 }
@@ -62,15 +63,18 @@ const SHAPE = {
     'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
   ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
   ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
-  sd: ['register', 'place'], li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'], ld: ['register', 'place'],
+  li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
 };
+// A load or a store: a register, and then the place in memory.
+const MOVES = ['lb', 'lbu', 'lh', 'lhu', 'lw', 'lwu', 'ld', 'sb', 'sh', 'sw', 'sd'];
+const LETTER = 'For the number of a letter, write that one letter with a single quotation mark on each side.';
 const NEEDS = {
   'register register number': 'two registers and then a number', 'register register register': 'three registers',
   'register register name': 'two registers and then the name of a label', 'register number': 'a register and then a number',
   'register register': 'two registers', 'register name': 'a register and then the name of a label', 'register place': 'a register, a comma, a number and then a register in round brackets', register: 'one register',
 };
 function operands(op, code, rows) {
-  const shape = SHAPE[op];
+  const shape = MOVES.includes(op) ? ['register', 'place'] : SHAPE[op];
   if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').split(',').map(part => part.trim());
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
@@ -78,12 +82,12 @@ function operands(op, code, rows) {
   const noRegister = (part, lower = part.toLowerCase()) => {
     if (lower in REGISTER) return `Write the names of registers in small letters: \`${lower}\` and not \`${part}\` here.`;
     if (lower === 'xo') return 'There is a letter O in this line where a zero should be. The register is `x0` with a zero.';
-    if (NUMBER.test(part)) return `${needs} There is a number where a register should be.`;
+    if (NUMBER.test(part) || /['"]/.test(part)) return `${needs} There is a number where a register should be.`;
     if (part.includes('(')) return `${needs} Only a load or a store can use brackets. Load the number into a register first.`;
     if (rows.some(row => row.trim().startsWith(`${part}:`))) return `${needs} The name \`${part}\` marks a place in the program, and it is not a register.`;
     return `The assembler does not know a register called \`${part}\` here. Check the spelling.`;
   };
-  if (op === 'ld' || op === 'sd') {
+  if (MOVES.includes(op)) {
     const [first, place = ''] = parts, [, before, inside] = /^(.*?)\s*\(\s*([\w.$]+)\s*\)$/.exec(place) ?? [];
     if (parts.length === 1 && /^\w+\s+\S/.test(first)) return `${needs} Put a comma after the first register.`;
     if (first.includes('(')) return `${needs} The part with the brackets comes after the comma.`;
@@ -105,8 +109,9 @@ function operands(op, code, rows) {
       if (part in REGISTER) return `${needs} There is a register where the number should be.`;
       if (SMALL.includes(op) && NUMBER.test(part) && (Number(part) > 2047 || Number(part) < -2048)) return `The number after \`${op}\` has to be from -2048 to 2047.`;
       if (op === 'li' && rows.some(row => new RegExp(`^\\s*${part.replace(/[^\w]/g, '')}\\s*:`).test(row))) return `The name \`${part}\` stands for an address, and \`li\` cannot find out what that address is. Use \`la\` to put the address in a register.`;
+      if (/['"]/.test(part)) return LETTER;
       if (!NUMBER.test(part)) return /^[_a-z.]\w*$/i.test(part) && !rows.some(row => new RegExp(`^\\s*(${part}\\s*:|\\.equ\\s+${part}\\b)`).test(row))
-        ? `Nothing in the program says what \`${part}\` is. Check the spelling, or write a number.` : 'The assembler could not work out the number on this line. Look at the lines that the number depends on.';
+        ? `Nothing in the program says what \`${part}\` is. ${part.length === 1 ? LETTER : 'Check the spelling, or write a number.'}` : 'The assembler could not work out the number on this line. Look at the lines that the number depends on.';
     }
   }
   return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;

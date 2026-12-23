@@ -12,7 +12,7 @@ import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, hex, whole} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, hex, whole, memory} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -158,7 +158,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, on: {
+  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, memory, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() { $('fix-feedback').hidden = redo.parentNode.hidden = true; },
     edited() { save(true); draw(); steps?.render(); },
