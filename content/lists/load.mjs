@@ -64,7 +64,7 @@ export default {
       {name: 'moved', address: 0x40000, expect: {t2: 45}},
     ],
     hints: [
-      {phase: 'crash', source: String.raw`ld\s+\w+,\s*\d*\(t0\)`, text: 'The program loads from the address in `t0` but nothing puts an address in `t0` here. Look at line 8: which register holds the address?'},
+      {phase: 'crash', source: String.raw`ld\s+\w+,\s*\d*\(t0\)`, text: 'The program loads from the address in `t0` but nothing puts an address in `t0` here. Look at the `la` line: which register holds the address?'},
       {phase: 'crash', source: String.raw`\bld\b`, text: 'The program used a number as an address, and that number is not the address of a place in memory. Look at the register in brackets. What does that register hold when the line runs?'},
       {phase: 'registers', regs: {t1: 45}, text: 'The sum is right, but the sum is in `t1` and should be in `t2` instead.'},
       {phase: 'registers', source: String.raw`\bld\s+\w+\s*,\s*[1-9]\d*\(t1\)`, text: 'The number before the brackets is a distance in bytes, and not a number of coins. So this `ld` loads from another place. Load with 0 before the brackets, and then add the 5 coins.'},
@@ -72,7 +72,7 @@ export default {
       {phase: 'registers', regs: {t2: 5}, text: 'The program added 5 to a register that holds 0. Which register holds the 40?'},
       {phase: 'registers', source: String.raw`\bld\b`, text: 'The program loads from memory now, but `t2` is not 45. Which register gets the 40, and which register does the `addi` read?'},
       {phase: 'registers', text: 'The program added 5 to an address, because `t1` holds the address of the 40 and not the 40. The Memory table shows that `t2` now points to a place after the start of the 40. What has to happen before the `addi` runs?'},
-      {phase: 'again', source: String.raw`^(?![^]*\bcoins\s*:)`, text: 'The page puts another number at `coins` to check your program, and that name is gone. Put the name back in line 2.'},
+      {phase: 'again', source: String.raw`^(?![^]*\bcoins\s*:)`, text: 'The page puts another number at `coins` to check your program, and that name is gone. Put the name back in front of the number.'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},
       {phase: 'again', text: 'The number 45 is right for 40 coins only. The page put 88 at `coins` and your answer did not follow. Let the program load the number from memory.'},
     ],

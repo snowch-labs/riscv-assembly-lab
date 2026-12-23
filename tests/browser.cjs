@@ -740,7 +740,7 @@ const layout = () => {
       assert.match(await say('Hi and Bye'), /word and should not show.*Which word should have/);
       assert.equal(await told.locator('pre').count(), 0);
       // The same place again, by another way.
-      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye on line 4, .* put \\n in that place/);
+      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye in the text, .* put \\n in that place/);
       assert.match(await say('Hello'), /exactly this:/);
       assert.equal(await told.locator('pre').innerText(), goal);
       assert.match(await say('Hi\nBye'), /^Fixed\. .*goes on to the next line/);
@@ -1014,6 +1014,19 @@ const layout = () => {
         await go('text/room/'); await openStep(page, 'run'); await press(page, 'run');
         assert.deepEqual((await rows()).map(row => row.split('|').slice(0, 3).map(part => part.trim()).join(' ').trim()), ['room 72 H', '101 e', '108 l', '108 l', 'price 111']);
         assert.ok(await wide());
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    });
+    await check('memory: no column is cut on any page, beside the program or under it', async () => {
+      for (const width of [390, 820, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: 1180}});
+        for (const unit of units.filter(unit => unit.memory)) {
+          await go(`${unit.key}/`); if (unit.question) await openStep(page, 'run');
+          await press(page, 'run');
+          const box = await page.evaluate(() => { const node = document.querySelector('[data-memory] .rounds-box'); return {holds: node.scrollWidth, has: node.clientWidth, page: document.documentElement.scrollWidth <= innerWidth}; });
+          assert.ok(box.holds <= box.has && box.page, `${unit.key} at ${width} px: ${box.holds} in ${box.has}`);
+        }
         assert.deepEqual(errors, []);
         await context.close();
       }
