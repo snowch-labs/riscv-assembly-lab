@@ -52,7 +52,8 @@ export default {
   run: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
   why: [
     'An `add` always keeps its registers at the same places. Bit 0 is the rightmost bit.',
-    {table: {head: ['Bits', 'What they say', 'Here'], rows: [['20 to 24', 'second register', '6, `t1`'], ['15 to 19', 'first register', '5, `t0`'], ['7 to 11', 'where the sum goes', '28, `t3`']]}},
+    {table: {head: ['Bits', 'What they say', 'Here'], rows: [['15 to 19', 'first register', '5, `t0`'], ['7 to 11', 'where the sum goes', '28, `t3`']]}},
+    'The 5 bits of the second register stand just to the left of these.',
     'Line 11 moved bit 7 to the right end. Line 12 kept 5 bits and cleared all the others, because 31 is 11111 in binary.',
     'With 5 bits you can count from 0 to 31, so a processor of this kind has 32 registers. The other bits of the number say that this is an `add` instruction.',
   ],

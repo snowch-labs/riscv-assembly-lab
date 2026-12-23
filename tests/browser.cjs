@@ -79,6 +79,13 @@ const layout = () => {
   const settled = page => page.waitForFunction(() => document.querySelector('[data-run]').getAttribute('aria-disabled') !== 'true');
   const press = async (page, name) => { await page.click(`[data-${name}]`); await settled(page); };
   const text = (page, name) => page.locator(`[data-${name}]`).innerText();
+  // The mark beside a lesson on the home page, as a learner sees it. Its part may be closed, and the learner opens it.
+  const homeMark = async (page, key) => {
+    const item = page.locator(`li[data-lesson="${key}"]`), part = page.locator('details.part').filter({has: item});
+    if (!await part.evaluate(node => node.open)) await part.locator('summary').first().click();
+    assert.ok(await item.isVisible(), `${key} is on the home page`);
+    return item.locator('[data-state]').innerText();
+  };
   // Runs the example to its end. Some lessons have only Step for that.
   const through = async page => {
     if (await page.locator('[data-run]').isVisible()) return press(page, 'run');
@@ -111,6 +118,20 @@ const layout = () => {
     });
   }
 
+  await check('a finished lesson of each part has its mark on the home page', async () => {
+    for (const width of [390, 1280]) for (const part of COURSE.plan) {
+      const first = COURSE.chapters.find(item => part.chapters.some(({folder}) => folder === item.folder));
+      if (!first) continue;
+      const {page, context, errors, go} = await open(plain, {viewport: {width, height: 844}}), [done, other] = first.lessons;
+      await go('');
+      await page.evaluate(key => localStorage.setItem(`riscv-assembly:lesson:${key}`, '{"done":true}'), done.key);
+      await go('');
+      assert.equal(await homeMark(page, done.key), 'Done', `${done.key} at ${width} px`);
+      assert.notEqual(await homeMark(page, other.key), 'Done', `${other.key} at ${width} px`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
   await check('every link leads somewhere', async () => {
     const {page, context, go} = await open(plain), seen = new Set();
     for (const address of pages) {
@@ -297,7 +318,7 @@ const layout = () => {
       assert.ok(await page.locator('[data-done]').isVisible());
       if (unit.question) assert.match(await main(page), /^Next: /);
       await go('');
-      assert.equal(await page.locator(`li[data-lesson="${unit.key}"] [data-state]`).innerText(), 'Done');
+      assert.equal(await homeMark(page, unit.key), 'Done');
       // Start again puts it all back.
       await go(`${unit.key}/`);
       await page.click(`text=Start this ${unit.question ? 'lesson' : 'task'} again`);
@@ -305,7 +326,7 @@ const layout = () => {
       assert.equal(await page.inputValue('[data-code]'), unit.question ? unit.program : unit.fix.program);
       if (unit.question) await is(page, 'read', 'Skip the guess');
       await go('');
-      assert.equal(await page.locator(`li[data-lesson="${unit.key}"] [data-state]`).innerText(), '');
+      assert.equal(await homeMark(page, unit.key), '');
       assert.deepEqual(errors, []);
       await context.close();
     });
@@ -779,7 +800,7 @@ const layout = () => {
       await page.waitForSelector('[data-done]:not([hidden])');
       assert.match(await text(page, 'fix-feedback'), /^Fixed\./);
       await go('');
-      assert.equal(await page.locator('li[data-lesson="first-programs/add"] [data-state]').innerText(), 'Done');
+      assert.equal(await homeMark(page, 'first-programs/add'), 'Done');
       // The next lesson has its own count.
       await go('first-programs/running-total/'); await openStep(page, 'fix');
       assert.deepEqual(await seen(), [false, false]);
@@ -1035,7 +1056,7 @@ const layout = () => {
         assert.doesNotMatch(spoken, /▸/);
         const look = await page.evaluate(() => {
           const row = document.querySelector('.instructions .is-next'), marker = document.querySelector('[data-marker]'), box = row.closest('.rounds-box');
-          return {same: getComputedStyle(row.cells[1]).backgroundColor === getComputedStyle(marker).backgroundColor, line: document.querySelector('[data-numbers]').textContent.split('\n').find(text => text.includes('▸'))?.replace(/\D/g, ''),
+          return {same: [...row.cells].every(cell => getComputedStyle(cell).backgroundColor === getComputedStyle(marker).backgroundColor), line: document.querySelector('[data-numbers]').textContent.split('\n').find(text => text.includes('▸'))?.replace(/\D/g, ''),
             fits: box.scrollWidth <= box.clientWidth, page: document.documentElement.scrollWidth <= innerWidth, heads: [...box.querySelectorAll('th')].every(node => node.scrollWidth <= node.clientWidth), stop: box.tabIndex};
         });
         assert.deepEqual(look, {same: true, line: '5', fits: true, page: true, heads: true, stop: -1});
@@ -1069,7 +1090,8 @@ const layout = () => {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 1180}});
         for (const unit of units.filter(unit => unit.memory)) {
           await go(`${unit.key}/`); if (unit.question) await openStep(page, 'run');
-          await press(page, 'run');
+          await press(page, 'step-button');
+          assert.ok(await page.locator('[data-memory] .rounds-box').isVisible(), `${unit.key} has a table`);
           const box = await page.evaluate(() => { const node = document.querySelector('[data-memory] .rounds-box'); return {holds: node.scrollWidth, has: node.clientWidth, page: document.documentElement.scrollWidth <= innerWidth}; });
           assert.ok(box.holds <= box.has && box.page, `${unit.key} at ${width} px: ${box.holds} in ${box.has}`);
         }

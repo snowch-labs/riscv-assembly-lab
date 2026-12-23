@@ -929,14 +929,16 @@ export const ATTEMPTS = {
   'instructions/next-instruction': {
     example: {regs: {t0: 16}, status: 0, lines: [4, 5, 6, 8, 11, 12, 13]},
     tries: [{change: [['li t0, 5', 'li t0, 0']], regs: {t0: 10}, status: 0}],
-    fault: {regs: {t2: 113}, status: 0, hint: 'skips only one line'},
+    fault: {crash: true, hint: 'the middle of an instruction'},
     right: [
-      [['t0, t0, 4', 't0, t0, 8']], [['t0, t0, 4', 't0, t0, 9']], [['    addi t0, t0, 4\n', ''], ['10\n', '10\nlast:\n'], ['t0, first', 't0, last']], [['jr t0', 'j last'], ['10\n', '10\nlast:\n']], [['addi t0, t0, 4\n    jr t0', 'jr 8(t0)']], [['t0, first', 't0, first+4']],
-      [['addi t0, t0, 4', 'addi t0, t0, 4\n    addi t0, t0, 4']],
+      [['    add t0', '    slli t1, t1, 2\n    add t0']], [['add t0, t0, t1', 'slli t2, t1, 2\n    add t0, t0, t2\n    li t2, 0']], [['    add t0', '    li t3, 4\n    mul t1, t1, t3\n    add t0']],
+      [['add t0, t0, t1', 'add t0, t0, t1\n    add t0, t0, t1\n    add t0, t0, t1\n    add t0, t0, t1']], [['    add t0', '    add t1, t1, t1\n    add t1, t1, t1\n    add t0']],
     ],
     wrong: [
-      [[['t0, t0, 4', 't0, t0, 2']], 'the middle of an instruction'], [[['t0, t0, 4', 't0, t0, 12']], 'skips all three'], [[['t0, t0, 4', 't0, t0, 1']], 'skips nothing now'], [[['    addi t0, t0, 4\n', '']], 'skips nothing now'], [[['    jr t0\n', '']], 'skips nothing now'],
-      [[['la t0, first', 'li t0, 65732'], ['t0, t0, 4', 't0, t0, 8']], 'moved the program'], [[['t0, t0, 4', 't0, t0, -4']], 'The jump goes back'], [[['jr t0', 'jr first']], 'marks a place in the program'],
+      [[['add t0, t0, t1', 'addi t0, t0, 8']], 'also put 0 and 3'], [[['add t0, t0, t1', 'addi t0, t0, 4']], 'skips only one line'], [[['    add t0, t0, t1\n', '']], 'skips nothing now'], [[['    jr t0\n', '']], 'skips nothing now'], [[['add t0, t0, t1', 'addi t0, t0, 12']], 'none of the three lines'],
+      [[['    add t0', '    slli t1, t1, 1\n    add t0']], 'skips only one line'], [[['    add t0', '    slli t1, t1, 3\n    add t0']], 'none of the three lines'], [[['li t1, 2', 'li t1, 8']], 'also put 0 and 3'], [[['add t0, t0, t1', 'sub t0, t0, t1']], 'skips nothing now'],
+      [[['add t0, t0, t1', 'addi t0, t0, -4']], 'The jump goes back'], [[['la t0, first', 'li t0, 65740'], ['    add t0', '    slli t1, t1, 2\n    add t0']], 'moved the program'], [[['jr t0', 'jr first']], 'marks a place in the program'],
+      [[['    addi t2, t2, 1\n    addi t2, t2, 10\n', ''], ['    add t0, t0, t1\n', '']], 'also put 0 and 3'],
     ],
   },
   'instructions/branch-distance': {

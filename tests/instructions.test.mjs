@@ -30,11 +30,11 @@ test('data has only its number, and an instruction of 2 bytes has four digits', 
 test('the list of a real program', {skip: !process.env.RISCV_RELEASE && 'needs RISCV_RELEASE'}, async () => {
   const engine = await open(process.env.RISCV_RELEASE);
   try {
-    const reply = await engine.build({source: `.text\n.globl _start\n_start:\nagain:\n    li t0, 5\n    mv t1, t0\n    neg t2, t1\n    srai t2, t2, 20\n    beq t0, x0, done\n    bne t0, t1, again\n    j done\n    .insn 0x006283b3\n    .word 0\ndone:\n    ecall\n` });
+    const reply = await engine.build({source: `.text\n.globl _start\n_start:\n    li t0, 5\nagain:\n    mv t1, t0\n    neg t2, t1\n    srai t2, t2, 20\n    beq t0, x0, done\n    bne t0, t1, again\n    j done\n    .insn 0x006283b3\n    .word 0\ndone:\n    ecall\n` });
     assert.equal(reply.ok, true);
     const words = form => instructions(reply.code, form).map(({text}) => text);
     assert.deepEqual(words(), ['addi t0, x0, 5', 'addi t1, t0, 0', 'sub t2, x0, t1', 'srai t2, t2, 20', 'beq t0, x0, done', 'bne t0, t1, again', 'jal x0, done', 'add t2, t0, t1', 'only a number', 'ecall']);
-    assert.deepEqual(words(true).slice(4, 7), ['beq t0, x0, .+20', 'bne t0, t1, .-20', 'jal x0, .+12']);
+    assert.deepEqual(words(true).slice(4, 7), ['beq t0, x0, .+20', 'bne t0, t1, .-16', 'jal x0, .+12']);
     const rows = instructions(reply.code);
     assert.ok(rows.every(({address}, i) => address === rows[0].address + 4 * i));
     assert.equal(rows[7].line, 12);

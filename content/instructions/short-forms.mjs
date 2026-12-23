@@ -6,8 +6,8 @@ export default {
   title: 'See what a short form stands for',
   objective: 'Find out which instructions the processor really has.',
   intro: [
-    'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does it have an instruction for each of these words?',
-    'The program below uses four such words. The table shows which instructions the assembler makes out of the words.',
+    'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
+    'The program below uses four such words. When you run it, a table shows which instructions the assembler makes out of the words.',
   ],
   program: asm`
 .text
