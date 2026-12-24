@@ -122,7 +122,7 @@ page with more practice.
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
-| `run`, `why`, `tries`, `takeaway` | The rest of the steps |
+| `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, and `registers` if they are not those of the example |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`

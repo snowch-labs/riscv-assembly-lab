@@ -48,6 +48,12 @@ export default {
     ]},
     'The name `addi` is short for add immediate. An immediate is a number written in the line itself.',
     'Lines 1 to 3 say where the program starts, as lesson {start} explains. Lines 10 to 12 end the program, as lesson {end} explains.',
+    {head: 'About registers'},
+    {list: [
+      'The processor has 32 registers for whole numbers. They are `x0` to `x31` in order. Each register also has a second name that says what programs use the register for. For example, `x5` and `t0` are the same register. The `t` is short for temporary.',
+      'Each register holds 64 bits. Lesson {hexadecimal} says what a bit is, and chapter 2 shows what fits in 64 bits.',
+      'Memory holds far more numbers, but it is outside the part of the processor that calculates, and reading from it can take much longer. So a program brings numbers into registers, calculates there, and stores the results in memory. Chapter 4 shows how.',
+    ]},
   ],
   tries: ['Change the 4 on line 6 to 9. Which registers will be different at the end? Decide first, then run the program.'],
   takeaway: 'An `addi` reads only the second register in its line. It writes the answer to the first one.',
