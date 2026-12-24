@@ -15,7 +15,7 @@ export default {
   title: 'Load a large number',
   objective: 'See what the assembler makes of one line.',
   intro: [
-    'You have used `li` to put small numbers in registers. This time the number is larger.',
+    'The word `li` puts a number in a register. The number in this program is a large one.',
     'The processor cannot read your text. A tool called the assembler reads the text first, and makes the instructions that the processor runs.',
   ],
   program: program('li t0, 4097'),
@@ -45,7 +45,7 @@ export default {
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
     'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first, which can load 4096. The name `lui` is short for load upper immediate. A second instruction added the 1 that was missing, much as `addi` would.',
-    'A small number needs only one instruction. For 3, the assembler makes the same `addi` that you saw in lesson {stepping}.',
+    'A small number needs only one instruction. For 3, the assembler makes an `addi` that adds 3 to 0.',
   ],
   tries: ['Change 4097 to 2047 and step through the program again. Then try 2048. How many steps does line 5 take each time?'],
   takeaway: 'One line of your program can become more than one instruction.',

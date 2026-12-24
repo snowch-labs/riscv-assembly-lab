@@ -18,7 +18,7 @@ export default {
   title: 'Change one letter',
   objective: 'Store one byte and keep the bytes beside it.',
   intro: [
-    'To change a text, a program stores a letter in memory. The instruction `sb` is short for store byte. The register stands first, as in an `sd` too.',
+    'To change a text, a program stores a letter in memory. The instruction `sb` is short for store byte. The register with the letter stands first, and the address stands second.',
     'On line 9 the S has a single quotation mark on each side. The assembler puts the number of that letter there, 83. So nobody has to know the numbers by heart.',
   ],
   program: program('Hand', `    la t0, word

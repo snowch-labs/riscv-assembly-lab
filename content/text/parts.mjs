@@ -50,7 +50,8 @@ export default {
   why: [
     'Each product takes 8 bytes here: 4 for the count and 4 for the price. So the second product begins at distance 8, and its price is 4 bytes further on.',
     'One address is enough for all four numbers, because every product has its count first and its price second. In the language C such a group of values is called a struct.',
-    'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` and it works in the same way as `sd` does.',
+    'An `lw` fills the rest of the register with copies of the leftmost bit, so a negative number stays negative. For unsigned numbers there is `lwu` as well. The next line stores the lower 4 bytes of `t1` at the address that `t0` holds:', {code: 'sw t1, 0(t0)'},
+    'The name `sw` is short for store word.',
     'Many programs keep a number of 4 bytes at an address that is a multiple of 4. Some processors are slow with other addresses, or stop the program. In this course other addresses work too.',
   ],
   tries: ['Change the 12 in line 10 so that the program loads how many are left of the second product. Decide on the distance first.'],

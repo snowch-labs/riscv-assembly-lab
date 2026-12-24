@@ -18,7 +18,7 @@ export default {
   title: 'End a program',
   objective: 'Ask the system to end the program.',
   intro: [
-    'Every program so far has ended with the same three lines. This program has only the first two, lines 10 and 11. Each of the two puts a number in a register. The registers `a0` and `a7` are registers like the others.',
+    'A program ends with three lines. This program has only the first two, lines 10 and 11. Each of the two puts a number in a register. The registers `a0` and `a7` are registers like the others.',
     'The page may speak of the system. The system is the software that starts programs and does jobs for them.',
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),

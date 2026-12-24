@@ -6,7 +6,7 @@ export default {
   title: 'See what a short form stands for',
   objective: 'Find out which instructions the processor really has.',
   intro: [
-    'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
+    'The word `mv` copies one register to another, and `li` puts a number in a register. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
     'When you run the program, a table shows which instructions the assembler makes out of such words. The new word `neg` is short for negate, and changes the sign of a number.',
   ],
   program: asm`

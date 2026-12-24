@@ -41,7 +41,7 @@ ${ENDING}`,
   run: 'Choose Step until line 9 has run. Line 5 takes two steps, because its number is long. How does the page write the number in `t0` in decimal?',
   why: [
     'The bits in `t0` have two meanings. Read as signed, the bits are the lowest number there is. Read as unsigned, the same bits are 9223372036854775808, a very large number. Line 9 chose the signed meaning.',
-    'An `add` is the same for signed and unsigned numbers, as you saw in lesson {wrap}. A comparison is not. So there are two instructions that compare, and you have to choose one.',
+    'An `add` gives the same bits for signed and unsigned numbers. A comparison can give two different answers. So there are two instructions that compare, and you have to choose one.',
   ],
   tries: ['Change `slt` to `sltu` on line 9 and step through the program again. The bits stay the same. What is in `t2` now?'],
   takeaway: 'The bits do not say if a number is signed. Your choice of instruction does.',
