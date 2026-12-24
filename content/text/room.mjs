@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {ROOM} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 export default {
@@ -7,6 +8,7 @@ export default {
   objective: 'See what a copy does when the text is too long.',
   intro: [
     'This program copies a text, byte by byte, until it has copied the 0. Line 3 keeps 4 bytes free for the copy, and all four hold 0 at first. After those 4 bytes, line 4 puts a price in memory.',
+    ROOM,
     'The text on line 2 has 5 letters and the 0, so it takes 6 bytes. A name such as `text` may stand on the same line as what it names.',
   ],
   program: asm`

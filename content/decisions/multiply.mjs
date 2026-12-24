@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'Two numbers of 64 bits can make a product of 128 bits. One register is too small for 128 bits, so there is an instruction for each half.',
-    'The instruction `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed.',
+    'The instruction `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed. A signed number can be negative.',
   ],
   program: asm`
 .text

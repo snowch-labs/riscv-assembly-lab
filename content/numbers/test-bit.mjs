@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {BITS} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 export default {
@@ -9,6 +10,7 @@ export default {
   intro: [
     'Programs often keep several small answers in one number, one bit for each. Then you need to look at one bit and leave out the others.',
     'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The instruction `andi` compares two numbers bit by bit. A bit of the answer is 1 only when that bit is 1 in both numbers.',
+    BITS,
   ],
   program: asm`
 .text
