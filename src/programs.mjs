@@ -36,7 +36,7 @@ export function join(here, inFile) {
   let changed = false;
   for (const item of theirs.programs) {
     if (!(text(item?.id) && text(item.name) && text(item.source)) || own.some(({source}) => source === item.source)) continue;
-    const added = {...item, name: freeName(item.name, mine.programs)};
+    const added = {...item, name: freeName(item.name, own)};
     if (own.some(({id}) => id === item.id)) added.id = `${item.id}-${Date.now().toString(36)}-${own.length}`;
     // The page opens a challenge's own program by this mark, and the one that is here keeps it.
     if (own.some(({challenge}) => challenge && challenge === item.challenge)) delete added.challenge;

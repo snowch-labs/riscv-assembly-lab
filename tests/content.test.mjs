@@ -194,6 +194,7 @@ test('programs from a file join the learner\'s own programs in the playground, a
   assert.equal(new Set(joined.programs.map(({id}) => id)).size, 4);
   assert.deepEqual(joined.programs.map(({challenge}) => challenge), [undefined, 'count', undefined, undefined]);
   assert.deepEqual([joined.open, joined.done], ['a', ['count', 'sum']]);
+  assert.equal(JSON.parse(join('{"programs":[null,{"id":"a"}]}', inFile)).programs.length, 5);
   // The same file a second time changes nothing, and neither does a damaged one.
   assert.equal(join(JSON.stringify(joined), inFile), JSON.stringify(joined));
   for (const bad of ['', '{', '{}', 'null']) assert.equal(join(here, bad), here);
