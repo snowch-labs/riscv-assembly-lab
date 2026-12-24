@@ -772,7 +772,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['4(t1)', '0(t1)']], 'adds 10 to the count'], [[['4(t1)', '0(t1)'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The number 18 is the count'], [[['sw t2, 0(t1)', 'sd t2, 4(t1)']], 'stores 8 bytes'], [[['sw t2, 0(t1)', 'sw t2, 8(t1)']], 'where the second thing begins'],
-      [[['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'went to the second thing'], [[['4(t1)', '12(t1)'], ['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'raised the price of the second thing'], [[['    sw t2, 0(t1)\n', '']], 'as they were'],
+      [[['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'went to the second product'], [[['4(t1)', '12(t1)'], ['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'raised the price of the second product'], [[['    sw t2, 0(t1)\n', '']], 'as they were'],
       [[['8, 120', '8, 130'], ['    sw t2, 0(t1)\n', '']], 'right for this shop only'], [[['addi t2, t2, 10', 'li t2, 130'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'right for this shop only'], [[['la t1, stock', 'li t1, 69896'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'moved the program'], [[['lw t2', 'lbu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lh t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sb t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sh t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lhu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'],
       [[['sw t2, 0(t1)', 'sw t1, 0(t2)']], 'Look at the register in brackets'], [[['stock:', 'shop:'], ['t1, stock', 't1, shop'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The name `stock` is gone'], [[['sw t2, 0(t1)', 'sw t2, 1(t1)']], 'Load the price, add 10'],
     ],
@@ -1063,7 +1063,7 @@ export const ATTEMPTS = {
       [[[YOURS, DRAW.replace('remuw', 'remw')]], 'A card below 0'],
       [[[YOURS, DRAW.replace('remuw', 'remu')]], 'the upper half is full of ones'],
       [[[YOURS, DRAW.replace('mulw', 'mul').replace('addw', 'add').replace('remuw', 'remu')]], 'more than 32 bits'],
-      [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes from the product alone'],
+      [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes only from the product'],
       [[[YOURS, DRAW.replace('\n    addi t3, t3, 1', '')]], 'The first card should be 1'],
       [[[YOURS, 'li t3, 20']], 'right for 26 only'],
       [[[YOURS, DRAW.replace('remuw', 'divuw')]], 'how many times 52 fits'],
