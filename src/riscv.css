@@ -8,8 +8,6 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 @media(min-width:48rem){.past{margin-left:auto}}
 .lesson-again{margin:.2rem 0}
 
-.header-source-link{display:inline-flex;align-items:center;min-height:48px;padding:0 10px;color:var(--ink);font-weight:600;border-radius:8px;white-space:nowrap}
-.header-source-link:hover{background:var(--paper)}
 .runtime-sources{margin:.35rem 0}
 
 /* The button takes two lines before it goes below the label, so that the program stays where it is. */
@@ -45,7 +43,7 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 /* In a narrow column, as beside the program at 820 px, the letters get a little smaller, so that no heading is cut. */
 .memory .rounds-box{container-type:inline-size}.memory table{font-size:clamp(.75rem,calc(100cqi/22),1rem)}
 .memory td,.memory th{padding-inline:.35rem}.memory td:nth-child(3){font-weight:700;white-space:normal}.memory .is-changed td:nth-child(3){box-shadow:inset 0 0 0 2px var(--accent)}.memory tr>:last-child{white-space:normal}
-.instructions td,.instructions th{padding-inline:.3rem}.instructions tr>:last-child{white-space:normal}.instructions .rounds-box{container-type:inline-size}.instructions table{font-size:clamp(.75rem,calc(100cqi/26),1rem)}
+.instructions td,.instructions th{padding-inline:.25rem}.instructions tr>:last-child{white-space:normal}.instructions .rounds-box{container-type:inline-size}.instructions table{font-size:clamp(.75rem,calc(100cqi/26),1rem)}
 .instructions tr.is-next>*{background:var(--code-next);color:var(--code-ink)}.instructions tr.is-next>:first-child{box-shadow:inset 4px 0 var(--code-mark)}
 .is-stale .register,.is-stale .rounds{border-style:dashed;opacity:.7}
 

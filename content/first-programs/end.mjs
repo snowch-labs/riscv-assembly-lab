@@ -11,7 +11,7 @@ _start:
     add t2, t0, t1
 
 ${ending}`;
-const CALL = '    ecall\n', BEYOND = 'The processor does not know that line 11 is the last one. It goes on past line 11, to whatever comes next in the computer. The program soon went wrong, and the system stopped it.';
+const CALL = '    ecall\n', BEYOND = 'The processor does not know that line 11 is the last one. It goes on past line 11, to whatever comes next in the memory of the computer. The program soon went wrong, and the system stopped it.';
 
 export default {
   id: 'end',

@@ -16,10 +16,10 @@ ${ENDING}`;
 
 export default {
   id: 'parts',
-  title: 'Keep things together',
-  objective: 'Reach each part of a thing from one address.',
+  title: 'Keep related numbers together',
+  objective: 'Reach every number of a product from one address.',
   intro: [
-    'A shop sells two things. For each thing the program keeps two numbers: how many are left, and the price in cents. Line 3 is about the first thing, with 12 left for 250 each. Line 4 is about the second thing.',
+    'A shop sells two products. For each product the program keeps two numbers: how many are left, and the price in cents. Line 3 is about the first product, with 12 left for 250 each. Line 4 is about the second product.',
     'A `.word` puts numbers of 32 bits in memory, so each of the four numbers takes 4 bytes. The instruction `lw` is short for load word, and loads 4 bytes.',
   ],
   program: program('12, 250', '30, 400', `    la t0, stock
@@ -48,15 +48,15 @@ export default {
   },
   run: 'Choose Step two times. Then find the address in `t0` in the Memory table, and count 12 bytes on from there.',
   why: [
-    'Each thing takes 8 bytes here: 4 for the count and 4 for the price. So the second thing begins at distance 8, and its price is 4 bytes further on.',
-    'One address is enough for all four numbers, because every thing has the same parts in the same order. In the language C such a thing is called a struct.',
+    'Each product takes 8 bytes here: 4 for the count and 4 for the price. So the second product begins at distance 8, and its price is 4 bytes further on.',
+    'One address is enough for all four numbers, because every product has the same two numbers in the same order. In the language C such a group of values is called a struct.',
     'An `lw` fills the rest of the register with copies of the leftmost bit, as `lb` does. For unsigned numbers there is `lwu` as well. To store 4 bytes there is `sw` and it works in the same way as `sd` does.',
     'Many programs keep a number of 4 bytes at an address that is a multiple of 4. Some processors are slow with other addresses, or stop the program. In this course other addresses work too.',
   ],
-  tries: ['Change the 12 in line 10 so that the program loads how many are left of the second thing. Decide on the distance first.'],
-  takeaway: 'Keep the parts of a thing side by side. The address says which thing, and the distance says which part.',
+  tries: ['Change the 12 in line 10 so that the program loads how many are left of the second product. Decide on the distance first.'],
+  takeaway: 'Keep the numbers of one product side by side in memory. The address says which product, and the distance says which number.',
   fix: {
-    goal: ['In another shop the first thing has 8 left for 120 each. The price should go up by 10, so memory should hold 8, 130, 3 and 990 at the end. But the program changes how many are left.'],
+    goal: ['In another shop the first product has 8 left for 120 each. The price should go up by 10, so memory should hold 8, 130, 3 and 990 at the end. But the program changes how many are left.'],
     program: program('8, 120', '3, 990', `    la t1, stock
     lw t2, 4(t1)
     addi t2, t2, 10
@@ -68,21 +68,21 @@ export default {
       {name: 'moved', address: 0x40000, expect: {memory: {stock: {words: [8, 130, 3, 990]}}}},
     ],
     hints: [
-      {phase: 'crash', text: 'The program used an address where it has no memory. Look at the register in brackets. Does that register hold the address of the first thing when the line runs?'},
+      {phase: 'crash', text: 'The program used an address where it has no memory. Look at the register in brackets. Does that register hold the address of the first product when the line runs?'},
       {phase: 'memory', source: String.raw`^(?![^]*\bstock\s*:)`, text: 'The name `stock` is gone, so the page cannot find the numbers. Put the name back in front of the numbers.'},
       {phase: 'memory', holds: {stock: {words: [130, 120, 3, 990]}}, text: 'The new price 130 stands where the 8 was. The count is at distance 0, and the `sw` stores over the count. At which distance is the price?'},
-      {phase: 'memory', holds: {stock: {words: [18, 120, 3, 990]}}, text: 'Now the program adds 10 to the count, and the price stays 120. The price is the second number of the thing. At which distance is it?'},
+      {phase: 'memory', holds: {stock: {words: [18, 120, 3, 990]}}, text: 'Now the program adds 10 to the count, and the price stays 120. The price is the second number of the product. At which distance is it?'},
       {phase: 'memory', holds: {stock: {words: [8, 18, 3, 990]}}, text: 'The number 18 is the count and 10 more. So the program loads the count and stores the sum over the price. Which number should the `lw` load?'},
       {phase: 'memory', holds: {stock: {words: [8, 130, 0, 990]}}, text: 'The price is right now, but the 3 after the price is gone. An `sd` stores 8 bytes, and a price has only 4.'},
-      {phase: 'memory', holds: {stock: {words: [8, 120, 130, 990]}}, text: 'The new price 130 stands at distance 8, where the second thing begins. The price of the first thing is not that far away.'},
-      {phase: 'memory', holds: {stock: {words: [8, 120, 3, 130]}}, text: 'The new price went to the second thing. Store the 130 where the 120 was.'},
-      {phase: 'memory', holds: {stock: {words: [8, 120, 3, 1000]}}, text: 'The program raised the price of the second thing. The first thing begins at distance 0, and its price comes after its count.'},
+      {phase: 'memory', holds: {stock: {words: [8, 120, 130, 990]}}, text: 'The new price 130 stands at distance 8, where the second product begins. The price of the first product is not that far away.'},
+      {phase: 'memory', holds: {stock: {words: [8, 120, 3, 130]}}, text: 'The new price went to the second product. Store the 130 where the 120 was.'},
+      {phase: 'memory', holds: {stock: {words: [8, 120, 3, 1000]}}, text: 'The program raised the price of the second product. The first product begins at distance 0, and its price comes after its count.'},
       {phase: 'memory', holds: {stock: {words: [8, 120, 3, 990]}}, text: 'The four numbers in memory are as they were. Which line stores the new price, and at which distance?'},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then the address was wrong. Let `la` find the address, and do not type the address yourself.'},
       {phase: 'again', fails: ['numbers'], source: String.raw`\b(?:l[bh]u?|s[bh])\b`, text: 'Nearly. The page also tried the price 131066, and 131076 did not come out. A price takes 4 bytes. Does each load and each store move 4 bytes?'},
       {phase: 'again', text: 'The numbers are right for this shop only. The page put other numbers at `stock` and the price did not go up by 10. Load the price from memory, add 10 and store the sum.'},
     ],
-    general: 'The price is the second number of the first thing. Load the price, add 10, and store the sum at the same distance.',
+    general: 'The price is the second number of the first product. Load the price, add 10, and store the sum at the same distance.',
     solution: {change: [['sw t2, 0(t1)', 'sw t2, 4(t1)']],
       why: 'The count is at distance 0 and the price at distance 4, so the new price has to go back to distance 4.'},
     pass: 'The price went up, and the other three numbers stayed. The page also tried another shop.',

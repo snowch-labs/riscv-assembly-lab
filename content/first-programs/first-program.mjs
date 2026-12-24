@@ -56,7 +56,7 @@ export default {
         head: 'You chose C. Your guess is right.',
         text: 'The quotation marks only mark where the text starts and ends. The two characters `\\n` stand for the end of the line.'},
     ],
-    none: {head: 'Output shows the message alone, as in C.',
+    none: {head: 'Output shows only the message, as in C.',
       text: 'The quotation marks only mark where the text starts and ends. The two characters `\\n` stand for the end of the line.'},
   },
   run: 'Choose Run. Then read Output.',
