@@ -86,10 +86,8 @@ const PORT = Number(process.env.PORT ?? 8371);
       await page.waitForSelector('[data-playground][data-ready]');
       assert.doesNotMatch(await page.inputValue('[data-code]'), /# mine/);
       await page.setInputFiles('#work-file-input', {name: 'work.json', mimeType: 'application/json', buffer: fs.readFileSync(file)});
-      await page.waitForFunction(() => document.querySelector('#work-file-question')?.checkVisibility() || document.querySelector('.work-file-notice'));
-      if (!await page.locator('.work-file-notice').count()) {
-        await page.click('#app-status-open'); await page.waitForTimeout(200);
-      }
+      await page.waitForSelector('.work-file-notice');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('riscv-assembly:playground')).programs.filter(({source}) => source.includes('# mine')).length), 1);
       await shot('import');
     }
     assert.deepEqual(errors, []);

@@ -1,3 +1,4 @@
+import {join} from '../src/programs.mjs';
 // SPDX-License-Identifier: MIT
 // The rules for lesson text that a machine can check. It needs no runtime.
 import test from 'node:test';
@@ -182,4 +183,18 @@ test('no two lessons have the same name, and each chapter has a task of its own'
   const [one, two] = make(chapter(1, 'add'), chapter(2, 'loop'));
   assert.deepEqual([one.task.key, two.task.key, two.task.intro[0]], ['chapter-1/task', 'chapter-2/task', 'See lesson 1.1.']);
   assert.deepEqual(units.filter(unit => unit.fix).map(unit => unit.key).sort(), Object.keys(ATTEMPTS).sort(), 'every program to mend has its attempts, and none is left over');
+});
+
+test('programs from a file join the learner\'s own programs in the playground, and none is lost', () => {
+  const program = (id, name, source, more) => ({id, name, source, ...more}), text = (programs, done = [], open = null) => JSON.stringify({open, programs, done});
+  const here = text([program('a', 'Mine', '1'), program('b', 'Count', '2', {challenge: 'count'})], ['count'], 'a');
+  const inFile = text([program('a', 'Mine', '9'), program('x', 'Other', '1'), program('y', 'Count', '3', {challenge: 'count'}), program('z', 5, '4')], ['count', 'sum'], 'y');
+  const joined = JSON.parse(join(here, inFile));
+  assert.deepEqual(joined.programs.map(({name, source}) => [name, source]), [['Mine', '1'], ['Count', '2'], ['Mine (2)', '9'], ['Count (2)', '3']]);
+  assert.equal(new Set(joined.programs.map(({id}) => id)).size, 4);
+  assert.deepEqual(joined.programs.map(({challenge}) => challenge), [undefined, 'count', undefined, undefined]);
+  assert.deepEqual([joined.open, joined.done], ['a', ['count', 'sum']]);
+  // The same file a second time changes nothing, and neither does a damaged one.
+  assert.equal(join(JSON.stringify(joined), inFile), JSON.stringify(joined));
+  for (const bad of ['', '{', '{}', 'null']) assert.equal(join(here, bad), here);
 });

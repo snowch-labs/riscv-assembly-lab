@@ -4,7 +4,7 @@
 import {mountCourseReset} from './shell/course-reset.mjs';
 import {mountHeaderControls} from './shell/header-controls.mjs';
 import {mountWorkFile} from './shell/work-file.mjs';
-import {KEY as PROGRAMS} from './programs.mjs';
+import {KEY as PROGRAMS, join} from './programs.mjs';
 import {isWork} from './records.mjs';
 
 mountHeaderControls({themeKey: 'riscv-assembly:theme'});
@@ -19,10 +19,12 @@ const panel = document.getElementById('app-status-dialog');
 // The files here are the lessons, the tasks, the practice, and the learner's own programs in the playground.
 const parts = count => count === 1 ? '1 part of the course' : `${count} parts of the course`;
 mountWorkFile({appId: 'riscv-assembly-lab', name: 'RISC-V Assembly', isWork: key => isWork(key) || key === PROGRAMS, after: '#course-status',
+  merge: (key, here, inFile) => key === PROGRAMS ? join(here, inFile) : null,
   workKept: () => !document.querySelector('main [data-storage].is-problem'), text: {
     exported: (file, count) => `Look in your downloads for the file ${file}. It has your work in ${parts(count)}.`,
-    question: (both, more) => `Your work here and in the file is different in ${parts(both)}. Which do you want to keep? If you use the work in the file, your work here in ${both === 1 ? 'that part' : 'those parts'} is lost.` +
-      (more ? ` The file also has work in ${parts(more)} that you have not started here. It comes in either way.` : ''),
+    question: (both, more, joined) => `Your work here and in the file is different in ${parts(both)}. Which do you want to keep? If you use the work in the file, your work here in ${both === 1 ? 'that part' : 'those parts'} is lost.` +
+      (more ? ` The file also has work in ${parts(more)} that you have not started here. It comes in either way.` : '') +
+      (joined ? ' The programs in the file join your own programs in the playground.' : ''),
     imported: count => `The work in ${parts(count)} came in from the file.`,
   }});
 const showSave = () => import('./kept.mjs').then(({showKept}) => showKept()).catch(() => false).then(here => {
