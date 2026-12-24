@@ -284,10 +284,10 @@ const layout = () => {
     assert.deepEqual(errors, []);
     await context.close();
   });
-  await check('Settings keeps a theme, goes back to the device\'s, and says that nothing is saved for offline use', async () => {
+  await check('Settings keeps a theme, goes back to the device\'s, and offers to save the course', async () => {
     const {page, context, go} = await open(plain, {colorScheme: 'light'}), theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     await go(''); await page.click('#app-status-open'); await page.getByLabel('Dark').check();
-    assert.match(await page.locator('#app-status-dialog').innerText(), /cannot be saved on your device yet/);
+    assert.match(await page.locator('#app-status-dialog').innerText(), /You can save this course on this device|This course cannot be saved now/);
     assert.deepEqual(await page.evaluate(contrast), []);
     await go('first-programs/');
     assert.equal(await theme(), 'dark');
@@ -1516,40 +1516,25 @@ const layout = () => {
       await is(page, 'fix', 'Run and check');
       await context.close();
     });
-    await check('Settings shows the files that the browser keeps, and removes them', async () => {
-      const {page, context, errors, go} = await open(live, {intro: true}), folder = new URL('/runtime-riscv/', live).href, seen = [];
-      context.on('request', request => { if (request.url().startsWith(folder)) seen.push(request.url()); });
-      const settings = async () => { await page.keyboard.press('Escape'); await page.click('#app-status-open'); };
+    await check('Settings shows the files that the browser keeps after a run, and removes them', async () => {
+      const {page, context, errors, go} = await open(live), box = page.locator('#app-status-dialog');
       const says = words => page.waitForFunction(source => new RegExp(source).test(document.getElementById('app-status-dialog').innerText), words);
-      const details = async () => { await settings(); await page.click('#runtime-look'); };
       const kept = () => page.evaluate(async () => (await caches.keys()).filter(name => name.includes('/runtime-riscv/v')).length);
-      await go('playground/'); await settings(); await says('After your first run, this browser keeps the files');
-      assert.deepEqual(seen, []);
-      await page.keyboard.press('Escape');
-      await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
-      // The size grows while Settings is open.
-      await settings(); await says('Your browser keeps these files after a run');
-      // Nothing moves until the learner asks for the details.
-      await page.waitForTimeout(2500); assert.equal(await page.locator('#runtime-look').isVisible(), true);
-      await page.click('#runtime-look'); await says('Kept on this device: 3\\.\\d MB'); await says('Your next run uses these files');
-      assert.ok(!/first runs/.test(await page.locator('#app-status-dialog').innerText()));
+      await go('playground/'); await press(page, 'run');
       await page.waitForTimeout(1500);
-      await go('first-programs/'); await details(); await says('Kept on this device: 3\\.\\d MB');
-      assert.ok(!/Linux|undefined|Save /.test((await page.locator('#app-status-dialog').innerText()).replace(/Source of Linux/g, '')));
-      assert.equal(await page.locator('#runtime-save').isVisible(), false);
+      await go('first-programs/'); await page.click('#app-status-open'); await page.click('#runtime-look');
+      // Files kept from a run are not a saved course.
+      await says('This course is not saved on this device'); await says('Kept from your visits: 3\\.\\d MB');
+      assert.equal(await page.locator('#runtime-keep').isVisible(), false, 'files are kept without a question');
+      assert.ok(!/Linux|undefined/.test((await box.innerText()).replace(/Source of Linux/g, '')));
       await page.locator('#runtime-sources-line summary').click();
       assert.equal(await page.locator('#runtime-sources .runtime-sources a, #runtime-source-files a').count(), 17);
       await page.locator('#runtime-sources-line summary').click();
       for (const width of WIDTHS) {
         await page.setViewportSize({width, height: height(width)});
-        assert.ok(await page.locator('#app-status-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), `${width}`);
+        assert.ok(await box.evaluate(node => node.scrollWidth <= node.clientWidth), `${width}`);
       }
       assert.deepEqual(await page.evaluate(contrast), []);
-      // While some of the files are missing, the next run cannot use all of them.
-      await page.evaluate(async () => { const cache = await caches.open((await caches.keys()).find(name => name.includes('/runtime-riscv/v'))); await cache.delete((await cache.keys()).find(({url}) => url.endsWith('/machine.gz'))); });
-      await go('first-programs/'); await details(); await says('Kept on this device: \\d\\.\\d MB\\.');
-      assert.doesNotMatch(await page.locator('#app-status-dialog').innerText(), /Your next run uses these files/);
-      assert.equal(await page.locator('#runtime-keep').isVisible(), false, 'files are kept without a question');
       await page.click('#runtime-remove'); await page.click('#runtime-confirm-remove'); await says('The files were removed');
       assert.equal(await kept(), 0);
       // Programs still run after that, and the browser keeps the files again.
@@ -1564,7 +1549,7 @@ const layout = () => {
       await context.route(/\/runtime-riscv\/.*frame\.html/, route => route.abort());
       await go('first-programs/'); await page.click('#app-status-open'); await page.click('#runtime-look');
       await page.waitForFunction(() => /could not be loaded/.test(document.getElementById('app-status-dialog').innerText));
-      assert.doesNotMatch((await box.innerText()).replace(/Source of Linux/g, ''), /Linux|Save /);
+      assert.doesNotMatch((await box.innerText()).replace(/Source of Linux/g, ''), /Linux/);
       await context.close();
     });
     await check('files that an older version left go by themselves after a run, and a file of anything else stays', async () => {

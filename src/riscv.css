@@ -65,6 +65,4 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 html:not(.can-run) .play-run{grid-column:1/-1}}
 
 .start-times{margin-top:.8rem}.start-times p{margin:.1rem 0}
-/* The course cannot be saved, so the shared panel does not offer to save the runtime. */
-.not-offered{display:none!important}
 @media print{.lesson-again{display:none}}

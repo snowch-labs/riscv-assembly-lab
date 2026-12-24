@@ -94,7 +94,12 @@ node shell.mjs import REVISION
 
 A deploy stops while `shell.json` names a revision that is not on that project's main.
 
-`tests/browser.cjs` tests the pages in Chromium with Playwright. Its first lines say how.
+`tests/browser.cjs` tests the pages in Chromium with Playwright, and `tests/offline.cjs` tests the course
+after it was saved and the server is gone. Their first lines say how.
+
+Each page names its styles and scripts with the version of all of them (`?v=`), so that a browser
+never shows a new page with old styles. `course-files.json` lists every file for the saved copy.
+`node build.mjs` writes both.
 
 | Folder or file | What it holds |
 | --- | --- |
@@ -103,7 +108,7 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 | `src/workbench.mjs`, `src/machine.mjs` | The editor, registers, Run and Step, and the link to the code runner and the runtime. They know nothing about lessons |
 | `src/start-times.mjs` | The start times at the end of the Code runner panel |
 | `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
-| `src/header.mjs`, `src/kept.mjs` | Put the shared header and Settings on every page. Settings shows the runtime's files that the browser keeps, removes them, and starts the course again. Files of an older version go by themselves after a run |
+| `src/header.mjs`, `src/kept.mjs`, `src/save-words.mjs` | Put the shared header and Settings on every page. Settings saves the course for use without a connection, writes the learner's work to a file and reads it back, and starts the course again. Files of an older version of the runtime go by themselves after a run |
 | `src/riscv.css` | The looks of the parts that only this course has. Everything else comes from the shared `course-parts.css`, and a check on every pull request keeps it so |
 | `src/steps.mjs` | Shows a lesson as four steps |
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
