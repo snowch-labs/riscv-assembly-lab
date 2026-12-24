@@ -120,8 +120,8 @@ export function mountRunner(place = 'lesson') {
     createBackend: machineBackend(() => machine(connect, times), {stages: {booting: READY}}),
     text: {
       recoveryPlace: place, introBack: `Back to ${place}`,
-      memoryLabel: 'Memory in use', timeLabel: 'Last run',
-      measureNote: 'The runtime does not report its memory yet. The time is from Run or Step to the result, and includes getting ready.',
+      memoryLabel: 'Memory in use', timeLabel: 'Last successful run',
+      measureNote: 'The runtime does not report its memory yet. The time is from Run or Step to the result of the last program that ran to its end. It includes getting ready.',
       timeoutHelp: 'The code runner stops after this time without a run, and frees its memory. Each page starts the code runner again. Your choice is saved in this browser.',
       stopNote: 'Your programs are kept.',
       introPurpose: 'A small RISC-V computer runs your programs. That computer is made of software, and it is called the guest. The guest uses the processor and memory of your device.',

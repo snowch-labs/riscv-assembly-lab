@@ -276,7 +276,7 @@ const layout = () => {
     // A failure here says what the page and the browser hold, so that it explains itself.
     await page.waitForSelector('li.is-done').catch(async () => { throw new Error('The work did not come back: ' + await page.evaluate(() => JSON.stringify({
       ready: document.readyState, open: document.querySelector('#app-status-dialog')?.open, note: document.querySelector('#course-reset-note')?.textContent, start: document.querySelector('#course-reset-start')?.textContent,
-      notice: document.querySelector('.course-reset-notice')?.textContent, marks: document.querySelectorAll('li.is-done').length, local: Object.keys(localStorage), session: {...sessionStorage}}))); });
+      notice: document.querySelector('.course-reset-notice')?.textContent, marks: document.querySelectorAll('li.is-done').length, address: location.href, local: {...localStorage}, item: document.querySelector('li[data-lesson]')?.outerHTML, session: {...sessionStorage}}))); });
     assert.deepEqual(await all(), before);
     for (const width of WIDTHS) {
       await page.setViewportSize({width, height: height(width)}); await page.click('#app-status-open'); await page.click('#course-reset-start');
@@ -1520,16 +1520,20 @@ const layout = () => {
       context.on('request', request => { if (request.url().startsWith(folder)) seen.push(request.url()); });
       const settings = async () => { await page.keyboard.press('Escape'); await page.click('#app-status-open'); };
       const says = words => page.waitForFunction(source => new RegExp(source).test(document.getElementById('app-status-dialog').innerText), words);
+      const details = async () => { await settings(); await page.click('#runtime-look'); };
       const kept = () => page.evaluate(async () => (await caches.keys()).filter(name => name.includes('/runtime-riscv/v')).length);
       await go('playground/'); await settings(); await says('After your first run, this browser keeps the files');
       assert.deepEqual(seen, []);
       await page.keyboard.press('Escape');
       await page.click('[data-run]'); await page.click('[data-intro-back]'); await settled(page);
       // The size grows while Settings is open.
-      await settings(); await says('Kept on this device: 3\\.\\d MB'); await says('Your next run uses these files');
+      await settings(); await says('Your browser keeps these files after a run');
+      // Nothing moves until the learner asks for the details.
+      await page.waitForTimeout(2500); assert.equal(await page.locator('#runtime-look').isVisible(), true);
+      await page.click('#runtime-look'); await says('Kept on this device: 3\\.\\d MB'); await says('Your next run uses these files');
       assert.ok(!/first runs/.test(await page.locator('#app-status-dialog').innerText()));
       await page.waitForTimeout(1500);
-      await go('first-programs/'); await settings(); await says('Kept on this device: 3\\.\\d MB');
+      await go('first-programs/'); await details(); await says('Kept on this device: 3\\.\\d MB');
       assert.ok(!/Linux|undefined|Save /.test((await page.locator('#app-status-dialog').innerText()).replace(/Source of Linux/g, '')));
       assert.equal(await page.locator('#runtime-save').isVisible(), false);
       await page.locator('#runtime-sources-line summary').click();
@@ -1542,7 +1546,7 @@ const layout = () => {
       assert.deepEqual(await page.evaluate(contrast), []);
       // While some of the files are missing, the next run cannot use all of them.
       await page.evaluate(async () => { const cache = await caches.open((await caches.keys()).find(name => name.includes('/runtime-riscv/v'))); await cache.delete((await cache.keys()).find(({url}) => url.endsWith('/machine.gz'))); });
-      await go('first-programs/'); await settings(); await says('Kept on this device: \\d\\.\\d MB\\.');
+      await go('first-programs/'); await details(); await says('Kept on this device: \\d\\.\\d MB\\.');
       assert.doesNotMatch(await page.locator('#app-status-dialog').innerText(), /Your next run uses these files/);
       assert.equal(await page.locator('#runtime-keep').isVisible(), false, 'files are kept without a question');
       await page.click('#runtime-remove'); await page.click('#runtime-confirm-remove'); await says('The files were removed');
@@ -1552,6 +1556,14 @@ const layout = () => {
       assert.match(await text(page, 'status'), /^The program ran to its end/);
       await page.waitForFunction(async () => (await caches.keys()).some(name => name.includes('/runtime-riscv/v')));
       assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('Settings speaks of files, not of Linux, when the details do not load', async () => {
+      const {page, context, go} = await open(live), box = page.locator('#app-status-dialog');
+      await context.route(/\/runtime-riscv\/.*frame\.html/, route => route.abort());
+      await go('first-programs/'); await page.click('#app-status-open'); await page.click('#runtime-look');
+      await page.waitForFunction(() => /could not be loaded/.test(document.getElementById('app-status-dialog').innerText));
+      assert.doesNotMatch((await box.innerText()).replace(/Source of Linux/g, ''), /Linux|Save /);
       await context.close();
     });
     await check('files that an older version left go by themselves after a run, and a file of anything else stays', async () => {

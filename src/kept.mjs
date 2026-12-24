@@ -20,6 +20,8 @@ const text = {
   },
   reading: 'Looking for the files on this device\u2026',
   unread: 'The files on this device could not be read.',
+  damaged: 'Some of the files on this device are damaged. Remove the files. The next run downloads the files again.',
+  wasSaved: 'The files that run your programs are on this device.',
   canSave: 'Your browser keeps these files after a run, so that programs start sooner next time.',
   cannotSave: 'Your browser blocks storage for this site, so the files are downloaded again for each visit.',
   look: 'Show details', lookSave: 'Show details',
@@ -56,6 +58,18 @@ const text = {
 function size(bytes) { return bytes < 1e5 ? 'less than 0.1 MB' : `${(bytes / 1e6).toFixed(1)} MB`; }
 function ask() { return 'Remove these files from this device? A program that runs stops first. Your programs and your progress are kept. The next run downloads the files again.'; }
 
+// The shell's own message for a frame that does not load speaks of Linux. An error with a code that
+// the shell does not know keeps its message.
+async function frame() {
+  try {
+    const opened = await openFrame();
+    if (!opened.isReady) await opened.retry();
+    return opened;
+  } catch {
+    throw Object.assign(Error('The details could not be loaded. Check your connection, then try again.'), {code: 'course-frame'});
+  }
+}
+
 let shown = false;
 export async function showKept() {
   const words = document.querySelector('#course-status p'), pin = await available();
@@ -69,13 +83,14 @@ export async function showKept() {
   if (shown) return;
   shown = true;
   words.textContent = words.textContent.replace(` ${FIRST}`, '');
-  panel = mountRuntimeOffline({runtime: openFrame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
+  panel = mountRuntimeOffline({runtime: frame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
     report: document.querySelector('a[href$="#report-a-concern"]')?.href});
-  // The browser goes on keeping files for some seconds after a run. The size follows while Settings is open.
+  // The browser goes on keeping files for some seconds after a run. The size follows while Settings is open
+  // and the learner has asked for the details. A refresh before that would open the details.
   const settings = document.getElementById('app-status-dialog'), folder = new URL(pin.runtime_url).pathname;
   let last = 0;
   setInterval(async () => {
-    if (!settings.open) return;
+    if (!settings.open || panel.section.hasAttribute('data-unasked')) return;
     const name = (await caches.keys()).find(item => item.includes(folder)), files = name ? (await (await caches.open(name)).keys()).length : 0;
     if (files > last && files !== panel.state.usage?.kept.files) panel.refresh();
     last = files;
