@@ -1,10 +1,10 @@
 {
-  "revision": "ce72e28cebf7e015110a3e9d4ab354d4cd35c40b",
+  "revision": "9e406f9bea51df3668f2d081c2e38d337da2892e",
   "files": {
     "app-status.css": "ca76df8b261d8afd13dc0c4688402ffca971cce4f6176ca08dff5541ad1d6544",
     "backends.mjs": "82dd95d52703fa24cdda347aaa207d6d5dcdbee55868d64be77c59105c5958dd",
-    "calculator-math.mjs": "52e20c53495d0a5fc0976a39b8486ea543132bac23427122acc874fa56620021",
-    "calculator-panel.mjs": "656da8d99e2aeb653f5fdfe34038977622eae199c7ef848a837261e95feafd57",
+    "calculator-math.mjs": "bfa6272f1b2b532bbdc1c70e86627c1a69c5dbf48eb27d22f6493e8b99f114ac",
+    "calculator-panel.mjs": "e409577aecbb3c294f05f6769f45528e61ab725bfb1a0a7f85a50a0119ce7899",
     "calculator.css": "8dcb8da4f11c94e961a0017a43984dd7d4d815ff1a5d8ea69164816ede7f2115",
     "calculator.mjs": "7cd64b42181897edc4e6e3581b5b15032bbfce4903d8bab87bafe839407e3c2d",
     "chapter-end.mjs": "f5a808c0f70b7a5a95a722acbe4d6added2b4ab5b870eed78449960eb6533e3c",
