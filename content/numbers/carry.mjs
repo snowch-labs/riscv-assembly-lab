@@ -7,7 +7,7 @@ export default {
   objective: 'Let the program find out that a count wrapped.',
   hex: true,
   intro: [
-    'In lesson {wrap} a sum went past the largest number and came out as 0. The processor said nothing. A program that has to know when a sum wrapped must find out for itself.',
+    'When a sum goes past the largest number, the count starts again at 0 and the processor says nothing. A program that has to know when a sum wrapped must find out for itself.',
     'The instruction `sltu` compares two unsigned numbers. If its second register holds less than its third, its first register gets 1. If not, its first register gets 0.',
   ],
   program: asm`

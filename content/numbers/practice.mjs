@@ -8,9 +8,9 @@ export default {
   title: 'Is the day possible?',
   objective: 'Optional. Compare with a number in the line.',
   intro: [
-    'So far you compared two registers. The instruction `slti` compares a register with a number that stands in the line. Its partner `sltiu` does the same, and reads both numbers as unsigned.',
+    'The instruction `slti` compares a register with a number that stands in the line. Its partner `sltiu` does the same, and reads both numbers as unsigned.',
     'Both instructions put 1 in the first register for yes, and 0 for no.',
-    'You know `andi` from lesson {test-bit}. The instruction `and` does the same with two registers.',
+    'The instruction `and` compares two registers bit by bit. A bit of its answer is 1 only when that bit is 1 in both registers.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2'],

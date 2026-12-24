@@ -7,7 +7,7 @@ export default {
   objective: 'Go past the largest signed number.',
   hex: true,
   intro: [
-    'Lesson {carry} found out when an unsigned sum did not fit. Signed numbers have another limit, because half of the patterns are used for negative numbers.',
+    'A register has 64 bits. For signed numbers, half of the patterns are used for negative numbers. So the largest signed number is only about half as large as the largest unsigned number.',
     'The largest signed number has a 0 on the left and then 63 ones. Here the program adds 1 to that number.',
   ],
   program: asm`
@@ -45,10 +45,10 @@ ${ENDING}`,
   },
   run: 'Choose Step until line 10 has run. Line 5 takes three steps, because its number is long. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
   why: [
-    'Two positive numbers gave a negative sum. A signed sum that does not fit is called signed overflow. Signed overflow is not the same as the carry of lesson {carry}. No bit was lost here.',
+    'Two positive numbers gave a negative sum. A signed sum that does not fit is called signed overflow. Signed overflow is not the same as a carry. A carry is a bit that finds no room in the register, and no bit was lost here.',
     'Adding a number that is not negative should never make the answer smaller. Line 10 put 1 in `t3` so the sum did not fit.',
     'If the second number is negative, the answer should be smaller. So a program asks two questions. Is the second number negative? Is the answer smaller than the first number? The sum fits when both questions have the same answer.',
-    'The instruction `xor` compares two registers bit by bit. It gives 1 where the two bits are different, as `xori` does.',
+    'The instruction `xor` compares two registers bit by bit. It gives 1 where the two bits are different, and 0 where they are the same.',
   ],
   tries: ['Change the number on line 5 to 100 and step through the program again. What does line 10 say about a sum that fits?'],
   takeaway: 'A signed sum can fail to fit when no bit is lost. So a signed sum needs a check of its own.',

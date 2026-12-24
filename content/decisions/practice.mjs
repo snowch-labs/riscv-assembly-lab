@@ -10,7 +10,7 @@ export default {
   hex: true,
   intro: [
     'A program has no cards to mix. So a simple game works out its next number from the last one, and the numbers only look like chance.',
-    'Lesson {words} had `addw` for sums of 32 bits. In the same way there is `mulw` for products. For unsigned numbers of 32 bits there are `divuw` and `remuw` too.',
+    'The instruction `mulw` multiplies the lower 32 bits of two registers, and keeps 32 bits of the product. For unsigned numbers of 32 bits there are `divuw` and `remuw` too.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2', 't3'],

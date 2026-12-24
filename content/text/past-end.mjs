@@ -9,7 +9,7 @@ export default {
   title: 'Leave the memory of the program',
   objective: 'See when a wrong address stops a program.',
   intro: [
-    'In the last lesson a store went a little too far, and the program did not break off. What if a loop never stops storing?',
+    'A store can go a little too far, past the end of its room, and the program does not break off. What if a loop never stops storing?',
     'Line 11 stores a 0 in each round, and lines 12 and 13 move the address on and count the rounds. The `j` on line 14 always jumps back, so the program never comes to its last lines.',
   ],
   program: asm`

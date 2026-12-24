@@ -18,7 +18,7 @@ export default {
   title: 'End a program',
   objective: 'Ask the system to end the program.',
   intro: [
-    'Every program so far has ended with the same three lines. This program has only the first two, lines 10 and 11. Each of the two puts a number in a register. The registers `a0` and `a7` are registers like the others.',
+    'Each program in this course ends with three lines. This program has only the first two, lines 10 and 11. Each of the two puts a number in a register. The registers `a0` and `a7` are registers like the others.',
     'The page may speak of the system. The system is the software that starts programs and does jobs for them.',
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),
@@ -54,7 +54,7 @@ export default {
       `The system reads \`a7\` to see which job you want. The number ${EXIT} means: end this program.`,
       'To end a program, the system also reads `a0` which holds the exit status. The system passes the exit status on to whatever started the program. An exit status of 0 means that all went well.',
     ]},
-    `Lesson {first-program} used \`ecall\` twice. The first time, \`a7\` held ${WRITE} and the number ${WRITE} means: show this text. So the number in \`a7\` chooses the job.`,
+    `A program can ask for other jobs with \`ecall\` too. In \`a7\` the number ${WRITE} means: show this text. So the number in \`a7\` chooses the job.`,
   ],
   tries: ['Add the line below at the end, and run the program again. What is the exit status? Does the sum in `t2` show in Output?', {code: '    ecall'}, 'Then change the 0 on line 10 to 3 and run the program once more.'],
   takeaway: 'A program ends because it asks the system to end it.',
