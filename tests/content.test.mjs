@@ -1,4 +1,4 @@
-import {join} from '../src/programs.mjs';
+import {address, arrived, join} from '../src/programs.mjs';
 // SPDX-License-Identifier: MIT
 // The rules for lesson text that a machine can check. It needs no runtime.
 import test from 'node:test';
@@ -216,4 +216,11 @@ test('Manuals: every entry is whole, and knows each instruction that the course 
       assert.ok(known.has(word), `${unit.key ?? unit.id}: ${word} is not in content/manuals.mjs`);
   // Every lesson lists what its own program uses.
   for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) assert.deepEqual(REFERENCE.lessons[unit.key], CALLS.filter(({find}) => find.test(lines(unit))).map(({id}) => id), unit.key);
+});
+
+test('a program goes to the playground with the part of the lesson that it stands in', () => {
+  const link = {getAttribute: () => '../../playground/'}, source = 'li t0, 1 # 50% & "mine"\n', way = fixing => arrived('#' + address(link, 'first-programs/add', source, fixing).split('#')[1]);
+  assert.deepEqual(way(false), {from: 'first-programs/add', source});
+  assert.deepEqual(way(true), {from: 'first-programs/add', source, part: 'fix'});
+  assert.equal(arrived(''), null);
 });

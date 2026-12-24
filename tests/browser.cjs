@@ -802,6 +802,35 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    await check('playground: the words of a task, a practice page and a last step go along', async () => {
+      const {page, context, errors, go} = await play(320), goal = page.locator('[data-goal]');
+      const bring = async () => { await page.click('[data-to-playground]'); await page.waitForSelector('[data-playground][data-ready]'); };
+      const plainly = node => node.innerText().then(words => words.replace(/\s+/g, ' ').trim());
+      const [first, second] = COURSE.chapters, lesson = first.lessons.find(item => item.id === 'add');
+      for (const key of [first.task, second.practice].map(unit => `${unit.key}/`)) {
+        await go(key);
+        const wanted = await plainly(page.locator('[data-fix-goal]'));
+        await bring();
+        assert.ok((await plainly(goal)).includes(wanted), key);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, key);
+        assert.equal(new URL(await goal.locator('a').last().evaluate(node => node.href)).pathname.endsWith(key), true);
+      }
+      // A blank program has no such words. The task's program has them again.
+      await page.click('[data-new]');
+      assert.equal(await goal.isVisible(), false);
+      await page.selectOption('[data-programs]', {label: 'Chapter 1 task'});
+      assert.ok(await goal.isVisible());
+      // A lesson's example is only read. The program of its last step has something to mend.
+      await go(`${lesson.key}/`); await bring();
+      assert.equal(await goal.isVisible(), false);
+      await page.evaluate(id => localStorage.setItem('riscv-assembly:lesson:' + id, JSON.stringify({choice: 'A', answered: true})), lesson.key);
+      await go(`${lesson.key}/`); await page.click('[data-step=fix] .step-title button');
+      const wanted = await plainly(page.locator('[data-fix-goal]'));
+      await bring();
+      assert.ok((await plainly(goal)).includes(wanted), 'the last step');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('playground: a browser that keeps nothing says so, and two tabs do not lose a program', async () => {
       const {page, context, go, mine} = await play(390);
       await go('playground/');
