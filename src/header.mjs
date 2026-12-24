@@ -20,7 +20,7 @@ mountManuals({appId: 'riscv-assembly-lab', reference: REFERENCE, headerTargets: 
 }});
 const look = document.querySelector('[data-look-up]');
 if (look) {
-  look.hidden = false;
+  look.classList.add('is-ready');
   look.querySelector('button').addEventListener('click', () => document.getElementById('manuals-open').click());
 }
 // In the playground Run, Step and the registers stand on the right.

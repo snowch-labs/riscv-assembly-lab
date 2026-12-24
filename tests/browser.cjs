@@ -1814,7 +1814,9 @@ const layout = () => {
       assert.ok((await entries()).includes('sb'), 'the search looks through all');
       await page.keyboard.press('Escape');
       // A task begins with an almost empty program, so it lists what its chapter uses.
+      await page.addInitScript(() => new PerformanceObserver(list => { for (const entry of list.getEntries()) window.moved = (window.moved ?? 0) + entry.value; }).observe({type: 'layout-shift', buffered: true}));
       await go('text/task/');
+      assert.ok(await page.evaluate(() => window.moved ?? 0) < .02, 'nothing moves while the page loads');
       assert.ok(!await panel.evaluate(node => node.matches(':popover-open')));
       await page.click('[data-open-manuals]');
       assert.ok(await panel.evaluate(node => node.matches(':popover-open')));
