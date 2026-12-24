@@ -1780,6 +1780,25 @@ const layout = () => {
       await context.close();
     });
   }
+  await check('the calculator opens over a lesson, changes nothing in it, and closes back to its button', async () => {
+    for (const width of [320, 390, 820, 1280]) {
+      const {page, context, errors, go} = await open(live ?? plain, {viewport: {width, height: height(width)}});
+      await go('numbers/hexadecimal/');
+      const buttons = await page.$$eval('header button', all => all.map(node => [node.getBoundingClientRect().left, node.id]).sort(([a], [b]) => a - b).map(([, id]) => id));
+      assert.deepEqual(buttons, [...live ? ['code-runner-open'] : [], 'calculator-open', 'app-status-open']);
+      const before = await page.evaluate(() => [document.querySelector('[data-code]').value, JSON.stringify(localStorage)]);
+      await page.click('#calculator-open'); await page.waitForSelector('#calculator[open]');
+      await page.click('[data-size="8"]'); await page.keyboard.type('0-1'); await page.keyboard.press('Enter');
+      assert.equal(await page.textContent('[data-reading=signed] b'), '−1');
+      assert.deepEqual((await page.evaluate(contrast)), []);
+      assert.ok(await page.evaluate(() => { const box = document.querySelector('#calculator').getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= 0; }));
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'calculator-open');
+      assert.deepEqual(await page.evaluate(() => [document.querySelector('[data-code]').value, JSON.stringify(localStorage)]), before);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
   await check('Source and licences is one closed line, and no link to it is in the header', async () => {
     const {page, context, go} = await open(live ?? plain);
     for (const address of ['', 'first-programs/stepping/']) {
