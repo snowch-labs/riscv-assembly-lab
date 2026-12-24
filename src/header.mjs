@@ -2,12 +2,15 @@
 // The shared header on every page: Settings, and the look of the controls beside it.
 // machine.mjs adds Code runner on the pages that run programs.
 import {mountCourseReset} from './shell/course-reset.mjs';
+import {mountCalculator} from './shell/calculator.mjs';
 import {mountHeaderControls} from './shell/header-controls.mjs';
 import {mountWorkFile} from './shell/work-file.mjs';
 import {KEY as PROGRAMS, join} from './programs.mjs';
 import {isWork} from './records.mjs';
 
 mountHeaderControls({themeKey: 'riscv-assembly:theme'});
+// In the playground Run, Step and the registers stand on the right.
+mountCalculator({side: document.querySelector('[data-playground]') ? 'left' : 'right'});
 // Shown only while the part that saves the course cannot be loaded.
 const missing = document.createElement('p');
 missing.id = 'course-status';

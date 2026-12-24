@@ -71,6 +71,12 @@ const PORT = Number(process.env.PORT ?? 8371);
     assert.match(await page.textContent('[data-status]'), /^The program ran to its end/);
     await shot('run');
 
+    // The calculator, which no page has opened before.
+    await page.click('#calculator-open'); await page.waitForSelector('#calculator[open]');
+    await page.keyboard.type('7+8'); await page.keyboard.press('Enter');
+    assert.equal(await page.textContent('[data-reading=unsigned] b'), '15');
+    await page.keyboard.press('Escape');
+
     // Work goes to a file, and comes back after the browser forgot everything but the course.
     await page.locator('[data-code]').focus();
     await page.keyboard.type('# mine\n');

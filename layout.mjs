@@ -18,7 +18,7 @@ const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
-const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css', 'course-parts.css'];
+const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.kind === 'task';
