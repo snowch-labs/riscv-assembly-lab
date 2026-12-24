@@ -17,7 +17,7 @@ import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
-const LINE = 24;                          // the editor's line height in course.css
+const LINE = 24;                          // the editor's line height in course-parts.css
 const PATIENCE = 3000;                    // how long Next round and Leave the loop go on, in milliseconds
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
 const NAME = Object.fromEntries(Object.entries(REGISTER).reverse().map(([name, number]) => [number, name]));
@@ -37,7 +37,7 @@ export function feedback(node, right, head, text, output) {
   rich(strong, head); rich(words, text);
   node.replaceChildren(strong, ' ', words);
   if (output !== undefined) {
-    const block = Object.assign(document.createElement('pre'), {className: 'plain'});
+    const block = Object.assign(document.createElement('pre'), {className: 'code-block'});
     block.append(Object.assign(document.createElement('code'), {textContent: output}));
     node.append(block);
   }
@@ -53,8 +53,8 @@ export function fitBox(box, name) {
 export function mountAnswer(hint, asked) {
   const box = document.createElement('div'), button = document.createElement('button'), line = document.createElement('p'), block = document.createElement('section');
   box.dataset.answer = '';
-  Object.assign(button, {type: 'button', className: 'quiet', textContent: 'Show the answer'});
-  line.className = 'again';
+  Object.assign(button, {type: 'button', className: 'lesson-quiet', textContent: 'Show the answer'});
+  line.className = 'lesson-again';
   line.append(button);
   Object.assign(block, {className: 'answer', tabIndex: -1});
   block.setAttribute('aria-label', 'The answer');
@@ -71,7 +71,7 @@ export function mountAnswer(hint, asked) {
     drawn = fix;
     const {lead, code} = answerTo(fix), first = document.createElement('p'), lines = document.createElement('pre'), last = document.createElement('p');
     first.textContent = lead;
-    Object.assign(lines, {className: 'plain', tabIndex: 0});
+    Object.assign(lines, {className: 'code-block', tabIndex: 0});
     lines.setAttribute('aria-label', 'The lines of the answer');
     lines.append(Object.assign(document.createElement('code'), {textContent: code}));
     rich(last, fix.solution.why);

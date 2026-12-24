@@ -24,7 +24,7 @@ let failed = 0;
 // ONLY=words runs only the checks with these words in their name.
 async function check(name, task) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
-  try { await task(); console.log(`ok   ${name}`); } catch (error) { failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 6).join('\n     ')}`); }
+  try { await task(); console.log(`ok   ${name}`); } catch (error) { failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`); }
 }
 const contrast = () => {
   const parse = text => (text.match(/[\d.]+/g) ?? []).map(Number), found = [];
@@ -41,7 +41,7 @@ const contrast = () => {
 };
 const layout = () => {
   const wide = document.documentElement.scrollWidth - innerWidth, small = [];
-  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .chapters a, .choice, .brand, .header-actions a, .extras a, [data-to-playground], summary')) {
+  for (const node of document.querySelectorAll('button, select, a.button, .pager a, .place a, .lessons a, .home-rows a, .lesson-choice, .brand, .header-actions a, .extras a, [data-to-playground], summary')) {
     if (!node.checkVisibility()) continue;
     const box = node.getBoundingClientRect();
     if (box.height < 43.5 || box.width < 43.5) small.push(`${node.textContent.trim().slice(0, 25)} ${box.width.toFixed()}x${box.height.toFixed()}`);
@@ -81,7 +81,7 @@ const layout = () => {
   const text = (page, name) => page.locator(`[data-${name}]`).innerText();
   // How many lessons of this lesson's chapter are done, as its row on the home page says. The part may be closed, and the learner opens it.
   const homeCount = async (page, key) => {
-    const [folder] = key.split('/'), item = page.locator(`[data-chapter="${folder}"]`), part = page.locator('main > details.part').filter({has: item});
+    const [folder] = key.split('/'), item = page.locator(`[data-chapter="${folder}"]`), part = page.locator('main > details.home-part').filter({has: item});
     if (!await part.evaluate(node => node.open)) await part.locator('summary').first().click();
     assert.ok(await item.isVisible(), `the chapter of ${key} is on the home page`);
     const words = await item.locator('[data-state]').innerText(), {lessons} = COURSE.chapters.find(chapter => chapter.folder === folder);
@@ -139,26 +139,26 @@ const layout = () => {
   });
   await check('the home page opens the part where the learner is, and Tab goes past planned chapters', async () => {
     const {page, context, errors, go} = await open(plain);
-    const opened = () => page.locator('main > details.part').evaluateAll(all => all.map(part => part.open));
+    const opened = () => page.locator('main > details.home-part').evaluateAll(all => all.map(part => part.open));
     await go('');
     const rows = COURSE.plan.length, closed = Array(rows - 1).fill(false);
     assert.deepEqual(await opened(), [true, ...closed]);
     // Chapters stand here and lessons do not. The page of the chapter has them.
-    assert.deepEqual(await page.locator('main .chapters a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.chapters.map(({folder}) => `${folder}/`));
+    assert.deepEqual(await page.locator('main .home-rows a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.chapters.map(({folder}) => `${folder}/`));
     assert.equal(await page.locator('main li[data-lesson]').count(), 0);
-    assert.equal(await page.locator('main .chapters li:not(:has(a))').count(), COURSE.plan.flatMap(part => part.chapters).length - COURSE.chapters.length);
-    assert.equal(await page.locator('main .chapters li:not(:has(a))').locator('button, input, [tabindex], [role]').count(), 0);
+    assert.equal(await page.locator('main .home-rows li:not(:has(a))').count(), COURSE.plan.flatMap(part => part.chapters).length - COURSE.chapters.length);
+    assert.equal(await page.locator('main .home-rows li:not(:has(a))').locator('button, input, [tabindex], [role]').count(), 0);
     // Every part is in one list, also the parts with nothing to read yet.
-    const last = page.locator('main > details.part').last();
+    const last = page.locator('main > details.home-part').last();
     await last.locator('summary').click();
     assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
-    await page.locator('main details.part').evaluateAll(all => all.forEach(part => { part.open = true; }));
+    await page.locator('main details.home-part').evaluateAll(all => all.forEach(part => { part.open = true; }));
     for (const width of [320, 390, 1024]) {
       await page.setViewportSize({width, height: 800});
       const {wide, small, twice, unnamed} = await page.evaluate(layout);
       assert.deepEqual([wide, small, twice, unnamed, await page.evaluate(contrast)], [0, [], [], 0, []], `every part open at ${width}`);
     }
-    const before = page.locator('main details.part').nth(await page.locator('main details.part').count() - 2);
+    const before = page.locator('main details.home-part').nth(await page.locator('main details.home-part').count() - 2);
     await before.locator('summary').focus();
     await page.keyboard.press('Tab');
     assert.ok(await last.locator('summary').evaluate(node => node === document.activeElement));
@@ -177,7 +177,7 @@ const layout = () => {
     assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
     const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
     assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === at));
-    assert.deepEqual(await page.locator('main .chapters a [data-state]').evaluateAll(all => all.map(node => node.textContent)), COURSE.chapters.map(() => 'Done'));
+    assert.deepEqual(await page.locator('main .home-rows a [data-state]').evaluateAll(all => all.map(node => node.textContent)), COURSE.chapters.map(() => 'Done'));
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -321,7 +321,7 @@ const layout = () => {
         const show = selector => [...document.querySelectorAll(selector)].filter(node => node.checkVisibility()), buttons = show('.lesson-form :is(button, summary)').map(node => node.textContent.trim());
         return {
           open: [...document.querySelectorAll('[data-step]')].filter(item => !item.querySelector('.step-body').hasAttribute('hidden')).map(item => item.dataset.step),
-          missing: show('.lesson-form :is(p, [data-status])').filter(node => !node.closest('.lesson-explain, .feedback')).map(node => node.textContent)
+          missing: show('.lesson-form :is(p, [data-status])').filter(node => !node.closest('.lesson-explain, .lesson-feedback')).map(node => node.textContent)
             .flatMap(text => ['Step', 'Run', 'Run and check', 'Reset example', 'Start again', 'Stop', 'Next round', 'Leave the loop'].filter(name => new RegExp(`\\b[Cc]hoose ${name}\\b(?! and)`).test(text) && !buttons.includes(name)).map(name => `${name} in: ${text}`)),
           words: show('.step-need p, .step-wait').map(node => node.textContent).join(' | '),
           // The lesson moves forward: what a step uses is in it, or beside the steps on a wide screen.
@@ -350,7 +350,7 @@ const layout = () => {
       page.on('dialog', dialog => dialog.accept());
       await go(`${unit.key}/`);
       if (unit.question) {
-        const shown = (await page.locator('.choice').allInnerTexts()).map(words => words.replace(/\s+/g, ' ').trim());
+        const shown = (await page.locator('.lesson-choice').allInnerTexts()).map(words => words.replace(/\s+/g, ' ').trim());
         assert.deepEqual(shown, unit.question.choices.map(choice => plainText(`${/^[A-Z]$/.test(choice.value) ? `${choice.value} ` : ''}${choice.output ?? choice.label ?? choice.value}`)));
         const wrong = unit.question.choices.find(choice => !choice.right), right = unit.question.choices.find(choice => choice.right);
         assert.equal(await page.locator('[data-explain]').isVisible(), false, 'the answer shows before the run');
@@ -466,7 +466,7 @@ const layout = () => {
         const button = unit.noStep ? '[data-run]' : '[data-step-button]', ended = async () => /ended|ran past|stopped|broke off|system/.test(await page.locator('.lesson-run').innerText()) && !/Next is line/.test(await text(page, 'status'));
         await go(`${unit.key}/`); await other.goto(`${live}${unit.key}/`); await other.waitForSelector('article[data-ready]');
         // Step 1, a guess and another guess.
-        for (const {value} of unit.question.choices.slice(0, 2)) await stays('a guess', `.choice:has([value="${value}"])`);
+        for (const {value} of unit.question.choices.slice(0, 2)) await stays('a guess', `.lesson-choice:has([value="${value}"])`);
         await page.click('text=Start this lesson again'); await rest(page);
         await next(page, 'run');
         // Step 2, line by line without a guess, so that a result line comes above. Then the whole program.
@@ -477,7 +477,7 @@ const layout = () => {
         await page.click('text=Start this lesson again'); await rest(page); await next(page, 'run');
         // A guess in another tab puts a result line above this step.
         await other.bringToFront(); await other.reload(); await other.waitForSelector('article[data-ready]');
-        if (!await other.locator('.choice').first().isVisible()) await openStep(other, 'read');
+        if (!await other.locator('.lesson-choice').first().isVisible()) await openStep(other, 'read');
         await stays('a result line above', width < 768 ? null : button, async () => { await other.check(`input[value="${unit.question.choices[0].value}"]`); await rest(other); });
         await page.bringToFront();
         if (!unit.stepOnly) await stays('the program ends', '[data-run]'); else await through(page);
@@ -568,14 +568,14 @@ const layout = () => {
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /^Line 10 ran/);
       await openStep(page, 'fix'); await press(page, 'run');
-      const hint = await text(page, 'fix-feedback');
+      const hint = await page.locator('[data-fix-feedback]').textContent();
       assert.match(hint, /^Not right yet\./);
       await openStep(page, 'run');
       assert.equal(await text(page, 'status'), 'Step starts this program again from its first line.');
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /^Line 5 ran/);
       await openStep(page, 'fix');
-      assert.equal(await text(page, 'fix-feedback'), hint, 'the hint comes back');
+      assert.equal(await page.locator('[data-fix-feedback]').textContent(), hint, 'the hint keeps its words');
       // While a program runs.
       await openStep(page, 'run');
       await page.click('[data-reset]:visible, [data-restart]:visible'); await settled(page);
@@ -593,7 +593,7 @@ const layout = () => {
       await during('run', async () => {
         await openStep(page, 'read');
         await is(page, 'read', 'Next: run the program', 'The example comes back when this run ends.');
-        assert.equal(await page.locator('.question').isVisible(), false);
+        assert.equal(await page.locator('.lesson-question').isVisible(), false);
         assert.equal((await results(page))[3], 'Still running');
       });
       assert.equal(await page.inputValue('[data-code]'), given.program);
@@ -953,10 +953,10 @@ const layout = () => {
       assert.match(await say('Hi and Bye'), /word and should not show.*Which word should have/);
       assert.equal(await told.locator('pre').count(), 0);
       // The same place again, by another way.
-      assert.match(await say('Hi Bye'), /^Not right yet\. Take out everything after Hi and before Bye in the text, .* put \\n in that place/);
+      assert.match(await say('Hi Bye'), /^Not right yet\.\s+Take out everything after Hi and before Bye in the text, .* put \\n in that place/);
       assert.match(await say('Hello'), /exactly this:/);
       assert.equal(await told.locator('pre').innerText(), goal);
-      assert.match(await say('Hi\nBye'), /^Fixed\. .*goes on to the next line/);
+      assert.match(await say('Hi\nBye'), /^Fixed\.\s+.*goes on to the next line/);
       assert.deepEqual(errors, []);
       await context.close();
     });
@@ -1783,7 +1783,7 @@ const layout = () => {
     if (name === 'home' && live) { await page.goto(plain, {waitUntil: 'networkidle'}); await page.screenshot({path: path.join(shots, `home-no-runtime-${width}.png`), fullPage: true}); }
     if (/^lesson/.test(name) && live) {
       const shot = part => page.screenshot({path: path.join(shots, `${name}-${part}-${width}.png`)}), tap = async selector => { await page.click(selector); await page.waitForTimeout(450); };
-      await page.locator('.choice input').first().check();
+      await page.locator('.lesson-choice input').first().check();
       await tap('[data-next=run]');
       if (['lesson-1.2', 'lesson-1.5'].includes(name)) { for (let i = 0; i < 2; i++) await press(page, 'step-button'); await shot('2-stepping'); }
       await through(page); await page.waitForTimeout(450); await shot('2-ran');

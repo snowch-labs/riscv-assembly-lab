@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The part of Settings about the runtime's files that this browser keeps after a run: how
 // large they are, a way to remove them, and a way to keep nothing. It is the shared panel.
-// Its button to save everything for offline use is not shown (course.css), because the
+// Its button to save everything for offline use is not shown (riscv.css), because the
 // lessons themselves need a connection.
 import {mountRuntimeOffline} from './shell/runtime-offline.mjs';
 import {NAMES, available, introduced, labels, openFrame, release} from './machine.mjs';
@@ -85,6 +85,7 @@ export async function showKept() {
   words.textContent = words.textContent.replace(` ${FIRST}`, '');
   panel = mountRuntimeOffline({runtime: frame, label: pin.tag.replace(/-(v\d)/, ' $1'), appId: NAMES.appId, stop: release, labels: labels(), text,
     report: document.querySelector('a[href$="#report-a-concern"]')?.href});
+  for (const id of ['runtime-save', 'runtime-size', 'runtime-sets-left']) document.getElementById(id).classList.add('not-offered');
   // The browser goes on keeping files for some seconds after a run. The size follows while Settings is open
   // and the learner has asked for the details. A refresh before that would open the details.
   const settings = document.getElementById('app-status-dialog'), folder = new URL(pin.runtime_url).pathname;
