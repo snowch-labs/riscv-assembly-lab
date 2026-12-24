@@ -25,7 +25,7 @@ export default {
   title: 'Where a program starts',
   objective: 'Find the first instruction that runs.',
   intro: [
-    'This is the program from lesson {first-program} again. It has 20 lines, and the processor has to begin at one of them.',
+    'This program prints one line of text. The program has 20 lines, and the processor has to begin at one of them.',
     'A name with a colon after it is a label. A label gives a name to a place in the program, and this program has two.',
   ],
   program,

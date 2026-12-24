@@ -2,6 +2,7 @@
 // One lesson, or one program to write: the guess, what happened, the program to mend,
 // and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
+import {mountChapterEnd} from './shell/chapter-end.mjs';
 import {available, mountRunner} from './machine.mjs';
 import {advice, buildHint, trials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
@@ -16,6 +17,10 @@ const {key: id, question, fix, registers, stepOnly, action, hex, whole, memory, 
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
+// The last page of a chapter asks what was unclear and, once every part is done, for a star.
+const end = article.dataset.parts ? mountChapterEnd({appId: 'riscv-assembly-lab', repository: 'https://github.com/snowch-labs/riscv-assembly-lab',
+  chapter: document.querySelector('#place a').textContent, after: article,
+  finished: () => article.dataset.parts.split(' ').every(part => read(part).done === true)}) : null;
 // The learner's work in a stored record. Its other fields are the place among the steps.
 function workIn(stored) {
   const work = {example: undefined, fix: undefined, choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false};
@@ -75,6 +80,7 @@ function draw() {
   if (working) scrollBy({top: code.getBoundingClientRect().top - top, behavior: 'instant'});
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
+  end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
   $('run').hidden = Boolean(stepOnly) && !fixing();
   $('to-playground').href = address($('to-playground'), id, code.value);
