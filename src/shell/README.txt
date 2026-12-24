@@ -1,5 +1,5 @@
 These files are copied unchanged from https://github.com/snowch-labs/course-and-lab-shared,
-folder platform/shell/src, at revision 682856fd5362c3d8d09e753295efc7065baa5f60.
+folder platform/shell/src, at revision b5754e24faf223f19dbf69a5bbb133b5b66767c5.
 "node shell.mjs import" writes this folder. Do not change a file here.
 
 They are under the MIT licence, as the course is. header-controls.mjs also holds

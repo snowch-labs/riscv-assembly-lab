@@ -27,6 +27,8 @@ function workIn(stored) {
 const record = {...FIRST, ...workIn(saved)};
 // The work as it was stored when this page last saw it.
 let known = workIn(saved);
+// Whether this page's work is in the browser's storage.
+let stored = Object.keys(saved).length > 0;
 
 const same = (a, b) => a.trimEnd() === b.trimEnd();
 const work = mode => record.mode === mode ? code.value : record[mode] ?? given[mode];
@@ -57,7 +59,7 @@ function save(told = false) {
   const news = join();
   if (!worthKeeping() && !Object.keys(read(id)).length) return;
   const kept = write(id, {...record, ...steps?.record()}), note = $('storage');
-  if (kept) known = workIn(read(id));
+  if (kept) { known = workIn(read(id)); stored = true; }
   if (news) { draw(); steps?.render(); }
   note.classList.toggle('is-problem', !kept);
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
@@ -217,6 +219,9 @@ function mount() {
     draw();
     steps?.changed();
   });
+  // Back can show this page as it was. If its stored work was cleared since then, the page starts as
+  // new. Where the browser keeps no work, the page stays as it is.
+  addEventListener('pageshow', event => { if (event.persisted && stored && !Object.keys(read(id)).length) location.reload(); });
 
   bench.load(record[record.mode] ?? given[record.mode], record.mode);
   draw();
