@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {COURSE} from '../content/course.mjs';
+import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
 import {buildHelp, endHelp} from '../src/messages.mjs';
@@ -131,5 +132,11 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
   }
+  for (const call of CALLS) await t.test(`Manuals: ${call.id} does what its entry says`, async () => {
+    const build = await engine.build({source: trial(call)});
+    assert.ok(build.ok, build.out);
+    assert.deepEqual(build.messages, [], 'no warnings');
+    matches(await engine.run({}), {regs: call.gives, out: call.out ?? '', status: 0});
+  });
   if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);
 });

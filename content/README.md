@@ -4,6 +4,8 @@ A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
 numbers and the last lines that every program shares. `playground.mjs` holds the
 blank program and the challenges of the playground page. A challenge is a `fix` with a title.
+`manuals.mjs` holds the instructions that the Manuals button shows, each with a small example. A lesson that uses a
+new instruction needs an entry there, or the tests stop. The lessons' programs decide where an entry shows.
 
 ## How to plan a chapter
 
