@@ -1785,7 +1785,7 @@ const layout = () => {
       const {page, context, errors, go} = await open(live ?? plain, {viewport: {width, height: height(width)}});
       await go('numbers/hexadecimal/');
       const buttons = await page.$$eval('header button', all => all.map(node => [node.getBoundingClientRect().left, node.id]).sort(([a], [b]) => a - b).map(([, id]) => id));
-      assert.deepEqual(buttons, [...live ? ['code-runner-open'] : [], 'calculator-open', 'app-status-open']);
+      assert.deepEqual(buttons, [...live ? ['code-runner-open'] : [], 'manuals-open', 'calculator-open', 'app-status-open']);
       const before = await page.evaluate(() => [document.querySelector('[data-code]').value, JSON.stringify(localStorage)]);
       await page.click('#calculator-open'); await page.waitForSelector('#calculator[open]');
       await page.click('[data-size="8"]'); await page.keyboard.type('0-1'); await page.keyboard.press('Enter');
@@ -1795,6 +1795,31 @@ const layout = () => {
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'calculator-open');
       assert.deepEqual(await page.evaluate(() => [document.querySelector('[data-code]').value, JSON.stringify(localStorage)]), before);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+  await check('Manuals: the lesson\'s instructions, all of them, a search, and the button beside a program to mend', async () => {
+    const {CALLS, REFERENCE} = await import('../content/manuals.mjs');
+    for (const width of [320, 820]) for (const colorScheme of ['light', 'dark']) {
+      const {page, context, errors, go} = await open(live ?? plain, {viewport: {width, height: height(width)}, colorScheme});
+      const panel = page.locator('#manuals-dialog'), entries = () => panel.locator('.manuals-call').evaluateAll(nodes => nodes.filter(node => node.checkVisibility()).map(node => node.dataset.call));
+      await go(''); await page.click('#manuals-open');
+      assert.equal((await entries()).length, CALLS.length, 'the home page shows all');
+      await go('text/load-byte/'); await page.click('#manuals-open');
+      assert.deepEqual((await entries()).sort(), [...REFERENCE.lessons['text/load-byte']].sort());
+      assert.deepEqual(await page.evaluate(contrast), []);
+      assert.ok(await panel.evaluate(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight; }));
+      await page.fill('[data-manuals-search]', 'letter');
+      assert.ok((await entries()).includes('sb'), 'the search looks through all');
+      await page.keyboard.press('Escape');
+      // A task begins with an almost empty program, so it lists what its chapter uses.
+      await go('text/task/');
+      assert.ok(!await panel.evaluate(node => node.matches(':popover-open')));
+      await page.click('[data-open-manuals]');
+      assert.ok(await panel.evaluate(node => node.matches(':popover-open')));
+      assert.match(await panel.innerText(), /In this chapter/);
+      assert.ok((await entries()).includes('sb'));
       assert.deepEqual(errors, []);
       await context.close();
     }

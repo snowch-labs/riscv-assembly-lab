@@ -9,6 +9,7 @@ import path from 'node:path';
 import {offlinePage} from './layout.mjs';
 import {fileURLToPath} from 'node:url';
 import {COURSE} from './content/course.mjs';
+import {REFERENCE} from './content/manuals.mjs';
 import {LIST, listCourseFiles} from './src/shell/course-files.mjs';
 import {chapterPage, contents, extraPage, homePage, lessonPage, playgroundPage} from './layout.mjs';
 
@@ -45,6 +46,7 @@ export async function build(out, {pin, block} = pinned()) {
   };
   const course = {...COURSE, block};
   fs.cpSync(path.join(root, 'src'), path.join(out, 'app'), {recursive: true});
+  write('app/manuals-data.mjs', `export const REFERENCE = ${JSON.stringify(REFERENCE)};\n`);
   write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
   write('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')));
   write('index.html', homePage(course));

@@ -19,6 +19,8 @@
     "course-worker.js": "0fed00d0fea7f83d8de25dfe95f79cf7faf5d3a3ab19f5a3ede174854127d571",
     "header-controls.LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
     "header-controls.mjs": "2f0e10abf2bdc22aa09919ab6886c4de3383957d7574c4d13b82efc5ddb4cf44",
+    "manuals.css": "6b291271b391fa0e010001a205c32120cf792111740f19702cc5bbf6aaaa5424",
+    "manuals.mjs": "4b5e9786dd989b9bc8b7383e9957b600f6bc0dbb9e1ca8ae9abdd8e55a9b0021",
     "runtime-frame.mjs": "0ae66cf4d5bf05dcc97b7b1891e3d6bb888b94a0c8053918296a41f5a2f2608e",
     "runtime-offline.mjs": "ea38bc09f7ffdf0a2ba06d09c85d6ea94f4aee229ec4e1aac358efb1f39f5bc8",
     "runtime-recovery.css": "b96ea3972c3a25a7f922aee074453ae111209f4e3b77af5a24056fa80f61ba3d",

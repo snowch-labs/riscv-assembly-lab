@@ -4,11 +4,25 @@
 import {mountCourseReset} from './shell/course-reset.mjs';
 import {mountCalculator} from './shell/calculator.mjs';
 import {mountHeaderControls} from './shell/header-controls.mjs';
+import {mountManuals} from './shell/manuals.mjs';
 import {mountWorkFile} from './shell/work-file.mjs';
 import {KEY as PROGRAMS, join} from './programs.mjs';
 import {isWork} from './records.mjs';
+// build.mjs writes this file from content/manuals.mjs.
+import {REFERENCE} from './manuals-data.mjs';
 
 mountHeaderControls({themeKey: 'riscv-assembly:theme'});
+// A task and a practice page begin with an almost empty program, so they list what their chapter uses.
+const lesson = document.querySelector('article[data-lesson]')?.dataset.lesson ?? '';
+mountManuals({appId: 'riscv-assembly-lab', reference: REFERENCE, headerTargets: ['.header-actions'], getRoute: () => lesson, text: {
+  which: 'Which instructions', here: document.querySelector('[data-lesson] [data-step]') ? 'In this lesson' : 'In this chapter', search: 'Search all instructions',
+  found: count => count === 1 ? '1 entry found.' : `${count} entries found.`, none: 'Nothing found.',
+}});
+const look = document.querySelector('[data-look-up]');
+if (look) {
+  look.hidden = false;
+  look.querySelector('button').addEventListener('click', () => document.getElementById('manuals-open').click());
+}
 // In the playground Run, Step and the registers stand on the right.
 mountCalculator({side: document.querySelector('[data-playground]') ? 'left' : 'right'});
 // Shown only while the part that saves the course cannot be loaded.

@@ -199,3 +199,21 @@ test('programs from a file join the learner\'s own programs in the playground, a
   assert.equal(join(JSON.stringify(joined), inFile), JSON.stringify(joined));
   for (const bad of ['', '{', '{}', 'null']) assert.equal(join(here, bad), here);
 });
+
+test('Manuals: every entry is whole, and knows each instruction that the course uses', async () => {
+  const {CALLS, REFERENCE, lines, trial} = await import('../content/manuals.mjs'), {callReference} = await import('../src/shell/manuals.mjs');
+  callReference(REFERENCE);
+  const flat = text => text.replace(/^ +/gm, '');
+  for (const call of CALLS) {
+    const {id, what, note = '', example, find} = call;
+    assert.ok(find.test(example), `${id}: the example shows it`);
+    if (id !== 'ecall') assert.ok(flat(trial(call)).includes(flat(example)), `${id}: the program that the tests run holds the example`);
+    for (const text of [what, note]) assert.ok(text.split(/(?<=[.:])\s/).every(line => line.split(' ').length <= 20), `${id}: ${text}`);
+  }
+  const known = new Set(CALLS.map(({id}) => id));
+  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...COURSE.playground.challenges])
+    for (const [, word] of `${unit.program ?? ''}\n${unit.fix.program}\n${solved(unit.fix)}`.matchAll(/^\s*(?:\w+:[ \t]*)?(\.?[a-z][a-z0-9.]*)(?=\s|$)/gm))
+      assert.ok(known.has(word), `${unit.key ?? unit.id}: ${word} is not in content/manuals.mjs`);
+  // Every lesson lists what its own program uses.
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) assert.deepEqual(REFERENCE.lessons[unit.key], CALLS.filter(({find}) => find.test(lines(unit))).map(({id}) => id), unit.key);
+});

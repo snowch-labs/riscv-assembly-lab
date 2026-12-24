@@ -18,7 +18,9 @@ const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
-const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
+// It stands beside every program to mend or write, so nothing moves when a hint comes.
+const LOOK_UP = '<p class="look-up" data-look-up hidden>Need to look something up? <button type="button" class="lesson-quiet" data-open-manuals>Open Manuals</button></p>';
+const SHELL = ['app-status.css', 'code-runner.css', 'manuals.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.kind === 'task';
@@ -233,6 +235,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 ${blocks(fix.goal)}
 </div>
 <p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>
+${LOOK_UP}
 <div data-fix-source>${plain(fix.program)}</div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 </section>
@@ -244,6 +247,7 @@ ${done}`)}
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
+${LOOK_UP}
 ${program}
 </div>
 <div class="lesson-card">

@@ -66,3 +66,4 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 
 .start-times{margin-top:.8rem}.start-times p{margin:.1rem 0}
 @media print{.lesson-again{display:none}}
+.look-up{margin:.4rem 0}
