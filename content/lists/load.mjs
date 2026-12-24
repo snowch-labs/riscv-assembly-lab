@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {MEMORY} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (name, value, lines) => asm`
@@ -19,6 +20,7 @@ export default {
   objective: 'Get a number that is not in a register.',
   intro: [
     'The processor has only 32 registers, so programs keep most numbers in memory. Memory is a long row of numbered places. The number of a place is called its address.',
+    MEMORY,
     'Lines 1 to 3 put the number 250 in memory, and the name `price` marks its place. Two instructions are new. The name `la` is short for load address, and `ld` is short for load doubleword. A doubleword has 64 bits, as many as a register.',
   ],
   program: program('price', 250, `    la t0, price

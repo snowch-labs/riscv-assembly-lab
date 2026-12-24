@@ -11,7 +11,7 @@ import {ATTEMPTS} from './attempts.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
+const SKIP = new Set(['svg', 'program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -66,7 +66,7 @@ test('every lesson has all its parts', () => {
     // Until lesson 1.7 a program has lines that a later lesson explains. The lesson marks its own.
     assert.equal(Boolean(lesson.focus?.length), lesson.number.startsWith('1.'), `${where}: focus`);
     for (const line of lesson.focus ?? []) assert.ok(lesson.program.split('\n')[line - 1]?.trim(), `${where}: line ${line} is empty`);
-    assert.ok(lesson.intro.length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
+    assert.ok(lesson.intro.filter(item => !item.picture).length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
     assert.ok(lesson.output || lesson.registers.length, `${where}: nothing to watch`);
     assert.ok(lesson.registers.length <= 4, `${where}: more registers than fit in a row on a phone`);
     assert.equal(question.choices.filter(choice => choice.right).length, 1, where);

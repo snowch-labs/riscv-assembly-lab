@@ -68,3 +68,16 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 @media print{.lesson-again{display:none}}
 .look-up{margin:.4rem 0}
 .look-up:not(.is-ready){visibility:hidden}
+/* A small still picture before the program shows parts that the learner cannot see in the code. */
+.intro-picture{max-width:22rem;margin:.8rem 0}
+.intro-picture svg{display:block;width:100%;height:auto;font:14px system-ui,sans-serif}
+.intro-picture text{fill:var(--ink)}
+.intro-picture .head{font-weight:700}
+.intro-picture .value,.intro-picture .name{font-family:var(--mono)}
+.intro-picture .note{fill:var(--muted);font-size:13px}
+.intro-picture .part{fill:var(--page);stroke:var(--line);stroke-width:1.5}
+.intro-picture .box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.intro-picture .box.is-marked{fill:var(--accent)}
+.intro-picture .is-marked+.value{fill:var(--on-accent);font-weight:700}
+.intro-picture .tick{fill:none;stroke:var(--line);stroke-width:.75}
+.intro-picture figcaption{color:var(--muted);font-size:.95rem;margin-top:.3rem}

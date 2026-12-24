@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {LIST} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (name, values, lines) => asm`
@@ -18,8 +19,9 @@ export default {
   title: 'Reach the next number',
   objective: 'Get the second and the third number of a list.',
   intro: [
-    'A `.dword` line can hold several numbers with commas between them. In memory each number then stands straight after the one before it. Numbers in a row like this are called a list, or an array.',
+    'A `.dword` line can hold several numbers with commas between them. Numbers in a row like this are called a list, or an array.',
     'Memory is numbered in bytes. A byte has 8 bits, so a number of 64 bits takes 8 bytes. The number before the brackets is a distance in bytes, and the processor adds that distance to the address in the register.',
+    LIST,
   ],
   program: program('heights', '110, 98, 125', `    la t0, heights
     ld t1, 8(t0)
