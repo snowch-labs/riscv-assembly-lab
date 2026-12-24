@@ -46,7 +46,7 @@ ${ENDING}`,
     hints: [
       {phase: 'registers', regs: {t3: 0}, text: 'Nothing is in `t3` yet. Begin with the product.'},
       {phase: 'registers', regs: {t3: 19}, text: 'Your answer is what is left, from 0 to 51. The first card should be 1 and not 0.'},
-      {phase: 'registers', regs: {t3: 51}, text: 'Your answer comes from the product alone. The number in `t2` has to be added to the product too.'},
+      {phase: 'registers', regs: {t3: 51}, text: 'Your answer comes only from the product. The number in `t2` has to be added to the product too.'},
       {phase: 'registers', regs: {t3: -28}, text: 'A card below 0! The leftmost of the 32 bits is 1 here, so a signed division reads a negative number.'},
       {phase: 'registers', regs: {t3: 56184711}, text: 'Your answer says how many times 52 fits. The card needs what is left. Which instruction gives what is left?'},
       {phase: 'registers', regs: {t3: 40}, text: 'Nearly. The division read the whole register, and the upper half is full of ones. Which form of the division reads only the lower half?'},

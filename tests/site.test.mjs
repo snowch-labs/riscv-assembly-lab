@@ -43,7 +43,9 @@ test('every page has its own Source and licences: the two warnings first, then t
     const text = fs.readFileSync(path.join(site, name), 'utf8'), [section] = /(?<=<section id="source-and-licences"[^>]*>\n)[^]*?(?=<\/section>)/.exec(text) ?? [''];
     assert.match(section, /^<p>Use trusted code only\. Keep secrets out of the guest\b/, name);
     assert.ok(section.includes(block), name);
-    assert.match(text, /<header[^]*<a [^>]*href="#source-and-licences"[^>]*>Source and licences<\/a>[^]*<\/header>/, name);
+    // The link stands beside Run, on each page that has the button, and not in the header.
+    assert.equal(/<div class="controls">(?:(?!<\/div>)[^])* data-run[ >](?:(?!<\/div>)[^])*<\/button><a class="source-link" href="#source-and-licences"[^>]*>Source and licences<\/a><\/div>/.test(text), / data-run[ >]/.test(text), name);
+    assert.doesNotMatch(/<header[^]*<\/header>/.exec(text)[0], /source-and-licences/, name);
   }
 });
 test('with an empty pin the course goes offline: one page, at every address, that needs no other file', () => {
@@ -71,10 +73,21 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
     // The check stops for any page that lacks a part of it, also for one with no Run button.
     for (const name of ['first-programs/stepping', 'first-programs/task', 'first-programs/more-practice', 'first-programs/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
-      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a class="header-source-link" href="#source-and-licences" data-source-link>Source and licences</a>']) {
+      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a>']) {
+        if (part.startsWith('<a ') && !/ data-run[ >]/.test(whole)) continue;
         assert.equal(whole.split(part).length, 2, `${name}: ${part.slice(0, 40)}`);
         fs.writeFileSync(file, whole.replace(part, ''));
         assert.throws(() => trial.check('html'), error => error.stderr.includes(`${name}/index.html`), `${name} without ${part.slice(0, 40)}`);
+      }
+      if (/ data-run[ >]/.test(whole)) {
+        // Without the link no other name, tag or place of Run gets the page past the check.
+        const bare = whole.replace('<a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a>', '');
+        for (const run of [/( data-run[^>]*>)[^<]+/, / data-run(?=[ >])/, /<button([^>]* data-run[^>]*>[^<]*)<\/button>/]) {
+          const changed = bare.replace(run, (all, one) => all.startsWith('<') ? `<a href="#"${one}</a>` : one ? one + 'Try it' : ' data-run hidden');
+          assert.notEqual(changed, bare);
+          fs.writeFileSync(file, changed);
+          assert.throws(() => trial.check('html'), error => error.stderr.includes(`${name}/index.html`), `${name}: ${run}`);
+        }
       }
       fs.writeFileSync(file, whole);
     }

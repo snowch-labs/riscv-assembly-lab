@@ -1130,11 +1130,14 @@ const layout = () => {
       await go('first-programs/stepping/'); await openStep(page, 'run');
       // The bar stands on the row of its line, also with the cursor on the empty line at the end.
       const bar = async line => assert.ok(await page.evaluate(line => {
+        const high = parseFloat(getComputedStyle(document.querySelector('[data-code]')).lineHeight);
         const bar = document.querySelector('[data-marker]').getBoundingClientRect(), code = document.querySelector('[data-code]'), numbers = document.querySelector('[data-numbers]').getBoundingClientRect();
-        return code.scrollTop === 0 && Math.abs(bar.top - code.getBoundingClientRect().top - (line - 1) * 24) < 1.5 && Math.abs(numbers.top - code.getBoundingClientRect().top) < 1.5 && Math.abs(bar.height - 24) < 1.5;
+        return code.scrollTop === 0 && Math.abs(bar.top - code.getBoundingClientRect().top - (line - 1) * high) < 1.5 && Math.abs(numbers.top - code.getBoundingClientRect().top) < 1.5 && Math.abs(bar.height - high) < 1.5 && code.scrollHeight <= code.clientHeight;
       }, line), `the bar is not on line ${line}`);
       await press(page, 'step-button'); await bar(6);
       await press(page, 'step-button'); await bar(7);
+      // A phone can make text larger. Then a line is higher than 24px.
+      for (const high of ['27.5px', '40px', '']) { await page.evaluate(high => { document.querySelector('.editor').style.lineHeight = high; }, high); await bar(7); }
       const cell = name => page.locator('.register', {hasText: new RegExp(`^${name}`)}).innerText();
       assert.match(await cell('t1'), /4\s*was 0/);
       await page.fill('[data-code]', given.replace('addi t2, t1, 1', 'addi t1, t1, 1'));
@@ -1741,24 +1744,31 @@ const layout = () => {
       await context.close();
     });
   }
-  await check('Source and licences is one closed line, and the link in the header opens it', async () => {
+  await check('Source and licences is one closed line, and no link to it is in the header', async () => {
     const {page, context, go} = await open(live ?? plain);
     for (const address of ['', 'first-programs/stepping/']) {
       await go(address);
       assert.equal(await page.locator('#source-and-licences').isVisible(), false);
-      await page.click('.header-actions a'); await page.waitForTimeout(100);
+      assert.equal(await page.locator('header').getByText('Source and licences').count(), 0);
+      await page.click('.source-details>summary'); await page.waitForTimeout(100);
       assert.ok(await page.locator('#source-and-licences').isVisible());
       assert.deepEqual(await page.evaluate(contrast), []);
       assert.ok((await page.evaluate(layout)).wide <= 0);
     }
-    if (live) {
-      // It leaves the learner's step as it is.
-      await page.reload(); await page.waitForSelector('article[data-ready]');
-      await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(450);
-      await page.click('.header-actions a'); await page.waitForTimeout(450);
-      assert.ok(await page.locator('#source-and-licences').isVisible());
-      assert.equal(await page.locator('.lesson-form').getAttribute('data-current'), 'run');
-    }
+    await context.close();
+  });
+  if (live) for (const width of WIDTHS) await check(`at ${width} px the link to Source and licences stands beside Run and leaves the lesson as it is`, async () => {
+    const {page, context, go} = await open(live, {viewport: {width, height: height(width)}}), link = page.getByRole('link', {name: 'Source and licences', exact: true}).locator('visible=true');
+    // The row of Run holds it, with room between the two, and it is high enough to tap.
+    const beside = async () => {
+      assert.equal(await link.count(), 1);
+      const place = await link.evaluate(node => { const row = node.closest('.controls'), run = [...row.querySelectorAll('button')].find(button => button.checkVisibility()).getBoundingClientRect(), box = node.getBoundingClientRect(); return {gap: box.left >= run.right + 6 || box.top >= run.bottom, high: box.height, edge: innerWidth - box.right}; });
+      assert.ok(place.gap && place.high >= 43.5 && place.edge >= 0, JSON.stringify(place));
+    };
+    for (const address of ['first-programs/task/', 'playground/', 'first-programs/first-program/']) { await go(address); await page.waitForTimeout(300); if (address.includes('first-program/')) { assert.equal(await link.count(), 1, 'in step 1'); await page.click('[data-step=run] .step-title button'); await page.waitForTimeout(450); } await beside(); }
+    await link.click(); await page.waitForTimeout(450);
+    assert.ok(await page.locator('#source-and-licences').isVisible());
+    assert.equal(await page.locator('.lesson-form').getAttribute('data-current'), 'run');
     await context.close();
   });
 

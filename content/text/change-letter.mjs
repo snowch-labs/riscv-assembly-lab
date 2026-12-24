@@ -48,12 +48,12 @@ export default {
   },
   run: 'Choose Step three times. Which rows of the Memory table change after line 10?',
   why: [
-    'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and leaves the rest of the register out.',
+    'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and ignores the other 56 bits.',
     'With an `sd` in line 10, 8 bytes would change: the 83 goes to the first, and zeros go to the other seven. The word has only 5 bytes, so the store would also reach what stands after the word.',
     'A program that should put a letter between two others has to move the later letters itself, one by one.',
   ],
   tries: ['Change the 0 in line 10 to 3. Which word stands in memory then? Decide first, then run the program.'],
-  takeaway: 'An `sb` changes one byte. Use a store that is as wide as the thing you want to change.',
+  takeaway: 'An `sb` changes one byte. Use a store that is as wide as the value you want to change.',
   fix: {
     goal: ['The program should turn the word cost into the word coat, so the third letter should change. At the end memory should hold coat. But the last letter is gone too.'],
     program: program('cost', `    la t1, word

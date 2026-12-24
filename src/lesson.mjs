@@ -69,7 +69,10 @@ const say = text => { if (isLesson) $('announce').textContent = text; };
 
 function draw() {
   answer.draw(fixing() ? fix : null, record);
+  // Reset can bring back the bar over the program. The line in work keeps its place on the screen.
+  const working = document.activeElement === code, top = working && code.getBoundingClientRect().top;
   $('reset').hidden = same(code.value, given[record.mode]);
+  if (working) scrollBy({top: code.getBoundingClientRect().top - top, behavior: 'instant'});
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
   $('run').textContent = fixing() ? 'Run and check' : 'Run';

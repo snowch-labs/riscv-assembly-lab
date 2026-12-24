@@ -45,7 +45,7 @@ ${ENDING}`,
   why: [
     'Words such as `mv` are short forms. The assembler replaces each short form with an instruction that the processor has.',
     {table: {head: ['You write', 'The processor gets'], rows: [['a `li` with a small number', 'an `addi` that adds to `x0`'], ['`mv`', 'an `addi` that adds 0'], ['`neg`', 'a `sub` that starts from `x0`'], ['`j`', 'a `jal` with `x0` for the way back']]}},
-    'The register `x0` makes these short forms possible. This register always holds 0, and a number that a program puts there is lost. So `x0` is a good place for what nobody needs, such as the way back of a `j` instruction.',
+    'The register `x0` makes these short forms possible. This register always holds 0, and a number that a program puts there is lost. So `x0` is a good place for a number that the program does not need, such as the way back of a `j` instruction.',
   ],
   tries: ['Change `neg` in line 6 to `not` and look at the table again. Which instruction does the processor get now?'],
   takeaway: 'A short form is an ordinary instruction, often with `x0` or a 0 in one place.',

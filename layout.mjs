@@ -41,7 +41,7 @@ ${SHELL.map(file => `<link rel="stylesheet" href="${up}app/shell/${file}">`).joi
 <a class="skip" href="#main">Skip to the content</a>
 <header class="site-header">
 <a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span>${esc(course.name)}</span></a>
-<div class="header-actions"><a class="header-source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<div class="header-actions"></div>
 </header>
 <main id="main" tabindex="-1"${main ? ` class="${main}"` : ''}>
 ${body}
@@ -155,7 +155,7 @@ ${list(chapter, '')}`});
 const toPlayground = up => `<p class="lesson-again needs-runtime"><a class="to-playground" href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. The program on this page does not change.</span></p>`;
 function editor(source) {
   const rows = source.replace(/\n$/, '').split('\n').length;
-  return `<div class="editor"><div class="marker" data-marker hidden></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
+  return `<div class="editor"><div class="marks" aria-hidden="true"><div class="marker" data-marker hidden>\n</div></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
 <textarea id="program" data-code wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" rows="${rows}">
 ${esc(source)}</textarea></div>`;
 }
@@ -169,7 +169,7 @@ function choice({value, label, output}) {
 const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
 <p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
 <div class="needs-runtime">
-<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button></div>
+<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
 <p class="run-status" data-status role="status"></p>
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>

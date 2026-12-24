@@ -17,7 +17,6 @@ import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp} from './messages.mjs';
 
-const LINE = 24;                          // the editor's line height in course-parts.css
 const PATIENCE = 3000;                    // how long Next round and Leave the loop go on, in milliseconds
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
 const NAME = Object.fromEntries(Object.entries(REGISTER).reverse().map(([name, number]) => [number, name]));
@@ -105,24 +104,32 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
   const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
 
+  // The marks, the line numbers and the program grow with the text, because a phone can make it
+  // larger: a mark stands on line breaks, and the program is as high as the numbers beside it.
+  const frame = mark => { const box = element('div', 'marks'); box.setAttribute('aria-hidden', 'true'); mark.textContent = '\n'; mark.replaceWith(box); box.append(mark); return box; };
+  // A page that the browser kept from before has its mark in the editor itself.
+  if (!ui.marker.closest('.marks')) frame(ui.marker);
+  const stand = (mark, line) => mark.parentElement.replaceChildren('\n'.repeat(Math.max(0, line - 1)), mark);
+  ui.code.rows = 1;
   // The lines that a lesson asks for, marked until its program has run or been changed. `tried`: it has run.
   let tried = false;
   const given = ui.code.value, looks = (focus ?? []).map(line => {
     const node = element('div', 'marker is-look');
-    node.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
-    ui.marker.before(node);
+    ui.marker.parentElement.before(node);
+    frame(node);
+    stand(node, line);
     return node;
   });
   function drawEditor() {
-    const count = text().replace(/\n$/, '').split('\n').length, line = next || error, look = !tried && !line && text() === given;
-    ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n');
+    const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), line = next || error, look = !tried && !line && text() === given;
+    ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n') + (last ? '\n\n' : '');
     // The end of the text is a line of its own. Without room for it, the text moves up when the
     // cursor goes there, and the numbers and the bar are then beside the wrong lines.
-    ui.code.style.height = text().split('\n').length * LINE + (ui.code.scrollWidth > ui.code.clientWidth ? 16 : 0) + 'px';
+    ui.numbers.style.paddingBottom = ui.code.scrollWidth > ui.code.clientWidth ? '16px' : '';
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
     for (const node of looks) node.hidden = !look;
-    ui.marker.style.top = `calc(.6rem + ${(line - 1) * LINE}px)`;
+    stand(ui.marker, line);
     drawLoopButtons();
   }
   // Next round shows for a program with a loop, and Leave the loop while it is in one. The focus
