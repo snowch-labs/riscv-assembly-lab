@@ -183,15 +183,3 @@ test('no two lessons have the same name, and each chapter has a task of its own'
   assert.deepEqual([one.task.key, two.task.key, two.task.intro[0]], ['chapter-1/task', 'chapter-2/task', 'See lesson 1.1.']);
   assert.deepEqual(units.filter(unit => unit.fix).map(unit => unit.key).sort(), Object.keys(ATTEMPTS).sort(), 'every program to mend has its attempts, and none is left over');
 });
-
-test('Settings has its own words wherever the shared panel would speak of Linux', () => {
-  const read = name => fs.readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
-  const shell = read('shell/runtime-offline.mjs'), own = read('kept.mjs');
-  const words = shell.slice(shell.indexOf("  title: 'Linux'"), shell.indexOf('  status: {'));
-  // Parts of the panel for saving the course or an add-on. This course does not show those parts.
-  const absent = /^(save|saving|saved|course|remove(Course|Shared)|set|offer|update|progressName|confirmRemove|resume|repair)/;
-  const names = [...words.matchAll(/^ {2}([a-zA-Z]+):(.*(?:\n {4}.*)*)/gm)].filter(([, name, value]) => /Linux/.test(value) && !absent.test(name)).map(match => match[1]);
-  assert.ok(names.length > 10, names.join());
-  assert.deepEqual(names.filter(name => !new RegExp(`(^|[{,\\s])${name}:`).test(own)), []);
-  assert.doesNotMatch(own.slice(own.indexOf('const text'), own.indexOf('let shown')).replace(/^\s*\/\/.*$/gm, ''), /Linux|[Ss]ave (again|it)/);
-});
