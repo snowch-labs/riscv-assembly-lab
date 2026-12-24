@@ -7,7 +7,7 @@ export default {
   objective: 'Choose how a comparison reads the bits.',
   hex: true,
   intro: [
-    'In lesson {carry} you compared two numbers with `sltu` which reads both numbers as unsigned.',
+    'The instruction `sltu` compares two numbers and reads both as unsigned.',
     'The instruction `slt` asks the same question, but it reads both numbers as signed. For `slt` a number is negative when its leftmost bit is 1.',
   ],
   program: asm`

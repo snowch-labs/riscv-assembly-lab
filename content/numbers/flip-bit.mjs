@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'You can look at a bit and switch a bit on. Two jobs are left: turn a bit round, and switch a bit off.',
-    'The instruction `xori` works bit by bit, as `andi` does. A bit of its answer is 1 when that bit is 1 in one of the numbers and 0 in the other.',
+    'The instruction `xori` works bit by bit. A bit of its answer is 1 when that bit is 1 in one of the numbers and 0 in the other.',
   ],
   program: asm`
 .text
