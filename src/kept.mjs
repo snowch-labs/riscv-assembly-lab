@@ -29,7 +29,7 @@ const text = {
   siteUnread: 'The site did not say whether this version can still be used.',
   siteUnreachable: 'The site could not be reached.',
   keep: 'Keep the files, so that programs start sooner next time',
-  kept: bytes => `Kept on this device: ${size(bytes)}.${whole() ? ' Your next run uses these files.' : ''}`,
+  kept: bytes => `Kept on this device: ${size(bytes)}.${whole() && !panel.state.damaged && !panel.state.bad ? ' Your next run uses these files.' : ''}`,
   onDevice: bytes => `On this device: ${size(bytes)}.`,
   verifyKept: 'Check the files', verify: 'Check the files',
   verifiedKept: 'Every file was checked and is undamaged.', verified: 'Every file was checked and is undamaged.',

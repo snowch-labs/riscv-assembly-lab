@@ -266,17 +266,15 @@ const layout = () => {
     assert.equal(await page.textContent('#course-reset-question'), 'Start RISC-V Assembly again? This clears your programs, your answers and the done marks in 1 lesson or task. ' +
       'Your programs in the playground, your settings and other courses stay.');
     await page.click('#course-reset-confirm'); await page.waitForSelector('.course-reset-notice');
-    assert.equal(await page.locator('li.is-done').count(), 0);
     assert.deepEqual(Object.keys(await all()), ['riscv-assembly:playground']);
     await page.goBack(); await page.waitForTimeout(500);
     assert.equal(await page.locator('[name=guess]:checked').count(), 0, 'Back shows the lesson as new');
+    await go('first-programs/'); assert.equal(await page.locator('li[data-lesson].is-done').count(), 0);
     await go(''); await page.click('#app-status-open');
     assert.equal(await page.textContent('#course-reset-start'), 'Bring my work back');
     await page.click('#course-reset-start');
-    // A failure here says what the page and the browser hold, so that it explains itself.
-    await page.waitForSelector('li.is-done').catch(async () => { throw new Error('The work did not come back: ' + await page.evaluate(() => JSON.stringify({
-      ready: document.readyState, open: document.querySelector('#app-status-dialog')?.open, note: document.querySelector('#course-reset-note')?.textContent, start: document.querySelector('#course-reset-start')?.textContent,
-      notice: document.querySelector('.course-reset-notice')?.textContent, marks: document.querySelectorAll('li.is-done').length, address: location.href, local: {...localStorage}, item: document.querySelector('li[data-lesson]')?.outerHTML, session: {...sessionStorage}}))); });
+    await page.waitForFunction(() => localStorage.getItem('riscv-assembly:lesson:first-programs/first-program'));
+    await go('first-programs/'); await page.waitForSelector('li[data-lesson].is-done');
     assert.deepEqual(await all(), before);
     for (const width of WIDTHS) {
       await page.setViewportSize({width, height: height(width)}); await page.click('#app-status-open'); await page.click('#course-reset-start');
