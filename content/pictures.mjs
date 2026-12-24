@@ -23,7 +23,7 @@ export const MEMORY = picture(142, 'The processor has registers, such as t0 and 
   ...['t0', 't1'].map((name, i) => text('pic-name', 38, 60 + 40 * i, name, 'end') + box(46, 40 + 40 * i, 70, 30)),
   ...['…', 250, '…'].map((value, i) => box(222, 34 + 32 * i, 86, 32, value)), text('pic-name', 214, 87, 'price', 'end'));
 
-export const LIST = picture(82, 'Three numbers stand side by side in memory: 110, 98 and 125. Each number takes 8 bytes. The name heights marks the place of the first number.',
+export const LIST = picture(82, 'Three numbers stand straight after each other in memory: 110, 98 and 125. Each number takes 8 bytes. The name heights marks the place of the first number.',
   'The name `heights` marks the place of the first number.',
   text('pic-name', 10, 18, 'heights', 'start'), ...[110, 98, 125].map((value, i) => box(10 + 100 * i, 26, 100, 32, value) + text('note', 60 + 100 * i, 76, '8 bytes')));
 
@@ -32,4 +32,4 @@ export const ROOM = picture(82, 'Four bytes with the name room hold 0 each. Stra
   text('pic-name', 10, 18, 'room', 'start'), text('pic-name', 154, 18, 'price', 'start'), ...[0, 0, 0, 0].map((value, i) => box(10 + 36 * i, 26, 36, 32, value)), box(154, 26, 156, 32, 45), text('note', 82, 76, '4 bytes'), text('note', 232, 76, '8 bytes'));
 
 export const REGISTER_BITS = instruction(11, 7, 'The 32 bits of the instruction in a row, bit 31 on the left and bit 0 on the right. The five bits 7 to 11 are marked.', 'Lines 11 and 12 cut out the five marked bits.');
-export const TOP_BITS = instruction(31, 20, 'The 32 bits of the instruction in a row, with bit 0 on the right. The top twelve bits, 20 to 31, are marked.', 'The marked bits hold the number, and the other bits hold everything else.');
+export const TOP_BITS = instruction(31, 20, 'The 32 bits of the instruction in a row, with bit 0 on the right. The top twelve bits, 20 to 31, are marked.', 'The marked bits hold the number. The other bits say which instruction it is, and which registers it uses.');
