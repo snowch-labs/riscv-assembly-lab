@@ -83,7 +83,7 @@ function draw() {
   end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
   $('run').hidden = Boolean(stepOnly) && !fixing();
-  $('to-playground').href = address($('to-playground'), id, code.value);
+  $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
   const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;

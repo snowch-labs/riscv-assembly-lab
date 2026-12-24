@@ -50,8 +50,9 @@ export const fileName = name => (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').
 
 // The way from a lesson to the playground. The program goes along in the address, so
 // nothing of the lesson's own work is touched, and a new tab works too.
-export const address = (link, from, program) => link.getAttribute('href').split('#')[0] + '#' + new URLSearchParams({from, program});
+// `fixing` says that it is the program of a lesson's last step, whose goal goes along too.
+export const address = (link, from, program, fixing) => link.getAttribute('href').split('#')[0] + '#' + new URLSearchParams({from, ...(fixing && {part: 'fix'}), program});
 export function arrived(hash) {
   const said = new URLSearchParams(hash.slice(1)), from = said.get('from'), source = said.get('program');
-  return from && source !== null ? {from, source} : null;
+  return from && source !== null ? {from, source, ...(said.get('part') === 'fix' && {part: 'fix'})} : null;
 }

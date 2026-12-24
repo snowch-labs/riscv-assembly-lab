@@ -73,8 +73,10 @@ function show(program, stored = program.source) {
   settle();
   $('name-form').hidden = true;
   const challenge = challengeOf(program), lesson = lessons[program.from], goal = $('goal');
-  goal.hidden = !challenge;
-  if (challenge) goal.replaceChildren(...document.getElementById(challenge.id).content.cloneNode(true).childNodes);
+  // What the program should do: a challenge's words, or those of the task or the last step that it came from.
+  const words = document.getElementById(challenge?.id ?? (lesson?.asks || program.part === 'fix' ? `goal-${program.from}` : ''));
+  goal.hidden = !words;
+  goal.replaceChildren(...words?.content.cloneNode(true).childNodes ?? []);
   $('back').hidden = !lesson;
   if (lesson) { $('back').firstElementChild.href = lesson.href; $('back').firstElementChild.textContent = `Back to ${lesson.name}`; }
   bench.load(program.source, program.id);
@@ -191,7 +193,8 @@ function mount() {
   if (brought) history.replaceState(null, '', location.pathname);
   if (brought && lessons[brought.from]) {
     const same = programs.find(item => item.from === brought.from && item.source === brought.source);
-    if (same) { show(same); save(); } else create(lessons[brought.from].title, brought.source, {from: brought.from});
+    const {from, source, part} = brought;
+    if (same) { show({...same, part}); save(); } else create(lessons[from].title, source, {from, part});
   } else show(programs.find(item => item.id === open) ?? programs[0] ?? {id: newId(), name: 'My program', source: blank});
 }
 

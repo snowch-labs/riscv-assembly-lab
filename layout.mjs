@@ -286,8 +286,16 @@ ${plain(part.code)}`).join('\n')}
 export function playgroundPage(course) {
   const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean).map(unit => {
     const title = isTask(unit) ? `Chapter ${chapter.number} task` : unit.kind === 'lesson' ? `Lesson ${unit.number}` : `Chapter ${chapter.number} more practice`;
-    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`}];
+    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`, ...(unit.kind !== 'lesson' && {asks: true})}];
   })));
+  // The words that go along with a program from a task, a practice page or a lesson's last step.
+  const brought = course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(unit => unit?.fix)).map(unit => {
+    const {title, name, href} = lessons[unit.key];
+    // A task's first paragraphs may say what it needs. A lesson's belong to its example.
+    const lesson = unit.kind === 'lesson', words = [...lesson ? [] : unit.intro, ...unit.fix.goal.slice(0, unit.fix.along)];
+    const page = lesson ? `the last step of <a href="${href}">Lesson ${unit.number}</a>` : `the <a href="${href}">${unit.kind === 'practice' ? `practice page of ${name.replace(' more practice', '')}` : name}</a>`;
+    return `<template id="goal-${unit.key}"><h2>${esc(title)}</h2>\n${blocks(words)}\n<p class="small">This page runs your program and does not check it${unit.memory ? ', and it does not show memory' : ''}. To check the program, copy it to ${page}.</p></template>`;
+  });
   const run = runCard({registers: ['named'], output: true, status: true}, {check: true, sentence: ' You can read the challenges.',
     extra: '<p class="onward"><button type="button" class="primary" data-next hidden>Next challenge</button></p>\n',
     order: '<button type="button" class="run-button primary" data-run>Run</button><button type="button" class="step-button" data-step-button>Step</button>'});
@@ -297,7 +305,7 @@ export function playgroundPage(course) {
 <p class="lead">${rich(play.lead)}</p>
 <div class="play" data-playground>
 <div class="play-file needs-runtime"><label for="programs">Program</label> <select id="programs" data-programs></select><button type="button" data-new>New</button></div>
-<section class="play-goal needs-runtime" data-goal tabindex="-1" aria-label="Challenge" hidden></section>
+<section class="play-goal needs-runtime" data-goal tabindex="-1" aria-label="What the program should do" hidden></section>
 <div class="play-card play-code needs-runtime">
 <section class="lesson-code" aria-label="Program">
 <div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
@@ -327,5 +335,6 @@ ${bullets(play.can)}
 <p>The playground cannot do these things yet:</p>
 ${bullets(play.cannot)}
 ${play.challenges.map(item => `<template id="${item.id}"><h2>${esc(item.title)}</h2>\n${goal(item)}</template>`).join('\n')}
+${brought.join('\n')}
 <script type="application/json" data-playground-data>${JSON.stringify({blank: play.blank, lessons, challenges: play.challenges.map(({id, title, fix}) => ({id, title, fix}))}).replace(/</g, '\\u003c')}</script>`});
 }
