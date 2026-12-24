@@ -1799,6 +1799,19 @@ const layout = () => {
       await context.close();
     }
   });
+  if (live) await check('playground: the calculator leaves Run, Step and the registers in view', async () => {
+    for (const viewport of [{width: 820, height: 1180}, {width: 1024, height: 768}, {width: 1280, height: 800}, {width: 1440, height: 900}]) {
+      const {page, context, go} = await open(live, {viewport});
+      await go('playground/');
+      await page.click('#calculator-open'); await page.waitForSelector('#calculator[open]');
+      const hidden = await page.evaluate(() => {
+        const box = document.querySelector('#calculator').getBoundingClientRect();
+        return ['[data-run]', '[data-step-button]', '[data-registers]'].map(name => [name, document.querySelector(name)]).filter(([, node]) => { const {left, right, top, bottom, width} = node?.getBoundingClientRect() ?? {}; return !width || Math.min(right, box.right) - Math.max(left, box.left) > 0 && Math.min(bottom, box.bottom) - Math.max(top, box.top) > 0; }).map(([name]) => name);
+      });
+      assert.deepEqual(hidden, [], JSON.stringify(viewport));
+      await context.close();
+    }
+  });
   await check('Source and licences is one closed line, and no link to it is in the header', async () => {
     const {page, context, go} = await open(live ?? plain);
     for (const address of ['', 'first-programs/stepping/']) {

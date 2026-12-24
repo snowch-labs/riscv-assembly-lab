@@ -9,7 +9,8 @@ import {KEY as PROGRAMS, join} from './programs.mjs';
 import {isWork} from './records.mjs';
 
 mountHeaderControls({themeKey: 'riscv-assembly:theme'});
-mountCalculator();
+// In the playground Run, Step and the registers stand on the right.
+mountCalculator({side: document.querySelector('[data-playground]') ? 'left' : 'right'});
 // Shown only while the part that saves the course cannot be loaded.
 const missing = document.createElement('p');
 missing.id = 'course-status';
