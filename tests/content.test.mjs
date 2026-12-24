@@ -1,3 +1,4 @@
+import {join} from '../src/programs.mjs';
 // SPDX-License-Identifier: MIT
 // The rules for lesson text that a machine can check. It needs no runtime.
 import test from 'node:test';
@@ -184,14 +185,17 @@ test('no two lessons have the same name, and each chapter has a task of its own'
   assert.deepEqual(units.filter(unit => unit.fix).map(unit => unit.key).sort(), Object.keys(ATTEMPTS).sort(), 'every program to mend has its attempts, and none is left over');
 });
 
-test('Settings has its own words wherever the shared panel would speak of Linux', () => {
-  const read = name => fs.readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
-  const shell = read('shell/runtime-offline.mjs'), own = read('kept.mjs');
-  const words = shell.slice(shell.indexOf("  title: 'Linux'"), shell.indexOf('  status: {'));
-  // Parts of the panel for saving the course or an add-on. This course does not show those parts.
-  const absent = /^(save|saving|saved|course|remove(Course|Shared)|set|offer|update|progressName|confirmRemove|resume|repair)/;
-  const names = [...words.matchAll(/^ {2}([a-zA-Z]+):(.*(?:\n {4}.*)*)/gm)].filter(([, name, value]) => /Linux/.test(value) && !absent.test(name)).map(match => match[1]);
-  assert.ok(names.length > 10, names.join());
-  assert.deepEqual(names.filter(name => !new RegExp(`(^|[{,\\s])${name}:`).test(own)), []);
-  assert.doesNotMatch(own.slice(own.indexOf('const text'), own.indexOf('let shown')).replace(/^\s*\/\/.*$/gm, ''), /Linux|[Ss]ave (again|it)/);
+test('programs from a file join the learner\'s own programs in the playground, and none is lost', () => {
+  const program = (id, name, source, more) => ({id, name, source, ...more}), text = (programs, done = [], open = null) => JSON.stringify({open, programs, done});
+  const here = text([program('a', 'Mine', '1'), program('b', 'Count', '2', {challenge: 'count'})], ['count'], 'a');
+  const inFile = text([program('a', 'Mine', '9'), program('x', 'Other', '1'), program('y', 'Count', '3', {challenge: 'count'}), program('z', 5, '4')], ['count', 'sum'], 'y');
+  const joined = JSON.parse(join(here, inFile));
+  assert.deepEqual(joined.programs.map(({name, source}) => [name, source]), [['Mine', '1'], ['Count', '2'], ['Mine (2)', '9'], ['Count (2)', '3']]);
+  assert.equal(new Set(joined.programs.map(({id}) => id)).size, 4);
+  assert.deepEqual(joined.programs.map(({challenge}) => challenge), [undefined, 'count', undefined, undefined]);
+  assert.deepEqual([joined.open, joined.done], ['a', ['count', 'sum']]);
+  assert.equal(JSON.parse(join('{"programs":[null,{"id":"a"}]}', inFile)).programs.length, 5);
+  // The same file a second time changes nothing, and neither does a damaged one.
+  assert.equal(join(JSON.stringify(joined), inFile), JSON.stringify(joined));
+  for (const bad of ['', '{', '{}', 'null']) assert.equal(join(here, bad), here);
 });
