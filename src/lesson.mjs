@@ -100,11 +100,11 @@ function bring(mode) {
 const button = (words, more, act) => {
   const node = document.createElement('button'), line = document.createElement('p');
   node.type = 'button';
-  node.className = 'quiet';
+  node.className = 'lesson-quiet';
   node.textContent = words;
   if (more) node.append(Object.assign(document.createElement('span'), {className: 'visually-hidden', textContent: more}));
   node.addEventListener('click', act);
-  line.className = 'again';
+  line.className = 'lesson-again';
   line.append(node);
   return node;
 };

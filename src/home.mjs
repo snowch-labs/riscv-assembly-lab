@@ -62,7 +62,7 @@ const show = () => course ? showCourse(JSON.parse(course.textContent)) : showLes
 if (globalThis.document) {
   const here = show();
   // The part that the card leads to is open, once, when the page opens.
-  if (here) for (const part of document.querySelectorAll('main > details.part')) part.open = Boolean(part.querySelector(`[data-chapter="${here.folder}"]`));
+  if (here) for (const part of document.querySelectorAll('main > details.home-part')) part.open = Boolean(part.querySelector(`[data-chapter="${here.folder}"]`));
   addEventListener('storage', event => { if (isRecord(event.key)) show(); });
   available().then(found => document.documentElement.classList.toggle('can-run', Boolean(found)));
 }

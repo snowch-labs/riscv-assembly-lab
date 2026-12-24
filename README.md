@@ -104,6 +104,7 @@ A deploy stops while `shell.json` names a revision that is not on that project's
 | `src/start-times.mjs` | The start times at the end of the Code runner panel |
 | `src/shell/`, `shell.json`, `shell.mjs` | The header, Settings and the code runner of the [shared project](https://github.com/snowch-labs/course-and-lab-shared), unchanged, the revision they are from, and the command that takes them from another revision |
 | `src/header.mjs`, `src/kept.mjs` | Put the shared header and Settings on every page. Settings shows the runtime's files that the browser keeps, removes them, and starts the course again. Files of an older version go by themselves after a run |
+| `src/riscv.css` | The looks of the parts that only this course has. Everything else comes from the shared `course-parts.css`, and a check on every pull request keeps it so |
 | `src/steps.mjs` | Shows a lesson as four steps |
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
 | `src/playground.mjs`, `src/programs.mjs` | The playground page, and the learner's own programs, kept in the browser |

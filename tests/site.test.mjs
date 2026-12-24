@@ -43,7 +43,7 @@ test('every page has its own Source and licences: the two warnings first, then t
     const text = fs.readFileSync(path.join(site, name), 'utf8'), [section] = /(?<=<section id="source-and-licences"[^>]*>\n)[^]*?(?=<\/section>)/.exec(text) ?? [''];
     assert.match(section, /^<p>Use trusted code only\. Keep secrets out of the guest\b/, name);
     assert.ok(section.includes(block), name);
-    assert.match(text, /<header[^]*<a href="#source-and-licences"[^>]*>Source and licences<\/a>[^]*<\/header>/, name);
+    assert.match(text, /<header[^]*<a [^>]*href="#source-and-licences"[^>]*>Source and licences<\/a>[^]*<\/header>/, name);
   }
 });
 test('with an empty pin the course goes offline: one page, at every address, that needs no other file', () => {
@@ -71,7 +71,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
     // The check stops for any page that lacks a part of it, also for one with no Run button.
     for (const name of ['first-programs/stepping', 'first-programs/task', 'first-programs/more-practice', 'first-programs/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
-      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a href="#source-and-licences" data-source-link>Source and licences</a>']) {
+      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a class="header-source-link" href="#source-and-licences" data-source-link>Source and licences</a>']) {
         assert.equal(whole.split(part).length, 2, `${name}: ${part.slice(0, 40)}`);
         fs.writeFileSync(file, whole.replace(part, ''));
         assert.throws(() => trial.check('html'), error => error.stderr.includes(`${name}/index.html`), `${name} without ${part.slice(0, 40)}`);
@@ -88,13 +88,13 @@ test('the home page has every chapter of the plan in order, and only a chapter w
   assert.deepEqual(live.map(({folder}) => folder), COURSE.chapters.map(({folder}) => folder));
   assert.deepEqual([...text.matchAll(/<li><a href="([^"]+)\/" data-chapter="([^"]+)">/g)].map(([, href, folder]) => { assert.equal(href, folder); return folder; }), live.map(({folder}) => folder));
   const waiting = planned.map((item, i) => ({...item, number: i + 1})).filter(({folder}) => !live.some(item => item.folder === folder));
-  assert.deepEqual([...text.matchAll(/<li><span class="n"><span class="visually-hidden">Chapter <\/span>(\d+)<\/span> <span class="name">([^<]+)<\/span> <span class="state">Planned<\/span><\/li>/g)].map(([, number, title]) => [Number(number), title]),
+  assert.deepEqual([...text.matchAll(/<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter <\/span>(\d+)<\/span> <span class="what">([^<]+)<\/span> <span class="state">Planned<\/span><\/span><\/li>/g)].map(([, number, title]) => [Number(number), title]),
     waiting.map(({number, title}) => [number, title]));
-  assert.equal(text.match(/<details class="part" open>/g).length, 1);
+  assert.equal(text.match(/<details class="home-part" open>/g).length, 1);
   // Every part is in one list and has the same form, whether its chapters are ready or not.
-  assert.deepEqual([...text.matchAll(/<summary><span class="n"><span class="visually-hidden">Part <\/span>(\d+)<\/span> <h3>([^<]+)<\/h3><\/summary>\n<p class="part-summary">[^\n]+<\/p>\n<ul class="chapters">/g)].map(([, number, title]) => [Number(number), title]),
+  assert.deepEqual([...text.matchAll(/<summary><span><span class="home-label">Part (\d+)<\/span> <h3>([^<]+)<\/h3><\/span><\/summary>\n<p class="home-small">[^\n]+<\/p>\n<ol class="home-rows">/g)].map(([, number, title]) => [Number(number), title]),
     COURSE.plan.map(({title}, i) => [i + 1, title]));
-  assert.equal(text.match(/<details class="part"/g).length, COURSE.plan.length);
+  assert.equal(text.match(/<details class="home-part"/g).length, COURSE.plan.length);
   // The lessons are data here, in order, and each is a link on its chapter's page.
   const data = JSON.parse(/<script type="application\/json" data-course>([^<]*)<\/script>/.exec(text)[1]);
   assert.deepEqual(data.map(({folder, number}) => [folder, number]), COURSE.chapters.map(({folder, number}) => [folder, number]));
@@ -104,7 +104,7 @@ test('the home page has every chapter of the plan in order, and only a chapter w
   }
   assert.doesNotMatch(text, /<li data-lesson/);
   // The optional parts stand last, under one word.
-  assert.deepEqual(text.split('<p class="eyebrow extra">Optional</p>').map(piece => piece.split('<details class="part"').length - 1), [false, true].map(optional => COURSE.plan.filter(part => Boolean(part.optional) === optional).length));
+  assert.deepEqual(text.split('<p class="home-label home-optional">Optional</p>').map(piece => piece.split('<details class="home-part"').length - 1), [false, true].map(optional => COURSE.plan.filter(part => Boolean(part.optional) === optional).length));
   // What the course is for stands once, in the introduction.
   assert.doesNotMatch(text, /What you will learn/);
 });
@@ -131,7 +131,7 @@ test('a chapter task leads to more practice, and past it to the next chapter', (
   for (const [i, chapter] of COURSE.chapters.entries()) {
     const text = fs.readFileSync(path.join(out, chapter.folder, chapter.task.folder, 'index.html'), 'utf8'), next = COURSE.chapters[i + 1];
     assert.equal(text.split('Next: more practice (optional)</a>').length, 3);
-    assert.equal(text.split(`<a href="../../${next?.folder}/">Or go on to Chapter ${next?.number}</a>`).length, next ? 3 : 1);
+    assert.equal(text.split(`<a class="past" href="../../${next?.folder}/">Or go on to Chapter ${next?.number}</a>`).length, next ? 3 : 1);
     if (!next) assert.doesNotMatch(text, /Or go on to/);
   }
 });
@@ -139,7 +139,7 @@ test('the practice page leads on to the next chapter, or back to its own, and ne
   for (const [i, chapter] of COURSE.chapters.entries()) {
     const text = fs.readFileSync(path.join(out, chapter.folder, (chapter.second ?? chapter.practice).folder, 'index.html'), 'utf8'), next = COURSE.chapters[i + 1];
     if (chapter.second) assert.match(fs.readFileSync(path.join(out, chapter.folder, chapter.practice.folder, 'index.html'), 'utf8'), /Next: more practice \(optional\)<\/a>/);
-    const [, href, words] = /data-done[^]*?<a class="button" href="([^"]+)">([^<]+)</.exec(text);
+    const [, href, words] = /data-done[^]*?<a class="button primary" href="([^"]+)">([^<]+)</.exec(text);
     assert.deepEqual([href, words], next ? [`../../${next.folder}/`, `Next: Chapter ${next.number}: ${next.title}`] : ['../', `Back to Chapter ${chapter.number}`]);
     assert.ok(text.includes(`<a href="${href}">${words}</a></nav>`));
   }
