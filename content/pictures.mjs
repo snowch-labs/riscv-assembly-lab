@@ -8,7 +8,7 @@ const picture = (height, label, caption, ...parts) => ({picture: {label, caption
 // The 32 bits of an instruction, with the bits `high` to `low` marked.
 const instruction = (high, low, label, caption) => {
   const at = bit => 2 + (31 - bit) * 9.875, left = at(high), right = at(low - 1), middle = (left + right) / 2;
-  return picture(76, label, caption, `<rect class="box" x="2" y="28" width="316" height="28"/><rect class="box is-marked" x="${left}" y="28" width="${right - left}" height="28"/>`,
+  return picture(79, label, caption, `<rect class="box" x="2" y="28" width="316" height="28"/><rect class="box is-marked" x="${left}" y="28" width="${right - left}" height="28"/>`,
     ...Array.from({length: 31}, (_, i) => `<path class="tick" d="M${at(30 - i)} 28V56"/>`),
     text('note', middle, 19, `bits ${low} to ${high}`), high < 31 ? text('note', 2, 73, 'bit 31', 'start') : '', text('note', 318, 73, 'bit 0', 'end'));
 };
