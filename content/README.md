@@ -125,7 +125,7 @@ page with more practice.
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
-| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, and `registers` if they are not those of the example |
+| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.

@@ -809,9 +809,10 @@ const layout = () => {
       const [first, second] = COURSE.chapters, lesson = first.lessons.find(item => item.id === 'add');
       for (const key of [first.task, second.practice].map(unit => `${unit.key}/`)) {
         await go(key);
-        const wanted = await plainly(page.locator('[data-fix-goal]'));
+        const wanted = [await plainly(page.locator('.intro')), await plainly(page.locator('[data-fix-goal]'))];
         await bring();
-        assert.ok((await plainly(goal)).includes(wanted), key);
+        const words = await plainly(goal);
+        for (const part of wanted) assert.ok(words.includes(part), key);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, key);
         assert.equal(new URL(await goal.locator('a').last().evaluate(node => node.href)).pathname.endsWith(key), true);
       }

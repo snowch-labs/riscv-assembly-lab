@@ -291,7 +291,10 @@ export function playgroundPage(course) {
   // The words that go along with a program from a task, a practice page or a lesson's last step.
   const brought = course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(unit => unit?.fix)).map(unit => {
     const {title, name, href} = lessons[unit.key];
-    return `<template id="goal-${unit.key}"><h2>${esc(title)}</h2>\n${blocks(unit.fix.goal)}\n<p class="small">This page runs your program and does not check it. To check the program, copy it to ${unit.kind === 'lesson' ? '' : 'the '}<a href="${href}">${unit.kind === 'practice' ? `practice page of ${name.replace(' more practice', '')}` : name}</a>.</p></template>`;
+    // A task's first paragraphs may say what it needs. A lesson's belong to its example.
+    const lesson = unit.kind === 'lesson', words = [...lesson ? [] : unit.intro, ...unit.fix.goal.slice(0, unit.fix.along)];
+    const page = lesson ? `the last step of <a href="${href}">Lesson ${unit.number}</a>` : `the <a href="${href}">${unit.kind === 'practice' ? `practice page of ${name.replace(' more practice', '')}` : name}</a>`;
+    return `<template id="goal-${unit.key}"><h2>${esc(title)}</h2>\n${blocks(words)}\n<p class="small">This page runs your program and does not check it${unit.memory ? ', and it does not show memory' : ''}. To check the program, copy it to ${page}.</p></template>`;
   });
   const run = runCard({registers: ['named'], output: true, status: true}, {check: true, sentence: ' You can read the challenges.',
     extra: '<p class="onward"><button type="button" class="primary" data-next hidden>Next challenge</button></p>\n',
