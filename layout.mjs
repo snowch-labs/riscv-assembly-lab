@@ -252,7 +252,7 @@ ${run}
 ${done}
 </div>`;
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lesson.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>${place}</span></p>
-<article data-lesson="${key}">
+<article data-lesson="${key}"${isTask(unit) ? ` data-parts="${all.map(part => part.key).join(' ')}"` : ''}>
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
 <div class="intro">
 ${blocks(unit.intro)}
