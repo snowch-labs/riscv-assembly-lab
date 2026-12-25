@@ -1065,12 +1065,13 @@ const layout = () => {
           await page.fill('[data-code]', given.replace(mark, line)); await press(page, 'run');
         }
         await link.click();
-        assert.match(await answer.innerText(), /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
+        // A page whose program needs mending shows the lines that change, and any other page a whole program.
+        assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        await three(unit.fix.program.includes('# Your code here') ? '# Your code here' : '# Write your program here');
+        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)));
       }
       await go('playground/');
       await page.click('[data-challenge="play.swap"] button');

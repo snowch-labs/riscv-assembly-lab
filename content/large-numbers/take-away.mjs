@@ -44,7 +44,7 @@ ${ENDING}`,
   why: [
     BACK_FROM_ABOVE,
     'The number in an `addi` goes from -2048 to 2047. When the lower part is larger than 2047, the number of the `lui` becomes 1 larger. Then the second instruction adds a negative number.',
-    'The second instruction of line 4 has the name `addiw` when it runs. This `addi` keeps only 32 bits. For 7000 both give the same answer.',
+    'The second instruction of line 4 has the name `addiw` when it runs. An `addiw` is an `addi` that keeps only 32 bits. For 7000 both give the same answer.',
     {table: {head: ['Number', '`lui`', '`addi`'], rows: [['5000', '1, for 4096', '904'], ['7000', '2, for 8192', '-1192']]}},
   ],
   tries: ['Change 7000 to 6143 and step through the program. Then try 6144. What does the `lui` load each time?'],
