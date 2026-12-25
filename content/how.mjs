@@ -11,12 +11,13 @@ export const HOW = {
   ],
   see: 'You see the output, the registers and the memory',
   real: [
-    ['The instructions.', 'The registers and the memory follow the same rules as in a RISC-V processor.'],
-    ['The tools.', 'People use the same Linux, assembler and linker for real RISC-V computers.'],
+    ['The instructions.', 'They do the same as in a RISC-V processor, with its registers and with memory. A register is a place in the processor that holds one number.'],
+    ['The tools.', 'People use the same Linux and the same assembler for real RISC-V computers.'],
     ['What Step shows.', 'The values come from your program while it runs. No result is prepared in advance.'],
   ],
   different: [
     ['Speed.', 'The simulated computer is much slower than a real one.'],
+    ['Long runs.', 'The page stops a program that still runs after 5 seconds.'],
     ['Extra instructions.', 'It has no vector instructions, which work on many numbers at once.'],
     ['Things to plug in.', 'It has no pins, lights or buttons, as a small board has.'],
   ],
