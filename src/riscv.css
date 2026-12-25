@@ -80,4 +80,7 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .intro-picture .box.is-marked{fill:var(--accent)}
 .intro-picture .is-marked+.value{fill:var(--on-accent);font-weight:700}
 .intro-picture .pic-line{fill:none;stroke:var(--line);stroke-width:.75}
+.intro-picture .pic-axis{fill:none;stroke:var(--muted);stroke-width:2}
+.intro-picture .pic-arrow{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.intro-picture .pic-head{fill:var(--accent)}
 .intro-picture figcaption{color:var(--muted);font-size:.95rem;margin-top:.3rem}

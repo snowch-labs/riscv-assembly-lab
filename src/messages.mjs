@@ -54,7 +54,9 @@ export function buildHelp(source, build) {
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};
   if (/^junk/.test(first.text) && /\.(byte|half|word|dword|quad)\b/.test(code)) return {line, text: 'The assembler cannot read all the numbers on this line. Write only numbers, with a comma between two of them.'};
-  if (/^bad expression|^junk|unsupported large constant/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
+  if (/^lui expression not in range/.test(first.text)) return {line, text: `The number after \`${op}\` has to be from 0 to 1048575, because it has 20 bits.`};
+  if (/^unsupported large constant/.test(first.text)) return {line, text: 'The number on this line needs more than 64 bits, and a register has only 64.'};
+  if (/^bad expression|^junk/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
   return {line, text: 'The assembler could not read this line.'};
 }
 
@@ -66,7 +68,7 @@ const SHAPE = {
     'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
   ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
   ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
-  li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
+  li: ['register', 'number'], lui: ['register', 'number'], auipc: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
 };
 // A load or a store: a register, and then the place in memory.
 const MOVES = ['lb', 'lbu', 'lh', 'lhu', 'lw', 'lwu', 'ld', 'sb', 'sh', 'sw', 'sd'];

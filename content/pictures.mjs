@@ -33,3 +33,20 @@ export const ROOM = picture(82, 'Four bytes with the name room hold 0 each. Stra
 
 export const REGISTER_BITS = instruction(11, 7, 'The 32 bits of the instruction in a row, bit 31 on the left and bit 0 on the right. The five bits 7 to 11 are marked.', 'Lines 11 and 12 cut out the five marked bits.');
 export const TOP_BITS = instruction(31, 20, 'The 32 bits of the instruction in a row, with bit 0 on the right. The top twelve bits, 20 to 31, are marked.', 'The marked bits hold the number. The other bits say which instruction it is, and which registers it uses.');
+
+// The lowest 32 bits of a register in two parts, as a `lui` and an `addi` fill them.
+const parts = (upper, lower, marked, label, caption) => picture(62, label, caption, text('note', 101, 18, 'bits 12 to 31'), text('note', 259, 18, 'bits 0 to 11'), box(2, 26, 198, 32, upper, marked), box(200, 26, 118, 32, lower));
+export const FIVE_ABOVE = parts(5, 0, true, 'The lowest 32 bits of t1 in two parts. The upper part, bits 12 to 31, holds 5. The lower part, bits 0 to 11, holds 0.', 'The lowest 32 bits of `t1` after the `lui` has run.');
+export const TWO_PARTS = parts(1, 904, false, 'The lowest 32 bits of a register that holds 5000, in two parts. The upper part, bits 12 to 31, holds 1. The lower part, bits 0 to 11, holds 904.', 'The number 5000 in a register. The `lui` fills the left part, and the `addi` fills the right part.');
+
+// An arrow from x1 to x2 above or below a line, with its head on x2.
+const arrow = (x1, x2, y, top) => { const down = top < y ? 1 : -1; return `<path class="pic-arrow" d="M${x1} ${y - 4 * down}V${top}H${x2}V${y - 12 * down}"/><path class="pic-head" d="M${x2} ${y - 4 * down}l-5 ${-9 * down}h10z"/>`; };
+export const BACK_FROM_ABOVE = picture(126, 'A line of numbers from 0 to 8192. The lui goes from 0 to 8192. From there the addi goes back by 1192, to 7000. The number 4096 is in the middle.',
+  'The `lui` goes too far, and the `addi` goes back to 7000.',
+  '<path class="pic-axis" d="M16 62H276"/>', ...[20, 145, 234, 270].map(x => `<path class="pic-axis" d="M${x} 56V68"/>`), text('note', 20, 84, 0), text('note', 145, 84, 4096), text('note', 280, 67, 8192, 'start'),
+  text('pic-name', 145, 16, 'lui'), arrow(20, 270, 58, 26), arrow(270, 234, 66, 98), text('pic-name', 222, 103, 'addi -1192', 'end'), text('value', 234, 120, 7000));
+
+export const DISTANCE = picture(116, 'A row of places in memory. On the left is the auipc at the address 65768. On the right is the 25 with the name coins, at the address 69888. Between the two addresses are 4120 bytes.',
+  'The two instructions hold 4120, in two parts: 1 times 4096, plus 24.',
+  text('pic-name', 48, 18, 'auipc'), text('pic-name', 272, 18, 'coins'), box(2, 26, 92, 32, '…'), box(94, 26, 132, 32, '…'), box(226, 26, 92, 32, 25), text('note', 2, 76, 65768, 'start'), text('note', 226, 76, 69888, 'start'),
+  '<path class="pic-arrow" d="M4 92H214"/><path class="pic-head" d="M226 92l-12 -5v10z"/>', text('note', 114, 111, '4120 bytes'));
