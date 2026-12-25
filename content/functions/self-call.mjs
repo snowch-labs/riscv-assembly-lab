@@ -8,7 +8,7 @@ export default {
   objective: 'See how every call gets its own place on the stack.',
   intro: [
     'The function `sum` below adds all the numbers from 1 up to the number in `a0` and it calls itself to do so. The sum up to 3 is 3 plus the sum up to 2.',
-    'With 0 there is nothing to add, so the function goes straight back. With any other number it needs that number again after the call, and stores it on the stack beside `ra` first.',
+    'With 0 there is nothing to add, so the function goes straight back. With any other number it needs that number again after the call, and stores it on the stack beside `ra` first. The stack is a piece of memory, and `sp` holds the address where its used part begins. The register `ra` holds the way back to the line after the call.',
   ],
   program: asm`
 .text

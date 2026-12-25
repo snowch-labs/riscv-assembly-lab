@@ -29,6 +29,16 @@ const TYPED = [['a0, s2, a0\n', 'a0, s2, a0\n    li s2, 1000\n']];
 const NO_S = [['mul s2, a0, a0\n    mul a0, s2, a0', 'mul t0, a0, a0\n    mul a0, t0, a0']], STORE = ['    mv t2, a0\n', '    sd a0, 8(sp)\n'];
 const AVERAGE = 'addi sp, sp, -16\n    sd ra, 8(sp)\n    sd a1, 0(sp)\n    call total\n    ld a1, 0(sp)\n    ld ra, 8(sp)\n    addi sp, sp, 16\n    beq a1, x0, empty\n    div a0, a0, a1\nempty:';
 const KEEPS_S = [[YOURS, AVERAGE.replace('    sd a1, 0(sp)\n', '    mv s3, a1\n').replace('    ld a1, 0(sp)\n', '    mv a1, s3\n')]];
+// Answers that work and break the agreement between functions: the page says so.
+const KEEP_CUBE = ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n'];
+const CUBE_FULL = [KEEP_CUBE, ['    addi sp, sp, 16\n', '']], CUBE_LW = [['a0, s2, a0\n', 'a0, s2, a0\n    lw s2, 8(sp)\n']];
+const CUBE_COPY = [['sd s2, 8(sp)', 'mv t3, s2'], ['a0, s2, a0\n', 'a0, s2, a0\n    mv s2, t3\n']];
+const EVEN = ['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'];
+const EVEN_FULL = [EVEN, ['    addi sp, sp, 16\n', '']], EVEN_ROOM = [EVEN, ['    addi sp, sp, -16\n', ''], ['    addi sp, sp, 16\n', '']];
+const EVEN_T = [['    call double\n    sd ra, 0(sp)\n', '    mv t3, ra\n    call double\n'], ['ld ra, 0(sp)', 'mv ra, t3']];
+const EVEN_S = [['    addi sp, sp, -16\n    call double\n    sd ra, 0(sp)', '    mv s1, ra\n    call double'], ['    ld ra, 0(sp)\n    addi sp, sp, 16', '    mv ra, s1']];
+const LIST_FULL = [[YOURS, AVERAGE.replace('    addi sp, sp, 16\n', '')]], LIST_ROOM = [[YOURS, AVERAGE.replace('addi sp, sp, -16\n    ', '').replace('    addi sp, sp, 16\n', '')]];
+const LIST_T = [[YOURS, 'mv t3, ra\n    mv t4, a1\n    call total\n    mv ra, t3\n    beq t4, x0, empty\n    div a0, a0, t4\nempty:']];
 const DRAW = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
 const FAR = 'addi t1, t0, 3000';
 const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
@@ -1262,15 +1272,16 @@ export const ATTEMPTS = {
     example: {regs: {t1: 110, s1: 100}, status: 0, lines: [4, 5, 6, 6, 15, 16, 17, 18, 19, 20, 21, 7, 10, 11, 12]},
     tries: [{change: [['    ld s1', '    # ld s1']], regs: {t1: 15, s1: 5}, status: 0}],
     fault: {regs: {t1: 80, s2: 16}, status: 0, hint: 'Which line should bring the 1000 back'},
-    right: [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n']], [['8(sp)', '0(sp)'], ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], NO_S, TYPED],
-    passes: [[NO_S, 'nothing has to be stored'], [TYPED, 'because you typed it']],
+    right: [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n']], [['8(sp)', '0(sp)'], ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], NO_S, TYPED, CUBE_FULL, CUBE_LW, CUBE_COPY],
+    passes: [[NO_S, 'nothing has to be stored'], [TYPED, 'because you typed it'], [CUBE_FULL, 'does not give them back'], [CUBE_LW, 'only 4 of the 8 bytes'], [CUBE_COPY, 'calls no other function']],
     wrong: [[[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], 'another place than the one'], [[['sp, 16\n    ret', 'sp, 16\n    ld s2, 8(sp)\n    ret']], 'before the line that adds 16'], [[['mul a0, s2, a0', 'ld s2, 8(sp)\n    mul a0, s2, a0']], 'comes too early'], [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(s2)\n']], 'broke off'], [[['add t1, a0, s2', 'li t1, 1064']], 'for the numbers in this program only']],
   },
   'functions/nested-call': {
     example: {regs: {t1: 20}, status: 0, lines: [4, 5, 5, 14, 15, 16, 16, 23, 24, 17, 17, 23, 24, 18, 19, 20, 6, 9, 10, 11]},
     tries: [{change: [['    call double\n    call double\n', '    call double\n    call double\n    call double\n']], regs: {t1: 40}, status: 0}],
     fault: {crash: true, hint: 'back to the wrong place again and again'},
-    right: [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n']], [['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n'], ['ld ra, 0', 'ld ra, 8']], [['    addi sp, sp, -16\n    call double\n    sd ra, 0(sp)', '    mv s1, ra\n    call double'], ['    ld ra, 0(sp)\n    addi sp, sp, 16', '    mv ra, s1']]],
+    right: [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n']], [['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n'], ['ld ra, 0', 'ld ra, 8']], EVEN_FULL, EVEN_ROOM, EVEN_T, EVEN_S],
+    passes: [[EVEN_FULL, 'does not give them back'], [EVEN_ROOM, 'without taking room'], [EVEN_T, 'only happens to leave this one alone'], [EVEN_S, 'does not put the old number back']],
     wrong: [[[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'], ['    ld ra, 0(sp)\n', '']], 'has to come from the stack'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n    ld ra, 0(sp)\n', '    sd ra, 0(sp)\n    ld ra, 0(sp)\n    call double\n    addi a0, a0, 2\n']], 'loaded too early'], [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n']], 'read the same place'], [[['    call double\n    sd', '    sd']], 'not doubled'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    call double\n']], 'should also add 2'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    addi a0, a0, 2\n    call double\n']], 'before the number was doubled'], [[['    call double\n    sd', '    li a0, 12\n    sd']], 'right for 6 only']],
   },
   'functions/self-call': {
@@ -1282,8 +1293,8 @@ export const ATTEMPTS = {
   },
   'functions/task': {
     fault: {hint: 'still empty', status: 0},
-    right: [[[YOURS, AVERAGE]], [[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '    ld t3, 0(sp)\n').replace('beq a1', 'beq t3').replace('a0, a0, a1', 'a0, a0, t3')]], [[YOURS, '    beq a1, x0, none\n    addi sp, sp, -16\n    sd ra, 0(sp)\n    sd s1, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 0(sp)\n    ld s1, 8(sp)\n    addi sp, sp, 16\n    ret\nnone:\n    li a0, 0'.trim()]], KEEPS_S],
-    passes: [[KEEPS_S, 'does not put the old number back']],
+    right: [[[YOURS, AVERAGE]], [[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '    ld t3, 0(sp)\n').replace('beq a1', 'beq t3').replace('a0, a0, a1', 'a0, a0, t3')]], [[YOURS, '    beq a1, x0, none\n    addi sp, sp, -16\n    sd ra, 0(sp)\n    sd s1, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 0(sp)\n    ld s1, 8(sp)\n    addi sp, sp, 16\n    ret\nnone:\n    li a0, 0'.trim()]], KEEPS_S, LIST_FULL, LIST_ROOM, LIST_T],
+    passes: [[KEEPS_S, 'does not put the old number back'], [LIST_FULL, 'does not give them back'], [LIST_ROOM, 'without taking room'], [LIST_T, 'only happens to leave this one alone']],
     wrong: [
       [[[YOURS, 'call total']], 'never gets back to the main program'], [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n    div a0, a0, a1\nempty:', '')]], 'These are the two sums'], [[[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '').replace('    beq a1, x0, empty\n', '')]], 'counted `a1` down to 0'],
       [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n', '')]], 'a list with no numbers'], [[[YOURS, AVERAGE.replace('    ld ra, 8(sp)\n', '')]], 'it has to load again before its `ret`'], [[[YOURS, 'addi sp, sp, -16\n    sd ra, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 8(sp)\n    addi sp, sp, 16']], 'the first one is lost'],

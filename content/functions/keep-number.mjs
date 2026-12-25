@@ -49,7 +49,7 @@ triple:
   },
   run: 'Choose Step until the program ends. Watch `t0` while the function runs.',
   why: [
-    'The function was allowed to do this. All programs for this processor follow the same agreement about registers:',
+    'The function was allowed to do this. Programs and functions that work together on this processor follow an agreement about registers:',
     {table: {head: ['Registers', 'After a call'], rows: [['From `t0` to `t6`', 'May hold something else'], ['From `a0` to `a7`', 'The answer is in `a0` and the others may hold something else'], ['From `s0` to `s11`', 'Hold the same as before the call']]}},
     'The t is short for temporary, the a for argument, which is a value for a function, and the s for saved. The agreement is called the calling convention.',
     'So a number that you need after a call goes in an s register. Do this also when you can see that the function leaves a t register alone. The function may change later.',
@@ -88,7 +88,7 @@ square:
       {phase: 'registers', regs: {t2: 7}, text: 'The program adds 3 and 4 now, without the squares. The function still has to multiply.'},
       {phase: 'start', text: 'Nearly. The line that adds reads a register that nothing filled. It must be the register that keeps the 9.'},
       {phase: 'again', text: 'The sum is right for 3 and 4 only. The page tried other numbers and the sum did not follow. Let the program add the two answers of the function.'},
-      {phase: 'pass', source: String.raw`^(?![^]*\bs(?:\d|1[01])\b)`, text: 'The sum is right with this function. But no s register holds the 9 during the second call. By agreement another function may change every other register, so an s register is the safe place.'},
+      {phase: 'pass', source: String.raw`^(?![^]*\bs(?:\d|1[01])\b)(?![^]*\bsd\b)`, text: 'The sum is right with this function. But no s register holds the 9 during the second call. By agreement a function may change every a register and every t register, so an s register is the safe place.'},
     ],
     general: 'The program needs the first answer after the second call. By agreement only the s registers hold the same after a call.',
     solution: {change: [['mv t1, a0\n    li a0, 4', 'mv s1, a0\n    li a0, 4'], ['add t2, t1, a0', 'add t2, s1, a0']],

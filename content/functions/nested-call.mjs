@@ -7,7 +7,7 @@ export default {
   objective: 'Let each function find its own way back.',
   intro: [
     'A function can call other functions. The function `fourfold` below calls `double` two times.',
-    'Each `call` puts a way back in the register `ra` and the next return uses it. But there is only one register `ra` for all functions. So `fourfold` stores its own way back on the stack first.',
+    'Each `call` puts a way back in the register `ra` and the next return uses it. But there is only one register `ra` for all functions. So `fourfold` stores its own way back on the stack first. The stack is a piece of memory for this, and the register `sp` holds the address where its used part begins.',
   ],
   program: asm`
 .text
@@ -104,6 +104,10 @@ double:
       {phase: 'registers', regs: {t1: 8}, text: 'The program ends now, but the number is not doubled. The function should still call `double` before it adds 2.'},
       {phase: 'registers', regs: {t1: 16}, text: 'The 2 was added before the number was doubled. First comes the call, and then the 2.'},
       {phase: 'again', text: 'The answer is right for 6 only. The page put other numbers in `a0` and the answer did not follow.'},
+      {phase: 'pass', source: String.raw`\baddi\s+sp\s*,\s*sp\s*,\s*-(?![^]*\baddi\s+sp\s*,\s*sp\s*,\s*\d)`, text: 'The answer is right. But `next_even` takes 16 bytes of the stack and does not give them back. After many calls the stack would be full. Add 16 to `sp` again before the last `ret` of the function.'},
+      {phase: 'pass', source: String.raw`^(?![^]*\baddi\s+sp\s*,\s*sp\s*,\s*-)[^]*\bs[dw]\s+\w+\s*,\s*-?\d*\(sp\)`, text: 'The answer is right. But `next_even` stores numbers on the stack without taking room there first. Another function may write over that place. Take 16 bytes from `sp` before the first store.'},
+      {phase: 'pass', source: String.raw`\bmv\s+([at]\d)\s*,\s*ra\b(?![^]*\bsd\s+\1\b)`, text: 'The answer is right. But the way back waits in an a register or a t register, and `double` may change all of those. It only happens to leave this one alone. The stack is a safe place.'},
+      {phase: 'pass', source: String.raw`^(?![^]*\bsd\s+s\d)[^]*\bmv\s+s\d+\s*,\s*ra\b`, text: 'The answer is right, and the way back is safe during the call. But `next_even` uses an s register and does not put the old number back. The program that called it may keep a number of its own there.'},
     ],
     general: 'The function should double the number, add 2 and go back to the main program. Its own way back is in `ra` only until the first `call` runs.',
     solution: {change: [['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n']],
