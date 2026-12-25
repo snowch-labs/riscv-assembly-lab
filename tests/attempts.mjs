@@ -1025,7 +1025,7 @@ export const ATTEMPTS = {
       [['lui t1, 3', 'lui t1, 4']], [['lui t1, 3\n    addi t1, t1, -1384', 'li t1, 15000']], [['-1384', '2047\n    addi t1, t1, 665']],
     ],
     wrong: [
-      [[['-1384', '1384']], '2712 is missing'], [[['-1384', '1384'], ['lui t1, 3', 'lui t1, 4']], 'and not add it'], [[['-1384', '2712']], 'from -2048 to 2047'], [[['lui t1, 3', 'lui t1, 4'], ['t2, t0, t1', 't2, x0, t1']], 'the 20 is not added'], [[['add t2, t0, t1', 'li t2, 15020']], 'right for 20 only'], [[['lui t1, 3', 'lui t1, 2']], 'the next multiple of 4096'],
+      [[['-1384', '1384']], '15000 is 2712 more'], [[['-1384', '1384'], ['lui t1, 3', 'lui t1, 4']], 'and not add it'], [[['-1384', '2712']], 'from -2048 to 2047'], [[['lui t1, 3', 'lui t1, 4'], ['t2, t0, t1', 't2, x0, t1']], 'the 20 is not added'], [[['add t2, t0, t1', 'li t2, 15020']], 'right for 20 only'], [[['lui t1, 3', 'lui t1, 2']], 'the next multiple of 4096'],
       [[['lui t1, 3', 'lui t1, 15000']], 'the next multiple of 4096'],
     ],
   },
