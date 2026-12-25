@@ -450,6 +450,7 @@ const layout = () => {
       'a wrong check': 'the hint and the program under it come into view',
       'the same check again': 'the hint comes into view when it was above the screen',
       'a right check': 'Lesson done and the way on come into view',
+      'Show the answer': 'the answer comes into view when it was below the screen',
     };
     for (const width of [390, 820]) await check(`steady at ${width} px: the step and the button in use stay in their place`, async () => {
       const found = [];
@@ -511,6 +512,7 @@ const layout = () => {
           if (i === 0) await stays('the same check again', '[data-run]');
         }
         await stays('Show the answer', '[data-answer] button');
+        assert.ok(await page.evaluate(() => { const box = document.activeElement.getBoundingClientRect(); return box.top >= -1 && (box.bottom <= innerHeight + 1 || box.top <= 1); }), 'the answer is in view');
         await page.fill('[data-code]', mend(unit.fix.program, ATTEMPTS[unit.key].right[0]));
         await stays('a right check', '[data-run]');
         assert.ok(await page.locator('[data-done]').isVisible(), `${unit.key} is fixed`);
@@ -616,7 +618,7 @@ const layout = () => {
       // The same question again.
       await openStep(page, 'why');
       await is(page, 'why', 'Next: fix a program');
-      await page.click('[data-step=why] [data-ask] button'); await rest(page);
+      await openStep(page, 'run'); await page.click('[data-step=run] [data-ask] button'); await rest(page);
       await is(page, 'read', 'Skip the guess');
       // A changed program does not answer the question. Reset example leads back.
       const mine = given.program.replace('x0, 4', 'x0, 9');
@@ -1369,7 +1371,6 @@ const layout = () => {
         assert.equal(await status(), 'Line 18 ran, and the program ended.');
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), true);
         // Out of a long loop, by the keyboard. The focus does not go away with the button.
-        await openStep(page, 'run');
         await change('li t0, 3', 'li t0, 100');
         await next();
         await page.focus('[data-leave]'); await page.keyboard.press('Enter'); await settled(page);
