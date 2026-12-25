@@ -36,6 +36,7 @@ const COPY = 'loop:\n    addi t2, t2, -1\n    beq t2, x0, done\n    lbu t3, 0(t0
 const TAKE_APART = 'lw t0, 0(t0)\n    srli t1, t0, 7\n    andi t1, t1, 31\n    srli t2, t0, 15\n    andi t2, t2, 31\n    srai t3, t0, 20';
 const COUNT_BRANCHES = 'li t2, 0\n    li t3, 99\nloop:\n    lwu t1, 0(t0)\n    beq t1, x0, done\n    addi t0, t0, 4\n    andi t1, t1, 127\n    bne t1, t3, loop\n    addi t2, t2, 1\n    j loop\ndone:';
 const DISTANCE = 'lw t1, 0(t0)\n    # Bits 1 to 4\n    srli t2, t1, 7\n    andi t2, t2, 30\n    # Bits 5 to 10\n    srli t3, t1, 20\n    andi t3, t3, 0x7e0\n    or t2, t2, t3\n    # Bit 11\n    srli t3, t1, 7\n    andi t3, t3, 1\n    slli t3, t3, 11\n    or t2, t2, t3\n    # The sign\n    srai t3, t1, 31\n    slli t3, t3, 12\n    or t2, t2, t3';
+const SPLIT = 'li t3, 4096\n    div t1, t0, t3\n    rem t2, t0, t3\n    li t4, 2048\n    blt t2, t4, done\n    addi t1, t1, 1\n    sub t2, t2, t3\ndone:';
 const CAPITALS = "li t2, 'a'\n    li t3, 'z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, -32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:";
 export const ATTEMPTS = {
   'first-programs/first-program': {
@@ -989,6 +990,89 @@ export const ATTEMPTS = {
       [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bits 5')).trimEnd()]], 'The first piece is right'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # Bit 11')).trimEnd()]], 'Bit 11 is still missing'], [[[YOURS, DISTANCE.slice(0, DISTANCE.indexOf('    # The sign')).trimEnd()]], 'Bits 1 to 11 are right'],
       [[[YOURS, DISTANCE.replace('srai', 'srliw')]], 'also to all bits above'], [[[YOURS, 'li t2, -8']], 'not for every branch'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 31')]], 'Make each of the four pieces'], [[['la t0, code', 'li t0, 69936'], [YOURS, DISTANCE]], 'moved the program'], [[[YOURS, DISTANCE + '\n    neg t2, t2']], 'This branch goes back'],
       [[[YOURS, DISTANCE.replace('0x7e0', '0x7ff')]], 'compares other registers'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 62')]], 'not for every branch'],
+    ],
+  },
+  'large-numbers/upper-part': {
+    example: {regs: {t0: 5, t1: 20480}, status: 0, lines: [4, 5, 8, 9, 10]},
+    tries: [{change: [['lui t1, 5', 'lui t1, 0x12345']], regs: {t1: 0x12345000}, status: 0}],
+    fault: {regs: {t2: 100663396}, status: 0, hint: 'Which number times 4096'},
+    right: [
+      [['lui t1, 24576', 'lui t1, 6']], [['lui t1, 24576', 'li t1, 24576']], [['lui t1, 24576', 'li t1, 6\n    slli t1, t1, 12']], [['lui t1, 24576', 'lui t1, 0x6']], [['lui t1, 24576', 'lui t1, 5'], ['    add t2, t0, t1', '    add t2, t0, t1\n    lui t1, 1\n    add t2, t2, t1']],
+    ],
+    wrong: [
+      [[['lui t1, 24576', 'li t1, 6']], 'the program adds 6'], [[['lui t1, 24576', 'lui t1, 5']], '5 times 4096'], [[['t2, t0, t1', 't2, x0, t1'], ['lui t1, 24576', 'lui t1, 6']], 'the 100 is not added'], [[['lui t1, 24576', '']], 'Nothing was added'], [[['lui t1, 24576', 'lui t1, 7']], 'divide 24576 by 4096'],
+      [[['lui t1, 24576\n    add t2, t0, t1', 'li t2, 24676']], 'right for 100 only'], [[['li t0, 100', 'li t0, 0'], ['lui t1, 24576', 'li t1, 24676']], 'right for 100 only'], [[['lui t1, 24576', 'lui t1, 0x6000000']], 'from 0 to 1048575'], [[['lui t1, 24576', 'lui t1, -6']], 'from 0 to 1048575'], [[['lui t1, 24576', 'lui 6']], 'a register and then a number'],
+      [[['lui t1, 24576\n    add t2, t0, t1', 'addi t2, t0, 24576']], 'from -2048 to 2047'],
+    ],
+  },
+  'large-numbers/lower-part': {
+    example: {regs: {t0: 5000, t1: 5000}, status: 0, lines: [4, 5, 6, 6, 9, 10, 11]},
+    tries: [{change: [['li t1, 5000', 'li t1, 8192']], regs: {t1: 8192}, status: 0, lines: [4, 5, 6, 9, 10, 11]}],
+    fault: {regs: {t2: 1815}, status: 0, hint: 'What does the next line do'},
+    right: [
+      [['t1, x0', 't1, t1']], [['lui t1, 2\n    addi t1, x0, 1808', 'li t1, 10000']], [['addi t1, x0, 1808\n    add t2, t0, t1', 'add t2, t0, t1\n    addi t2, t2, 1808']], [['addi t1, x0', 'addiw t1, t1']], [['lui t1, 2\n    addi t1, x0, 1808', 'lui t2, 2\n    addi t1, t2, 1808']],
+    ],
+    wrong: [
+      [[['addi t1, x0, 1808', 'li t1, 1808']], 'What does the next line do', 'so the 8192 is lost'], [[['    addi t1, x0, 1808\n', '']], '1808 is still missing'], [[['addi t1, x0', 'addi t2, t1']], '1808 is still missing'], [[['    lui t1, 2\n', '']], 'adds only 1808'], [[['t1, x0', 't1, t1'], ['t2, t0, t1', 't2, x0, t1']], 'the 7 is not added'],
+      [[['t2, t0, t1', 't2, t1, t1']], '1808 two times'], [[['lui t1, 2', 'lui t1, 1'], ['t1, x0', 't1, t1']], 'should hold 8192 after'], [[['t1, x0', 't1, t0']], 'should hold 8192 after'], [[['add t2, t0, t1', 'li t2, 10007']], 'right for 7 only'], [[['t1, x0, 1808', 't1, t1, 5904'], ['lui t1, 2', 'lui t1, 1']], 'from -2048 to 2047'],
+    ],
+  },
+  'large-numbers/take-away': {
+    example: {regs: {t0: 7000}, status: 0, lines: [4, 4, 7, 8, 9]},
+    tries: [{change: [['7000', '6143']], regs: {t0: 6143}, status: 0}, {change: [['7000', '6144']], regs: {t0: 6144}, status: 0}],
+    fault: {regs: {t2: 10924}, status: 0, hint: 'From which multiple of 4096'},
+    right: [
+      [['lui t1, 3', 'lui t1, 4']], [['lui t1, 3\n    addi t1, t1, -1384', 'li t1, 15000']], [['-1384', '2047\n    addi t1, t1, 665']],
+    ],
+    wrong: [
+      [[['-1384', '1384']], '2712 is missing'], [[['-1384', '1384'], ['lui t1, 3', 'lui t1, 4']], 'and not add it'], [[['-1384', '2712']], 'from -2048 to 2047'], [[['lui t1, 3', 'lui t1, 4'], ['t2, t0, t1', 't2, x0, t1']], 'the 20 is not added'], [[['add t2, t0, t1', 'li t2, 15020']], 'right for 20 only'], [[['lui t1, 3', 'lui t1, 2']], 'the next multiple of 4096'],
+      [[['lui t1, 3', 'lui t1, 15000']], 'the next multiple of 4096'],
+    ],
+  },
+  'large-numbers/in-memory': {
+    example: {regs: {t0: 1234567890123456, t1: 69912, t2: 1234567890123456}, status: 0, lines: [9, 9, 9, 9, 9, 9, 10, 10, 11, 14, 15, 16]},
+    tries: [{change: [['li t0, 1234567890123456', 'li t0, 4294967296']], regs: {t0: 4294967296}, status: 0, lines: [9, 9, 10, 10, 11, 14, 15, 16]}],
+    fault: {regs: {t2: 705119104}, status: 0, hint: 'how many does the load take'},
+    right: [
+      [['lw t1', 'ld t1']], [['lw t1, 0(t0)', 'lwu t1, 0(t0)\n    lw t3, 4(t0)\n    slli t3, t3, 32\n    add t1, t1, t3']],
+    ],
+    wrong: [
+      [[['lw t1', 'lwu t1']], 'how many does the load take', 'load 4 bytes'], [[['lw t1', 'lh t1']], 'Load all 8 bytes'], [[['lw t1, 0(t0)', 'li t1, 5000000000']], 'right for this time only'], [[['la t0, time', 'li t0, 69900'], ['lw', 'ld']], 'moved the program'], [[['    lw t1, 0(t0)\n', '']], 'adds the day to 0'],
+      [[['lw t1, 0(t0)', 'ld t1, 0(t1)']], 'Look at the register in brackets'], [[['lw t1', 'ld t1'], ['t2, 86400', 't2, 0']], 'the day is not added'], [[['time:', 'when:'], ['t0, time', 't0, when'], ['lw t1', 'ld t1']], 'that name is gone'], [[['lw t1', 'ld t1'], ['t2, 86400', 't2, 8640']], 'Load all 8 bytes'],
+    ],
+  },
+  'large-numbers/near-program': {
+    example: {regs: {t0: 69888, t1: 25}, status: 0, lines: [8, 8, 9, 12, 13, 14]},
+    tries: [{change: [['    la t0', '    li t2, 7\n    la t0']], regs: {t0: 69892, t1: 25}, status: 0}],
+    fault: {regs: {t2: 171798691955}, status: 0, hint: 'before the program got longer'},
+    right: [
+      [['li t1, 69892', 'la t1, price']], [['li t1, 69892\n    ld t2, 0(t1)', 'la t2, price\n    ld t2, 0(t2)']], [['li t1, 69892\n    ld t2, 0(t1)', 'ld t2, price']],
+    ],
+    wrong: [
+      [[['69892', '69896']], 'is at another place'], [[['ld t2, 0(t1)', 'li t2, 40']], 'Let the program load the price'], [[['li t1, 69892\n    ld t2, 0(t1)', 'li t2, 40']], 'a price of 40 only'], [[['li t1, 69892', 'la t1, price'], ['t0, t2', 't0, t1']], 'multiplies the address'], [[['li t1, 69892', 'li t1, price']], 'cannot find out what that address is'], [[['li t1, 69892', 'la t1, coins']], 'nothing in the program has that name'],
+      [[['    li t1, 69892\n', '']], 'Look at the register in brackets'], [[['li t1, 69892', 'lui t1, 17\n    addi t1, t1, 264']], 'moved the program'], [[['price:', 'cost:'], ['li t1, 69892', 'la t1, cost']], 'that name is gone'], [[['li t1, 69892', 'la t1, price'], ['li t0, 3', 'li t0, 4']], 'do not type a number'],
+    ],
+  },
+  'large-numbers/task': {
+    fault: {regs: {t0: 7000, t2: 0}, status: 0, hint: 'Begin with a division'},
+    right: [
+      [[YOURS, SPLIT]], [[YOURS, 'slli t2, t0, 52\n    srai t2, t2, 52\n    sub t1, t0, t2\n    srai t1, t1, 12']], [[YOURS, 'li t2, 2048\n    add t1, t0, t2\n    srli t1, t1, 12\n    slli t2, t1, 12\n    sub t2, t0, t2']],
+      [[YOURS, 'li t3, 4096\n    li t1, 0\n    mv t2, t0\nagain:\n    li t4, 2048\n    blt t2, t4, done\n    sub t2, t2, t3\n    addi t1, t1, 1\n    j again\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, SPLIT.slice(0, SPLIT.indexOf('    li t4')).trimEnd()]], 'The division is right'], [[[YOURS, SPLIT.replace('    addi t1, t1, 1\n', '')]], 'has to be 1 larger'], [[[YOURS, SPLIT.replace('    sub t2, t2, t3\n', '')]], '4096 smaller'], [[[YOURS, SPLIT.replace('sub t2, t2, t3', 'sub t2, t3, t2')]], 'the sign is wrong'],
+      [[[YOURS, SPLIT.replace('    blt t2, t4, done\n', '')]], 'Only a lower part above 2047'], [[[YOURS, SPLIT.replace('2048', '2047')]], 'There the lower part is 2047'], [[[YOURS, SPLIT.replace('2048', '2049')]], 'There the lower part is 2048'], [[[YOURS, 'li t1, 2\n    li t2, -1192']], 'not for every number'], [[[YOURS, 'li t1, -1192\n    li t2, 2']], 'the wrong way round'],
+      [[[YOURS, SPLIT.replace('blt t2, t4, done', 'back:\n    blt t2, t4, done').replace('done:', 'j back\ndone:').replace('sub t2, t2, t3', 'addi t2, t2, 1')]], 'never ends'], [[[YOURS, SPLIT.replace('li t4, 2048', 'li t4, 3000')]], 'The division is right'],
+    ],
+  },
+  'large-numbers/more-practice': {
+    fault: {regs: {t2: -2147483643}, status: 0, hint: 'Which two shifts'},
+    right: [
+      [['0x80000\n', '0x80000\n    slli t1, t1, 32\n    srli t1, t1, 32\n']], [['lui t1, 0x80000', 'li t1, 0x80000000']], [['0x80000\n', '0x40000\n    add t1, t1, t1\n']], [['lui t1, 0x80000', 'lui t1, 0x8\n    slli t1, t1, 16']], [['0x80000\n', '0x80000\n    neg t1, t1\n']], [['lui t1, 0x80000', 'li t1, 1\n    slli t1, t1, 31']],
+    ],
+    wrong: [
+      [[['t2, t0, t1\n', 't2, t0, t1\n    slli t2, t2, 32\n    srli t2, t2, 32\n']], 'and not of the answer'], [[['0x80000\n', '0x80000\n    slli t1, t1, 32\n    srai t1, t1, 32\n']], 'Which two shifts'], [[['    lui t1, 0x80000\n', '']], 'Nothing was added'], [[['add t2, t0, t1', 'li t2, 2147483653']], 'right for 5 only'], [[['add t2', 'addw t2']], 'Which two shifts'],
+      [[['lui t1, 0x80000', 'lui t1, 0x80000000']], 'from 0 to 1048575'], [[['t2, t0, t1\n', 't2, x0, t1\n    neg t2, t2\n']], 'the 5 is not added'],
     ],
   },
   'decisions/task': {
