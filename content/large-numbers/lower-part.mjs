@@ -48,7 +48,7 @@ ${ENDING}`,
     'For line 6 the assembler did the same work for you. Its second instruction is an `addiw` in place of the `addi` on line 5. An `addiw` keeps only 32 bits, and for 5000 the answer is the same.',
   ],
   tries: ['Change 5000 on line 6 to 8192. How many instructions does the processor get for this line now? Decide first, then run the program.'],
-  takeaway: 'A large number takes two instructions. The `lui` loads the upper part, and an `addi` adds the lower part.',
+  takeaway: 'Most numbers above 2047 take two instructions or more. The `lui` loads the upper part, and an `addi` adds the lower part.',
   fix: {
     goal: ['This program should add 10000 to the number in `t0` and leave the answer in `t2` at the end. The number 10000 is 2 times 4096, plus 1808. The answer should be 10007 because `t0` holds 7. Instead `t2` holds 1815.'],
     program: asm`

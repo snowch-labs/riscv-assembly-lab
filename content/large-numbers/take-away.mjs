@@ -4,10 +4,10 @@ import {asm, ENDING} from '../system.mjs';
 
 export default {
   id: 'take-away',
-  title: 'Load too much, and take some away',
+  title: 'When the lower part is too large',
   objective: 'Find out what to do when the lower part does not fit in an `addi` either.',
   intro: [
-    'A large number takes two instructions: a `lui` loads a multiple of 4096, and an `addi` adds the rest. But an `addi` can add 2047 at most.',
+    'A number such as 5000 takes two instructions: a `lui` loads a multiple of 4096, and an `addi` adds the rest. But an `addi` can add 2047 at most.',
     'The program loads 7000, and 7000 is 4096 plus 2904. So one `addi` cannot add the rest. The assembler still needs only two instructions.',
   ],
   program: asm`
@@ -30,7 +30,7 @@ ${ENDING}`,
         mistake: 'The upper part is never larger than the whole number',
         head: 'You chose A, but `t0` holds 8192.',
         text: 'From 4096 the next instruction would have to add 2904, and 2047 is the most that it can add. So the `lui` loads 8192, and the next instruction adds -1192.'},
-      {value: 'B', label: '4953, the largest number from which one `addi` can reach 7000',
+      {value: 'B', label: '4953, the smallest number from which one `addi` can reach 7000',
         mistake: 'A lui can load any large number',
         head: 'You chose B, but `t0` holds 8192.',
         text: 'A `lui` loads only multiples of 4096. So the assembler goes past 7000 to 8192, and the next instruction adds -1192.'},
@@ -71,7 +71,7 @@ ${ENDING}`,
     ],
     hints: [
       {phase: 'registers', regs: {t2: 10924}, text: 'The `lui` loads 12288, and that is less than 15000 already. Then the `addi` takes 1384 away. From which multiple of 4096 is it right to take 1384 away?'},
-      {phase: 'registers', regs: {t2: 13692}, text: 'The program adds 1384 to 12288 now, and that gives 13672. But 2712 is missing to 15000, and one `addi` cannot add so much. So start above 15000 and take some away.'},
+      {phase: 'registers', regs: {t2: 13692}, text: 'The program adds 1384 to 12288 now, and that gives 13672. But 15000 is 2712 more, and one `addi` cannot add so much. So start above 15000 and take some away.'},
       {phase: 'registers', regs: {t2: 17788}, text: 'The `lui` loads 16384 now, and that is more than 15000. The `addi` has to take 1384 away, and not add it.'},
       {phase: 'registers', regs: {t2: 15000}, text: 'The 15000 is right, but the 20 is not added. The answer should be the sum of both numbers.'},
       {phase: 'again', text: 'The answer is right for 20 only. The page put other numbers in `t0` and the answer did not follow. Let the program add to the number in `t0` itself.'},
@@ -79,6 +79,6 @@ ${ENDING}`,
     general: 'The register `t1` should hold 15000 before the `add` runs. Load the next multiple of 4096 above 15000 and let the `addi` take away what is too much.',
     solution: {change: [['lui t1, 3', 'lui t1, 4']],
       why: 'The `lui` loads 4 times 4096, which is 16384, and 1384 less is 15000.'},
-    pass: 'The program loads more than 15000 first, and then takes some away. The page also tried other numbers, one of them negative.',
+    pass: 'The program adds 15000. The page also tried other numbers, one of them negative.',
   },
 };

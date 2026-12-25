@@ -15,7 +15,7 @@ It also needs division and shifts, from Chapters 2 and 3.
 |---|---|---|---|---|
 | 1 | Load the upper part of a number | A `lui` loads its number times 4096. | `lui t1, 5` leaves 5, **20480**, or the 5 in the upper half of the register | The 24576 stands in the `lui`, and 6 should |
 | 2 | Add the lower part | A `lui` and an `addi` load a number together, and `li` does the same. | How many instructions is `li t1, 5000`? One, **two**, or none | The `addi` starts from `x0` and the upper part is lost |
-| 3 | Load too much, and take some away | The lower part can be negative, and then the upper part is 1 larger. | What does the `lui` of `li t0, 7000` leave? 4096, 4953, or **8192** | The upper part is 1 too small |
+| 3 | When the lower part is too large | The lower part can be negative, and then the upper part is 1 larger. | What does the `lui` of `li t0, 7000` leave? 4096, 4953, or **8192** | The upper part is 1 too small |
 | 4 | Keep a very large number in memory | One `ld` loads any number of 8 bytes. An `li` can take six instructions. | How many instructions is an `li` with 1234567890123456? One, two, or **more** | An `lw` loads 4 of 8 bytes |
 | 5 | Find data near the program | `la` holds a distance from the program counter. | What do the two instructions of `la` hold? The address, the 25 in memory, or **the distance** | An address was typed, and the data has moved by 4 bytes since |
 

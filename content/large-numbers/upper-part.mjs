@@ -78,6 +78,6 @@ ${ENDING}`,
     general: 'The register `t1` should hold 24576 before the `add` runs. A `lui` loads its number times 4096, so divide 24576 by 4096 first.',
     solution: {change: [['lui t1, 24576', 'lui t1, 6']],
       why: 'A `lui` loads its number times 4096, and 6 times 4096 is 24576.'},
-    pass: 'The program adds 24576 with one `lui` and one `add` instruction. The page also tried other numbers, one of them negative.',
+    pass: 'The program adds 24576. The page also tried other numbers, one of them negative.',
   },
 };
