@@ -65,6 +65,14 @@ import inMemory from './large-numbers/in-memory.mjs';
 import nearProgram from './large-numbers/near-program.mjs';
 import splitNumber from './large-numbers/task.mjs';
 import surprise from './large-numbers/practice.mjs';
+import callFunction from './functions/call-function.mjs';
+import keepNumber from './functions/keep-number.mjs';
+import useStack from './functions/use-stack.mjs';
+import nestedCall from './functions/nested-call.mjs';
+import selfCall from './functions/self-call.mjs';
+import averageList from './functions/task.mjs';
+import chooseFunction from './functions/practice.mjs';
+import ninthValue from './functions/second.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -142,6 +150,16 @@ const course = {
     lessons: [upperPart, lowerPart, takeAway, inMemory, nearProgram],
     task: splitNumber,
     practice: surprise,
+  }, {
+    number: 8,
+    folder: 'functions',
+    title: 'Functions',
+    summary: 'Call a function with values, and return to the right place.',
+    lead: 'A function does one job and has a name, so a program can use it again and again. Here you write functions that work together and never lose each other\'s numbers.',
+    lessons: [callFunction, keepNumber, useStack, nestedCall, selfCall],
+    task: averageList,
+    practice: chooseFunction,
+    second: ninthValue,
   }],
 };
 
