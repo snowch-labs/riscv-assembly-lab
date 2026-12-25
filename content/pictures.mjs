@@ -50,3 +50,12 @@ export const DISTANCE = picture(116, 'A row of places in memory. On the left is 
   'The two instructions hold 4120, in two parts: 1 times 4096, plus 24.',
   text('pic-name', 48, 18, 'auipc'), text('pic-name', 272, 18, 'coins'), box(2, 26, 92, 32, '…'), box(94, 26, 132, 32, '…'), box(226, 26, 92, 32, 25), text('note', 2, 76, 65768, 'start'), text('note', 226, 76, 69888, 'start'),
   '<path class="pic-arrow" d="M4 92H214"/><path class="pic-head" d="M226 92l-12 -5v10z"/>', text('note', 114, 111, '4120 bytes'));
+
+// The stack, with low addresses on the left, as in the other pictures of memory.
+export const STACK = picture(112, 'A row of places on the stack. In the function sp points to a place that holds the 100 from s1. The next 8 bytes are not used. After these 16 bytes comes the part that was used before, where sp pointed before the call.',
+  'The stack while the function works. The function made `sp` 16 smaller, and stored the 100 from `s1` there.',
+  text('pic-name', 10, 18, 'sp in the function', 'start'), text('pic-name', 202, 18, 'sp before', 'start'), box(10, 26, 96, 32, 100, true), box(106, 26, 96, 32, '?'), box(202, 26, 108, 32, '…'),
+  text('note', 58, 76, '8 bytes'), text('note', 154, 76, '8 bytes'), text('note', 256, 76, 'used before'), text('note', 106, 102, 'room of the function'));
+export const FRAMES = picture(94, 'Six places on the stack in three pairs. The first pair, from the call with 1, holds the number 1 and an address. The second pair, from the call with 2, holds 2 and an address. The third pair, from the call with 3, holds 3 and an address.',
+  'The stack when the number has reached 0. Each call has 16 bytes of its own, for its number and its `ra` with the way back.',
+  ...[1, 2, 3].map((number, i) => text('note', 60 + 100 * i, 18, `call with ${number}`) + box(12 + 100 * i, 26, 34, 32, number, true) + box(46 + 100 * i, 26, 62, 32, 'ra')), text('pic-name', 12, 80, 'sp', 'start'));

@@ -23,6 +23,22 @@ const HI = 'Hi from RISC-V!\n';
 const BREAKS = [['Hi Bye', 'Hi\nBye']];
 const PLAINLY = 'put `\\n` in that place';
 const YOURS = '# Your code here';
+// Right answers of the chapter Functions that get another word than `pass`. Each is named, so that `passes` can say which.
+const OTHER_REGISTER = [['mv t1, a0', 'mv t1, t0']], T3 = [['mv t1, a0\n    li', 'mv t3, a0\n    li'], ['t2, t1, a0', 't2, t3, a0']], IN_FUNCTION = [['mv t1, a0\n    mul a0, a0, t1', 'mul a0, a0, a0']];
+const TYPED = [['a0, s2, a0\n', 'a0, s2, a0\n    li s2, 1000\n']];
+const NO_S = [['mul s2, a0, a0\n    mul a0, s2, a0', 'mul t0, a0, a0\n    mul a0, t0, a0']], STORE = ['    mv t2, a0\n', '    sd a0, 8(sp)\n'];
+const AVERAGE = 'addi sp, sp, -16\n    sd ra, 8(sp)\n    sd a1, 0(sp)\n    call total\n    ld a1, 0(sp)\n    ld ra, 8(sp)\n    addi sp, sp, 16\n    beq a1, x0, empty\n    div a0, a0, a1\nempty:';
+const KEEPS_S = [[YOURS, AVERAGE.replace('    sd a1, 0(sp)\n', '    mv s3, a1\n').replace('    ld a1, 0(sp)\n', '    mv a1, s3\n')]];
+// Answers that work and break the agreement between functions: the page says so.
+const KEEP_CUBE = ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n'];
+const CUBE_FULL = [KEEP_CUBE, ['    addi sp, sp, 16\n', '']], CUBE_LW = [['a0, s2, a0\n', 'a0, s2, a0\n    lw s2, 8(sp)\n']];
+const CUBE_COPY = [['sd s2, 8(sp)', 'mv t3, s2'], ['a0, s2, a0\n', 'a0, s2, a0\n    mv s2, t3\n']];
+const EVEN = ['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'];
+const EVEN_FULL = [EVEN, ['    addi sp, sp, 16\n', '']], EVEN_ROOM = [EVEN, ['    addi sp, sp, -16\n', ''], ['    addi sp, sp, 16\n', '']];
+const EVEN_T = [['    call double\n    sd ra, 0(sp)\n', '    mv t3, ra\n    call double\n'], ['ld ra, 0(sp)', 'mv ra, t3']];
+const EVEN_S = [['    addi sp, sp, -16\n    call double\n    sd ra, 0(sp)', '    mv s1, ra\n    call double'], ['    ld ra, 0(sp)\n    addi sp, sp, 16', '    mv ra, s1']];
+const LIST_FULL = [[YOURS, AVERAGE.replace('    addi sp, sp, 16\n', '')]], LIST_ROOM = [[YOURS, AVERAGE.replace('addi sp, sp, -16\n    ', '').replace('    addi sp, sp, 16\n', '')]];
+const LIST_T = [[YOURS, 'mv t3, ra\n    mv t4, a1\n    call total\n    mv ra, t3\n    beq t4, x0, empty\n    div a0, a0, t4\nempty:']];
 const DRAW = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
 const FAR = 'addi t1, t0, 3000';
 const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
@@ -1235,5 +1251,64 @@ export const ATTEMPTS = {
       [[[YOURS, 'add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0']], 'only if `t1` holds 0'],
       [[[YOURS, 'add t1, t0, x0']], 'how many times'],
     ],
+  },
+  'functions/call-function': {
+    example: {regs: {t1: 27}, status: 0, lines: [4, 5, 5, 17, 18, 19, 6, 6, 17, 18, 19, 7, 10, 11, 12]},
+    tries: [{change: [['    call triple\n    call triple\n', '    call triple\n    call triple\n    call triple\n']], regs: {t1: 81}, status: 0}],
+    fault: {regs: {t1: 6, t0: 36}, status: 0, hint: 'the register where it leaves the 36'},
+    right: [[['mul t0', 'mul a0']], [['a0, a0\n    ret', 'a0, a0\n    mv a0, t0\n    ret']], OTHER_REGISTER],
+    passes: [[OTHER_REGISTER, 'an answer is in `a0`']],
+    wrong: [[[['mul t0', 'add a0']], 'added to itself'], [[['mv t1, a0', 'li t1, 36']], 'right for 6 only'], [[['mul t0', 'mul a0'], ['    call square\n', '    call square\n    call square\n']], 'One call is enough'], [[['a0, a0\n    ret', 'a0, a0']], 'has no `ret` now'], [[['mv t1, a0', 'mv t1, t2']], 'an empty register'], [[['mul t0, a0, a0', 'mul a0, a0, a0\n    call square']], 'call the same function again']],
+  },
+  'functions/keep-number': {
+    example: {regs: {t0: 10, t1: 25, t2: 115}, status: 0, lines: [4, 5, 6, 7, 7, 17, 18, 19, 8, 9, 12, 13, 14]},
+    tries: [{change: [['    add t0, a0, a0\n    add a0, a0, t0', '    add t3, a0, a0\n    add a0, a0, t3']], regs: {t1: 115, t2: 115}, status: 0}],
+    fault: {regs: {t2: 20}, status: 0, hint: 'Is `t1` a safe place then'},
+    right: [[['mv t1, a0\n    li', 'mv s1, a0\n    li'], ['t2, t1, a0', 't2, s1, a0']], [['mv t1, a0\n    li', 'mv s5, a0\n    li'], ['t2, t1, a0', 't2, a0, s5']], T3, IN_FUNCTION],
+    passes: [[T3, 'an s register is the safe place'], [IN_FUNCTION, 'an s register is the safe place']],
+    wrong: [[[['t2, t1, a0', 't2, a0, a0']], 'the 9 is lost'], [[['mv t1, a0\n    li', 'mv s1, a0\n    li']], 'Is `t1` a safe place then'], [[['t2, t1, a0', 't2, s1, a0']], 'must name the same register'], [[['t2, t1, a0', 't2, x0, x0\n    li t2, 25']], 'right for 3 and 4 only']],
+  },
+  'functions/use-stack': {
+    example: {regs: {t1: 110, s1: 100}, status: 0, lines: [4, 5, 6, 6, 15, 16, 17, 18, 19, 20, 21, 7, 10, 11, 12]},
+    tries: [{change: [['    ld s1', '    # ld s1']], regs: {t1: 15, s1: 5}, status: 0}],
+    fault: {regs: {t1: 80, s2: 16}, status: 0, hint: 'Which line should bring the 1000 back'},
+    right: [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n']], [['8(sp)', '0(sp)'], ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], NO_S, TYPED, CUBE_FULL, CUBE_LW, CUBE_COPY],
+    passes: [[NO_S, 'nothing has to be stored'], [TYPED, 'because you typed it'], [CUBE_FULL, 'does not give them back'], [CUBE_LW, 'only 4 of the 8 bytes'], [CUBE_COPY, 'calls no other function']],
+    wrong: [[[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], 'another place than the one'], [[['sp, 16\n    ret', 'sp, 16\n    ld s2, 8(sp)\n    ret']], 'before the line that adds 16'], [[['mul a0, s2, a0', 'ld s2, 8(sp)\n    mul a0, s2, a0']], 'comes too early'], [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(s2)\n']], 'broke off'], [[['add t1, a0, s2', 'li t1, 1064']], 'for the numbers in this program only']],
+  },
+  'functions/nested-call': {
+    example: {regs: {t1: 20}, status: 0, lines: [4, 5, 5, 14, 15, 16, 16, 23, 24, 17, 17, 23, 24, 18, 19, 20, 6, 9, 10, 11]},
+    tries: [{change: [['    call double\n    call double\n', '    call double\n    call double\n    call double\n']], regs: {t1: 40}, status: 0}],
+    fault: {crash: true, hint: 'back to the wrong place again and again'},
+    right: [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n']], [['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n'], ['ld ra, 0', 'ld ra, 8']], EVEN_FULL, EVEN_ROOM, EVEN_T, EVEN_S],
+    passes: [[EVEN_FULL, 'does not give them back'], [EVEN_ROOM, 'without taking room'], [EVEN_T, 'only happens to leave this one alone'], [EVEN_S, 'does not put the old number back']],
+    wrong: [[[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'], ['    ld ra, 0(sp)\n', '']], 'has to come from the stack'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n    ld ra, 0(sp)\n', '    sd ra, 0(sp)\n    ld ra, 0(sp)\n    call double\n    addi a0, a0, 2\n']], 'loaded too early'], [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n']], 'read the same place'], [[['    call double\n    sd', '    sd']], 'not doubled'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    call double\n']], 'should also add 2'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    addi a0, a0, 2\n    call double\n']], 'before the number was doubled'], [[['    call double\n    sd', '    li a0, 12\n    sd']], 'right for 6 only']],
+  },
+  'functions/self-call': {
+    example: {regs: {t1: 6}, status: 0, lines: [4, 5, 5, ...[1, 2, 3].flatMap(() => [14, 15, 16, 17, 18, 19, 19]), 14, 25, ...[1, 2, 3].flatMap(() => [20, 21, 22, 23, 25]), 6, 9, 10, 11]},
+    tries: [{change: [['li a0, 3', 'li a0, 5']], regs: {t1: 15}, status: 0}],
+    fault: {regs: {t1: 1}, status: 0, hint: 'in the same register `t2`'},
+    right: [[STORE, ['    mul a0', '    ld t2, 8(sp)\n    mul a0']], [['    mv t2, a0\n', '    sd s1, 8(sp)\n    mv s1, a0\n'], ['a0, a0, t2\n', 'a0, a0, s1\n    ld s1, 8(sp)\n']]],
+    wrong: [[[STORE], 'nothing brings the number back'], [[['    mv t2, a0\n', '    sd a0, 0(sp)\n'], ['    mul a0', '    ld t2, 0(sp)\n    mul a0']], 'the number needs the other 8'], [[['    mv t2, a0\n    addi a0, a0, -1\n', '    addi a0, a0, -1\n    sd a0, 8(sp)\n'], ['    mul a0', '    ld t2, 8(sp)\n    mul a0']], 'multiplied by 0'], [[['mv t1, a0', 'li t1, 120']], 'right for 5 only']],
+  },
+  'functions/task': {
+    fault: {hint: 'still empty', status: 0},
+    right: [[[YOURS, AVERAGE]], [[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '    ld t3, 0(sp)\n').replace('beq a1', 'beq t3').replace('a0, a0, a1', 'a0, a0, t3')]], [[YOURS, '    beq a1, x0, none\n    addi sp, sp, -16\n    sd ra, 0(sp)\n    sd s1, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 0(sp)\n    ld s1, 8(sp)\n    addi sp, sp, 16\n    ret\nnone:\n    li a0, 0'.trim()]], KEEPS_S, LIST_FULL, LIST_ROOM, LIST_T],
+    passes: [[KEEPS_S, 'does not put the old number back'], [LIST_FULL, 'does not give them back'], [LIST_ROOM, 'without taking room'], [LIST_T, 'only happens to leave this one alone']],
+    wrong: [
+      [[[YOURS, 'call total']], 'never gets back to the main program'], [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n    div a0, a0, a1\nempty:', '')]], 'These are the two sums'], [[[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '').replace('    beq a1, x0, empty\n', '')]], 'counted `a1` down to 0'],
+      [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n', '')]], 'a list with no numbers'], [[[YOURS, AVERAGE.replace('    ld ra, 8(sp)\n', '')]], 'it has to load again before its `ret`'], [[[YOURS, 'addi sp, sp, -16\n    sd ra, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 8(sp)\n    addi sp, sp, 16']], 'the first one is lost'],
+      [[[YOURS, AVERAGE.replace('call total', 'call sum')]], 'has the name `total`'], [[[YOURS, AVERAGE.replace('ld ra, 8(sp)', 'ld ra, 0(sp)')]], 'read the place that its store wrote to'], [[['mv s2, a0', 'li s1, 6\n    li s2, -2']], 'for these two lists only'],
+    ],
+  },
+  'functions/more-practice': {
+    fault: {crash: true, hint: 'only 1 byte further on'},
+    right: [[['add t2, t2, t0', 'slli t1, t0, 3\n    add t2, t2, t1']], [['add t2, t2, t0', 'li t3, 8\n    mul t3, t0, t3\n    add t2, t2, t3']], [['add t2, t2, t0', 'slli t0, t0, 3\n    add t2, t2, t0']]],
+    wrong: [[[['add t2, t2, t0', 'slli t1, t0, 2\n    add t2, t2, t1']], 'does not make 8 bytes'], [[['    add t2, t2, t0\n', '']], 'called `double` and not'], [[['ld t2, 0', 'ld t2, 16'], ['    add t2, t2, t0\n', '']], 'one place too far'], [[['ld t2, 0', 'ld t2, 8'], ['    add t2, t2, t0\n', '']], 'the same function as before'], [[['mv t1, a0', 'li t1, 49'], ['    add t2, t2, t0\n', '']], 'right for these numbers only']],
+  },
+  'functions/ninth-value': {
+    fault: {regs: {t1: 160}, status: 0, hint: 'adds the 80 two times'},
+    right: [[['mv t0, a7', 'ld t0, 0(sp)']], [['mv t0, a7\n    add a0, a7, t0', 'ld a0, 0(sp)\n    add a0, a0, a7']]],
+    wrong: [[[['mv t0, a7\n    ', '']], 'Only the 80 is in the sum'], [[['mv t0, a7', 'ld t0, 8(sp)']], 'reads another place'], [[['mv t0, a7', 'li t0, 90']], 'right for 80 and 90 only'], [[['mv t0, a7', 'ld t0, 0(t0)']], 'broke off'], [[['mv t0, a7', 'ld t0, sp']], 'round brackets']],
   },
 };

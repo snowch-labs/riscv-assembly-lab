@@ -81,7 +81,8 @@ test('every lesson has all its parts', () => {
     for (const choice of question.choices) assert.equal(Boolean(choice.mistake), !choice.right, `${where}: ${choice.value}`);
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
-    assert.equal(lesson.program.split('\n').length <= 21, true);
+    // A program with functions shows both sides of each call, so it may be a little longer.
+    assert.ok(lesson.program.split('\n').length <= (chapter.folder === 'functions' ? 26 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
