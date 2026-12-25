@@ -1685,6 +1685,14 @@ const layout = () => {
       if (!await page.locator('[data-run]').isVisible()) await page.click('[data-step=run] .step-title button');
       await page.click('[data-run]'); await settled(page);
       assert.deepEqual(await marked(), []);
+      // The program to mend has its line marked too, until the learner changes that program.
+      await openStep(page, 'fix');
+      const broken = await code.inputValue();
+      assert.equal(broken, chapter.lessons[0].fix.program);
+      assert.deepEqual(await marked(), chapter.lessons[0].fix.focus);
+      await code.fill(broken.replace('Hi Bye', 'Hi'));
+      assert.deepEqual(await marked(), []);
+      await code.fill(broken);
       for (const lesson of COURSE.chapters.slice(0, 2).flatMap(item => item.lessons)) { await go(`${lesson.key}/`); assert.deepEqual(await marked(), lesson.focus ?? [], lesson.key); }
       // The first step marks only the line that is next.
       await go(`${chapter.lessons[1].key}/`);

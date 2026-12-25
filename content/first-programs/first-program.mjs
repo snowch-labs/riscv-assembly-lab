@@ -32,7 +32,7 @@ export default {
   objective: 'Run a whole program and see what it shows.',
   intro: [
     'This program shows a short message and then ends.',
-    {strong: 'For now, you only need the marked line, line 4.', text: 'The other lines may mean nothing to you yet, and that is fine. Later lessons explain most of them. The lessons of this chapter mark the lines to read.'},
+    {strong: 'For now, you only need line 4.', text: 'The other lines may mean nothing to you yet, and that is fine. Later lessons explain most of them. In this chapter, the lines to read have a mark until you run or change the program.'},
   ],
   focus: [4],
   program: program(String.raw`Hi from RISC-V!\n`),
@@ -69,6 +69,7 @@ export default {
   tries: ['Put your own name in the message on line 4. Keep both quotation marks. Then run the program again.'],
   takeaway: 'The text between the quotation marks is what shows. A newline ends the line.',
   fix: {
+    focus: [4],
     goal: ['Output should show these two lines:', {code: 'Hi\nBye'}, 'This program shows both words on one line. Only the text on line 4 needs a change. In that text, `\\n` ends a line.'],
     program: program(String.raw`Hi Bye\n`),
     expect: {out: 'Hi\nBye'},
