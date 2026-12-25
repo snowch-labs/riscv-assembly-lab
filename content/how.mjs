@@ -33,6 +33,8 @@ export const HOW = {
     ['Things to plug in.', 'The simulated computer has no pins, lights or buttons, as a small board has.'],
   ],
   more: [
+    {title: 'What makes this possible in a browser?', text: 'WebAssembly does. It is a form of program that every modern browser can run. TinyEMU was written for ordinary computers, and WebAssembly brings it into your browser, so you have nothing to install. WebAssembly itself is fast. The simulation takes the time, because the simulator does many steps for one instruction of your program.',
+      link: {name: 'The web page of WebAssembly', href: 'https://webassembly.org/'}},
     {title: 'What is TinyEMU?', text: 'TinyEMU is an open source program that behaves like a computer. This course uses a version with some changes. The makers of TinyEMU and of the Raspberry Pi have no part in this course.',
       link: {name: 'The web page of TinyEMU', href: 'https://bellard.org/tinyemu/'}},
   ],
