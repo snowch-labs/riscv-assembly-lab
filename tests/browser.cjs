@@ -368,7 +368,7 @@ const layout = () => {
         await is(page, 'run', 'Next: what happened');
         await rest(page);
         assert.ok(await inView(page, '[data-step=run] [data-next=why]'), 'Next is in view after the run');
-        assert.equal(await page.locator('[data-announce]').textContent(), 'The answer is in step 3.');
+        assert.equal(await page.locator('[data-announce]').textContent(), 'Your guess was not right. Step 3 says why.');
         await next(page, 'why');
         await is(page, 'why', 'Next: fix a program');
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(wrong.head)));
@@ -380,19 +380,19 @@ const layout = () => {
         assert.deepEqual(await page.evaluate(() => ['[data-code]', '.lesson-run .controls', '[data-status]'].filter(name => { const node = document.querySelector(name); return !node.checkVisibility() || !node.closest('.lesson-try, .steps-bench'); })), [], 'Try it has the program, the buttons and what they say');
         await page.click('.lesson-try > summary');
         // A tick never stands beside a wrong answer. The choices say which one is right, and take no other guess.
-        const marks = () => page.evaluate(() => [document.querySelector('[data-step=read]').classList.contains('is-done'), ...[...document.querySelectorAll('.lesson-choice')].filter(label => label.querySelector('.lesson-verdict')).map(label => `${label.querySelector('input').value}: ${label.querySelector('.lesson-verdict').textContent}`).sort(), [...document.querySelectorAll('.lesson-choice input')].every(input => input.disabled)]);
+        const marks = () => page.evaluate(() => [['is-done', 'is-missed'].filter(name => document.querySelector('[data-step=read]').classList.contains(name)).join(), ...[...document.querySelectorAll('.lesson-choice')].filter(label => label.querySelector('.lesson-verdict')).map(label => `${label.querySelector('input').value}: ${label.querySelector('.lesson-verdict').textContent}`).sort(), [...document.querySelectorAll('.lesson-choice input')].every(input => input.disabled)]);
         await openStep(page, 'read');
-        assert.deepEqual(await marks(), [false, ...[`${wrong.value}: Your guess`, `${right.value}: The answer`].sort(), true]);
+        assert.deepEqual(await marks(), ['is-missed', ...[`${wrong.value}: Your guess`, `${right.value}: The answer`].sort(), true]);
         assert.deepEqual(await page.evaluate(contrast), []);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the marked choices fit');
         await page.click('[data-step=read] [data-ask] button'); await rest(page);
-        assert.deepEqual(await marks(), [false, false]);
+        assert.deepEqual(await marks(), ['', false]);
         await page.check(`input[value="${right.value}"]`);
         await next(page, 'run'); await through(page);
         await openStep(page, 'read');
-        assert.deepEqual(await marks(), [false, true], 'the answer is not read yet');
+        assert.deepEqual(await marks(), ['is-done', `${right.value}: Your guess was right`, true], 'right after the run');
         await next(page, 'why'); await openStep(page, 'read');
-        assert.deepEqual(await marks(), [true, `${right.value}: Your guess was right`, true]);
+        assert.deepEqual(await marks(), ['is-done', `${right.value}: Your guess was right`, true]);
         await next(page, 'why');
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(right.head)));
         await next(page, 'fix');
