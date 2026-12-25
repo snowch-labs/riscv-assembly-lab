@@ -16,7 +16,7 @@ export const HOW = {
     {name: 'Without Linux', chapter: 'bare-metal', boxes: [{yours: 'Your program'}, 'RISC-V processor', ['Memory', 'Timer', 'Serial port']],
       text: 'Your program is the first thing that runs. It sends each letter to the screen itself, and a timer can interrupt it.'},
   ]},
-  desk: {title: 'Or you copy the program to a real board', list: [
+  desk: {title: 'For two chapters: a real board', list: [
     {name: 'Raspberry Pi Pico 2', chapter: 'pico', boxes: [{yours: 'Your program'}, 'Two RISC-V processors', ['Memory', 'Light', 'Button']],
       text: 'Blink a light and read a button. Two chapters need this board, and all the others work without it.'},
   ]},
@@ -33,7 +33,7 @@ export const HOW = {
     ['Things to plug in.', 'The simulated computer has no pins, lights or buttons, as a small board has.'],
   ],
   more: [
-    {title: 'What is TinyEMU?', text: 'TinyEMU is an open source program that behaves like a computer. This course uses a version with some changes. The maker of TinyEMU has no part in this course.',
+    {title: 'What is TinyEMU?', text: 'TinyEMU is an open source program that behaves like a computer. This course uses a version with some changes. The makers of TinyEMU and of the Raspberry Pi have no part in this course.',
       link: {name: 'The web page of TinyEMU', href: 'https://bellard.org/tinyemu/'}},
   ],
   work: 'Your programs run on your own device, and the course does not send them anywhere. Your work is kept in this browser. In Settings you can export your work to a file, and save the course to use it without a connection.',
