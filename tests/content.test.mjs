@@ -65,7 +65,9 @@ test('every lesson has all its parts', () => {
     assert.ok(['run', 'step'].includes(lesson.action));
     // Until lesson 1.7 a program has lines that a later lesson explains. The lesson marks its own.
     assert.equal(Boolean(lesson.focus?.length), lesson.number.startsWith('1.'), `${where}: focus`);
-    for (const line of lesson.focus ?? []) assert.ok(lesson.program.split('\n')[line - 1]?.trim(), `${where}: line ${line} is empty`);
+    for (const {program, focus} of [lesson, lesson.fix]) for (const line of focus ?? []) assert.ok(program.split('\n')[line - 1]?.trim(), `${where}: line ${line} is empty`);
+    // The mark goes when the program runs or changes, and the text above the program stays.
+    assert.doesNotMatch(JSON.stringify(lesson.intro), /marked line/, `${where}: the text speaks of a mark that goes`);
     assert.ok(lesson.intro.filter(item => !item.picture).length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
     assert.ok(lesson.output || lesson.registers.length, `${where}: nothing to watch`);
     assert.ok(lesson.registers.length <= 4, `${where}: more registers than fit in a row on a phone`);

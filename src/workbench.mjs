@@ -87,7 +87,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, focus, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, memory: kinds, instructions: form, focus, fix, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
     status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -111,24 +111,25 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   if (!ui.marker.closest('.marks')) frame(ui.marker);
   const stand = (mark, line) => mark.parentElement.replaceChildren('\n'.repeat(Math.max(0, line - 1)), mark);
   ui.code.rows = 1;
-  // The lines that a lesson asks for, marked until its program has run or been changed. `tried`: it has run.
-  let tried = false;
-  const given = ui.code.value, looks = (focus ?? []).map(line => {
+  // The lines that a lesson asks for, in its program and in the one to mend, are marked until that
+  // program has run or been changed. `tried` holds the programs that have run.
+  const given = ui.code.value, tried = new Set();
+  const looks = [[given, focus], [fix?.program, fix?.focus]].flatMap(([source, lines]) => (lines ?? []).map(line => ({source, line}))).map(({source, line}) => {
     const node = element('div', 'marker is-look');
     ui.marker.parentElement.before(node);
     frame(node);
     stand(node, line);
-    return node;
+    return {node, source};
   });
   function drawEditor() {
-    const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), line = next || error, look = !tried && !line && text() === given;
+    const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), line = next || error;
     ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n') + (last ? '\n\n' : '');
     // The end of the text is a line of its own. Without room for it, the text moves up when the
     // cursor goes there, and the numbers and the bar are then beside the wrong lines.
     ui.numbers.style.paddingBottom = ui.code.scrollWidth > ui.code.clientWidth ? '16px' : '';
     ui.marker.hidden = !line;
     ui.marker.classList.toggle('is-error', !next && Boolean(error));
-    for (const node of looks) node.hidden = !look;
+    for (const {node, source} of looks) node.hidden = Boolean(line) || text() !== source || tried.has(source);
     stand(ui.marker, line);
     drawLoopButtons();
   }
@@ -378,7 +379,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (wrong) return wrong;
     held = null;
     const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
-    shown = reported = true; tried ||= text() === given; stale(false);
+    shown = reported = true; tried.add(text()); stale(false);
     rounds = null; drawRounds(); drawInstructions();
     drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
@@ -428,7 +429,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     between = false;
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
-    shown = reported = true; tried ||= text() === given; stale(false);
+    shown = reported = true; tried.add(text()); stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
@@ -484,8 +485,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     get failed() { return failed; },
     get missed() { return missed; },
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
-    load(source, name = here) { here = name; kept.delete(name); missed = null; if (source === given) tried = false; ui.code.value = source; clear(); },
+    load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
     swap,
-    forget() { kept.clear(); missed = null; },
+    forget() { kept.clear(); tried.clear(); missed = null; },
   };
 }
