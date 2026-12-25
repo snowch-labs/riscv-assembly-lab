@@ -3,6 +3,7 @@
 // lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
+import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -84,6 +85,7 @@ const course = {
   lead: 'Assembly is the language closest to the one a processor runs, and RISC-V is a design for processors that anyone may use. Here you write small programs, watch what each line does, and learn to read, write and mend RISC-V programs on real Linux.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
   playground,
+  how: HOW,
   plan: PLAN,
   chapters: [{
     number: 1,

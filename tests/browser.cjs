@@ -55,7 +55,7 @@ const layout = () => {
 (async () => {
   const {COURSE} = await import('../content/course.mjs');
   const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice, item.second].filter(Boolean));
-  const pages = ['', ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, 'playground/'];
+  const pages = ['', `${COURSE.how.folder}/`, ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, 'playground/'];
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
   if (!live) console.log('skip everything that runs a program: RISCV_RELEASE is not set');
