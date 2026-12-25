@@ -367,11 +367,15 @@ const layout = () => {
         if (unit.id === 'end') assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
         await is(page, 'run', 'Next: what happened');
         await rest(page);
-        assert.ok(await inView(page, '[data-step=run] [data-next=why]'), 'Next is in view after the run');
-        assert.equal(await page.locator('[data-announce]').textContent(), 'The answer is in step 3.');
+        // Where the registers, a table and the result fill a phone, the whole result is in view and Next comes right after it.
+        const full = width < 768 && await page.evaluate(() => { const at = name => document.querySelector(name).getBoundingClientRect(); return at('.lesson-run .controls').top <= 9 && at('[data-step=run] [data-next=why]').top - at('[data-guess-feedback]').bottom < 90; });
+        assert.ok(full || await inView(page, '[data-step=run] [data-next=why]'), 'Next is in view after the run');
+        assert.equal(await page.locator('[data-announce]').textContent(), await page.locator('[data-guess-feedback]').textContent());
+        assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(wrong.head)));
+        assert.ok(await inView(page, '[data-guess-feedback]'), 'the result is in view after the run');
         await next(page, 'why');
         await is(page, 'why', 'Next: fix a program');
-        assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(wrong.head)));
+        assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'the result stands in step 2');
         assert.ok(await page.locator('[data-code]').isVisible());
         // Try it brings the program and its buttons.
         await page.click('.lesson-try > summary');
@@ -380,21 +384,23 @@ const layout = () => {
         assert.deepEqual(await page.evaluate(() => ['[data-code]', '.lesson-run .controls', '[data-status]'].filter(name => { const node = document.querySelector(name); return !node.checkVisibility() || !node.closest('.lesson-try, .steps-bench'); })), [], 'Try it has the program, the buttons and what they say');
         await page.click('.lesson-try > summary');
         // A tick never stands beside a wrong answer. The choices say which one is right, and take no other guess.
-        const marks = () => page.evaluate(() => [document.querySelector('[data-step=read]').classList.contains('is-done'), ...[...document.querySelectorAll('.lesson-choice')].filter(label => label.querySelector('.lesson-verdict')).map(label => `${label.querySelector('input').value}: ${label.querySelector('.lesson-verdict').textContent}`).sort(), [...document.querySelectorAll('.lesson-choice input')].every(input => input.disabled)]);
+        const marks = () => page.evaluate(() => [['is-done', 'is-missed'].filter(name => document.querySelector('[data-step=read]').classList.contains(name)).join(), ...[...document.querySelectorAll('.lesson-choice')].filter(label => label.querySelector('.lesson-verdict')).map(label => `${label.querySelector('input').value}: ${label.querySelector('.lesson-verdict').textContent}`).sort(), [...document.querySelectorAll('.lesson-choice input')].every(input => input.disabled)]);
         await openStep(page, 'read');
-        assert.deepEqual(await marks(), [false, ...[`${wrong.value}: Your guess`, `${right.value}: The answer`].sort(), true]);
+        assert.deepEqual(await marks(), ['is-missed', ...[`${wrong.value}: Your guess`, `${right.value}: The answer`].sort(), true]);
         assert.deepEqual(await page.evaluate(contrast), []);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the marked choices fit');
         await page.click('[data-step=read] [data-ask] button'); await rest(page);
-        assert.deepEqual(await marks(), [false, false]);
+        assert.deepEqual(await marks(), ['', false]);
+        assert.equal(await page.locator('[data-announce]').textContent(), '', 'the old result is not heard again');
         await page.check(`input[value="${right.value}"]`);
         await next(page, 'run'); await through(page);
         await openStep(page, 'read');
-        assert.deepEqual(await marks(), [false, true], 'the answer is not read yet');
-        await next(page, 'why'); await openStep(page, 'read');
-        assert.deepEqual(await marks(), [true, `${right.value}: Your guess was right`, true]);
-        await next(page, 'why');
+        assert.deepEqual(await marks(), ['is-done', `${right.value}: Your guess was right`, true], 'right after the run');
+        await next(page, 'run'); await next(page, 'why'); await openStep(page, 'read');
+        assert.deepEqual(await marks(), ['is-done', `${right.value}: Your guess was right`, true]);
+        await next(page, 'run');
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(right.head)));
+        await next(page, 'why');
         await next(page, 'fix');
         await is(page, 'fix', 'Run and check');
         assert.equal(await page.inputValue('[data-code]'), unit.fix.program);
@@ -446,6 +452,7 @@ const layout = () => {
       'a wrong check': 'the hint and the program under it come into view',
       'the same check again': 'the hint comes into view when it was above the screen',
       'a right check': 'Lesson done and the way on come into view',
+      'Show the answer': 'the answer comes into view when it was below the screen',
     };
     for (const width of [390, 820]) await check(`steady at ${width} px: the step and the button in use stay in their place`, async () => {
       const found = [];
@@ -507,6 +514,7 @@ const layout = () => {
           if (i === 0) await stays('the same check again', '[data-run]');
         }
         await stays('Show the answer', '[data-answer] button');
+        assert.ok(await page.evaluate(() => { const box = document.activeElement.getBoundingClientRect(); return box.top >= -1 && (box.bottom <= innerHeight + 1 || box.top <= 1); }), 'the answer is in view');
         await page.fill('[data-code]', mend(unit.fix.program, ATTEMPTS[unit.key].right[0]));
         await stays('a right check', '[data-run]');
         assert.ok(await page.locator('[data-done]').isVisible(), `${unit.key} is fixed`);
@@ -556,7 +564,7 @@ const layout = () => {
       const GOAL = page.locator('[data-fix-goal]'), wide = width >= 768;
       // Step 3 first. It leads to the run, and nothing is locked.
       await openStep(page, 'why');
-      await is(page, 'why', 'Go to step 2: Run the program', 'Run the program first. Then the answer is here.');
+      await is(page, 'why', 'Go to step 2: Run the program', 'Run the program first. Then the explanation is here.');
       for (const part of ['.lesson-try', '[data-explain]', '[data-guess-feedback]']) assert.equal(await page.locator(part).isVisible(), false, part);
       assert.equal(await page.locator('[data-code]').isVisible(), wide);
       await page.click('.step-need button:visible'); await rest(page);
@@ -567,7 +575,7 @@ const layout = () => {
       await is(page, 'run', 'Step');
       await openStep(page, 'why');
       assert.equal((await results(page))[1], 'Not at the end yet');
-      await is(page, 'why', 'Go to step 2: Go on with the program', 'The program has to run further first. Then the answer is here.');
+      await is(page, 'why', 'Go to step 2: Go on with the program', 'The program has to run further first. Then the explanation is here.');
       await page.click('.step-need button:visible'); await rest(page);
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /^Line 7 ran\. Now t2 holds 5\./, 'it went on from its line');
@@ -593,7 +601,7 @@ const layout = () => {
       await page.click('[data-reset]:visible, [data-restart]:visible'); await settled(page);
       await during('run', async () => {
         await openStep(page, 'why');
-        await is(page, 'why', 'Go to step 2: See the program run', 'The program has not finished. The answer comes here after the run.');
+        await is(page, 'why', 'Go to step 2: See the program run', 'The program has not finished. The explanation comes here after the run.');
         assert.equal((await results(page))[1], 'Still running');
         await openStep(page, 'fix');
         await is(page, 'fix', 'Step', 'The program to fix comes when this run ends.');
@@ -604,7 +612,7 @@ const layout = () => {
       await is(page, 'fix', 'Run and check');
       await during('run', async () => {
         await openStep(page, 'read');
-        await is(page, 'read', 'Next: what happened', 'The example comes back when this run ends.');
+        await is(page, 'read', 'Next: see the result', 'The example comes back when this run ends.');
         assert.equal(await page.locator('.lesson-question').isVisible(), false);
         assert.equal((await results(page))[3], 'Still running');
       });
@@ -612,7 +620,7 @@ const layout = () => {
       // The same question again.
       await openStep(page, 'why');
       await is(page, 'why', 'Next: fix a program');
-      await page.click('[data-step=why] [data-ask] button'); await rest(page);
+      await openStep(page, 'run'); await page.click('[data-step=run] [data-ask] button'); await rest(page);
       await is(page, 'read', 'Skip the guess');
       // A changed program does not answer the question. Reset example leads back.
       const mine = given.program.replace('x0, 4', 'x0, 9');
@@ -1057,12 +1065,13 @@ const layout = () => {
           await page.fill('[data-code]', given.replace(mark, line)); await press(page, 'run');
         }
         await link.click();
-        assert.match(await answer.innerText(), /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
+        // A page whose program needs mending shows the lines that change, and any other page a whole program.
+        assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        await three(unit.fix.program.includes('# Your code here') ? '# Your code here' : '# Write your program here');
+        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)));
       }
       await go('playground/');
       await page.click('[data-challenge="play.swap"] button');
@@ -1363,10 +1372,8 @@ const layout = () => {
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'no answer before the end');
         await next();
         assert.equal(await status(), 'Line 18 ran, and the program ended.');
-        await openStep(page, 'why');
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), true);
         // Out of a long loop, by the keyboard. The focus does not go away with the button.
-        await openStep(page, 'run');
         await change('li t0, 3', 'li t0, 100');
         await next();
         await page.focus('[data-leave]'); await page.keyboard.press('Enter'); await settled(page);
@@ -1572,8 +1579,8 @@ const layout = () => {
       await reach('[data-step-button]', 'Shift+Tab');
       for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await settled(page); }
       assert.ok(await page.evaluate(() => document.activeElement.matches('[data-step-button]')), 'Step keeps the focus');
-      await reach('[data-next=why]'); await page.keyboard.press('Enter'); await rest(page);
       assert.match(await text(page, 'guess-feedback'), /^You chose B/);
+      await reach('[data-next=why]'); await page.keyboard.press('Enter'); await rest(page);
       await reach('[data-next=fix]'); await page.keyboard.press('Enter'); await rest(page);
       await is(page, 'fix', 'Run and check');
       await context.close();
