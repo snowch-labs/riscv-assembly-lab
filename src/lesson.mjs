@@ -96,8 +96,8 @@ function answered(words) {
   record.answered = true;
   steps.answered(words);
   save(); draw();
-  say(steps.current === 'why' ? $('guess-feedback').textContent : !record.choice ? 'The answer is in step 3.' :
-    `Your guess was ${$('guess-feedback').classList.contains('is-wrong') ? 'not ' : ''}right. Step 3 says why.`);
+  say(steps.current === 'run' ? $('guess-feedback').textContent : !record.choice ? 'The answer is in step 2.' :
+    `Your guess was ${$('guess-feedback').classList.contains('is-wrong') ? 'not ' : ''}right. Step 2 says why.`);
 }
 // The example or the program to mend comes into the editor, with its last results.
 function bring(mode) {
@@ -125,6 +125,7 @@ function askAgain() {
   bench.load(given.example);
   draw();
   steps.ask();
+  $('announce').textContent = '';
   save();
   $('choices').querySelector('input').focus();
 }
