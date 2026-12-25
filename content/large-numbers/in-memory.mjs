@@ -47,7 +47,7 @@ ${ENDING}`,
   },
   run: 'Choose Step three times. In the table, count the rows of line 9 and the rows of lines 10 and 11.',
   why: [
-    'In the table of step 2, each `slli` shifts the bits to the left. This makes room on the right, and the next `addi` fills the room.',
+    'Each `slli` shifts the bits to the left. This makes room on the right, and the next `addi` fills the room.',
     'From memory the number takes three instructions: two for the address and one for the load. Every number of 8 bytes takes these three, whatever its size.',
   ],
   tries: ['Change the number on line 9 to 4294967296, which is a 1 and then 32 zeros in binary. How many rows does line 9 have now? Decide first, then run the program.'],
