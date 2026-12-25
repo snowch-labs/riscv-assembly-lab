@@ -181,7 +181,7 @@ ${steps.map(([name, text]) => `<li><strong>${esc(name)}</strong><span>${esc(text
 </ol>
 ${machines(course, inside)}
 </div>
-${desk ? `${machines(course, desk, '\n<div class="how-desk">\n<p class="how-label">On your desk</p>')}\n</div>\n` : ''}<p class="how-you">${esc(see)}</p>
+${desk ? `${machines(course, desk, '\n<div class="how-desk">\n<p class="how-label">Outside your browser</p>')}\n</div>\n` : ''}<p class="how-you">${esc(see)}</p>
 </figure>
 <div class="how-two">
 ${list('What is real', real)}

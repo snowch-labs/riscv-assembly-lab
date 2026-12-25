@@ -16,9 +16,9 @@ export const HOW = {
     {name: 'Without Linux', chapter: 'bare-metal', boxes: [{yours: 'Your program'}, 'RISC-V processor', ['Memory', 'Timer', 'Serial port']],
       text: 'Your program is the first thing that runs. It sends each letter to the screen itself, and a timer can interrupt it.'},
   ]},
-  desk: {title: 'For two chapters: a real board', list: [
+  desk: {title: 'Optional: a real board', list: [
     {name: 'Raspberry Pi Pico 2', chapter: 'pico', boxes: [{yours: 'Your program'}, 'Two RISC-V processors', ['Memory', 'Light', 'Button']],
-      text: 'Blink a light and read a button. Two chapters need this board, and all the others work without it.'},
+      text: 'Blink a light and read a button. Two optional chapters need this board, and all the others work without it.'},
   ]},
   see: 'You see the output, the registers and the memory',
   real: [
