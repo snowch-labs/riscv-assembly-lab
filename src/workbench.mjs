@@ -487,6 +487,6 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
     swap,
-    forget() { kept.clear(); missed = null; },
+    forget() { kept.clear(); tried.clear(); missed = null; },
   };
 }
