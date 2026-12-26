@@ -78,6 +78,6 @@ export const FREE_ROOM = picture(108, 'The stack is a part of memory. On the lef
   'The stack before the function takes room.',
   text('pic-name', 190, 16, 'sp'), down(190, 22, 48), box(5, 52, 185, 34), box(190, 52, 125, 34, '', true), text('note', 97, 74, 'free room'), text('on-mark', 252, 74, 'used'), text('note', 5, 104, 'lower addresses', 'start'), text('note', 315, 104, 'higher addresses', 'end'));
 const right = (x1, x2, y) => `<path class="pic-arrow" d="M${x1} ${y}H${x2 - 9}"/><path class="pic-head" d="M${x2} ${y}l-9 -5v10z"/>`;
-export const CALLS = picture(112, 'The program calls fourfold, and fourfold calls double. Below them stands the one register ra.',
-  'Both calls put their way back in the same register.',
+export const CALLS = picture(112, 'The program calls fourfold, and fourfold calls double. Below them stands the one register ra, which holds a way back.',
+  'Every call puts its way back in the same register.',
   box(3, 24, 78, 36), text('note', 42, 47, 'program'), box(121, 24, 78, 36, 'fourfold'), box(239, 24, 78, 36, 'double'), right(83, 119, 42), right(201, 237, 42), text('note', 101, 32, 'call'), text('note', 219, 32, 'call'), text('pic-name', 130, 95, 'ra', 'end'), box(138, 74, 110, 32, 'a way back'));
