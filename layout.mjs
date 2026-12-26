@@ -235,7 +235,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
@@ -254,7 +254,7 @@ ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p 
 </section>`;
   const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
   const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
-  const form = lesson ? `<div class="lesson-form is-steps">
+  const form = lesson ? `<div class="lesson-form is-steps${unit.stepIn ? ' steps-later' : ''}">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
 <div class="lesson-predict">
@@ -266,9 +266,9 @@ ${question.choices.map(choice).join('\n')}
 </fieldset>
 </div>`)}
 ${step('run', 'Run the program', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
-${step('why', 'What happened', `<div class="lesson-feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
-<div class="lesson-explain" data-explain>
-${blocks(unit.why)}
+${step('why', unit.stepIn ? 'See how it happened' : 'What happened', `${unit.follow ? `<p class="needs-runtime" data-follow>${rich(unit.follow)}</p>\n` : ''}<div class="lesson-feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
+<div class="lesson-explain${unit.stepIn ? ' is-whole' : ''}" data-explain>
+${unit.stepIn ? '<h3>The program as a whole</h3>\n' : ''}${blocks(unit.why)}
 <p class="takeaway"><strong>Remember:</strong> ${rich(unit.takeaway)}</p>
 </div>
 <details class="lesson-try needs-runtime" open>

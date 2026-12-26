@@ -22,7 +22,9 @@ export default {
   ],
   focus: [5, 6, 7],
   program: program('t0', 't1', 'add t2, t0, t1'),
-  action: 'step',
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   question: {
     line: 7,
@@ -42,10 +44,11 @@ export default {
     ],
     none: {head: 'Only one register changes, as in B.', text: 'The first register named gets the sum. The other two registers are only read.'},
   },
-  run: 'Choose Step until line 7 has run. Which registers changed?',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. Which register does it change?',
   why: [
-    'Line 7 read the 7 and the 5. Reading does not change a register, so both numbers are still there.',
-    'The sum went to `t2` because it is the first register in the line. An `addi` uses the same order.',
+    'Line 7 only reads the registers `t0` and `t1` for the sum. Reading does not change a register, so both numbers are still there.',
+    'The sum goes to `t2` because it is the first register in the line. An `addi` uses the same order.',
   ],
   tries: ['Change line 7 so that it adds `t0` to itself. What should the answer be? Decide first, then run the program.'],
   takeaway: 'The first register named gets the answer. The other registers keep their numbers.',
