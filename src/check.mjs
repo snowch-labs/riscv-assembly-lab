@@ -103,6 +103,8 @@ export function verdict(fix, source, results) {
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
+  // What a project does not allow: the instruction that the learner builds there.
+  if (fix.without && new RegExp(fix.without.source, 'm').test(code(source))) return {pass: false, phase: 'without', text: fix.without.text};
   if (first.end.steps || first.end.timeout) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');

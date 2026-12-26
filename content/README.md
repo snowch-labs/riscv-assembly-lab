@@ -107,6 +107,19 @@ to get one. The second command shows the pages on your own computer.
 A chapter ends with a task, where the learner writes the calculation, and an optional
 page with more practice.
 
+## How to write a project
+
+A project stands at the end of a part, in a row of its own. It is optional, and it does not count in the
+course's progress. `projects/multiply.mjs` is the model. It is one program that the learner builds in four or five steps.
+`course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`.
+
+- Each step has a `goal`, a `help` list and an `outline`, which open when the learner asks, and the checks of a `fix`.
+- `answer` is the whole program after the step, and the next step begins with it. `why` is one sentence.
+- `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say.
+- A step uses only what its part and the parts before have taught.
+- `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
+  at a time, and read the hint that each program gets. It must be true.
+
 ## Fields
 
 | Field | What it holds |

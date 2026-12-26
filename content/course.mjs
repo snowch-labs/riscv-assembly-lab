@@ -74,6 +74,7 @@ import selfCall from './functions/self-call.mjs';
 import averageList from './functions/task.mjs';
 import chooseFunction from './functions/practice.mjs';
 import ninthValue from './functions/second.mjs';
+import multiplyProject from './projects/multiply.mjs';
 import compilerOutput from './working-with-c/compiler-output.mjs';
 import structLayout from './working-with-c/struct-layout.mjs';
 import calledFromC from './working-with-c/called-from-c.mjs';
@@ -92,6 +93,8 @@ const course = {
   playground,
   how: HOW,
   plan: PLAN,
+  // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
+  projects: [multiplyProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
@@ -184,7 +187,10 @@ const course = {
 // Programs and patterns are left as they are. So a lesson's name is the only one of its
 // kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
-export function numbered({chapters, playground, ...rest}) {
+// A project is one program in steps. Each step is a program to write, as a chapter task is: it has a `fix`.
+const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, ...fix}) =>
+  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
+export function numbered({chapters, projects = [], playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
@@ -199,6 +205,8 @@ export function numbered({chapters, playground, ...rest}) {
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
-  return {...rest, playground: fill({...playground, challenges: playground.challenges.map(item => ({...item, key: item.id}))}), chapters: fill(chapters)};
+  return {...rest, projects: fill(projects.map(projectPage)), playground: fill({...playground, challenges: playground.challenges.map(item => ({...item, key: item.id}))}), chapters: fill(chapters)};
 }
 export const COURSE = numbered(course);
+// The steps of every project. Each is a program to write, with a check.
+export const PROJECT_STEPS = COURSE.projects.flatMap(project => project.steps);

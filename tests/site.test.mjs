@@ -15,7 +15,7 @@ import {COURSE} from '../content/course.mjs';
 import {contents} from '../layout.mjs';
 
 // The home page, the page that says how the course works, and for each chapter its own page and one for each unit. Then the playground.
-const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3);
+const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3 + COURSE.projects.length);
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 await build(out);

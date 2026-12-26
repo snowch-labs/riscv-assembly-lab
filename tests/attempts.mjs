@@ -23,6 +23,12 @@ const HI = 'Hi from RISC-V!\n';
 const BREAKS = [['Hi Bye', 'Hi\nBye']];
 const PLAINLY = 'put `\\n` in that place';
 const YOURS = '# Your code here';
+// The project of Part 1: lines of its program that an attempt changes.
+const STOP = 'skip:\n', LOOK = '    # Is the last bit of t1 on?\n', BACK = '    slli t0, t0, 1\n    srli t1, t1, 1\n';
+const NEW = [['li t0, 13', 'li t0, 5'], ['li t1, 11', 'li t1, 1000']], LOOP = 'loop:\n', TALLY = '    addi t4, t4, 1\n';
+const SWAP = '    li t4, 0\n    bgeu t0, t1, small\n    mv t3, t0\n    mv t0, t1\n    mv t1, t3\nsmall:\n';
+const BELOW = [['li t0, 5', 'li t0, -5'], ['li t1, 1000', 'li t1, -1000']], ZERO = '    li t4, 0\n', LOOP_FOUR = 'loop:\n';
+const SIGNS = '    bge t0, x0, signs\n    bge t1, x0, signs\n    sub t0, x0, t0\n    sub t1, x0, t1\nsigns:\n';
 const COUNT_ABOVE = `    li t0, 0
 next:
     beq a1, x0, done
@@ -1165,6 +1171,105 @@ export const ATTEMPTS = {
       [[[YOURS, 'addi t0, t0, -1\n    sltiu t2, t0, 31']], 'should only read'],
       [[[YOURS, 'slti t2, t0, 1']], 'because 17 is a possible day'],
       [[[YOURS, 'mv t2, t0']], 'should be 1 or 0'],
+    ],
+  },
+  // The project of Part 1. Each step begins with the answer of the step before.
+  'projects/multiply-without-mul/one-bit': {
+    fault: {regs: {t0: 13, t1: 11, t2: 0}, status: 0, hint: 'At the end `t2` holds 0'},
+    right: [
+      [[YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    add t2, t2, t0\nskip:']],
+      // Without a branch: the bit becomes a mask of all ones or all zeros.
+      [[YOURS, 'andi t3, t1, 1\n    sub t3, x0, t3\n    and t2, t0, t3']],
+      [[YOURS, 'slli t3, t1, 63\n    bge t3, x0, skip\n    mv t2, t0\nskip:']],
+    ],
+    wrong: [
+      [[[YOURS, 'mul t2, t0, t1']], 'an instruction that multiplies'],
+      [[[YOURS, 'again: mulw t2, t0, t1']], 'an instruction that multiplies'],
+      [[[YOURS, 'andi t3, t1, 1\n    bne t3, x0, skip\n    add t2, t2, t0\nskip:']], 'At the end `t2` holds 0'],
+      [[[YOURS, 'andi t1, t1, 1\n    beq t1, x0, skip\n    add t2, t2, t0\nskip:']], 'Leave both numbers as they are'],
+      [[[YOURS, 'beq t1, x0, skip\n    add t2, t2, t0\nskip:']], 'the last bit of 10 is off'],
+      [[[YOURS, 'add t2, t2, t0']], 'the last bit of 10 is off'],
+      [[[YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    li t2, 13\nskip:']], 'and not a number that you typed'],
+      [[[YOURS, 'li t2, 13']], 'right for these two numbers only'],
+      [[[YOURS, 'add t2, t2, t1']], 'The program should put 13 in `t2`'],
+      [[['    li t2, 0\n', ''], [YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    add t2, t2, t0\nskip:']], 'works only if a register holds 0'],
+    ],
+  },
+  'projects/multiply-without-mul/next-bit': {
+    fault: {regs: {t0: 13, t1: 11, t2: 13}, status: 0, hint: 'Both numbers are as they were'},
+    right: [[[STOP, 'skip:\n    slli t0, t0, 1\n    srli t1, t1, 1\n']], [[STOP, 'skip:\n    srli t1, t1, 1\n    add t0, t0, t0\n']]],
+    wrong: [
+      [[[STOP, 'skip:\n    srli t1, t1, 1\n']], 'Now double `t0` too'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n']], 'Now shift `t1` too'],
+      [[[STOP, 'skip:\n    srli t0, t0, 1\n    slli t1, t1, 1\n']], 'It should be the other way round'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n    slli t1, t1, 1\n']], 'Its bits have to go to the right'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n    srai t1, t1, 1\n']], 'puts a 0 there'],
+      [[[STOP, '    slli t0, t0, 1\n    srli t1, t1, 1\nskip:\n']], 'They belong after the label'],
+      [[['    andi t3', '    slli t0, t0, 1\n    andi t3'], [STOP, 'skip:\n    srli t1, t1, 1\n']], 'First add `t0` and only then'],
+      [[[STOP, 'skip:\n    li t0, 26\n    li t1, 5\n']], 'right for these two numbers only'],
+    ],
+  },
+  'projects/multiply-without-mul/every-bit': {
+    fault: {regs: {t0: 26, t1: 5, t2: 13}, status: 0, hint: 'as if only the first bit counted'},
+    right: [
+      [[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t1, x0, loop\n']],
+      // The test stands at the top.
+      [[LOOK, 'loop:\n    beq t1, x0, done\n' + LOOK], [BACK, BACK + '    j loop\ndone:\n']],
+    ],
+    wrong: [
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, '    slli t0, t0, 1\n    bne t1, x0, loop\n']], 'does that register change in each round'],
+      [[['    li t2, 0', 'loop:\n    li t2, 0'], [BACK, BACK + '    bne t1, x0, loop\n']], 'which is only the last part'],
+      [[['    add t2, t2, t0', '    mv t2, t0'], [LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t1, x0, loop\n']], 'which is only the last part'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bge t1, x0, loop\n']], 'look at what your branch asks'],
+      [[[LOOK, 'loop:\n    bge x0, t1, done\n' + LOOK], [BACK, BACK + '    j loop\ndone:\n']], 'exactly 0'],
+      // Four rounds, whatever the number.
+      [[[LOOK, '    li t4, 4\nloop:\n' + LOOK], [BACK, BACK + '    addi t4, t4, -1\n    bne t4, x0, loop\n']], 'right for these two numbers only'],
+      [[['    li t0, 13', 'loop:\n    li t0, 13'], [BACK, BACK + '    bne t1, x0, loop\n']], 'does a line fill it again'],
+      [[['    beq t3', 'loop:\n    beq t3'], [BACK, BACK + '    bne t1, x0, loop\n']], 'added in all four rounds'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t3, x0, loop\n']], 'there should be 4 rounds'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, '    slli t0, t0, 1\n    srai t1, t1, 1\n    bne t1, x0, loop\n']], 'a 0 has to come in on the left'],
+      [[['li t2, 0', 'li t2, 143'], ['add t2, t2, t0', 'li t2, 143']], 'right for these two numbers only'],
+    ],
+  },
+  'projects/multiply-without-mul/fewer-rounds': {
+    fault: {regs: {t2: 143}, status: 0, hint: 'First put the new numbers 5 and 1000'},
+    right: [
+      [...NEW, [LOOP, SWAP + LOOP + TALLY]],
+      [...NEW, [LOOP, SWAP.replace('bgeu t0, t1, small', 'bltu t1, t0, small') + LOOP + TALLY]],
+    ],
+    wrong: [
+      [[...NEW], '`t4` holds 0 at the end'],
+      [[...NEW, [LOOP, '    li t4, 0\n' + LOOP + TALLY]], 'the loop took 10 rounds'],
+      [[...NEW, [LOOP, SWAP + LOOP + '    li t4, 0\n' + TALLY]], 'the count is 1 at the end'],
+      [[...NEW, [LOOP, '    li t4, 0\n    mv t0, t1\n    mv t1, t0\n' + LOOP + TALLY]], 'The number 5 was lost'],
+      [[...NEW, [LOOP, '    li t4, 0\n    mv t1, t0\n    mv t0, t1\n' + LOOP + TALLY]], 'The number 1000 was lost'],
+      [[...NEW, [LOOP, SWAP.replace('    li t4, 0\n', '') + LOOP + TALLY]], 'Put 0 in `t2` and in `t4` yourself'],
+      [[...NEW, [LOOP, SWAP.replace('    bgeu t0, t1, small\n', '') + LOOP + TALLY]], 'so then the swap should be skipped'],
+      [[...NEW, [LOOP, SWAP.replace('bgeu', 'bge') + LOOP + TALLY]], 'Use the branch for unsigned numbers'],
+      [[...NEW, [LOOP, SWAP + LOOP.replace('loop:\n', '    li t1, 7\nloop:\n') + TALLY]], 'The product in `t2` should be 5000'],
+      [[...NEW, [LOOP, SWAP + LOOP + '    li t1, 7\n' + TALLY]], 'does a line fill it again'],
+      [[['li t0, 13', 'li t0, 1000'], ['li t1, 11', 'li t1, 5'], [LOOP, SWAP + LOOP + TALLY]], 'in this order'],
+      [[...NEW, ['    add t2', TALLY + '    add t2'], [LOOP, SWAP + LOOP]], 'the count is not 3'],
+    ],
+  },
+  'projects/multiply-without-mul/two-negative': {
+    fault: {regs: {t2: 5000, t4: 3}, status: 0, hint: 'First put the new numbers -5 and -1000'},
+    right: [
+      [...BELOW, [ZERO, ZERO + SIGNS]],
+      // Two times: the first question about t1.
+      [...BELOW, [ZERO, ZERO + SIGNS.replace('t0, x0, signs', 'tX, x0, signs').replace('t1, x0, signs', 't0, x0, signs').replace('tX', 't1')]],
+    ],
+    wrong: [
+      [[...BELOW], 'the loop took 64 rounds'],
+      [[...BELOW, [LOOP_FOUR, SIGNS + LOOP_FOUR]], 'the signs have to change before the swap'],
+      [[...BELOW, [ZERO, ZERO + '    sub t0, x0, t0\n']], 'one number was negative and the other was not'],
+      [[...BELOW, [ZERO, ZERO + '    sub t0, x0, t0\n    sub t1, x0, t1\n']], 'only when both numbers are below 0'],
+      [[BELOW[0], [ZERO, ZERO + SIGNS]], 'Are both -5 and -1000 at the top'],
+      [[['li t0, 5', 'li t0, -1000'], ['li t1, 1000', 'li t1, -5'], [ZERO, ZERO + SIGNS]], 'in this order'],
+      // Each sign by itself.
+      [[...BELOW, [ZERO, ZERO + '    bge t0, x0, one\n    sub t0, x0, t0\none:\n    bge t1, x0, two\n    sub t1, x0, t1\ntwo:\n']], 'only when both numbers are below 0'],
+      [[...BELOW, [ZERO, ZERO + SIGNS.replace('    bge t0, x0, signs\n', '')]], 'ask about the first number too'],
+      [[...BELOW, [ZERO, ZERO + SIGNS.replace('    bge t1, x0, signs\n', '')]], 'ask about both numbers before it changes a sign'],
     ],
   },
   'decisions/more-practice': {

@@ -55,7 +55,7 @@ const layout = () => {
 (async () => {
   const {COURSE} = await import('../content/course.mjs');
   const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice, item.second].filter(Boolean));
-  const pages = ['', `${COURSE.how.folder}/`, ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, 'playground/'];
+  const pages = ['', `${COURSE.how.folder}/`, ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, ...COURSE.projects.map(project => `${project.key}/`), 'playground/'];
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
   if (!live) console.log('skip everything that runs a program: RISCV_RELEASE is not set');
@@ -137,6 +137,21 @@ const layout = () => {
       await context.close();
     }
   });
+  await check('a project has its own row on the home page, and does not count in the course', async () => {
+    const {page, context, errors, go} = await open(plain), [project] = COURSE.projects, state = page.locator(`[data-project="${project.key}"] [data-state]`);
+    const card = async () => [await text(page, 'next-progress'), await text(page, 'next-title')];
+    await go('');
+    const before = await card();
+    assert.equal(await state.innerText(), 'Optional');
+    for (const [record, words] of [[{stage: 0, passed: 'x'}, '1 step done'], [{stage: 2}, '2 steps done'], [{stage: 4, passed: 'x', done: true}, 'Done']]) {
+      await page.evaluate(([key, record]) => localStorage.setItem(`riscv-assembly:lesson:${key}`, JSON.stringify(record)), [project.key, record]);
+      await go('');
+      assert.equal(await state.innerText(), words);
+      assert.deepEqual(await card(), before);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
   await check('the home page opens the part where the learner is, and Tab goes past planned chapters', async () => {
     const {page, context, errors, go} = await open(plain);
     const opened = () => page.locator('main > details.home-part').evaluateAll(all => all.map(part => part.open));
@@ -144,7 +159,7 @@ const layout = () => {
     const rows = COURSE.plan.length, closed = Array(rows - 1).fill(false);
     assert.deepEqual(await opened(), [true, ...closed]);
     // Chapters stand here and lessons do not. The page of the chapter has them.
-    assert.deepEqual(await page.locator('main .home-rows a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.chapters.map(({folder}) => `${folder}/`));
+    assert.deepEqual(await page.locator('main .home-rows a').evaluateAll(all => all.map(link => link.getAttribute('href'))), COURSE.plan.flatMap((part, i) => [...COURSE.chapters.filter(({folder}) => part.chapters.some(item => item.folder === folder)), ...COURSE.projects.filter(project => project.part === i).map(({key}) => ({folder: key}))]).map(({folder}) => `${folder}/`));
     assert.equal(await page.locator('main li[data-lesson]').count(), 0);
     assert.equal(await page.locator('main .home-rows li:not(:has(a))').count(), COURSE.plan.flatMap(part => part.chapters).length - COURSE.chapters.length);
     assert.equal(await page.locator('main .home-rows li:not(:has(a))').locator('button, input, [tabindex], [role]').count(), 0);
@@ -177,7 +192,7 @@ const layout = () => {
     assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
     const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
     assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === at));
-    assert.deepEqual(await page.locator('main .home-rows a [data-state]').evaluateAll(all => all.map(node => node.textContent)), COURSE.chapters.map(() => 'Done'));
+    assert.deepEqual(await page.locator('main .home-rows a[data-chapter] [data-state]').evaluateAll(all => all.map(node => node.textContent)), COURSE.chapters.map(() => 'Done'));
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -1766,6 +1781,120 @@ const layout = () => {
       await page.locator('[name=guess]').first().check();
       if (!await page.locator('[data-step-button]').isVisible()) await page.click('[data-step=run] .step-title button');
       for (let i = 0; i < 6; i++) { await page.click('[data-step-button]'); await settled(page); assert.ok((await marked()).length <= 1, `step ${i + 1}`); }
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    for (const project of COURSE.projects) for (const width of [390, 1280]) await check(`project ${project.key} at ${width} px: every step, from the first to the last`, async () => {
+      const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}}), {solved} = await import('../src/answer.mjs');
+      let asked = [];
+      page.on('dialog', dialog => { asked.push(dialog.message()); dialog.accept(); });
+      const at = `${project.key}/`, code = page.locator('[data-code]'), hint = () => text(page, 'fix-feedback'), openSteps = () => page.locator('.project-steps .step-body').evaluateAll(all => all.map(body => !body.hidden));
+      const only = i => project.steps.map((_, n) => n === i), marks = () => page.locator('.project-steps > .step').evaluateAll(all => all.map(item => item.classList.contains('is-done')));
+      const upTo = i => project.steps.map((_, n) => n < i);
+      await go('');
+      await page.click(`[data-project="${project.key}"]`); await page.waitForSelector('article[data-ready]');
+      for (const [i, step] of project.steps.entries()) {
+        const {fix} = step, wrong = ATTEMPTS[step.key].wrong;
+        assert.deepEqual([await openSteps(), await marks()], [only(i), upTo(i)], step.id);
+        assert.equal(await code.inputValue(), fix.program);
+        assert.ok(await page.locator('.project-steps > .step').nth(i).locator('[data-code]').isVisible(), 'the program stands in the step');
+        // A help text shows only when the learner asks for it.
+        assert.equal(await page.locator('.project-steps > .step').nth(i).locator('details[open]').count(), 0);
+        await press(page, 'run');
+        assert.ok((await hint()).includes(plainText(ATTEMPTS[step.key].fault.hint)), await hint());
+        assert.equal(await page.locator('[data-next-step]').isVisible(), false);
+        // Three wrong programs, and then the answer.
+        for (const [n, [change, words]] of wrong.slice(0, 3).entries()) {
+          assert.equal(await page.locator('[data-answer] button').isVisible(), false);
+          await code.fill(mend(fix.program, change)); await press(page, 'run');
+          assert.ok((await hint()).includes(plainText(words)), await hint());
+          const [card, box] = await Promise.all(['[data-registers-box]', '[data-fix-feedback]'].map(name => page.locator(name).boundingBox()));
+          assert.ok(box.y >= card.y + card.height, `the result stands below what the program did, try ${n}`);
+        }
+        await page.click('[data-answer] button');
+        assert.equal(await page.locator('[data-answer] pre').textContent(), solved(fix).trimEnd());
+        assert.deepEqual(await page.evaluate(contrast), []);
+        const {wide, small} = await page.evaluate(layout);
+        assert.deepEqual([Math.max(0, wide), small], [0, []]);
+        // Undo brings the step's own program back.
+        asked = [];
+        await page.click('[data-reset]');
+        assert.deepEqual(asked, ['Bring back your program as it was when this step began?']);
+        assert.equal(await code.inputValue(), fix.program);
+        await code.fill(solved(fix));
+        // Step goes through the program and does not count as the check.
+        await press(page, 'step-button');
+        assert.equal(await page.locator('[data-fix-feedback]').isVisible(), false);
+        await press(page, 'run');
+        assert.ok((await hint()).includes(plainText(fix.pass)), await hint());
+        assert.deepEqual(await marks(), upTo(i + 1));
+        // The pass is kept, also after a reload and after a change that breaks the program.
+        await go(at);
+        assert.deepEqual([await openSteps(), await marks()], [only(i), upTo(i + 1)]);
+        assert.ok((await hint()).includes(plainText(fix.pass)));
+        await code.fill(fix.program); await press(page, 'run');
+        assert.match(await hint(), new RegExp(`^Step ${i + 1} is done, but this program does not pass its check`));
+        assert.deepEqual(await marks(), upTo(i + 1));
+        const last = i === project.steps.length - 1;
+        assert.deepEqual([await page.locator('[data-next-step]').isVisible(), await page.locator('[data-done]').isVisible()], [!last, last]);
+        // Undo brings back the program that passed. Lines that are typed after the pass go along to the next step.
+        await page.click('[data-reset]');
+        assert.equal(asked.at(-1), 'Bring back your program as it was when it passed?');
+        assert.equal(await code.inputValue(), solved(fix));
+        if (!last) {
+          await code.fill(`${solved(fix)}# More\n`);
+          await page.click('[data-next-step]');
+          assert.equal(await code.inputValue(), `${solved(fix)}# More\n`);
+          await page.click('[data-reset]');
+          assert.ok(await page.locator('.step-title button').nth(i + 1).evaluate(node => node === document.activeElement) || await page.locator('[data-run]').evaluate(node => node === document.activeElement));
+        }
+      }
+      // Another step can be read at any time, and the program stays where the learner is.
+      await page.locator('.step-title button').first().click();
+      assert.deepEqual((await openSteps())[0], true);
+      await go('');
+      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).innerText(), 'Done');
+      await go(at);
+      await page.click('text=Start this project again');
+      assert.deepEqual([await openSteps(), await marks(), await code.inputValue()], [only(0), upTo(0), project.steps[0].fix.program]);
+      await go('');
+      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).innerText(), 'Optional');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('a project in two tabs keeps the step that is further, also when a program still runs in the other tab', async () => {
+      const {page, context, errors, go} = await open(live), {solved} = await import('../src/answer.mjs'), [project] = COURSE.projects, at = `${project.key}/`, [one, two] = project.steps;
+      await go(at);
+      const other = await context.newPage();
+      other.on('dialog', dialog => dialog.accept());
+      await other.goto(live + at); await other.waitForSelector('article[data-ready]');
+      const stage = tab => tab.locator('.project-steps > .step').evaluateAll(all => all.findIndex(item => item.contains(document.querySelector('[data-code]'))));
+      // A program without an end runs here. The other tab passes a step and goes on in that time.
+      await page.locator('[data-code]').fill(one.fix.program.replace('_start:', '_start:\nround:\n    j round'));
+      await page.click('[data-run]');
+      await page.waitForFunction(() => document.querySelector('[data-run]').getAttribute('aria-disabled') === 'true');
+      await other.locator('[data-code]').fill(solved(one.fix)); await press(other, 'run');
+      await other.click('[data-next-step]');
+      await other.locator('[data-code]').fill(solved(two.fix)); await press(other, 'run');
+      await settled(page);
+      await page.waitForFunction(() => document.querySelectorAll('.project-steps > .step.is-done').length === 2);
+      assert.deepEqual([await stage(page), await stage(other)], [1, 1]);
+      assert.equal(await page.locator('[data-code]').inputValue(), solved(two.fix));
+      await go(at);
+      assert.equal(await stage(page), 1);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('a project works without storage, and says that the program is not kept', async () => {
+      const {page, context, errors, go} = await open(live), {solved} = await import('../src/answer.mjs'), [project] = COURSE.projects;
+      await context.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('blocked'); }; Storage.prototype.getItem = () => { throw new Error('blocked'); }; });
+      await go(`${project.key}/`);
+      await page.locator('[data-code]').fill(solved(project.steps[0].fix)); await press(page, 'run');
+      // The introduction shows at each visit here, because nothing can remember it.
+      await page.click('[data-intro-back]');
+      assert.match(await text(page, 'storage'), /does not keep your changes/);
+      await page.click('[data-next-step]');
+      assert.equal(await page.locator('[data-code]').inputValue(), project.steps[1].fix.program);
       assert.deepEqual(errors, []);
       await context.close();
     });
