@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions and Working with C it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -136,7 +136,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, with `until: 'crash'` when it broke off, or with `until: 'build'` when the build stops. In a program of several files `file` names the file of `line` |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |
 
@@ -200,3 +200,13 @@ whole program. A test runs every answer. An answer uses only instructions that t
 earlier one has shown or named, and a test checks that too.
 
 When no `output` hint fits, the page shows `general` and under it the block that Output should show.
+
+## Programs of several files
+
+A program, an answer or a step of a project may be made of several files. Each file starts
+with a line `#file NAME`, such as `#file main.s`. The name ends in `.s`, or in `.ld` for one
+linker script. The page shows one tab for each file, and the build joins them with the
+runtime's `files`. The lines `#file` are comments, so a hint's `source` sees them and can name
+a file, as in `#file more\.s\s+\.globl`. A lesson with `inspect: 'names'`, `'relocations'`,
+`'parts'` or `'segments'` shows what the build listed of each file. Chapter 10 is the model.
+
