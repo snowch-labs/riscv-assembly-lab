@@ -336,6 +336,14 @@ const layout = () => {
     const rest = page => page.waitForTimeout(400);
     const openStep = async (page, id) => { await page.click(`[data-step=${id}] .step-title button`); await rest(page); };
     const next = async (page, id) => { await page.click(`[data-next=${id}]:visible`); await rest(page); };
+    // The program with both its buttons: in step 2, or behind Try it in a lesson that steps in step 3. Says whether the program has run on the way.
+    const tryOut = async page => {
+      await openStep(page, 'run');
+      if (await page.locator('[data-step-button]').isVisible()) return false;
+      await press(page, 'run'); await next(page, 'why');
+      await page.click('.lesson-try > summary'); await page.locator('[data-run]').waitFor(); await rest(page);
+      return true;
+    };
     const plainText = words => words.replaceAll('`', '');
     const results = page => page.locator('.step-result').allTextContents();
     // The buttons in the main colour, by their words. There is always one.
@@ -527,19 +535,26 @@ const layout = () => {
         await page.click('text=Start this lesson again'); await rest(page);
         await next(page, 'run');
         // Step 2, line by line without a guess, so that a result line comes above. Then the whole program.
-        for (let i = 0; !unit.noStep && i < 40 && !await ended(); i++) {
-          await stays(i ? 'a step' : 'the first step', '[data-step-button]');
-          if (await ended()) found.at(-1).what = 'the program ends';
-        }
+        const steps = async () => {
+          for (let i = 0; i < 40 && !await ended(); i++) {
+            await stays(i ? 'a step' : 'the first step', '[data-step-button]');
+            if (await ended()) found.at(-1).what = 'the program ends';
+          }
+        };
+        if (!unit.noStep && !unit.stepIn) await steps();
         await page.click('text=Start this lesson again'); await rest(page); await next(page, 'run');
         // A guess in another tab puts a result line above this step.
         await other.bringToFront(); await other.reload(); await other.waitForSelector('article[data-ready]');
         if (!await other.locator('.lesson-choice').first().isVisible()) await openStep(other, 'read');
-        await stays('a result line above', width < 768 ? null : button, async () => { await other.check(`input[value="${unit.question.choices[0].value}"]`); await rest(other); });
+        await stays('a result line above', width < 768 ? null : unit.stepIn ? '[data-run]' : button, async () => { await other.check(`input[value="${unit.question.choices[0].value}"]`); await rest(other); });
         await page.bringToFront();
         if (!unit.stepOnly) await stays('the program ends', '[data-run]'); else await through(page);
         if (await page.locator('[data-step=run] [data-next=why]').isVisible()) {
           await next(page, 'why');
+          if (unit.stepIn) {
+            await stays('the first step', '[data-step-button]');
+            await steps();
+          }
           await stays('Try it opens', '.lesson-try > summary');
           await stays('Try it runs', button);
           await next(page, 'fix');
@@ -615,16 +630,12 @@ const layout = () => {
       assert.equal((await results(page))[1], 'Not at the end yet');
       await is(page, 'why', 'Go to step 2: Go on with the program', 'The program has to run further first. Then the explanation is here.');
       await page.click('.step-need button:visible'); await rest(page);
-      await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /^Line 7 ran\. Now t2 holds 5\./, 'it went on from its line');
       // A look at the program to mend keeps the place, unless that one ran.
       await openStep(page, 'fix');
       await is(page, 'fix', 'Run and check');
       assert.equal(await page.inputValue('[data-code]'), given.fix.program);
       await openStep(page, 'run');
-      assert.match(await text(page, 'status'), /^Line 7 ran/);
-      await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /Then lines 10 to 12 ended the program/);
+      assert.match(await text(page, 'status'), /^Line 6 ran/);
       await openStep(page, 'fix'); await press(page, 'run');
       const hint = await page.locator('[data-fix-feedback]').textContent();
       assert.match(hint, /^Not right yet\./);
@@ -1267,8 +1278,9 @@ const layout = () => {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
         const rows = () => page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].map(cell => cell.innerText.trim().replace(/\s+/g, ' ')).join(' | ').trim()));
         const shows = () => page.locator('[data-memory]').isVisible();
-        await go('lists/load/'); await openStep(page, 'run');
-        assert.equal(await shows(), false, 'nothing to show before the first step');
+        await go('lists/load/');
+        assert.equal(await shows(), false, 'nothing to show before the program runs');
+        await tryOut(page);
         const steps = [];
         for (let i = 0; i < 2; i++) { await press(page, 'step-button'); steps.push(...await rows()); }
         assert.deepEqual(steps, ['69888 | price | 250 | t0', '69888 | price | 250 | t0']);
@@ -1300,7 +1312,7 @@ const layout = () => {
         const heads = () => page.$$eval('[data-memory] th', nodes => nodes.map(node => node.textContent));
         const rows = () => page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].slice(1).map(cell => cell.innerText.trim().replace(/\s+/g, ' ')).join(' | ').trim()));
         const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await go('text/change-letter/'); await openStep(page, 'run');
+        await go('text/change-letter/'); await tryOut(page);
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Letter', 'Register pointing here']);
         assert.deepEqual(await rows(), ['word | 83 was 72 | S | t0', '| 97 | a |', '| 110 | n |', '| 100 | d |', '| 0 |  |']);
@@ -1309,10 +1321,10 @@ const layout = () => {
         await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('sb t1', 'sd t1'));
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. Next is line/);
-        await go('text/parts/'); await openStep(page, 'run'); await press(page, 'step-button');
+        await go('text/parts/'); await tryOut(page); await press(page, 'step-button');
         assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Register pointing here']);
         assert.deepEqual(await rows(), ['stock | 12 | t0', '| 250 |', '| 30 |', '| 400 |']);
-        await go('text/byte-order/'); await openStep(page, 'run'); await press(page, 'step-button');
+        await go('text/byte-order/'); await tryOut(page); await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.split('|')[1].trim()), ['0x88', '0x77', '0x66', '0x55', '0x44', '0x33', '0x22', '0x11']);
         // A copy that is too long goes over the number after its room.
         await go('text/room/'); await openStep(page, 'run'); await press(page, 'run');
@@ -1327,8 +1339,9 @@ const layout = () => {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 844}});
         const rows = () => page.$$eval('[data-instructions] tr', nodes => nodes.slice(1).map(node => [...node.cells].map(cell => cell.textContent).join(' | ')));
         const shows = () => page.locator('[data-instructions]').isVisible();
-        await go('instructions/run-number/'); await openStep(page, 'run');
-        assert.equal(await shows(), false, 'nothing to show before the first step');
+        await go('instructions/run-number/');
+        assert.equal(await shows(), false, 'nothing to show before the program runs');
+        await tryOut(page);
         await press(page, 'step-button');
         const first = await rows(), start = Number(first[0].split(' | ')[1]);
         assert.deepEqual(first.slice(0, 4), [`4 | ${start} | 0x01400293 | addi t0, x0, 20`, `▸Next: 5 | ${start + 4} | 0x01600313 | addi t1, x0, 22`, `8 | ${start + 8} | 0x006283b3 | add t2, t0, t1`, `11 | ${start + 12} | 0x00000513 | addi a0, x0, 0`]);
@@ -1357,10 +1370,10 @@ const layout = () => {
         assert.match(all[5], / \| 0x00000000 \| only a number$/);
         assert.ok(await page.evaluate(() => { const box = document.querySelector('[data-instructions] .rounds-box'); return box.scrollWidth <= box.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), `fits at ${width} px`);
         // The chapter's other two forms: a distance in place of a label, and instructions in the Memory table.
-        await go('instructions/branch-distance/'); await openStep(page, 'run'); await press(page, 'step-button'); await press(page, 'step-button');
+        await go('instructions/branch-distance/'); await tryOut(page); await press(page, 'step-button'); await press(page, 'step-button');
         assert.match((await rows())[1], / \| beq t0, x0, \.\+12$/);
         assert.match((await rows())[4], /^▸Next: /);
-        await go('instructions/find-registers/'); await openStep(page, 'run'); await press(page, 'step-button');
+        await go('instructions/find-registers/'); await tryOut(page); await press(page, 'step-button');
         assert.equal(await page.locator('[data-instructions]').count(), 0);
         assert.deepEqual(await page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].slice(1).map(cell => cell.innerText.trim()).join(' | '))), ['code | 0x00628e33 | t0']);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -1372,7 +1385,7 @@ const layout = () => {
       for (const width of [390, 820, 1280]) {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: 1180}});
         for (const unit of units.filter(unit => unit.memory)) {
-          await go(`${unit.key}/`); if (unit.question) await openStep(page, 'run');
+          await go(`${unit.key}/`); if (unit.question) await tryOut(page);
           await press(page, 'step-button');
           assert.ok(await page.locator('[data-memory] .rounds-box').isVisible(), `${unit.key} has a table`);
           const box = await page.evaluate(() => { const node = document.querySelector('[data-memory] .rounds-box'); return {holds: node.scrollWidth, has: node.clientWidth, page: document.documentElement.scrollWidth <= innerWidth}; });
@@ -1390,11 +1403,11 @@ const layout = () => {
         const rows = () => page.$$eval('[data-rounds] tr', nodes => nodes.map(node => [...node.cells].map(cell => cell.textContent).join(' ')));
         const next = async (button = 'round') => { await page.click(`[data-${button}]`); await settled(page); };
         const change = async (from, to) => { const source = await page.inputValue('[data-code]'); assert.ok(source.includes(from)); await page.fill('[data-code]', source.replace(from, to)); };
-        await go('decisions/loop/'); await openStep(page, 'run');
-        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round']);
+        await go('decisions/loop/'); await tryOut(page);
+        assert.deepEqual(await shown(), ['Run', 'Step', 'Next round']);
         await next();
         assert.equal(await status(), 'Round 1 of the loop begins. Next is line 9: blt t0, t1, done');
-        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round', 'Start again', 'Leave the loop']);
+        assert.deepEqual(await shown(), ['Run', 'Step', 'Next round', 'Start again', 'Leave the loop']);
         const place = await page.locator('[data-round]').boundingBox();
         // Step and Next round go together.
         for (let i = 0; i < 4; i++) { await page.click('[data-step-button]'); await settled(page); }
@@ -1404,17 +1417,14 @@ const layout = () => {
         assert.deepEqual(await page.locator('[data-round]').boundingBox(), place, 'the button stays where it is');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await next(); await next();
-        assert.equal(await status(), 'The loop has ended. Next is line 16: li a0, 0');
-        assert.deepEqual(await shown(), ['Step', 'Run', 'Next round', 'Start again']);
-        assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'no answer before the end');
-        await next();
-        assert.equal(await status(), 'Line 18 ran, and the program ended.');
-        assert.equal(await page.locator('[data-guess-feedback]').isVisible(), true);
+        // The lines that end every program are not what this lesson teaches, so they run at once.
+        assert.equal(await status(), 'The loop has ended. Then lines 16 to 18 ended the program.');
+        assert.deepEqual(await shown(), ['Run', 'Step', 'Next round']);
         // Out of a long loop, by the keyboard. The focus does not go away with the button.
         await change('li t0, 3', 'li t0, 100');
         await next();
         await page.focus('[data-leave]'); await page.keyboard.press('Enter'); await settled(page);
-        assert.equal(await status(), 'The loop has ended. Next is line 16: li a0, 0');
+        assert.equal(await status(), 'The loop has ended. Then lines 16 to 18 ended the program.');
         assert.match(await page.locator('[data-rounds]').innerText(), /The last 5 of 101 rounds\./);
         assert.equal((await rows()).at(-1), '101 100 101 5050');
         assert.ok(await page.evaluate(() => document.activeElement.matches('[data-round]')), 'the focus is on Next round');
@@ -1436,7 +1446,7 @@ const layout = () => {
         await page.click('[data-run]'); await settled(page);
         assert.equal(await page.locator('[data-rounds]').isVisible(), false);
         await change('j loop', 'j done');
-        assert.deepEqual(await shown(), ['Step', 'Run']);
+        assert.deepEqual(await shown(), ['Run', 'Step']);
         assert.deepEqual(errors, []);
         await context.close();
       }
@@ -1613,11 +1623,13 @@ const layout = () => {
       await reach('input[type=radio]'); await page.keyboard.press('ArrowDown');
       await reach('[data-next=run]'); await page.keyboard.press('Enter'); await rest(page);
       assert.ok(await page.evaluate(() => document.activeElement.closest('[data-step=run] .step-title') !== null), 'the focus goes to the step');
-      await reach('[data-step-button]', 'Shift+Tab');
-      for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await settled(page); }
-      assert.ok(await page.evaluate(() => document.activeElement.matches('[data-step-button]')), 'Step keeps the focus');
+      await reach('[data-run]', 'Shift+Tab'); await page.keyboard.press('Enter'); await settled(page);
       assert.match(await text(page, 'guess-feedback'), /^You chose B/);
       await reach('[data-next=why]'); await page.keyboard.press('Enter'); await rest(page);
+      await reach('[data-step-button]', 'Shift+Tab');
+      for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await settled(page); }
+      assert.match(await text(page, 'status'), /ended the program/);
+      assert.ok(await page.evaluate(() => document.activeElement.matches('[data-step-button]')), 'Step keeps the focus');
       await reach('[data-next=fix]'); await page.keyboard.press('Enter'); await rest(page);
       await is(page, 'fix', 'Run and check');
       await context.close();
