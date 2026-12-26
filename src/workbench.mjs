@@ -125,10 +125,13 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // The tabs stand in the bar above the editor, where the name of a single file would be.
   const bar = ui.code.closest('.editor').previousElementSibling;
   if (bar?.classList.contains('bar')) bar.prepend(tabs); else ui.code.closest('.editor').before(tabs);
+  // Above the tabs, Reset keeps its row while it is hidden, so the editor does not move when it appears.
+  const reset = bar?.querySelector('.reset-button');
   ui.code.closest('.editor').after(note);
   const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
   function drawTabs() {
     tabs.hidden = note.hidden = !files;
+    reset?.classList.toggle('file-reset', Boolean(files));
     const panel = ui.code.closest('.editor');
     if (!files) { tabs.replaceChildren(); panel.removeAttribute('role'); panel.removeAttribute('aria-labelledby'); return; }
     const focused = tabs.contains(document.activeElement);
