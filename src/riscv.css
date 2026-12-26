@@ -94,3 +94,7 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 /* Nothing below the buttons moves when Start again comes. */
 .steps-later[data-current=why] .source-row{flex-basis:100%}
 .steps-later[data-current=why] .run-status{min-height:3.1em}
+/* A project: the steps, and the program that goes along with them. */
+.project-steps{margin-top:var(--gap)}
+.project-text>:first-child{margin-top:.2rem}
+.project-next:has([hidden]){display:none}

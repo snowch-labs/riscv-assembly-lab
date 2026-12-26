@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE} from '../content/course.mjs';
+import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
 import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
@@ -16,7 +16,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
 const folder = process.env.RISCV_RELEASE;
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 

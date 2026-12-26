@@ -109,14 +109,16 @@ export function contents(plan, chapters) {
 }
 // One row for each chapter. Its lessons are on the chapter's page.
 const liveChapter = ({number, folder, title}) => `<li><a href="${folder}/" data-chapter="${folder}"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="what">${esc(title)}</span> <span class="state" data-state></span></a></li>`;
+// The project at the end of a part. It is optional, so it does not count in the course's progress.
+const projectRow = ({key, title}) => `<li><a href="${key}/" data-project="${key}"><span class="n"></span> <span class="what">Project: ${esc(title)}</span> <span class="state" data-state>Optional</span></a></li>`;
 const plannedChapter = ({number, title}) => `<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="what">${esc(title)}</span> <span class="state">Planned</span></span></li>`;
 // Every part has the same form, whether its chapters are ready or not, so the page shows the whole course.
 // The first part with a chapter to read is open. home.mjs opens the part where the learner is.
-const partOf = ({title, summary, chapters}, i, open) => `<details class="home-part"${open ? ' open' : ''}>
+const partOf = ({title, summary, chapters, projects = []}, i, open) => `<details class="home-part"${open ? ' open' : ''}>
 <summary><span><span class="home-label">Part ${i + 1}</span> <h3>${esc(title)}</h3></span></summary>
 <p class="home-small">${rich(summary)}</p>
 <ol class="home-rows">
-${chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)).join('\n')}
+${[...chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)), ...projects.map(projectRow)].join('\n')}
 </ol>
 </details>`;
 const partsOf = (parts, open) => parts.map((part, i) => (part.optional && !parts[i - 1]?.optional ? '<p class="home-label home-optional">Optional</p>\n' : '') + partOf(part, i, i === open)).join('\n');
@@ -142,7 +144,7 @@ ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 <a class="button primary" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
 <h2>Contents</h2>
-${partsOf(parts, open)}
+${partsOf(parts.map((part, i) => ({...part, projects: course.projects.filter(project => project.part === i)})), open)}
 <script type="application/json" data-course>${lessonData(course.chapters)}</script>
 <h2 id="playground">${esc(course.playground.title)}</h2>
 <ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
@@ -311,6 +313,58 @@ ${toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a>${past}</nav>`});
+}
+
+// A project: one program in steps. Without scripts every step is open, with the program after the last one.
+export function projectPage(course, project) {
+  const {key, steps, finished} = project, [first] = steps, up = '../../', next = course.chapters[course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0)];
+  const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
+  const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
+  const step = ({title, fix, help, outline}, i) => `<li class="step">
+<h2 class="step-title" id="step-${i + 1}"><button type="button" aria-expanded="true" aria-controls="project-step-${i + 1}"><span class="step-name">${esc(title)}</span> <span class="step-result"></span></button></h2>
+<div class="step-body" id="project-step-${i + 1}">
+<div class="project-text">
+${blocks(fix.goal)}
+${help.map((text, n) => more(`Hint ${n + 1}`, `<p>${rich(text)}</p>`)).join('\n')}
+${more('Show an outline', `<p>Each line is one thing to do. Write your own instructions for it.</p>${bullets(outline)}`)}
+</div>
+</div>
+</li>`;
+  // The names in the registers' box change with the step, so the page gives it those of the first one.
+  const run = runCard({registers: first.registers}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button><button type="button" class="step-button" data-step-button>Step</button>`, sentence: ' You can still read the steps.'});
+  return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
+<article data-lesson="${key}">
+<h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
+<div class="intro">
+${blocks(project.intro)}
+</div>
+<h2>What your finished program can do</h2>
+<div class="intro">
+<p>${rich(finished.text)}</p>
+${blocks([{table: finished.table}])}
+</div>
+<ol class="steps project-steps">
+${steps.map(step).join('\n')}
+</ol>
+<div class="lesson-form" data-project-bench>
+<div class="lesson-card">
+${LOOK_UP}
+<section class="lesson-code" aria-label="Program">
+<div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
+${editor(first.fix.program)}
+<p class="edit-note" data-storage role="status"></p>
+</section>
+</div>
+<div class="lesson-card">
+${run}
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
+</div>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+</div>
+<script type="application/json" data-lesson-data>${JSON.stringify({key, steps: steps.map(({registers, fix}) => ({registers, fix}))}).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
 }
 
 export const extraPage = (course, chapter, extra) => page(course, {title: `${extra.title} · ${course.name}`, up: '../../', script: 'download.mjs', body: `<p class="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Optional</span></p>

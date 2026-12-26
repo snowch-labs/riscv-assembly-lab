@@ -35,6 +35,12 @@ function showCourse(chapters) {
     row.classList.toggle('is-done', own.every(Boolean));
     row.querySelector('[data-state]').textContent = progress(own);
   }
+  // A project is optional: it counts for itself, and not towards the course.
+  for (const row of document.querySelectorAll('[data-project]')) {
+    const {done: finished, stage = 0, passed} = read(row.dataset.project), steps = stage + (typeof passed === 'string' ? 1 : 0);
+    row.classList.toggle('is-done', finished === true);
+    row.querySelector('[data-state]').textContent = finished === true ? 'Done' : steps ? `${steps} ${steps === 1 ? 'step' : 'steps'} done` : 'Optional';
+  }
   const card = document.querySelector('[data-next]'), part = name => card.querySelector(`[data-next-${name}]`), link = part('link');
   part('progress').textContent = (count ? `${count} of ${lessons.length} done. ` : '') + (works() ? 'Your progress is kept in this browser.' : 'This browser does not keep your progress. Its settings may not allow it.');
   if (state === 'finished') {

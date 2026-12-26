@@ -121,5 +121,8 @@ export const REFERENCE = {
     {name: 'Assembler', version: 'December 2026', docs: ASM},
     {name: 'Linux', version: 'man-pages 6.20', docs: 'https://man7.org/linux/man-pages/dir_section_2.html'},
   ],
-  lessons: Object.fromEntries(units.map(unit => [unit.key, CALLS.filter(({find}) => chapterOf(unit).some(part => find.test(lines(part)))).map(({id}) => id)])),
+  lessons: Object.fromEntries([...units.map(unit => [unit.key, chapterOf(unit)]),
+    // A project lists what its part and the parts before have shown.
+    ...COURSE.projects.map(project => [project.key, units.filter(({chapter, kind}) => kind !== 'practice' && COURSE.plan.slice(0, project.part + 1).some(part => part.chapters.some(({folder}) => folder === chapter.folder)))]),
+  ].map(([key, parts]) => [key, CALLS.filter(({find}) => parts.some(part => find.test(lines(part)))).map(({id}) => id)])),
 };
