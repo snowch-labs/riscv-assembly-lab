@@ -13,7 +13,7 @@ const instruction = (high, low, label, caption) => {
     text('note', middle, 19, `bits ${low} to ${high}`), high < 31 ? text('note', 2, 73, 'bit 31', 'start') : '', text('note', 318, 73, 'bit 0', 'end'));
 };
 
-export const BITS = picture(74, 'The lowest eight bits of t0 are 1, 0, 1, 1, 0, 1, 0, 0. They are counted from the right: the bit on the right is bit 0, and the bit on the left is bit 7. Bit 5 is marked.',
+export const BITS = picture(65, 'The lowest eight bits of t0 are 1, 0, 1, 1, 0, 1, 0, 0. They are counted from the right: the bit on the right is bit 0, and the bit on the left is bit 7. Bit 5 is marked.',
   'The lowest 8 bits of `t0` with the number of each bit above it.',
   ...[1, 0, 1, 1, 0, 1, 0, 0].map((bit, i) => text('note', 34 + 36 * i, 18, 7 - i) + box(16 + 36 * i, 26, 36, 36, bit, i === 2)));
 
