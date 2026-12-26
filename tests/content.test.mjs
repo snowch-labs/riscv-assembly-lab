@@ -84,7 +84,7 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer.
-    assert.ok(lesson.program.split('\n').length <= (chapter.folder === 'functions' ? 26 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }

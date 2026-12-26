@@ -74,6 +74,11 @@ import selfCall from './functions/self-call.mjs';
 import averageList from './functions/task.mjs';
 import chooseFunction from './functions/practice.mjs';
 import ninthValue from './functions/second.mjs';
+import compilerOutput from './working-with-c/compiler-output.mjs';
+import structLayout from './working-with-c/struct-layout.mjs';
+import calledFromC from './working-with-c/called-from-c.mjs';
+import functionForC from './working-with-c/task.mjs';
+import threeValues from './working-with-c/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -162,6 +167,15 @@ const course = {
     task: averageList,
     practice: chooseFunction,
     second: ninthValue,
+  }, {
+    number: 9,
+    folder: 'working-with-c',
+    title: 'Working with C',
+    summary: 'Let C and assembly call each other, and explain what a C compiler writes.',
+    lead: 'Most programs are written in a language such as C, and a compiler turns them into assembly. Here you read what a C compiler wrote, and make your own assembly fit with it.',
+    lessons: [compilerOutput, structLayout, calledFromC],
+    task: functionForC,
+    practice: threeValues,
   }],
 };
 
