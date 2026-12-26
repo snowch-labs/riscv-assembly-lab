@@ -82,7 +82,7 @@ export const CALLS = picture(112, 'The program calls fourfold, and fourfold call
   'Every call puts its way back in the same register.',
   box(3, 24, 78, 36), text('note', 42, 47, 'program'), box(121, 24, 78, 36, 'fourfold'), box(239, 24, 78, 36, 'double'), right(83, 119, 42), right(201, 237, 42), text('note', 101, 32, 'call'), text('note', 219, 32, 'call'), text('pic-name', 130, 95, 'ra', 'end'), box(138, 74, 110, 32, 'a way back'));
 
-export const STRUCT_BYTES = picture(88, 'The struct takes 16 bytes. Byte 0 holds the kind, 3. Bytes 1 to 7 are empty. Bytes 8 to 15 hold the count, 500, and they are marked.',
+export const STRUCT_BYTES = picture(88, 'The struct takes 16 bytes. Byte 0 holds the kind, 3. Bytes 1 to 7 are empty padding. Bytes 8 to 15 hold the count, 500, and they are marked.',
   'The compiled function reads the count from the 8 marked bytes.',
   text('note', 32.5, 18, 'kind'), text('note', 100.5, 18, 'padding'), text('note', 228, 18, 'count'),
   box(24, 26, 17, 32, 3), ...Array.from({length: 7}, (_, i) => box(41 + 17 * i, 26, 17, 32)), box(160, 26, 136, 32, 500, true),
