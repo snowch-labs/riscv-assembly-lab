@@ -92,7 +92,7 @@ const ends = (...numbers) => ({phase: 'memory', holds: {regs: numbers}});
 const CRASH = 'The program used an address where it has no memory. The place of a register counts from 0, and each register takes 8 bytes. Step to the line that breaks off, and look at the address in that line.';
 const LOST = 'The page puts other instructions in the list to check your program. The names `code` and `regs` have to stay in front of the two lists.';
 const NAMES = {phase: 'again', source: String.raw`^(?![^]*\bcode\s*:)|^(?![^]*\bregs\s*:)`, text: LOST};
-const OTHERS = 'Your program is right for this list. The page also tried other instructions in the list, and then a register was wrong. Does each number come from the instruction, or did you type one?';
+const OTHERS = 'Your program is right for this list. The page also tried other instructions in the list, and then a register was wrong. Which line of your program is right for this list only?';
 const ENDLESS = 'The program never ends. It should end at the number 0 after the last instruction. Is that 0 in the list, and does `t0` go up by 4 in every round?';
 
 export default {
@@ -147,6 +147,7 @@ export default {
       {phase: 'again', source: NAMES.source, text: LOST},
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then an address was wrong. Use the address in `t1` and do not type one.'},
       {phase: 'again', fails: ['last', 'reads'], source: String.raw`^(?![^]*\bld\b)`, text: 'Nearly. The page also tried an instruction that reads register 1, with 10 in that register. Your program has to load the number from the list.'},
+      {phase: 'again', fails: ['last', 'reads'], text: 'Nearly. The page also tried instructions that read register 1 and register 3. Then the number was wrong. The address to load from is the address of the list, plus 8 times the place in `t4` here.'},
       {phase: 'again', text: OTHERS},
     ],
     general: 'At the end the list at `regs` should hold 0, 3, 0 and 0. Choose Step, and look at the Memory table after each store.',
@@ -200,7 +201,7 @@ export default {
       {code: '    add x3, x3, x2'},
       'The number itself says which instruction it is:',
       {table: {head: ['Bits', 'What they say'], rows: [['0 to 6', 'Which instruction: 19 for addi, 51 for add'], ['20 to 24', 'For an add: the place of the second register']]}},
-      'For an `add` load the second number from the list at `regs` into `t3` in place of the number that is there. Then the rest of your program can stay as it is.',
+      'For an `add` load the second number from the list of registers. Put that number in `t3` and the rest of your program can stay as it is.',
       'At the end the list at `regs` should hold 0, 3, 7 and 7.',
     ],
     help: [
@@ -280,7 +281,7 @@ export default {
       'At the end the list at `regs` should hold 0, 0, 7 and 21, because the loop adds 7 three times.',
     ],
     help: [
-      'When your program has loaded both registers, ask whether bits 0 to 6 are 99. If so, go to a new label. Put the lines for the branch between the `j next` line and the label at the end.',
+      'When your program has loaded both registers, ask whether bits 0 to 6 are 99. If so, go to a new label. Put the lines for the branch below the jump at the end of the loop, and above the label `done` there.',
       'The first part is signed. Lesson {number-inside} shows which shift keeps the sign.',
       'A shift to the left by 5 places is times 32. A shift by 1 place is times 2.',
     ],
