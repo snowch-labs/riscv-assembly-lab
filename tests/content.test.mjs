@@ -4,12 +4,12 @@ import {address, arrived, join} from '../src/programs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE, numbered} from '../content/course.mjs';
+import {COURSE, PROJECT_STEPS, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
 const SKIP = new Set(['svg', 'program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
@@ -121,7 +121,7 @@ test('every program to mend has an answer to show, with one sentence on why', ()
     assert.equal(fix.solution.why.match(/[.!?](\s|$)/g).length, 1, `${key}: ${fix.solution.why}`);
     const {lead, code} = answerTo(fix);
     for (const line of code.split('\n')) assert.ok(line.length <= 33, `${key}: ${line}`);
-    assert.equal(/Other programs can pass too/.test(lead), /# (Your code|Write your program) here/.test(fix.program), key);
+    assert.equal(/Other programs can pass too/.test(lead), Boolean(fix.whole) || /# (Your code|Write your program) here/.test(fix.program), key);
   }
 });
 
@@ -136,6 +136,8 @@ test('an answer uses only instructions that the learner has met', () => {
   for (const chapter of COURSE.chapters) {
     for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
     for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
+    // A project needs only what its part and the parts before have shown.
+    for (const project of COURSE.projects) if (COURSE.plan[project.part].chapters.at(-1).folder === chapter.folder) for (const step of project.steps) check(step, met);
     // The challenges need only Chapter 1.
     if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
   }
@@ -214,7 +216,7 @@ test('Manuals: every entry is whole, and knows each instruction that the course 
     for (const text of [what, note]) assert.ok(text.split(/(?<=[.:])\s/).every(line => line.split(' ').length <= 20), `${id}: ${text}`);
   }
   const known = new Set(CALLS.map(({id}) => id));
-  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...COURSE.playground.challenges])
+  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges])
     for (const [, word] of `${unit.program ?? ''}\n${unit.fix.program}\n${solved(unit.fix)}`.matchAll(/^\s*(?:\w+:[ \t]*)?(\.?[a-z][a-z0-9.]*)(?=\s|$)/gm))
       assert.ok(known.has(word), `${unit.key ?? unit.id}: ${word} is not in content/manuals.mjs`);
   // Every lesson lists what its own program uses.

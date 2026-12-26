@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE} from '../content/course.mjs';
+import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
 import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
@@ -16,7 +16,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
 const folder = process.env.RISCV_RELEASE;
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 
@@ -123,6 +123,8 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
+      // In a project the general text speaks of the first run. When that run is right, the text would be false.
+      if (unit.fix.whole && result.phase === 'again') assert.notEqual(result.text, unit.fix.general);
       // The same kind of mistake again gets the plainer words, where the hint has them.
       const told = new Set();
       assert.equal(advice(told, result), result.text);

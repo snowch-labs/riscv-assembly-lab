@@ -15,7 +15,7 @@ mountHeaderControls({themeKey: 'riscv-assembly:theme'});
 // A task and a practice page begin with an almost empty program, so they list what their chapter uses.
 const lesson = document.querySelector('article[data-lesson]')?.dataset.lesson ?? '';
 mountManuals({appId: 'riscv-assembly-lab', reference: REFERENCE, headerTargets: ['.header-actions'], getRoute: () => lesson, text: {
-  which: 'Which instructions', here: document.querySelector('[data-lesson] [data-step]') ? 'In this lesson' : 'In this chapter', search: 'Search all instructions',
+  which: 'Which instructions', here: document.querySelector('[data-lesson] [data-step]') ? 'In this lesson' : lesson.startsWith('projects/') ? 'For this project' : 'In this chapter', search: 'Search all instructions',
   found: count => count === 1 ? '1 entry found.' : `${count} entries found.`, none: 'Nothing found.',
 }});
 const look = document.querySelector('[data-look-up]');

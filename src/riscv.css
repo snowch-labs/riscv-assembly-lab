@@ -94,3 +94,13 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 /* Nothing below the buttons moves when Start again comes. */
 .steps-later[data-current=why] .source-row{flex-basis:100%}
 .steps-later[data-current=why] .run-status{min-height:3.1em}
+/* A project: the steps, and the program that goes along with them. */
+.project-steps{margin-top:var(--gap)}
+.project-text>:first-child{margin-top:.2rem}
+.project-next:has([hidden]){display:none}
+/* The program and its run stand in the step, side by side on a wide screen. */
+.project-bench{display:grid;gap:var(--gap);margin-top:var(--gap)}
+.project-bench>*{min-width:0}
+@media(min-width:48rem){.project-bench{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.project-bench>[data-done]{grid-column:1/-1}}
+/* A phone shows a whole line of the program in print that stays large. */
+@media(max-width:30rem){.project-steps{--code-fit:21.5}}

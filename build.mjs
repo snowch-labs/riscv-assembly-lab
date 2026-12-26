@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {COURSE} from './content/course.mjs';
 import {REFERENCE} from './content/manuals.mjs';
 import {LIST, listCourseFiles} from './src/shell/course-files.mjs';
-import {chapterPage, contents, extraPage, homePage, howPage, lessonPage, playgroundPage} from './layout.mjs';
+import {chapterPage, contents, extraPage, homePage, howPage, lessonPage, playgroundPage, projectPage} from './layout.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,6 +60,7 @@ export async function build(out, {pin, block} = pinned()) {
     for (const unit of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit));
     if (chapter.extra) write(`${chapter.folder}/${chapter.extra.folder}/index.html`, extraPage(course, chapter, chapter.extra));
   }
+  for (const project of course.projects) write(`${project.key}/index.html`, projectPage(course, project));
   // Each page names its styles and scripts with the version of all of them. Without that, a browser
   // may show a new page with styles that it still has from before.
   const names = () => fs.readdirSync(out, {recursive: true}).filter(name => fs.statSync(path.join(out, name)).isFile()).sort(), read = name => fs.readFileSync(path.join(out, name));

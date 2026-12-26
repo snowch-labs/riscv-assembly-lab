@@ -6,10 +6,10 @@ const OPEN = /^\s*# (Your code|Write your program) here$/m;
 // The program to mend with the answer in it.
 export const solved = ({program, solution}) => solution.change.reduce((text, [from, to]) => text.replace(from, () => to), program);
 
-// {lead, code}: the lines to change, and where they go. Where the learner writes the lines, it is a whole program.
+// {lead, code}: the lines to change, and where they go. Where the learner writes the lines, and in a project, it is a whole program.
 export function answerTo(fix) {
   const whole = solved(fix);
-  if (OPEN.test(fix.program)) return {lead: 'This is one program that passes. Other programs can pass too.', code: whole.trimEnd().replace(/\n{3,}/g, '\n\n')};
+  if (fix.whole || OPEN.test(fix.program)) return {lead: 'This is one program that passes. Other programs can pass too.', code: whole.trimEnd().replace(/\n{3,}/g, '\n\n')};
   const old = fix.program.split('\n'), now = whole.split('\n');
   let start = 0, end = 0;
   while (old[start] === now[start]) start++;
