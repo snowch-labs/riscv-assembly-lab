@@ -22,7 +22,7 @@ ${ENDING}twice:
     slli s0, a0, 1
     mv a0, s0
     ret
-more:  # recorded: twice(x) + x
+more:  # Recorded: twice(x) + x
     addi sp, sp, -16
     sd ra, 8(sp)
     sd s0, 0(sp)
