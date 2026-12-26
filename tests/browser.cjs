@@ -1837,7 +1837,17 @@ const layout = () => {
         assert.deepEqual(await marks(), upTo(i + 1));
         const last = i === project.steps.length - 1;
         assert.deepEqual([await page.locator('[data-next-step]').isVisible(), await page.locator('[data-done]').isVisible()], [!last, last]);
-        if (!last) { await page.click('[data-next-step]'); assert.ok(await page.locator('.step-title button').nth(i + 1).evaluate(node => node === document.activeElement)); }
+        // Undo brings back the program that passed. Lines that are typed after the pass go along to the next step.
+        await page.click('[data-reset]');
+        assert.equal(asked.at(-1), 'Bring back your program as it was when it passed?');
+        assert.equal(await code.inputValue(), solved(fix));
+        if (!last) {
+          await code.fill(`${solved(fix)}# More\n`);
+          await page.click('[data-next-step]');
+          assert.equal(await code.inputValue(), `${solved(fix)}# More\n`);
+          await page.click('[data-reset]');
+          assert.ok(await page.locator('.step-title button').nth(i + 1).evaluate(node => node === document.activeElement) || await page.locator('[data-run]').evaluate(node => node === document.activeElement));
+        }
       }
       // Another step can be read at any time, and the program stays where the learner is.
       await page.locator('.step-title button').first().click();
@@ -1849,6 +1859,42 @@ const layout = () => {
       assert.deepEqual([await openSteps(), await marks(), await code.inputValue()], [only(0), upTo(0), project.steps[0].fix.program]);
       await go('');
       assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).innerText(), 'Optional');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('a project in two tabs keeps the step that is further, also when a program still runs in the other tab', async () => {
+      const {page, context, errors, go} = await open(live), {solved} = await import('../src/answer.mjs'), [project] = COURSE.projects, at = `${project.key}/`, [one, two] = project.steps;
+      await go(at);
+      const other = await context.newPage();
+      other.on('dialog', dialog => dialog.accept());
+      await other.goto(live + at); await other.waitForSelector('article[data-ready]');
+      const stage = tab => tab.locator('.project-steps > .step').evaluateAll(all => all.findIndex(item => item.contains(document.querySelector('[data-code]'))));
+      // A program without an end runs here. The other tab passes a step and goes on in that time.
+      await page.locator('[data-code]').fill(one.fix.program.replace('_start:', '_start:\nround:\n    j round'));
+      await page.click('[data-run]');
+      await page.waitForFunction(() => document.querySelector('[data-run]').getAttribute('aria-disabled') === 'true');
+      await other.locator('[data-code]').fill(solved(one.fix)); await press(other, 'run');
+      await other.click('[data-next-step]');
+      await other.locator('[data-code]').fill(solved(two.fix)); await press(other, 'run');
+      await settled(page);
+      await page.waitForFunction(() => document.querySelectorAll('.project-steps > .step.is-done').length === 2);
+      assert.deepEqual([await stage(page), await stage(other)], [1, 1]);
+      assert.equal(await page.locator('[data-code]').inputValue(), solved(two.fix));
+      await go(at);
+      assert.equal(await stage(page), 1);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('a project works without storage, and says that the program is not kept', async () => {
+      const {page, context, errors, go} = await open(live), {solved} = await import('../src/answer.mjs'), [project] = COURSE.projects;
+      await context.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('blocked'); }; Storage.prototype.getItem = () => { throw new Error('blocked'); }; });
+      await go(`${project.key}/`);
+      await page.locator('[data-code]').fill(solved(project.steps[0].fix)); await press(page, 'run');
+      // The introduction shows at each visit here, because nothing can remember it.
+      await page.click('[data-intro-back]');
+      assert.match(await text(page, 'storage'), /does not keep your changes/);
+      await page.click('[data-next-step]');
+      assert.equal(await page.locator('[data-code]').inputValue(), project.steps[1].fix.program);
       assert.deepEqual(errors, []);
       await context.close();
     });

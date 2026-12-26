@@ -114,6 +114,8 @@ const first = ({find}) => units.find(unit => find.test(lines(unit))) ?? units.fi
 for (const call of CALLS) if (!first(call)) throw new Error(`No lesson uses ${call.id}.`);
 // A task and a practice page begin with an almost empty program, so they list what the chapter's lessons show.
 const chapterOf = unit => unit.number ? [unit] : [...unit.chapter.lessons, unit];
+// What a project does not allow is not in its list.
+const refused = (key, id) => COURSE.projects.some(project => project.key === key && project.steps.some(({fix}) => fix.without && new RegExp(fix.without.source).test(`${id} `)));
 export const REFERENCE = {
   calls: CALLS.map(call => ({...Object.fromEntries(['id', 'group', 'name', 'what', 'example', 'note', 'manual', 'docs', 'words'].filter(key => call[key] !== undefined).map(key => [key, call[key]])), first: numbered(first(call))})),
   manuals: [
@@ -124,5 +126,5 @@ export const REFERENCE = {
   lessons: Object.fromEntries([...units.map(unit => [unit.key, chapterOf(unit)]),
     // A project lists what its part and the parts before have shown.
     ...COURSE.projects.map(project => [project.key, units.filter(({chapter, kind}) => kind !== 'practice' && COURSE.plan.slice(0, project.part + 1).some(part => part.chapters.some(({folder}) => folder === chapter.folder)))]),
-  ].map(([key, parts]) => [key, CALLS.filter(({find}) => parts.some(part => find.test(lines(part)))).map(({id}) => id)])),
+  ].map(([key, parts]) => [key, CALLS.filter(({id, find}) => !refused(key, id) && parts.some(part => find.test(lines(part)))).map(({id}) => id)])),
 };

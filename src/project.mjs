@@ -28,6 +28,19 @@ function workIn(stored) {
 const record = workIn(read(id));
 // Whether this page's work is in the browser's storage.
 let stored = Object.keys(read(id)).length > 0;
+// The record as this page last read or wrote it. Another tab may have gone further since then, or
+// may have started again: then its work counts, and this page takes it in.
+let seen = JSON.stringify(read(id));
+const far = ({done, stage, passed}) => 100 * done + 2 * stage + (passed !== null);
+function news() {
+  const now = read(id), text = JSON.stringify(now), cleared = stored && !Object.keys(now).length;
+  if (text === seen) return false;
+  seen = text;
+  if (!cleared && far(workIn(now)) <= far(record)) return false;
+  Object.assign(record, workIn(now));
+  stored = !cleared;
+  return true;
+}
 const fix = () => steps[record.stage].fix;
 const worthKeeping = () => record.stage > 0 || record.done || record.misses > 0 || record.passed !== null || !same(code.value, given);
 
@@ -35,10 +48,11 @@ let bench = null, answer, wait;
 const told = new Set();                  // the hints that this page has given
 
 function save(say = false) {
+  if (news()) { enter(); return; }
   record.source = code.value;
   if (!worthKeeping() && !stored) return;
   const kept = write(id, record), note = $('storage');
-  if (kept) stored = true;
+  if (kept) { stored = true; seen = JSON.stringify(read(id)); }
   note.classList.toggle('is-problem', !kept);
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
   else if (say) note.textContent = 'Your changes are kept in this browser.';
@@ -71,10 +85,10 @@ function enter() {
 }
 function goOn() {
   if (bench.busy || record.passed === null) return;
-  const source = record.passed;
-  Object.assign(record, FIRST, {stage: record.stage + 1, base: source, source, done: record.done});
+  if (news()) { enter(); return; }
+  // What the learner has typed since the pass goes along. Undo brings back the program that passed.
+  Object.assign(record, FIRST, {stage: record.stage + 1, base: record.passed, source: code.value, done: record.done});
   told.clear();
-  code.value = source;
   enter(); save();
   const title = titles[record.stage];
   title.focus({preventScroll: true});
@@ -86,6 +100,7 @@ function startAgain() {
   if (worthKeeping() && !confirm('Start this project again? This clears your program and the done marks of its steps. The lessons stay as they are.')) return;
   forget(id);
   stored = false;
+  seen = JSON.stringify(read(id));
   Object.assign(record, FIRST);
   told.clear();
   bench.forget();
@@ -107,7 +122,7 @@ const quiet = (words, act) => {
 function mount() {
   const box = $('fix-feedback');
   bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, closes: true, on: {
-    busy() { if (!bench?.busy) wait.textContent = ''; },
+    busy() { if (!bench || bench.busy) return; wait.textContent = ''; if (news()) enter(); },
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },
     buildFailed(source, reply, help) {
@@ -145,10 +160,11 @@ function mount() {
     if (event.key !== key(id) && event.key !== null || bench.busy) return;
     Object.assign(record, workIn(read(id)));
     stored = Object.keys(read(id)).length > 0;
+    seen = JSON.stringify(read(id));
     enter();
   });
-  // Back can show this page as it was. If its stored work was cleared since then, the page starts as new.
-  addEventListener('pageshow', event => { if (event.persisted && stored && !Object.keys(read(id)).length) location.reload(); });
+  // Back can show this page as it was. If its stored work is another one since then, the page starts from that.
+  addEventListener('pageshow', event => { if (event.persisted && stored && JSON.stringify(read(id)) !== seen) location.reload(); });
   enter();
 }
 

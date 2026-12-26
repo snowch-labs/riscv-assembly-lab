@@ -75,6 +75,13 @@ ${ENDING}`;
 const WITHOUT = {source: String.raw`^\s*(?:\w+:\s*)?mul\w*\s`, text: 'Your program has an instruction that multiplies. In this project you build the multiplication yourself, from shifts, additions and branches.'};
 const NOT_MOVED = 'The loop never ends. It should end when nothing is left in `t1` but does that register change in each round?';
 
+const ENDLESS = 'The loop never ends. It should stop when `t1` holds 0. Use the Next round button and watch that register. If it never becomes 0, does a line fill it again, or skip the shift? If it does become 0, look at what your branch asks.';
+// The first run is right, so the general text of a step would find nothing wrong.
+const OTHERS = 'Your program is right for these two numbers. The page also tried other numbers in `t0` and `t1` and then the result was wrong. Which line is right for these two numbers only?';
+const COUNTING = 'The product is right, but the count is not 3. The register `t4` should be 0 before the loop, and go up by 1 in every round, also when the addition is skipped. And 5 should be in `t1` when the loop begins.';
+const swapped = (one, two) => ({phase: 'again', source: String.raw`\bli\s+t0\s*,\s*${two}\b[^]*\bli\s+t1\s*,\s*${one}\b`,
+  text: `Your program works. But put ${one} in \`t0\` and ${two} in \`t1\` in this order. The page changes these numbers to test your lines before the loop.`});
+
 export default {
   id: 'multiply-without-mul',
   part: 0,
@@ -116,6 +123,7 @@ export default {
       {phase: 'registers', wrong: ['t0', 't1'], text: 'At the end `t0` should still hold 13 and `t1` should hold 11. Leave both numbers as they are, and use `t3` for the bit that you look at.'},
       {phase: 'again', fails: ['off'], text: 'Nearly. The page also tried 10 in `t1` and the last bit of 10 is off. Then nothing should be added to `t2` in this step. Look at the last bit alone, and skip the addition when it is 0.'},
       {phase: 'again', fails: ['other'], text: 'Nearly. The page also tried 20 in `t0` and then `t2` was not 20. Add the register, and not a number that you typed.'},
+      {phase: 'again', text: OTHERS},
     ],
     general: 'The program should put 13 in `t2` and leave the other two numbers as they are. Step through your lines and compare the registers.',
     answer: ONE,
@@ -148,8 +156,9 @@ export default {
       {phase: 'registers', regs: {t0: 26, t1: 5, t2: 26}, text: 'The two numbers are right, but `t2` should be 13 and it holds 26. First add `t0` and only then double that register.'},
       {phase: 'registers', regs: {t0: 6, t1: 22}, text: 'At the end `t0` is half as large, and `t1` is twice as large. It should be the other way round.'},
       {phase: 'registers', regs: {t1: 22}, text: 'The number in `t1` is twice as large at the end. Its bits have to go to the right, so that the next bit becomes the last one.'},
-      {phase: 'again', fails: ['off'], text: 'Nearly. The page also tried 10 in `t1` and the last bit of 10 is off. Then only the addition should be skipped, and both shifts should still run. Where does your label stand?'},
+      {phase: 'again', fails: ['off'], text: 'Nearly. The page also tried 10 in `t1` and the last bit of 10 is off. Then only the addition should be skipped, and both shifts should still run. They belong after the label.'},
       {phase: 'again', fails: ['sign'], text: 'Nearly. The page also tried a number in `t1` whose first bit on the left is on. After the shift a 0 should stand there. Which of the two shifts to the right puts a 0 there?'},
+      {phase: 'again', text: OTHERS},
     ],
     general: 'At the end `t0` should be 26 and `t1` should be 5 and the product so far is still 13. Step through your lines and see which register goes wrong first.',
     answer: TWO,
@@ -165,7 +174,7 @@ export default {
     ],
     help: [
       'The loop needs a label before the line that looks at the last bit. The branch back to that label comes after the two shifts.',
-      'Lesson {loop} has a branch that goes back as long as a register is not 0.',
+      'Lesson {loop} shows a loop. Here the branch can stand at the end, and go back as long as `t1` is not 0.',
     ],
     outline: ['the label loop', 'your lines for one bit', 'your two shifts', 'if t1 is not 0, go back to loop'],
     expect: {t2: 143},
@@ -179,12 +188,15 @@ export default {
     ],
     hints: [
       {phase: 'endless', source: String.raw`^(?![^]*\bsr[al]i?\s+t1\b)`, text: NOT_MOVED},
-      {phase: 'endless', text: 'The loop never ends, so `t1` never holds 0 at the branch. Use the Next round button and watch that register. If a round fills it again, your label stands too early.'},
+      {phase: 'endless', text: ENDLESS},
       {phase: 'registers', regs: {t2: 13}, text: 'At the end `t2` holds 13, as if only the first bit counted. After the two shifts the program should go back to the line that looks at the last bit.'},
       {phase: 'registers', regs: {t2: 0}, text: 'At the end `t2` holds 0. Use the Next round button and watch that register. Does something ever come into it, and is it lost again?'},
+      {phase: 'registers', regs: {t2: 104}, text: 'The product is 104, which is only the last part. Each round should add to the number in `t2` and not begin again. Does a line in the loop put something new there?'},
       {phase: 'registers', regs: {t2: 195}, text: 'The product is 195, so the program added in all four rounds. But bit 2 of 11 is off, and that round should add nothing. Each round has to look at the last bit again.'},
       {phase: 'registers', regs: {t2: 39}, text: 'The product is 39 and it should be 143. Use the Next round button and count: there should be 4 rounds, and `t0` should double in each of them.'},
-      {phase: 'again', fails: ['sign'], text: 'Nearly. The page also tried a negative number in `t1` and the product was wrong. After each shift a 0 has to come in on the left. Only then nothing is left at some point.'},
+      {phase: 'again', source: String.raw`\bsrai?\s+t1\b[^]*$`, fails: ['sign'], text: 'Nearly. The page also tried a negative number in `t1` and the product was wrong. After each shift a 0 has to come in on the left. Only then nothing is left at some point.'},
+      {phase: 'again', fails: ['sign'], text: 'Nearly. The page also tried a negative number in `t1` and the product was wrong. The loop should stop only when that register is exactly 0. What does your branch ask?'},
+      {phase: 'again', text: OTHERS},
     ],
     general: 'The product in `t2` should be 143. Use the Next round button and read the table. In each round `t0` should double and `t1` should lose its last bit.',
     answer: THREE,
@@ -195,7 +207,7 @@ export default {
     title: 'Take fewer rounds',
     registers: ['t0', 't1', 't2', 't4'],
     goal: [
-      'Each round takes time. The loop runs until the last bit of `t1` that is on has been used, so a small number there is better. For 5 times 1000 it is better to have 5 there.',
+      'Each round takes time. The loop runs until nothing is left in `t1` so a small number there is better. For 5 times 1000 it is better to have 5 there.',
       {list: ['Put 5 in `t0` and 1000 in `t1` at the top', 'Count the rounds of your loop in `t4`', 'When `t1` is the larger number, let the two numbers change places before the loop. Compare them as unsigned numbers']},
       'The product should be 5000 as before, and 3 rounds should be enough.',
     ],
@@ -212,7 +224,7 @@ export default {
       {name: 'sign', register: 't1', from: 1000, to: -1000, expect: {t2: -5000, t4: 3}},
     ],
     hints: [
-      {phase: 'endless', text: 'The loop never ends, so `t1` never holds 0 at the branch. Use the Next round button and watch that register. If a round fills it again, a label stands too early.'},
+      {phase: 'endless', text: ENDLESS},
       {phase: 'registers', regs: {t2: 143}, text: 'The product is still 143. First put the new numbers 5 and 1000 at the top of the program.'},
       {phase: 'registers', regs: {t2: 5000, t4: 0}, text: 'The product is right, but `t4` holds 0 at the end. One line in the loop should add 1 to it, and nothing in the loop should put 0 there.'},
       {phase: 'registers', regs: {t2: 5000, t4: 10}, text: 'The product is right, and the loop took 10 rounds. Now swap the two numbers before the loop, so that 5 is in `t1` then.'},
@@ -222,6 +234,9 @@ export default {
       {phase: 'start', text: 'Nearly. Your program is right only if a register holds 0 when it starts. Put 0 in `t2` and in `t4` yourself, before the loop.'},
       {phase: 'again', fails: ['stay'], text: 'Nearly. The page also tried 5 and 2 in this order. The smaller number is in the right place already, so then the swap should be skipped. The answer should be 10, in 2 rounds.'},
       {phase: 'again', fails: ['sign'], text: 'Nearly. The page also tried -1000 in `t1` and the product or the count was wrong. As an unsigned number this is very large. Use the branch for unsigned numbers.'},
+      {phase: 'registers', regs: {t2: 5000}, text: COUNTING},
+      swapped(5, 1000),
+      {phase: 'again', text: OTHERS},
     ],
     general: 'The product in `t2` should be 5000 and the count in `t4` should be 3. Step through the lines before the loop, and see what the two numbers are when the loop begins.',
     answer: FOUR,
@@ -252,17 +267,20 @@ export default {
     ],
     hints: [
       {phase: 'again', source: String.raw`^(?![^]*-5\b)`, text: 'First put the new numbers -5 and -1000 at the top of the program.'},
-      {phase: 'endless', text: 'The loop never ends, so `t1` never holds 0 at the branch. Use the Next round button and watch that register. If a round fills it again, a label stands too early.'},
+      {phase: 'endless', text: ENDLESS},
       {phase: 'registers', regs: {t2: 5000, t4: 64}, text: 'The product is right, but the loop took 64 rounds. Both numbers are still negative when the loop begins.'},
       {phase: 'registers', regs: {t2: 5000, t4: 10}, text: 'The product is right, but the loop took 10 rounds, one for each bit of 1000. When the loop begins, 5 should be in `t1` so the signs have to change before the swap.'},
-      {phase: 'registers', regs: {t2: -5000}, text: 'The product is -5000, so only one of the two signs was turned round. Both have to change.'},
-      {phase: 'again', fails: ['first', 'second'], text: 'Nearly. The page also tried one negative number with one positive number. Then no sign should change. Your program has to ask about both numbers.'},
+      {phase: 'registers', regs: {t2: -5000}, text: 'The product is -5000, so one number was negative and the other was not. Are both -5 and -1000 at the top? If so, both signs have to change.'},
+      {phase: 'again', fails: ['first', 'second'], text: 'Nearly. The page also tried one negative number with one positive number. Then no sign should change. Change the signs only when both numbers are below 0.'},
       {phase: 'again', fails: ['first'], text: 'Nearly. The page also tried 5 and -1000 in this order. Then no sign should change. Does your program ask about the first number too?'},
-      {phase: 'again', fails: ['second'], text: 'Nearly. The page also tried -5 and 1 in this order. Then no sign should change. Does your program ask about the second number too?'},
+      {phase: 'again', fails: ['second'], text: 'Nearly. The page also tried -5 and 1 in this order. Then no sign should change. Does your program ask about both numbers before it changes a sign?'},
+      {phase: 'registers', regs: {t2: 5000}, text: COUNTING},
+      swapped(-5, -1000),
+      {phase: 'again', text: OTHERS},
     ],
     general: 'The product in `t2` should be 5000 and the count in `t4` should be 3. Step through the lines before the loop, and see what the two numbers are when the loop begins.',
     answer: FIVE,
     why: 'Both branches skip the lines that change the signs, so those lines run only when both numbers are below 0.',
-    pass: 'Your program multiplies any two numbers, and it finds a short way to do so. In a processor that has `mul` the hardware adds shifted copies too, but it adds many of them at the same time.',
+    pass: 'Your program multiplies any two numbers, and it finds a short way to do so. In a processor that has `mul` the hardware adds shifted copies too, but it often adds many of them at the same time.',
   }].map((step, i, all) => ({...step, program: step.program ?? all[i - 1].answer, without: WITHOUT})),
 };

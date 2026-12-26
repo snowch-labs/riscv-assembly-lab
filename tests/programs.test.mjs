@@ -123,6 +123,8 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
+      // In a project the general text speaks of the first run. When that run is right, the text would be false.
+      if (unit.fix.whole && result.phase === 'again') assert.notEqual(result.text, unit.fix.general);
       // The same kind of mistake again gets the plainer words, where the hint has them.
       const told = new Set();
       assert.equal(advice(told, result), result.text);

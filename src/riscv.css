@@ -98,3 +98,5 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .project-steps{margin-top:var(--gap)}
 .project-text>:first-child{margin-top:.2rem}
 .project-next:has([hidden]){display:none}
+/* On a phone the program takes the whole width of its step, so that its print stays large. */
+@media(max-width:30rem){.project-steps [data-project-bench]{margin-inline:calc(-.6rem - 1px)}.project-steps .lesson-card{border-inline:0;border-radius:0}}
