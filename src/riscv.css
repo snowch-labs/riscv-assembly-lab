@@ -99,4 +99,4 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .project-text>:first-child{margin-top:.2rem}
 .project-next:has([hidden]){display:none}
 /* On a phone the program takes the whole width of its step, so that its print stays large. */
-@media(max-width:30rem){.project-steps [data-project-bench]{margin-inline:calc(-.6rem - 1px)}.project-steps .lesson-card{border-inline:0;border-radius:0}}
+@media(max-width:30rem){.project-steps{--code-fit:21.5}.project-steps [data-project-bench]{margin-inline:-.6rem}.project-steps [data-project-bench]>.lesson-card{border:0;border-radius:0;background:none}.project-steps .editor{border-radius:0}}
