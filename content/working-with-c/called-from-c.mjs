@@ -7,7 +7,7 @@ export default {
   title: 'Assembly that C code calls',
   objective: 'Write a function that compiled C code can call safely.',
   intro: [
-    'C code can call a function that you wrote in assembly. Here the C function `more` gives back the answer of `twice` plus its own value.',
+    'C code can call a function that you wrote in assembly. Here the C function `more` gives back the answer of `twice` plus the number it got.',
     'The lines of `more` were written by clang 18.1.3 with the option -O2. The function `twice` was written by hand, and it changes `s0` on its way.',
   ],
   program: asm`

@@ -8,7 +8,7 @@ export default {
   objective: 'Put data where a compiled C function looks for it.',
   intro: [
     'A struct in C keeps several values together in memory, such as a `char` of 1 byte and a `long` of 8 bytes. A compiled C function finds each value at a fixed distance from the start.',
-    'The function `get_count` was written by clang 18.1.3 with the option -O2. It reads the count of the struct whose address is in `a0` when it starts. The data was written by hand.',
+    'The function `get_count` is recorded output of clang 18.1.3 with the option -O2. It reads the count of the struct whose address is in `a0` when it starts. The data was written by hand.',
   ],
   program: asm`
 .data
@@ -25,7 +25,7 @@ _start:
     mv t1, a0
 
 ${ENDING}
-# clang 18.1.3 -O2: p->count
+# Recorded: clang 18.1.3 -O2
 # struct item { char kind;
 #   long count; };
 get_count:
@@ -105,7 +105,7 @@ get_value:
       {phase: 'crash', text: 'The program broke off. Does each store and load still use `a0` as its address?'},
 
       {phase: 'registers', regs: {t1: 0}, text: 'The function read 0. At which distance does the main program store the value, and at which distance does `get_value` look for it?', more: 'An `int` has 4 bytes, but the `long` after it starts at a distance that 8 divides.'},
-      {phase: 'again', text: 'The answer is right for 1250 only. The page put another number in `t0` and the answer did not follow. Let the main program store the number from `t0` in the struct.'},
+      {phase: 'again', text: 'The answer is right for 1250 only. The page put another number in `t0` and the answer did not follow. Let the main program store all 8 bytes of the number from `t0` in the struct.'},
       {phase: 'pass', source: String.raw`\bld\s+a0\s*,\s*(?=\S)(?!8\()`, text: 'The answer is right, but the lines of `get_value` came from the compiler. C code everywhere reads this struct the same way, so leave `get_value` as it was and change the main program.'},
     ],
     general: 'Find the distance in the line of `get_value` that loads. The main program has to store the value at that same distance from the start.',

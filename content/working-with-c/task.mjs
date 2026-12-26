@@ -17,7 +17,7 @@ export default {
       'It gets the limit in `a2`',
       'It leaves in `a0` how many numbers are larger than the limit',
       'It leaves every s register as it found it',
-    ]}, 'The first list has 2 numbers larger than 10, and the second has 1 larger than 0. So at the end `t1` should hold 21.'],
+    ]}, 'The first list has 2 numbers larger than 10, and the second has 1 larger than 0. The function `both` gives the first count times 10, plus the second. So at the end `t1` should hold 21.'],
     program: asm`
 .data
 first:
