@@ -164,7 +164,7 @@ function mount() {
     enter();
   });
   // Back can show this page as it was. If its stored work is another one since then, the page starts from that.
-  addEventListener('pageshow', event => { if (event.persisted && stored && JSON.stringify(read(id)) !== seen) location.reload(); });
+  addEventListener('pageshow', event => { if (event.persisted && JSON.stringify(read(id)) !== seen) location.reload(); });
   enter();
 }
 
