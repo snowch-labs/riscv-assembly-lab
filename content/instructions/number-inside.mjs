@@ -27,7 +27,8 @@ export default {
   program: program('addi t1, t0, -5', '0xffb28313', `    la t0, code
     lw t1, 0(t0)
     srai t2, t1, 20`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   hex: true,
   memory: {code: 'instructions'},
@@ -50,7 +51,8 @@ export default {
     ],
     none: {head: 'The register `t2` holds -5, as in B.', text: 'The 12 bits are a signed number. An `lw` and an `srai` both keep the sign, so -5 comes out.'},
   },
-  run: 'Choose Step three times. Compare the first three digits in the Memory table with the last three digits of `t2` in hexadecimal.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step three times. Compare the first three digits in the Memory table with the last three digits of `t2` in hexadecimal.',
   why: [
     'Three hexadecimal digits are 12 bits. The instruction begins with ffb, and in 12 bits this is -5.',
     'With 12 signed bits you can count from -2048 to 2047. So an `addi` cannot add 3000: no place in the instruction can hold that number.',

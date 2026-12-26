@@ -23,7 +23,8 @@ _start:
     ld t2, 0(t1)
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   instructions: true,
   whole: true,
@@ -45,7 +46,8 @@ ${ENDING}`,
     ],
     none: {head: 'The processor gets six instructions, as in C.', text: 'After the first two the assembler shifts to the left and adds the next piece.'},
   },
-  run: 'Choose Step three times. In the table, count the rows of line 9 and the rows of lines 10 and 11.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step three times. In the table, count the rows of line 9 and the rows of lines 10 and 11.',
   why: [
     'For line 9 the assembler also uses the instruction `slli` for a shift to the left. This makes room on the right, and the next `addi` fills the room.',
     'From memory the number takes three instructions: two for the address and one for the load. Every number of 8 bytes takes these three, whatever its size.',

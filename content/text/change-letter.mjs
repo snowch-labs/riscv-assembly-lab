@@ -24,7 +24,8 @@ export default {
   program: program('Hand', `    la t0, word
     li t1, 'S'
     sb t1, 0(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: {word: 'letters'},
   whole: true,
@@ -46,7 +47,8 @@ export default {
     ],
     none: {head: 'Memory holds the word Sand, as in B.', text: 'The 83 takes the place of the 72, and the other bytes stay as they are.'},
   },
-  run: 'Choose Step three times. Which rows of the Memory table change after line 10?',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step three times. Which rows of the Memory table change after line 10?',
   why: [
     'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and ignores the other 56 bits.',
     'With an `sd` in line 10, 8 bytes would change: the 83 goes to the first, and zeros go to the other seven. The word has only 5 bytes, so the store would also reach what stands after the word.',

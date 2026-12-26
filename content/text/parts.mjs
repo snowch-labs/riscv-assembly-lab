@@ -26,7 +26,8 @@ export default {
   ],
   program: program('12, 250', '30, 400', `    la t0, stock
     lw t1, 12(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: {stock: 'words'},
   whole: true,
@@ -48,7 +49,8 @@ export default {
     ],
     none: {head: 'Line 10 loads the 400, as in B.', text: 'The first number is at distance 0. So the four numbers are at 0, 4, 8 and 12.'},
   },
-  run: 'Choose Step two times. Then find the address in `t0` in the Memory table, and count 12 bytes on from there.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step two times. Then find the address in `t0` in the Memory table, and count 12 bytes on from there.',
   why: [
     'Each product takes 8 bytes here: 4 for the count and 4 for the price. So the second product begins at distance 8, and its price is 4 bytes further on.',
     'One address is enough for all four numbers, because every product has its count first and its price second. In the language C such a group of values is called a struct.',

@@ -235,7 +235,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, ending: unit.ending, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

@@ -25,7 +25,8 @@ export default {
   ],
   program: program('price', 250, `    la t0, price
     ld t1, 0(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: true,
   whole: true,
@@ -48,7 +49,8 @@ export default {
     ],
     none: {head: 'The register `t0` holds an address, as in B.', text: 'Line 8 finds out where the place `price` is. The 250 stays in memory until line 9 loads the number.'},
   },
-  run: 'Choose Step once. Compare `t0` with the address in the Memory table. Then choose Step again, and see what `t1` holds.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step once. Compare `t0` with the address in the Memory table. Then choose Step again, and see what `t1` holds.',
   why: [
     'After line 8 the number in `t0` was the address in the Memory table. So the table names `t0` in its last column. A register that holds an address points to that place.',
     'Line 9 went to that place and copied the 250 to the register `t1` as well. The brackets mean: use the number in `t0` as an address. The 0 is a distance, so line 9 loads from exactly that address.',

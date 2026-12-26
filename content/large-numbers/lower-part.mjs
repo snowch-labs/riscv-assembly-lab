@@ -19,7 +19,8 @@ _start:
     li t1, 5000
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   hex: true,
   instructions: true,
@@ -41,7 +42,8 @@ ${ENDING}`,
     ],
     none: {head: 'The processor gets two instructions, as in B.', text: 'The assembler makes a `lui` for the upper part and a second instruction for the lower part.'},
   },
-  run: 'Choose Step four times. In the table, compare the two rows of line 6 with the rows of lines 4 and 5.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step four times. In the table, compare the two rows of line 6 with the rows of lines 4 and 5.',
   why: [
     TWO_PARTS,
     'After the `lui` the register holds 4096, and the `addi` adds the 904 that is missing.',

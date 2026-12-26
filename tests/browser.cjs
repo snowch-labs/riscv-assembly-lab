@@ -396,7 +396,7 @@ const layout = () => {
         if (unit.output) assert.equal((await text(page, 'output')).trim(), unit.id === 'end' ? '' : 'Hi from RISC-V!');
         if (unit.id === 'end') assert.match(await text(page, 'problem'), /^The program ran past its last line/);
         if (unit.id === 'end') assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
-        await is(page, 'run', 'Next: what happened');
+        await is(page, 'run', unit.stepIn ? 'Next: see how it happened' : 'Next: what happened');
         await rest(page);
         // Where the registers, a table and the result fill a phone, the whole result is in view and Next comes right after it.
         const full = width < 768 && await page.evaluate(() => { const at = name => document.querySelector(name).getBoundingClientRect(); return at('.lesson-run .controls').top <= 9 && at('[data-step=run] [data-next=why]').top - at('[data-guess-feedback]').bottom < 90; });
@@ -405,6 +405,13 @@ const layout = () => {
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(wrong.head)));
         assert.ok(await inView(page, '[data-guess-feedback]'), 'the result is in view after the run');
         await next(page, 'why');
+        if (unit.stepIn) {
+          // The learner goes through the program here. Step ends with the last line that the lesson teaches.
+          await is(page, 'why', 'Step');
+          assert.equal(await page.locator('[data-run]').isVisible(), false);
+          do await press(page, 'step-button'); while (!/ended the program/.test(await text(page, 'status')));
+          assert.match(await text(page, 'status'), /Then lines \d+ to \d+ ended the program\.$/);
+        }
         await is(page, 'why', 'Next: fix a program');
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'the result stands in step 2');
         assert.ok(await page.locator('[data-code]').isVisible());
@@ -617,7 +624,7 @@ const layout = () => {
       await openStep(page, 'run');
       assert.match(await text(page, 'status'), /^Line 7 ran/);
       await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /^Line 10 ran/);
+      assert.match(await text(page, 'status'), /Then lines 10 to 12 ended the program/);
       await openStep(page, 'fix'); await press(page, 'run');
       const hint = await page.locator('[data-fix-feedback]').textContent();
       assert.match(hint, /^Not right yet\./);
@@ -992,15 +999,14 @@ const layout = () => {
       for (const part of ['[data-step-button]', '[data-registers]']) assert.ok(await inView(page, part), part);
       assert.ok(await page.locator('.editor').evaluate(node => node.getBoundingClientRect().top + 8 * 24 <= innerHeight - 100), 'line 7 is in view');
       const place = () => page.locator('[data-step-button]').evaluate(node => node.getBoundingClientRect().top), top = await place(), said = [];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 3; i++) {
         await press(page, 'step-button'); said.push(await text(page, 'status'));
-        assert.equal(await main(page), i < 5 ? 'Step' : 'Next: what happened');
+        assert.equal(await main(page), i < 2 ? 'Step' : 'Next: what happened');
         assert.ok(Math.abs(await place() - top) < 2, 'the page moved');
       }
       assert.equal(said[0], 'Line 5 ran. Now t0 holds 3. Next is line 6: addi t1, x0, 4');
       assert.match(said[1], /^Line 6 ran\. Now t1 holds 4\. Next is line 7/);
-      assert.match(said[2], /Now t2 holds 5/);
-      assert.match(said[5], /^Line 12 ran, and the program ended\./);
+      assert.equal(said[2], 'Line 7 ran. Now t2 holds 5. Then lines 10 to 12 ended the program.');
       const cells = await page.$$eval('.register', nodes => nodes.map(node => node.getBoundingClientRect().top));
       assert.equal(new Set(cells).size, 1, 'the registers are in one row');
       await context.close();

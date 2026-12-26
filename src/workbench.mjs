@@ -441,11 +441,11 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
-    drawRounds(); drawInstructions(result.live ? Number(result.pc) : undefined);
+    drawRounds(); drawInstructions(end.live ? Number(end.pc) : undefined);
     if (closing && !end.live) {
       const seen = names.filter(name => !row(result.ran).endsWith('ecall') || watched().includes(name));
       finished(end);
-      say(`Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2} ended the program.`);
+      say(words ? `${words} Then lines ${closing} to ${closing + 2} ended the program.` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2} ended the program.`);
     } else if (result.live) {
       stepping = true; next = result.line;
       ui.restart.hidden = false;

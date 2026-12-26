@@ -23,7 +23,9 @@ _start:
     addw t2, t0, t1
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
+  whole: true,
   registers: ['t0', 't1', 't2'],
   question: {
     line: 10,
@@ -43,7 +45,8 @@ ${ENDING}`,
     ],
     none: {head: 'The register holds 0xffffffff80000000.', text: 'The leftmost of the 32 bits is a 1, because the digit 8 is 1000. The processor copies that bit into the whole upper half.'},
   },
-  run: 'Choose Step until line 10 has run. Line 6 takes two steps, because its number is long. Then compare the two halves of the number in hexadecimal.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. After line 10, compare the two halves of `t2` in hexadecimal.',
   why: [
     'As a signed number of 32 bits, 0x80000000 means -2147483648. The whole register means the same number now. The copies in the upper half are there to keep the value.',
     'So 1 more than the largest signed 32-bit number became the lowest signed 32-bit number. The sum wrapped, but at 32 bits and not at 64.',

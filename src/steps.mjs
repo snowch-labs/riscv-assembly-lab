@@ -322,7 +322,7 @@ export function mountSteps(lesson, {bring, moved}) {
     wasBusy = lesson.busy;
     // A build that failed needs the code beside its messages.
     if (ended && current === 'run' && lesson.mode === 'example' && failed()) listing.open = true;
-    if (ended && !lesson.live && current === 'why') followed = true;
+    if (ended && lesson.through && current === 'why') followed = true;
     const checked = ended && current === 'fix' && lesson.mode === 'fix' && !form.fixFeedback.hidden;
     if (checked && !form.fixFeedback.classList.contains('is-wrong')) passed = lesson.fix;
     // The page keeps its height until it is clear where the result stands.

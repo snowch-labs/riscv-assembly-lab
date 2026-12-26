@@ -26,7 +26,8 @@ triple:
     add a0, a0, t0
     ret
 `,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   whole: true,
   registers: ['a0', 't1'],
   question: {
@@ -47,7 +48,8 @@ triple:
     ],
     none: {head: 'The register `t1` holds 27, as in C.', text: 'The first call left 9 in `a0` and the second call made it three times as large again.'},
   },
-  run: 'Choose Step until the program ends. Watch where the program goes at each `call` and at each `ret` line.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step until the program ends. Watch where the program goes at each `call` and at each `ret` line.',
   why: [
     'The answer of the first call was already in `a0` when the second call began. So the second call used it.',
     {head: 'What the two instructions do'},

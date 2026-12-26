@@ -29,7 +29,8 @@ loop:
     addi t1, t1, 1
     bne t2, x0, loop
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   memory: {text: false, city: false, room: 'letters', price: 'numbers'},
   whole: true,
@@ -52,7 +53,8 @@ ${ENDING}`,
     ],
     none: {head: 'The price has changed, as in B.', text: 'Nothing in memory marks where the room ends. The last letter and the 0 went over the price, and the price is 111 now.'},
   },
-  run: 'Choose Step until line 12 is next. Then choose Next round until the program ends. Watch the price in the Memory table.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step until line 12 is next. Then choose Next round until the program ends. Watch the price in the Memory table.',
   why: [
     'The room took the first 4 letters. The fifth letter is an o, and its number is 111. That byte went to the next address, and there the price begins.',
     'The names `room` and `price` are for people and for the assembler. The processor only gets an address, and stores where the address says.',

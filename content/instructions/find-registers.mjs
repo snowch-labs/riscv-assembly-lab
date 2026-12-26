@@ -28,7 +28,8 @@ export default {
     lwu t1, 0(t0)
     srli t2, t1, 7
     andi t2, t2, 31`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   hex: true,
   memory: {code: 'instructions'},
@@ -51,7 +52,8 @@ export default {
     ],
     none: {head: 'The register `t2` holds 28, as in B.', text: 'The 5 bits hold the number of a register, and `t3` has the number 28.'},
   },
-  run: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
   why: [
     'An `add` always keeps its registers at the same places. Bit 0 is the rightmost bit.',
     {table: {head: ['Bits', 'What they say', 'Here'], rows: [['15 to 19', 'first register', '5, `t0`'], ['7 to 11', 'where the sum goes', '28, `t3`']]}},
