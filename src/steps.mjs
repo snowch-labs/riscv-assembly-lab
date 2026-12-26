@@ -515,6 +515,7 @@ export function mountSteps(lesson, {bring, moved}) {
   let line = null;
   trial?.querySelector('summary').addEventListener('click', event => { line = event.currentTarget.getBoundingClientRect().top; });
   trial?.addEventListener('toggle', () => {
+    root.classList.toggle('is-trying', trial.open);
     root.style.minHeight = root.offsetHeight + 'px';
     arrange();
     const by = line === null ? 0 : trial.firstElementChild.getBoundingClientRect().top - line;
