@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapter Functions it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
+   phone shows all of it. In the chapters Functions and Working with C it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.

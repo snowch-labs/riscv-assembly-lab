@@ -23,6 +23,21 @@ const HI = 'Hi from RISC-V!\n';
 const BREAKS = [['Hi Bye', 'Hi\nBye']];
 const PLAINLY = 'put `\\n` in that place';
 const YOURS = '# Your code here';
+const COUNT_ABOVE = `    li t0, 0
+next:
+    beq a1, x0, done
+    ld t1, 0(a0)
+    bge a2, t1, skip
+    addi t0, t0, 1
+skip:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j next
+done:
+    mv a0, t0`;
+const STRUCT_EDIT = [['ld a0, 8(a0)', 'ld a0, 4(a0)']];
+const SQUARES_EDIT = [['    mv s0, a1\n', '    mv t0, a1\n'], ['    mv a0, s0\n', '    mv a0, t0\n']];
+const SQUARE_KEEPS = [['    mv s0, a0\n    mul a0, s0, s0', '    addi sp, sp, -16\n    sd s0, 0(sp)\n    mv s0, a0\n    mul a0, s0, s0\n    ld s0, 0(sp)\n    addi sp, sp, 16']];
 // Right answers of the chapter Functions that get another word than `pass`. Each is named, so that `passes` can say which.
 const OTHER_REGISTER = [['mv t1, a0', 'mv t1, t0']], T3 = [['mv t1, a0\n    li', 'mv t3, a0\n    li'], ['t2, t1, a0', 't2, t3, a0']], IN_FUNCTION = [['mv t1, a0\n    mul a0, a0, t1', 'mul a0, a0, a0']];
 const TYPED = [['a0, s2, a0\n', 'a0, s2, a0\n    li s2, 1000\n']];
@@ -1310,5 +1325,45 @@ export const ATTEMPTS = {
     fault: {regs: {t1: 160}, status: 0, hint: 'adds the 80 two times'},
     right: [[['mv t0, a7', 'ld t0, 0(sp)']], [['mv t0, a7\n    add a0, a7, t0', 'ld a0, 0(sp)\n    add a0, a0, a7']]],
     wrong: [[[['mv t0, a7\n    ', '']], 'Only the 80 is in the sum'], [[['mv t0, a7', 'ld t0, 8(sp)']], 'reads another place'], [[['mv t0, a7', 'li t0, 90']], 'right for 80 and 90 only'], [[['mv t0, a7', 'ld t0, 0(t0)']], 'broke off'], [[['mv t0, a7', 'ld t0, sp']], 'round brackets']],
+  },
+  'working-with-c/compiler-output': {
+    example: {regs: {t1: -2147483648}, status: 0},
+    tries: [{change: [['li a0, 2147483647', 'li a0, 5']], regs: {t1: 6}, status: 0}],
+    fault: {regs: {t1: 705032704}, status: 0, hint: 'lost its upper bits'},
+    right: [[['addw a0', 'add a0']], [['addw a0, a0, a1', 'add a0, a1, a0']], [['addw a0, a0, a1', 'add t0, a0, a1\n    mv a0, t0']]],
+    wrong: [[[['mv t1, a0', 'li t1, 5000000000']], 'right for these two numbers only'], [[['addw a0, a0, a1', 'addw a0, a1, a0']], 'lost its upper bits', 'adds all 64 bits']],
+  },
+  'working-with-c/struct-layout': {
+    example: {regs: {t1: 0}, status: 0},
+    tries: [{change: [['    .byte 3\n', '    .byte 3\n    .zero 7\n']], regs: {t1: 500}, status: 0}],
+    fault: {regs: {t1: 0}, status: 0, hint: 'At which distance does the main program store'},
+    right: [[['sd t0, 4(a0)', 'sd t0, 8(a0)']], [['li t0, 1250\n    sd t0, 4(a0)', 'li t0, 1250\n    addi t3, a0, 8\n    sd t0, 0(t3)']], STRUCT_EDIT],
+    passes: [[STRUCT_EDIT, 'leave `get_value` as it was']],
+    wrong: [[[['mv t1, a0', 'li t1, 1250']], 'right for 1250 only'], [[['sd t0, 4(a0)', 'sd t0, 0(a0)']], 'At which distance', 'An `int` has 4 bytes'], [[['sd t0, 4(a0)', 'sw t0, 8(a0)']], 'right for 1250 only']],
+  },
+  'working-with-c/called-from-c': {
+    example: {regs: {t1: 20}, status: 0},
+    tries: [{change: [['    slli s0, a0, 1\n    mv a0, s0', '    slli t0, a0, 1\n    mv a0, t0']], regs: {t1: 15}, status: 0}],
+    fault: {regs: {t1: 18}, status: 0, hint: 'Which line of `square` changes `s0`'},
+    right: [[['    mv s0, a0\n    mul a0, s0, s0', '    mv t0, a0\n    mul a0, t0, t0']], [['    mv s0, a0\n    mul a0, s0, s0', '    mul a0, a0, a0']], SQUARE_KEEPS, SQUARES_EDIT],
+    passes: [[SQUARE_KEEPS, 'A t register would do the same work'], [SQUARES_EDIT, 'mend `square` instead']],
+    wrong: [[[['mv t1, a0', 'li t1, 25']], 'right for 3 and 4 only'], [[['    mv s0, a0\n    mul a0, s0, s0', '    mv s1, a0\n    mul a0, s1, s1']], 'changes an s register']],
+  },
+  'working-with-c/task': {
+    fault: {hint: 'still empty', status: 0},
+    right: [[[YOURS, COUNT_ABOVE]], [[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'blt a2, t1, more\n    j skip\nmore:')]], [[YOURS, COUNT_ABOVE.replace('    li t0, 0', '    li t0, 0\n    mv t2, a0').replace('ld t1, 0(a0)', 'ld t1, 0(t2)').replace('addi a0, a0, 8', 'addi t2, t2, 8')]]],
+    wrong: [
+      [[[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'blt t1, a2, skip')]], 'equal to the limit'],
+      [[[YOURS, COUNT_ABOVE.replace(/t0/g, 's1')]], 'changes an s register'],
+      [[[YOURS, COUNT_ABOVE.replace('    li t0, 0\n', '')]], 'Go through the list with a loop'],
+      [[[YOURS, COUNT_ABOVE.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'bge t1, a2, skip')]], 'smaller than the limit'],
+      [[['mv t1, a0', 'li t1, 21']], 'for these two lists only'],
+    ],
+  },
+  'working-with-c/more-practice': {
+    fault: {regs: {t1: 0}, status: 0, hint: 'names the number `x` first'},
+    right: [[['    li a0, 10\n    li a1, 20\n    li a2, 15', '    li a0, 15\n    li a1, 10\n    li a2, 20']], [['li a0, 10', 'li a0, 15'], ['li a2, 15', 'li a2, 10'], ['    li a1, 20\n    li a2, 10', '    li a2, 20\n    li a1, 10']]],
+    wrong: [[[['li a2, 15', 'li a2, 20'], ['li a1, 20', 'li a1, 15']], 'names the number `x` first'], [[['mv t1, a0', 'li t1, 1']], 'for these numbers only']],
   },
 };
