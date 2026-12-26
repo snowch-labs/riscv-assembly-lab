@@ -8,14 +8,19 @@
 // returns true when the page itself has shown what is wrong. A page with two programs
 // changes between them with swap(). `registers` is a list of names, or a function that
 // gives them for the program in the editor. With `whole` a step does a whole line, also a
-// line that is built as several instructions.
+// line that is built as several instructions. With `inspect` the page shows what the
+// build lists of each file: 'names', 'relocations', 'parts' or 'segments', or a list of these.
+//
+// A program of several files (files.mjs) shows each file in a tab. The editor's `value`
+// is then the one text of all the files, so the pages read and set the program as before.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {instructions} from './instructions.mjs';
 import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
-import {PAST, buildHelp, endHelp} from './messages.mjs';
+import {PAST, buildHelp, endHelp, filesHelp} from './messages.mjs';
+import {join, program, split, where} from './files.mjs';
 
 const PATIENCE = 3000;                    // how long Next round and Leave the loop go on, in milliseconds
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
@@ -87,22 +92,87 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, focus, fix, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, inspect: lists, focus, fix, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
-    status: part('status'), problem: part('problem'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
-  let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [];
+  let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
   // `rounds` follows the loops of a program that is stepped through.
   let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false, held = null;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
-  const text = () => ui.code.value;
-  const watched = () => typeof registers === 'function' ? registers(text()) : registers;
-  const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
+  // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
+  // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
+  const NATIVE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  let files = null, at = 0, nextFile, errorFile, faults = new Set();
+  const text = () => NATIVE.get.call(ui.code);
+  const joined = () => files ? join(files) : text();
+  const shownFile = () => files?.[at].name;
+  const fileText = file => files && file ? files.find(({name}) => name === file)?.text ?? '' : text();
+  const watched = () => typeof registers === 'function' ? registers(joined()) : registers;
+  const row = (number, file = shownFile()) => (fileText(file).split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();
+  // "line 4", or "line 4 of `main.s`" in a program of several files.
+  const lineIn = (line, file) => where(line, files && file);
+  const Line = (line, file) => lineIn(line, file).replace('l', 'L');
+  const tabs = element('div', 'file-tabs'), note = element('p', 'small file-note');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Files');
+  tabs.hidden = note.hidden = true;
+  ui.code.closest('.editor').before(tabs);
+  ui.code.closest('.editor').after(note);
+  const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
+  function drawTabs() {
+    tabs.hidden = note.hidden = !files;
+    const panel = ui.code.closest('.editor');
+    if (!files) { tabs.replaceChildren(); panel.removeAttribute('role'); panel.removeAttribute('aria-labelledby'); return; }
+    const focused = tabs.contains(document.activeElement);
+    tabs.replaceChildren(...files.map(({name}, i) => {
+      const tab = element('button', 'file-tab'), fault = faults.has(name);
+      Object.assign(tab, {type: 'button', id: `file-tab-${i}`, tabIndex: i === at ? 0 : -1});
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(i === at));
+      tab.setAttribute('aria-controls', ui.code.id);
+      tab.append(name);
+      if (fault) tab.append(Object.assign(element('span', 'file-fault'), {ariaHidden: 'true'}), element('span', 'visually-hidden', ', has a fault'));
+      tab.addEventListener('click', () => choose(i));
+      return tab;
+    }));
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', `file-tab-${at}`);
+    rich(note, `${COUNT[files.length] ?? `${files.length} files make`} one program. Choose a file to see it and change it.`);
+    if (focused) tabs.children[at].focus({preventScroll: true});
+  }
+  tabs.addEventListener('keydown', event => {
+    const to = {ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: files.length - 1}[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    choose((to + files.length) % files.length);
+    tabs.children[at].focus();
+  });
+  // Another file comes into the editor.
+  function choose(i) {
+    if (!files || i === at) return;
+    at = i;
+    NATIVE.set.call(ui.code, files[at].text);
+    ui.code.scrollLeft = 0;
+    drawTabs(); drawEditor();
+  }
+  const show = file => { const i = files?.findIndex(({name}) => name === file) ?? -1; if (i >= 0) choose(i); };
+  // The program as one text. The file in view stays in view if the new program has it.
+  function setWhole(source) {
+    const name = shownFile();
+    files = split(source);
+    at = Math.max(0, files?.findIndex(item => item.name === name) ?? 0);
+    faults = new Set();
+    NATIVE.set.call(ui.code, files ? files[at].text : source);
+    drawTabs();
+  }
+  Object.defineProperty(ui.code, 'value', {configurable: true, get: joined, set: setWhole});
+  setWhole(text());
 
   // The marks, the line numbers and the program grow with the text, because a phone can make it
   // larger: a mark stands on line breaks, and the program is as high as the numbers beside it.
@@ -113,7 +183,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   ui.code.rows = 1;
   // The lines that a lesson asks for, in its program and in the one to mend, are marked until that
   // program has run or been changed. `tried` holds the programs that have run.
-  const given = ui.code.value, tried = new Set();
+  const given = joined(), tried = new Set();
   const looks = [[given, focus], [fix?.program, fix?.focus]].flatMap(([source, lines]) => (lines ?? []).map(line => ({source, line}))).map(({source, line}) => {
     const node = element('div', 'marker is-look');
     ui.marker.parentElement.before(node);
@@ -122,14 +192,15 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     return {node, source};
   });
   function drawEditor() {
-    const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), line = next || error;
-    ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === next ? '\u25B8' : '') + (i + 1)).join('\n') + (last ? '\n\n' : '');
+    const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), here = shownFile();
+    const mark = next && nextFile === here ? next : 0, line = mark || (error && errorFile === here ? error : 0);
+    ui.numbers.textContent = Array.from({length: count}, (_, i) => (i + 1 === mark ? '\u25B8' : '') + (i + 1)).join('\n') + (last ? '\n\n' : '');
     // The end of the text is a line of its own. Without room for it, the text moves up when the
     // cursor goes there, and the numbers and the bar are then beside the wrong lines.
     ui.numbers.style.paddingBottom = ui.code.scrollWidth > ui.code.clientWidth ? '16px' : '';
     ui.marker.hidden = !line;
-    ui.marker.classList.toggle('is-error', !next && Boolean(error));
-    for (const {node, source} of looks) node.hidden = Boolean(line) || text() !== source || tried.has(source);
+    ui.marker.classList.toggle('is-error', !mark && Boolean(line));
+    for (const {node, source} of looks) node.hidden = Boolean(line) || joined() !== source || tried.has(source) || Boolean(files);
     stand(ui.marker, line);
     drawLoopButtons();
   }
@@ -137,7 +208,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // does not go away with them.
   function drawLoopButtons() {
     const focused = document.activeElement;
-    ui.round.hidden = !ui.step || ui.step.hidden || !jumpsBack(text());
+    ui.round.hidden = !ui.step || ui.step.hidden || Boolean(files) || !jumpsBack(text());
     ui.leave.hidden = ui.restart.hidden || !rounds?.loop;
     if (focused?.hidden && [ui.round, ui.leave].includes(focused)) (ui.round.hidden ? ui.step : ui.round).focus({preventScroll: true});
   }
@@ -199,10 +270,11 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'What the processor gets');
     title.id = 'instructions-title';
     table.setAttribute('aria-labelledby', title.id);
-    table.append(line(['Line', 'Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, line: from, number, text}) => {
+    table.append(line(['Line', 'Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, line: from, file, number, text}) => {
       const is = address === pc, first = cell(''), node = line([first, cell(String(address)), cell(number), cell(text)]);
       if (is) { first.append(Object.assign(element('span'), {ariaHidden: 'true', textContent: '\u25B8'}), element('span', 'visually-hidden', 'Next: ')); node.className = 'is-next'; }
       first.append(String(from));
+      if (files) first.append(element('span', 'small', ` ${file}`));
       return node;
     }));
     box.append(table);
@@ -210,7 +282,44 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     ui.list.hidden = false;
     fitRounds();
   }
-  const fitRounds = () => { for (const part of [ui.rounds, ui.memory, ui.list]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+  // What the build listed of each file, for a page that shows it. Each kind is a table for each file
+  // that has something of that kind. The names that the assembler makes itself, such as `.L0`, stay out.
+  const LISTS = {
+    // The finished program also has names that the linker makes, such as `_edata`. Only those of the files show.
+    names: {title: 'Names', of: (item, own) => item.names.filter(({name}) => !/^\.L|^\$/.test(name) && (!own || own.has(name))), head: ['Name', 'Where it is', 'For other files'],
+      row: ({name, section, global}) => [`\`${name}\``, section === '*UND*' ? 'in another file' : `in \`${section}\``, section === '*UND*' ? 'needed' : global ? 'given' : 'no']},
+    relocations: {title: 'Places to fill in', of: item => item.relocations, head: ['Place', 'Kind', 'Name'],
+      row: ({section, offset, type, name}) => [`\`${section}\` + ${offset}`, type.replace(/^R_RISCV_/, ''), /^\.L/.test(name) ? 'the line before' : `\`${name}\``]},
+    parts: {title: 'Parts', of: item => item.parts, head: ['Part', 'Address', 'Size'],
+      row: ({name, address, size}) => [`\`${name}\``, String(address), `${size} bytes`]},
+    segments: {title: 'What Linux loads', of: item => item.segments.filter(({type}) => type === 'LOAD'), head: ['Address', 'Size', 'Rights'],
+      row: ({address, memorySize, flags}) => [String(address), `${memorySize} bytes`, [flags.includes('r') && 'read', flags.includes('w') && 'write', flags.includes('x') && 'run'].filter(Boolean).join(', ')]},
+  };
+  const listed = [lists ?? []].flat();
+  function drawInspect(reply) {
+    if (!ui.inspect) return;
+    const all = reply?.objects ? [...reply.objects, ...reply.program ? [reply.program] : []] : [];
+    const parts = [], own = new Set((reply?.objects ?? []).flatMap(({names}) => names.filter(({section}) => section !== '*UND*').map(({name}) => name)));
+    for (const kind of listed) {
+      const {title, of, head, row: cells} = LISTS[kind];
+      for (const item of all) {
+        const rows = of(item, item === reply.program ? own : null);
+        if (!rows?.length) continue;
+        const table = element('table'), box = element('div', 'rounds-box'), name = element('h3', '', `${title} in \`${item.name}\``);
+        name.id = `inspect-${kind}-${parts.length}`;
+        table.setAttribute('aria-labelledby', name.id);
+        const line = (values, scope) => { const node = element('tr'); node.append(...values.map(text => { const cell = element(scope ? 'th' : 'td', '', text); if (scope) cell.scope = scope; return cell; })); return node; };
+        table.append(line(head, 'col'), ...rows.map(item => line(cells(item))));
+        box.append(table);
+        parts.push(name, box);
+      }
+    }
+    ui.inspect.replaceChildren(...parts);
+    ui.inspect.hidden = !parts.length;
+    fitRounds();
+  }
+  const fitRounds = () => { for (const box of ui.inspect?.querySelectorAll('.rounds-box') ?? []) fitBox(box, box.previousElementSibling.textContent);
+    for (const part of [ui.rounds, ui.memory, ui.list]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -237,7 +346,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       cell.append(element('dt', '', name), dd);
       return cell;
     }));
-    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n && (!past || new RegExp(`\\b${name}\\b`).test(text()))) : [];
+    const others = regs ? OWN.filter(name => !names.includes(name) && regs[REGISTER[name]] !== 0n && (!past || new RegExp(`\\b${name}\\b`).test(joined()))) : [];
     ui.others.hidden = !others.length;
     rich(ui.others, 'Also in use: ' + others.map(name => `\`${name}\` holds ${value(regs, name)}`).join(', '));
   }
@@ -251,13 +360,18 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   function clear() {
     next = error = 0; stepping = shown = failed = false; last = rounds = held = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect]) if (table) table.hidden = true;
+    if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
   }
-  function problem(line, words, source, stage) {
-    error = line;
-    const nodes = !words ? [] : [...line || source ? [element('strong', '', lookAt(line))] : [], element('p', '', words)];
+  // `file` is the file of `line`, in a program of several files. `head` stands in bold before the words.
+  function problem(line, words, source, stage, {file, head} = {}) {
+    error = line; errorFile = file ?? shownFile();
+    if (files && file && line) { faults.add(file); show(file); drawTabs(); }
+    const look = files && line ? `Look at ${lineIn(line, errorFile)}.` : lookAt(line);
+    const nodes = !words ? [] : head ? [element('p')] : [...line || source ? [element('strong', '', look)] : [], element('p', '', words)];
+    if (words && head) nodes[0].append(element('strong', '', head), ' ', element('span', '', words));
     if (source) {
       const details = document.createElement('details'), pre = document.createElement('pre');
       pre.textContent = source.replace(/\/work\//g, '').trim();
@@ -270,13 +384,14 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   }
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
-    kept.set(here, {source: text(), nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
+    kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
       stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, shown, next, error, last, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear();
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, shown, next, error, last, ran, failed} = back);
+    ({rounds, held, stepping, shown, next, error, last, ran, failed, nextFile, errorFile, faults} = back);
+    drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
     stale(back.stale);
@@ -312,19 +427,20 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // Returns nothing when the program is built and may run, and otherwise what came instead.
   async function build(ask, stage) {
     if (stopped) return halted();
-    if (built === text()) return;
+    if (built === joined()) return;
     built = null;
     stage('Building\u2026', 'compiling');
-    const source = text(), reply = await ask('build', {source});
+    const source = joined(), reply = await ask('build', {...program(source), ...(listed.length && {inspect: true})});
     stage('Running\u2026', 'running');
-    if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels, kinds) : []; held = null; failed = false; return stopped ? halted() : undefined; }
+    if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels, kinds) : []; held = null; failed = false; inspected = reply; return stopped ? halted() : undefined; }
     if (reply.stage === 'stopped') return halted();
     next = 0; stepping = false; ui.restart.hidden = true;
     if (shown) stale(true);
     failed = true;
     say('The program did not build, so nothing ran.');
-    const help = buildHelp(source, reply), told = on.buildFailed?.(source, reply, help);
-    problem(help.line, told ? '' : help.text, reply.out, reply.stage);
+    const help = files ? filesHelp(files, reply) : buildHelp(source, reply), told = on.buildFailed?.(source, reply, help);
+    if (files) for (const {file, kind} of reply.messages) if (file && kind !== 'warning') faults.add(file);
+    problem(help.line, told ? '' : help.text, reply.out, reply.stage, help);
     return 'build-failed';
   }
   // What the program did stays on the page while the lesson checks it.
@@ -368,7 +484,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (result.end.stopped || result.end.timeout) missed = here;
     const help = endHelp(result);
     drawExit(result);
-    if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text); return; }
+    if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text, undefined, undefined, {file: result.crash?.file}); return; }
     say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
   }
@@ -379,8 +495,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (wrong) return wrong;
     held = null;
     const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
-    shown = reported = true; tried.add(text()); stale(false);
-    rounds = null; drawRounds(); drawInstructions();
+    shown = reported = true; tried.add(joined()); stale(false);
+    rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
     drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
@@ -394,7 +510,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // The rest of the line that has just begun. Each instruction of a line has a higher address than
   // the one before it, so a line that jumps back to itself does not hold this up.
   async function lineEnd(ask, state) {
-    const all = code.filter(({line}) => line === state.ran).map(({address}) => address), changed = new Set(state.changed);
+    const all = code.filter(({line, file}) => line === state.ran && file === state.ranFile).map(({address}) => address), changed = new Set(state.changed);
     for (let at = all[0]; state.live && !stopped && all.includes(Number(state.pc)) && Number(state.pc) > at;) {
       at = Number(state.pc);
       state = await ask('step');
@@ -403,10 +519,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     return {...state, changed: [...changed]};
   }
   // The last lines that every program has (ENDING in content/system.mjs), when `line` is the first of them.
-  const ending = line => closes && ['li a0, 0', 'li a7, 93', 'ecall'].every((words, i) => row(line + i) === words);
+  const ending = (line, file) => closes && ['li a0, 0', 'li a7, 93', 'ecall'].every((words, i) => row(line + i, file) === words);
   // One line, or with `far` as many as it takes until a round begins or the loop is left.
   const step = (restart = false, far = '') => work(async (ask, stage) => {
-    const again = restart || !stepping || built !== text();
+    const again = restart || !stepping || built !== joined();
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     if (stopped) return halted();
@@ -432,30 +548,31 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
     // A lesson that does not teach the ending lets it run. The page keeps what the line before it did.
-    const closing = result.live && result.ran && !stopped && ending(result.line) ? result.line : 0;
+    const closing = result.live && result.ran && !stopped && ending(result.line, result.file) ? result.line : 0;
     let end = result;
     while (closing && end.live && !stopped) end = await ask('step');
-    shown = reported = true; tried.add(text()); stale(false);
+    shown = reported = true; tried.add(joined()); stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
     const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
-    drawRounds(); drawInstructions(end.live ? Number(end.pc) : undefined);
+    drawRounds(); drawInstructions(end.live ? Number(end.pc) : undefined); drawInspect(inspected);
     if (closing && !end.live) {
-      const seen = names.filter(name => !row(result.ran).endsWith('ecall') || watched().includes(name));
+      const seen = names.filter(name => !row(result.ran, result.ranFile).endsWith('ecall') || watched().includes(name)), these = files ? ` of \`${result.file}\`` : '';
       finished(end);
-      say(words ? `${words} Then lines ${closing} to ${closing + 2} ended the program.` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2} ended the program.`);
+      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
     } else if (result.live) {
-      stepping = true; next = result.line;
+      stepping = true; next = result.line; nextFile = result.file;
       ui.restart.hidden = false;
+      if (next) show(nextFile);
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
-      const go = next ? `Next is line ${next}: \`${row(next)}\`` : `There is no line after line ${result.ran}.`, asked = row(result.ran).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `Line ${result.ran} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      const go = next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`, asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
+      say(!result.ran ? PAST : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
-      if (result.end?.status !== undefined) say(`Line ${result.ran} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
+      if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
     }
     on.stepped?.(result);
     if (!end.live) await on.ended?.(end, ask);
@@ -471,6 +588,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // remembered here, and the next one is not sent. It is also asked again until the run is over.
   ui.stop.addEventListener('click', () => { stopped = true; if (!between) interrupt(); clearInterval(stopping); stopping = setInterval(interrupt, 300); });
   ui.code.addEventListener('input', () => {
+    if (files) files[at].text = text();
+    if (faults.size) { faults = new Set(); drawTabs(); }
     stepping = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
     if (shown) { stale(true); say('You have changed the program. Run it to see what it does now.'); }

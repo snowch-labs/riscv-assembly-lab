@@ -20,6 +20,7 @@
 // needs them. From 48rem they stay on the left, and the steps change beside them.
 
 import {mountLessonStart} from './shell/lesson-start.mjs';
+import {split} from './files.mjs';
 
 const WIDE = '(min-width: 48rem)';
 export const STEPS = ['read', 'run', 'why', 'fix'];
@@ -102,7 +103,7 @@ export function mountSteps(lesson, {bring, moved}) {
   start.append(' ', sources);
   row('read').body.append(start);
   run.before(slots.run.run);
-  const listing = fold('Show program.s');
+  const listing = fold(split(lesson.code.defaultValue) ? 'Show the files' : 'Show program.s');
   listing.append(slots.run.code);
   // What a step needs before it can go on: a line, and the button that does it.
   const need = act => {

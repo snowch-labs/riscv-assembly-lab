@@ -81,6 +81,15 @@ import structLayout from './working-with-c/struct-layout.mjs';
 import calledFromC from './working-with-c/called-from-c.mjs';
 import functionForC from './working-with-c/task.mjs';
 import threeValues from './working-with-c/practice.mjs';
+import programParts from './whole-programs/program-parts.mjs';
+import missingName from './whole-programs/missing-name.mjs';
+import fillCall from './whole-programs/fill-call.mjs';
+import fillAddress from './whole-programs/fill-address.mjs';
+import finishedFile from './whole-programs/finished-file.mjs';
+import linkerScript from './whole-programs/linker-script.mjs';
+import joinFiles from './whole-programs/task.mjs';
+import twoNames from './whole-programs/practice.mjs';
+import statisticsProject from './projects/statistics.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -95,7 +104,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [multiplyProject, processorProject],
+  projects: [multiplyProject, processorProject, statisticsProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
@@ -180,6 +189,15 @@ const course = {
     lessons: [compilerOutput, structLayout, calledFromC],
     task: functionForC,
     practice: threeValues,
+  }, {
+    number: 10,
+    folder: 'whole-programs',
+    title: 'From files to a program',
+    summary: 'Join several files into one program, fix a missing name, and finish a project.',
+    lead: 'A real program is kept in several files. Here you see how the files become one program, mend files that cannot be joined, and finish the main course with a program of your own.',
+    lessons: [programParts, missingName, fillCall, fillAddress, finishedFile, linkerScript],
+    task: joinFiles,
+    practice: twoNames,
   }],
 };
 

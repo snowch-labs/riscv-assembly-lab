@@ -2,6 +2,7 @@
 // Turns the content into pages. A lesson's four steps are all open here, so the page
 // is whole without scripts or a runtime. src/steps.mjs then shows one at a time. The
 // names step, data-step, lesson-code and lesson-run are the ones it looks for.
+import {split} from './src/files.mjs';
 const esc = text => String(text).replace(/[&<>"]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[char]));
 // Text with `code` in it.
 const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)}</code>` : esc(part)).join('');
@@ -201,6 +202,9 @@ export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${
 <p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
 ${list(chapter, '')}`});
 
+// The editor's name: a program of several files has the name of each file on its tab.
+const caption = source => split(source) ? '<label for="program" class="visually-hidden">The file in the chosen tab</label>' : '<label for="program">program.s</label>';
+const fileOf = (source, file) => file ? split(source).find(({name}) => name === file).text : source;
 const toPlayground = up => `<p class="lesson-again needs-runtime"><a class="to-playground" href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. The program on this page does not change.</span></p>`;
 function editor(source) {
   const rows = source.replace(/\n$/, '').split('\n').length;
@@ -224,7 +228,7 @@ ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden><
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
+` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds inspect" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
@@ -237,7 +241,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, ending: unit.ending, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
@@ -250,7 +254,7 @@ ${body}
 </div>
 </li>`;
   const program = `<section class="${lesson ? 'lesson-card ' : ''}lesson-code" aria-label="Program">
-<div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
+<div class="bar">${caption(unit.program ?? unit.fix.program)}<button type="button" class="reset-button" data-reset hidden>Reset</button></div>
 ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p class="edit-note" data-storage role="status"></p>
 </section>`;
@@ -260,8 +264,8 @@ ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p 
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
 <div class="lesson-predict">
-<div id="question">${question.line ? `<p>Line ${question.line}:</p>
-${plain(unit.program.split('\n')[question.line - 1].trim())}
+<div id="question">${question.line ? `<p>${question.file ? `Line ${question.line} of <code>${question.file}</code>` : `Line ${question.line}`}:</p>
+${plain(fileOf(unit.program, question.file).split('\n')[question.line - 1].trim())}
 ` : ''}<p class="lesson-question">${rich(question.text)}</p></div>
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
 ${question.choices.map(choice).join('\n')}
@@ -281,7 +285,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>
+<p class="step-how needs-runtime">Change ${split(fix.program) ? 'the files' : '<code>program.s</code>'} and then choose Run and check.</p>
 ${LOOK_UP}
 <div data-fix-source>${plain(fix.program)}</div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
@@ -350,7 +354,7 @@ ${steps.map(step).join('\n')}
 <div>
 ${LOOK_UP}
 <section class="lesson-code" aria-label="Program">
-<div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
+<div class="bar">${caption(first.fix.program)}<button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
 ${editor(first.fix.program)}
 <p class="edit-note" data-storage role="status"></p>
 </section>

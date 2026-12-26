@@ -3,7 +3,8 @@
 // it on the real runtime.
 //
 //   example  what the lesson's program does: regs, out, status, and the lines that
-//            Step reports, in order
+//            Step reports, in order. `build` names the stage at which a program stops
+//            that a lesson shows not building
 //   tries    each "Try it", as a change to the example, and what it does
 //   fault    what the program to mend does before it is mended
 //   right    changes to that program that must pass
@@ -15,6 +16,82 @@
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
 
+// Chapter 10 and the project of Part 3: parts of their programs that an attempt changes.
+const PARTS_MAIN = [['#file more.s\n', '#file more.s\n.data\n'], ['    la t1, scores\n    ld t2, 8(t1)', '    la t1, extra\n    ld t2, 0(t1)']];
+const CALL_INLINE = [['    call cube', '    mul t0, a0, a0\n    mul a0, t0, a0']];
+const SPREAD_GIVEN = '.text\nspread:\n    # Your code here\n\n';
+const SPREAD = `.text
+.globl spread
+spread:
+    ld t0, 0(a0)
+    mv t1, t0
+next:
+    beq a1, x0, done
+    ld t2, 0(a0)
+    bge t0, t2, small
+    mv t0, t2
+small:
+    bge t2, t1, on
+    mv t1, t2
+on:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j next
+done:
+    sub a0, t0, t1
+`;
+const STATS_YOURS = '#file stats.s\n.text\n    # Your code here\n';
+const SUM_FN = `.globl sum
+sum:
+    li t0, 0
+sum_next:
+    beq a1, x0, sum_done
+    ld t1, 0(a0)
+    add t0, t0, t1
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j sum_next
+sum_done:
+    mv a0, t0
+    ret
+`;
+const STATS_SUM = `#file stats.s\n.text\n${SUM_FN}`;
+const LARGEST_FN = `
+.globl largest
+largest:
+    ld t0, 0(a0)
+largest_next:
+    beq a1, x0, largest_done
+    ld t1, 0(a0)
+    bge t0, t1, largest_on
+    mv t0, t1
+largest_on:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j largest_next
+largest_done:
+    mv a0, t0
+    ret
+`;
+const MEAN_FN = `
+.globl mean
+mean:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    sd a1, 0(sp)
+    call sum
+    ld a1, 0(sp)
+    div a0, a0, a1
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+`;
+const STATS_END = '#file numbers.s\n';
+const CALL_OF = (name, into) => `    la a0, list\n    li a1, 4\n    call ${name}\n    mv ${into}, a0\n`;
+const COUNTED_OF = (name, into) => `    la t0, count\n    ld a1, 0(t0)\n    la a0, list\n    call ${name}\n    mv ${into}, a0\n`;
+const CALLED_SUM = CALL_OF('sum', 's1');
+const COUNTED_LARGEST = COUNTED_OF('largest', 's2');
+const COUNTING = [[CALL_OF('sum', 's1'), COUNTED_OF('sum', 's1')], [CALL_OF('largest', 's2'), COUNTED_OF('largest', 's2')]];
 const EMPTY = practice.fix.program;
 const S = String.raw;
 const COLOURS = S`Red Green Blue\n`;
@@ -1566,5 +1643,127 @@ export const ATTEMPTS = {
     fault: {regs: {t1: 0}, status: 0, hint: 'names the number `x` first'},
     right: [[['    li a0, 10\n    li a1, 20\n    li a2, 15', '    li a0, 15\n    li a1, 10\n    li a2, 20']], [['li a0, 10', 'li a0, 15'], ['li a2, 15', 'li a2, 10'], ['    li a1, 20\n    li a2, 10', '    li a2, 20\n    li a1, 10']]],
     wrong: [[[['li a2, 15', 'li a2, 20'], ['li a1, 20', 'li a1, 15']], 'names the number `x` first'], [[['mv t1, a0', 'li t1, 1']], 'for these numbers only']],
+  },
+  // Chapter 10: programs of several files (src/files.mjs).
+  'whole-programs/program-parts': {
+    example: {regs: {t2: 8}, status: 0},
+    tries: [{change: [['#file numbers.s\n.data\n', '#file numbers.s\n']], status: 0}],
+    fault: {status: 0, hint: 'which part the label `extra` belongs to'},
+    right: [[['#file more.s\n', '#file more.s\n.data\n']], [['.globl extra\nextra:', '.data\n.globl extra\nextra:']]],
+    passes: [[PARTS_MAIN, 'should still load the second number']],
+    wrong: [
+      [[['.dword 30', '.dword 31']], 'which part the label `extra` belongs to', 'Put a line `.data` at the top'],
+      [[['#file more.s\n', '#file more.s\n.data\n'], ['ld t2, 8(t1)', 'ld t2, 0(t1)']], 'has to be in a data part'],
+      [[['#file more.s\n', '#file more.s\n.data\n'], ['ld t2, 8(t1)', 'li t2, 30']], 'has to be in a data part'],
+    ],
+  },
+  'whole-programs/missing-name': {
+    example: {build: 'link'},
+    tries: [{change: [['.text\ntriple:', '.text\n.globl triple\ntriple:']], regs: {t1: 18}, status: 0}],
+    fault: {build: true, hint: 'read its name letter by letter'},
+    right: [[['.globl hlaf', '.globl half']], [['.globl hlaf\nhalf:', '.globl hlaf\n.globl half\nhalf:']]],
+    wrong: [
+      [[['li a0, 40', 'li a0, 41']], 'read its name letter by letter'],
+      [[['.globl hlaf\n', '']], 'needs a line `.globl` with the name of its label'],
+      [[['.globl hlaf', '.globl halff']], 'needs a line `.globl` with the name of its label'],
+      [[['.globl hlaf', '.globl half'], ['srai a0, a0, 1', 'li a0, 20']], 'right for 40 only'],
+    ],
+  },
+  'whole-programs/fill-call': {
+    example: {regs: {t1: 49}, status: 0},
+    tries: [{change: [['square:\n    mul', 'square:\n    nop\n    mul']], regs: {t1: 49}, status: 0}],
+    fault: {regs: {t2: 81}, status: 0, hint: 'Step into the call'},
+    right: [[['\n# An old try\ncube:\n    mul a0, a0, a0\n    ret\n', '\n']], [['# An old try\ncube:', '# An old try\nold_cube:']], ],
+    passes: [[CALL_INLINE, 'should still call the function']],
+    wrong: [
+      [[['.globl cube\ncube:\n    mul t0', '.globl cube\n    mul t0']], 'Step into the call', 'Delete that old try'],
+      [[['# An old try\ncube:', '# An old try'], ['.globl cube\ncube:\n    mul t0', '.globl cube\n    mul t0']], 'Now no file gives the name'],
+      [[['mv t2, a0', 'li t2, 729']], 'Step into the call and see where it goes'],
+    ],
+  },
+  'whole-programs/fill-address': {
+    example: {regs: {t0: 69896, t1: 42, t2: 69896}, status: 0},
+    tries: [{change: [['_start:\n    la t0', '_start:\n    nop\n    la t0']], regs: {t1: 42}, status: 0}],
+    fault: {regs: {t1: 250}, status: 0, hint: 'typed address'},
+    right: [[['    li t0, 69888', '    la t0, limit']], [['    # The address of limit\n    li t0, 69888', '    la t0, limit']]],
+    wrong: [
+      [[['    li t0, 69888', '    la t0, limit'], ['ld t1, 0(t0)', 'li t1, 250']], 'right for this limit only'],
+      [[['li t0, 69888', 'li t0, 69896']], 'should hold the address of `limit` wherever the program is'],
+    ],
+  },
+  'whole-programs/finished-file': {
+    example: {regs: {t1: 9}, crash: true},
+    tries: [{change: [['#file total.s\n', '#file total.s\n.data\n']], regs: {t2: 9}, status: 0}],
+    fault: {crash: true, hint: 'Look at the part that the label `uses` is in'},
+    right: [[['    ret\n.text\n', '    ret\n.data\n']], [['.text\n.globl uses', '.data\n.globl uses']]],
+    wrong: [
+      [[['addi t1, t1, 1', 'addi t1, t1, 2']], 'Look at the part that the label `uses` is in', 'Name the part `.data` there'],
+      [[['    ret\n.text\n', '    ret\n']], 'still breaks a rule'],
+      [[['    ret\n.text\n', '    ret\n.data\n'], ['    ld t2, 0(t0)', '    li t2, 2']], 'starts at 0 only'],
+    ],
+  },
+  'whole-programs/linker-script': {
+    example: {regs: {t0: 196608, t1: 3}, status: 0},
+    tries: [{change: [['. = 0x30000;', '. = 0x24000;']], regs: {t0: 147456, t1: 3}, status: 0}],
+    fault: {build: true, hint: 'two parts overlap'},
+    right: [[['  . = 0x20000;\n  .data', '  . = 0x28000;\n  .data']], [['  . = 0x20000;\n  .data', '  . = 0x20000 + 0x8000;\n  .data']]],
+    wrong: [
+      [[['.dword 12', '.dword 13']], 'two parts overlap'],
+      [[['  . = 0x20000;\n  .data', '  . = 0x30000;\n  .data']], 'is at another address'],
+      [[['  . = 0x20000;\n  .data', '  . = 0x28000\n  .data']], 'cannot be read now'],
+    ],
+  },
+  'whole-programs/task': {
+    fault: {build: true, hint: 'no file gives the name `spread`'},
+    right: [[[SPREAD_GIVEN, SPREAD]], [[SPREAD_GIVEN, SPREAD.replace('    sub a0, t0, t1', '    sub t0, t0, t1\n    mv a0, t0')]]],
+    wrong: [
+      [[[SPREAD_GIVEN, SPREAD.replace('.globl spread\n', '')]], 'no file gives the name `spread`'],
+      [[[SPREAD_GIVEN, SPREAD.replace('sub a0, t0, t1', 'sub a0, t1, t0')]], 'not the other way round'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    ld t0, 0(a0)\n    mv t1, t0', '    li t0, 0\n    li t1, 0')]], 'took 0 away'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+    ],
+  },
+  'whole-programs/more-practice': {
+    fault: {build: true, hint: 'needs the name `limit`'},
+    right: [[['.data\nlimit:', '.data\n.globl limit\nlimit:'], ['.text\nclip:', '.text\n.globl clip\nclip:']]],
+    wrong: [
+      [[['.data\nlimit:', '.data\n.globl limit\nlimit:']], 'needs the name `clip`'],
+      [[['.data\nlimit:', '.data\n.globl limit\nlimit:'], ['.text\nclip:', '.text\n.globl clip\nclip:'], ['    blt a0, a1, keep\n    mv a0, a1\nkeep:\n', '    li a0, 60\n']], 'for these numbers only'],
+    ],
+  },
+  'projects/statistics-in-files/sum': {
+    fault: {build: true, hint: 'no file gives the name `sum`'},
+    right: [[[STATS_YOURS, STATS_SUM]], [[STATS_YOURS, STATS_SUM.replace('    li t0, 0\n', '    mv t2, a0\n    li t0, 0\n').replace('ld t1, 0(a0)', 'ld t1, 0(t2)').replace('addi a0, a0, 8', 'addi t2, t2, 8')]]],
+    wrong: [
+      [[[STATS_YOURS, STATS_SUM.replace('.globl sum\n', '')]], 'no file gives the name `sum`'],
+      [[[STATS_YOURS, STATS_SUM.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[STATS_YOURS, STATS_SUM.replace('    beq a1, x0, sum_done\n', '    beq a1, x0, sum_done\n    li a1, 4\n')]], 'does its loop stop after'],
+    ],
+  },
+  'projects/statistics-in-files/largest': {
+    fault: {regs: {s1: 22}, status: 0, hint: 'Labels in one program need names that differ'},
+    right: [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN + STATS_END]]],
+    wrong: [
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replace('.globl largest\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replaceAll('largest_next', 'sum_next') + STATS_END]], 'have the same name'],
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replace('    ld t0, 0(a0)\n', '    li t0, 0\n') + STATS_END]], 'numbers below 0'],
+    ],
+  },
+  'projects/statistics-in-files/numbers-file': {
+    fault: {regs: {s1: 22, s2: 12}, status: 0, hint: 'went through 4 numbers'},
+    right: [[['.globl list\nlist:', '.globl list\nlist:'], ['count:\n', '.globl count\ncount:\n'], ...COUNTING]],
+    wrong: [
+      [[...COUNTING], 'needs a line `.globl` too'],
+      [[['count:\n', '.globl count\ncount:\n'], COUNTING[0]], 'went through 4 numbers'],
+    ],
+  },
+  'projects/statistics-in-files/mean': {
+    fault: {regs: {s1: 22, s2: 12}, status: 0, hint: 'store both on the stack'},
+    right: [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN + STATS_END]]],
+    wrong: [
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('.globl mean\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '') + STATS_END]], 'holds the sum'],
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '    li a1, 4\n    div a0, a0, a1\n') + STATS_END]], 'not by a typed number'],
+    ],
   },
 };

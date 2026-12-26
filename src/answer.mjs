@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The answer that a learner can ask for after some wrong tries. No page code, so tests can use it.
+import {place} from './files.mjs';
+
 export const TRIES = 3;
 const OPEN = /^\s*# (Your code|Write your program) here$/m;
 
@@ -16,8 +18,11 @@ export function answerTo(fix) {
   while (end < Math.min(old.length, now.length) - start && old.at(-1 - end) === now.at(-1 - end)) end++;
   const from = start + 1, to = old.length - end, lines = now.slice(start, now.length - end);
   const these = lines.length === 1 ? 'this line goes' : 'these lines go';
-  const place = to === from ? `line ${from}` : `lines ${from} ${to === from + 1 ? 'and' : 'to'} ${to}`;
-  const where = to < from ? `${these} after line ${start}` : lines.length === to - start ? `${place} should be` : `${these} in place of ${place}`;
+  // In a program of several files the lines are counted in their file, which is named.
+  const at = line => place(fix.program, line), {file} = at(Math.max(start, 1)), of = file ? ` of \`${file}\`` : '';
+  const [a, b, c] = [from, to, start].map(line => file ? at(line).line : line);
+  const lines_ = to === from ? `line ${a}` : `lines ${a} ${b === a + 1 ? 'and' : 'to'} ${b}`;
+  const where = to < from ? `${these} after line ${c}${of}` : lines.length === to - start ? `${lines_}${of} should be` : `${these} in place of ${lines_}${of}`;
   return {lead: `In the program you were given, ${where}:`, code: lines.join('\n')};
 }
 
