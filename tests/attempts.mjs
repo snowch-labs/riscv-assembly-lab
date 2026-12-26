@@ -1540,7 +1540,7 @@ export const ATTEMPTS = {
     fault: {regs: {t1: 0}, status: 0, hint: 'At which distance does the main program store'},
     right: [[['sd t0, 4(a0)', 'sd t0, 8(a0)']], [['li t0, 1250\n    sd t0, 4(a0)', 'li t0, 1250\n    addi t3, a0, 8\n    sd t0, 0(t3)']], STRUCT_EDIT],
     passes: [[STRUCT_EDIT, 'leave `get_value` as it was']],
-    wrong: [[[['mv t1, a0', 'li t1, 1250']], 'right for 1250 only'], [[['sd t0, 4(a0)', 'sd t0, 0(a0)']], 'At which distance', 'An `int` has 4 bytes'], [[['sd t0, 4(a0)', 'sw t0, 8(a0)']], 'right for 1250 only']],
+    wrong: [[[['mv t1, a0', 'li t1, 1250']], 'the answer did not follow'], [[['sd t0, 4(a0)', 'sd t0, 0(a0)']], 'At which distance', 'An `int` has 4 bytes'], [[['sd t0, 4(a0)', 'sw t0, 8(a0)']], 'the answer did not follow']],
   },
   'working-with-c/called-from-c': {
     example: {regs: {t1: 20}, status: 0},

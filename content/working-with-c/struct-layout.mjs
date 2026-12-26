@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {STRUCT_BYTES} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 // The lines of get_count and get_value are what clang 18.1.3 wrote with -O2 for the C code in the comments.
@@ -61,6 +62,7 @@ get_count:
     'The compiled function loads the count from 8 bytes after the start of the struct. In the data the count starts 1 byte after the start, so the load got the wrong 8 bytes.',
     {head: 'Why 8 and not 1'},
     'A C compiler puts a `long` at an address that 8 divides. So it leaves 7 empty bytes after the `char` and the count starts at 8.',
+    STRUCT_BYTES,
     'These empty bytes are called padding. Data for a C function needs the same padding, or the function reads the wrong bytes.',
   ],
   tries: ['Add a line with `.zero` and the number 7 after line 3. What does `t1` hold now? Decide first, then run the program.'],
@@ -105,7 +107,7 @@ get_value:
       {phase: 'crash', text: 'The program broke off. Does each store and load still use `a0` as its address?'},
 
       {phase: 'registers', regs: {t1: 0}, text: 'The function read 0. At which distance does the main program store the value, and at which distance does `get_value` look for it?', more: 'An `int` has 4 bytes, but the `long` after it starts at a distance that 8 divides.'},
-      {phase: 'again', text: 'The answer is right for 1250 only. The page put another number in `t0` and the answer did not follow. Let the main program store all 8 bytes of the number from `t0` in the struct.'},
+      {phase: 'again', text: 'The page put another number in `t0` and the answer did not follow. Let the main program store all 8 bytes of the number from `t0` in the struct.'},
       {phase: 'pass', source: String.raw`\bld\s+a0\s*,\s*(?=\S)(?!8\()`, text: 'The answer is right, but the lines of `get_value` came from the compiler. C code everywhere reads this struct the same way, so leave `get_value` as it was and change the main program.'},
     ],
     general: 'Find the distance in the line of `get_value` that loads. The main program has to store the value at that same distance from the start.',
