@@ -165,7 +165,7 @@ export function filesHelp(files, build) {
       const op = /^\s*(?:[\w.$]+:\s*)?(\S+)/.exec(plain(text(file).split('\n')[first.line - 1] ?? ''))?.[1], has = label(missing);
       const also = has && has.name !== file ? ` The file \`${has.name}\` has the label, but it does not give it with \`.globl ${missing}\`.` :
         has ? ` This file has the label, but no line says \`.globl ${missing}\`, so the label stays inside this file.` : '';
-      return {line: first.line, file, head: JOINED, text: `Line ${first.line} of \`${file}\` ${['call', 'tail', 'jal', 'j'].includes(op) ? 'calls' : 'uses'} \`${missing}\`, but no file gives that name to the others.${also}`};
+      return {line: first.line, file, head: JOINED, text: `Line ${first.line} of \`${file}\` ${['call', 'tail', 'jal'].includes(op) ? 'calls' : op === 'j' || /^b/.test(op) ? 'jumps to' : 'uses'} \`${missing}\`, but no file gives that name to the others.${also}`};
     }
     if (twice && file) return {line: first.line, file, head: JOINED, text: `Two files give the name \`${twice}\` to the others. A name that files share can mark only one place in the program.`};
     if (file?.endsWith('.ld')) return {line: first.line, file, head: JOINED, text: first.line ? 'The linker could not read this line of the script.' : 'The linker could not use the script. Its own words are below.'};

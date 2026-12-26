@@ -1724,7 +1724,7 @@ export const ATTEMPTS = {
       [[[SPREAD_GIVEN, SPREAD.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
       [[[SPREAD_GIVEN, SPREAD.replace('    mv t1, t0\n', '    mv t1, t0\n    li t0, 0\n')]], 'all below 0'],
       [[[SPREAD_GIVEN, SPREAD.replace('next:\n', '    addi a1, a1, -1\nnext:\n')]], 'all `a1` numbers'],
-      [[[SPREAD_GIVEN, SPREAD.replace('beq a1, x0, done', 'beq a1, x0, dne')]], 'uses `dne`'],
+      [[[SPREAD_GIVEN, SPREAD.replace('beq a1, x0, done', 'beq a1, x0, dne')]], 'jumps to `dne`'],
     ],
   },
   'whole-programs/more-practice': {

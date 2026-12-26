@@ -55,7 +55,7 @@ SECTIONS
     'Line 3 of the script sets the dot to 0x20000, so the part `.text` of the program starts there. Line 5 sets the dot to 0x30000 for the part `.data` and `count` is at the start of it.',
     'The table shows two pieces that Linux loads, at 131072 and 196608. These are 0x20000 and 0x30000 written in decimal. The piece with the instructions may be read and run, and the piece with `count` may be read and written.',
     {head: 'What a script can and cannot do'},
-    'A script is useful when a part has to be at a fixed address, as on a small board without Linux. The computer of this course has memory only from 0x10000 up to 0x40000000. So a part outside these addresses stops the build here.',
+    'A script is useful when a part has to be at a fixed address, as on a small board without Linux. This course builds a program only when every part lies from 0x10000 up to 0x40000000. So a part outside these addresses stops the build here.',
   ],
   tries: ['Change 0x30000 on line 5 of the script to 0x24000. Then run again. What does `t0` hold now?'],
   takeaway: 'A linker script says where each part goes. In a script the dot is the address for the next part.',

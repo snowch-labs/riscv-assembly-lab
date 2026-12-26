@@ -44,7 +44,7 @@ triple:
     ],
     none: {head: 'Each file was assembled, but the linker stopped, as in C.', text: 'The assembler left the name `triple` to the linker. No file gives that name to the others, so the linker stopped.'},
   },
-  run: 'Choose Run. The page says why the program did not build, in a box with an orange edge.',
+  run: 'Choose Run. The page says why the program did not build.',
   why: [
     'The assembler reads one file at a time. When the main file calls a name that this file does not have, the assembler does not stop. It leaves a note for the linker: fill in the place of `triple` here.',
     'A label is known only inside its file, unless a line says `.globl` and the name of the label. Then the file gives that name to the others. The line with `_start` in the main file does this for the start of the program.',
