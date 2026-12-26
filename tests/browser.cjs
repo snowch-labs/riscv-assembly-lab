@@ -1288,10 +1288,9 @@ const layout = () => {
         assert.ok(await page.locator('.is-stale [data-memory]').isVisible(), 'the old table stays, and looks old');
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.replace(/\d{5}/g, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 at N']);
-        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at price holds 0\. Next is line/);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at price holds 0\. (?:Next is line|Then lines \d+ to \d+ ended)/);
+        assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0 was 250', '-3']);
         await press(page, 'step-button');
-        assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3']);
-        await press(page, 'restart');
         assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['250', '-3'], 'from the start again');
         await press(page, 'run');
         assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3'], 'after a whole run');
@@ -1313,11 +1312,11 @@ const layout = () => {
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Letter', 'Register pointing here']);
         assert.deepEqual(await rows(), ['word | 83 was 72 | S | t0', '| 97 | a |', '| 110 | n |', '| 100 | d |', '| 0 |  |']);
-        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at word holds 83, the letter S\. Next is line/);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at word holds 83, the letter S\. (?:Next is line|Then lines \d+ to \d+ ended)/);
         assert.ok(await wide());
         await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('sb t1', 'sd t1'));
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
-        assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. Next is line/);
+        assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. (?:Next is line|Then lines \d+ to \d+ ended)/);
         await go('text/parts/'); await tryOut(page); await press(page, 'step-button');
         assert.deepEqual(await heads(), ['Address', 'Name', 'Holds', 'Register pointing here']);
         assert.deepEqual(await rows(), ['stock | 12 | t0', '| 250 |', '| 30 |', '| 400 |']);
@@ -1367,9 +1366,10 @@ const layout = () => {
         assert.match(all[5], / \| 0x00000000 \| only a number$/);
         assert.ok(await page.evaluate(() => { const box = document.querySelector('[data-instructions] .rounds-box'); return box.scrollWidth <= box.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), `fits at ${width} px`);
         // The chapter's other two forms: a distance in place of a label, and instructions in the Memory table.
-        await go('instructions/branch-distance/'); await tryOut(page); await press(page, 'step-button'); await press(page, 'step-button');
-        assert.match((await rows())[1], / \| beq t0, x0, \.\+12$/);
-        assert.match((await rows())[4], /^▸Next: /);
+        await go('instructions/branch-distance/'); await tryOut(page); await press(page, 'step-button');
+        assert.match((await rows())[1], /^▸Next: .* \| beq t0, x0, \.\+12$/);
+        await press(page, 'step-button');
+        assert.ok((await rows()).every(row => !row.includes('Next')), 'the branch goes to the ending, and that ends the program');
         await go('instructions/find-registers/'); await tryOut(page); await press(page, 'step-button');
         assert.equal(await page.locator('[data-instructions]').count(), 0);
         assert.deepEqual(await page.$$eval('[data-memory] tr', nodes => nodes.slice(1).map(node => [...node.cells].slice(1).map(cell => cell.innerText.trim()).join(' | '))), ['code | 0x00628e33 | t0']);
