@@ -79,6 +79,7 @@ extra:
     again: [{name: 'number', set: {extra: [-6]}, expect: {t2: -6}}],
     hints: [
       {phase: 'registers', source: String.raw`#file more\.s\s+\.globl`, text: 'The number 30 is not right after the 20. Look at the file `more.s` and find which part the label `extra` belongs to.', more: 'With no line `.data` above it, the label `extra` is in the code part of its file. Put a line `.data` at the top of that file.'},
+      {phase: 'crash', text: 'The program broke off. The goal changes only the file `more.s` here. So put the main file back as it was.'},
       {phase: 'pass', source: String.raw`^(?![^]*ld\s+t2\s*,\s*8\(t1\))`, text: 'The answer is right, but the main file should still load the second number of the list. Change only the file `more.s` here.'},
     ],
     general: 'The 30 should be the second number of the list `scores` in the program. So it has to be in a data part, as the 20 is. Look at the file `more.s` again.',

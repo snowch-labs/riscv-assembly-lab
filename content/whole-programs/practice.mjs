@@ -45,7 +45,7 @@ keep:
       {phase: 'build', message: "undefined reference to `clip'", text: 'The call in `main.s` needs the name `clip` from another file. Which file has that label, and does it give the name to the others?'},
       {phase: 'again', text: 'The answer is right for these numbers only. Let `clip` compare the two numbers it gets each time.'},
     ],
-    general: 'Each file that has a label that `main.s` needs has to give that name to the others with a line `.globl` there.',
+    general: 'Give both names to the others with lines `.globl` and leave the rest of the files as they were. The function `clip` keeps the smaller of two numbers.',
     solution: {change: [['.data\nlimit:', '.data\n.globl limit\nlimit:'], ['.text\nclip:', '.text\n.globl clip\nclip:']],
       why: 'Each file gives the label that `main.s` uses to the others with a line `.globl` so the linker can join both names.'},
     pass: 'Both files now give their names to `main.s` and the linker joined them. The page also tried other numbers.',

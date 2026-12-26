@@ -86,7 +86,8 @@ SECTIONS
     hints: [
       {phase: 'build', message: 'overlaps', text: 'The linker says that two parts overlap: the script puts the data part where the code part already is. Look at the dot before `.data` in the script.'},
       {phase: 'registers', regs: {t1: 12}, text: 'The program builds now, but `size` is at another address. Look at which address the script gives the part `.data` and compare it with the goal.'},
-      {phase: 'build', text: 'The script cannot be read now. Keep its lines as they were, and change only the address of the part `.data` there.'},
+      {phase: 'crash', text: 'The program broke off. The goal changes only the script `place.ld` here. So put the file `main.s` back as it was.'},
+      {phase: 'build', message: 'place\\.ld', text: 'The script cannot be read now. Keep its lines as they were, and change only the address of the part `.data` there.'},
     ],
     general: 'The script should put the part `.data` at 0x28000. Look at the dot before `.data` in the script.',
     solution: {change: [['  . = 0x20000;\n  .data', '  . = 0x28000;\n  .data']], why: 'The dot before `.data` is the address where the linker puts that part, so `size` is at 0x28000.'},

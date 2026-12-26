@@ -84,7 +84,7 @@ uses:
     again: [{name: 'start', set: {uses: [40]}, expect: {t2: 42}}],
     hints: [
       {phase: 'crash', source: String.raw`ret\s+\.text\s+\.globl\s+uses`, text: 'The program broke a rule of Linux. Look at the part that the label `uses` is in.', more: 'The second line `.text` puts `uses` in the part that may not be written. Name the part `.data` there.'},
-      {phase: 'crash', text: 'The store still breaks a rule. The number at `uses` belongs in a data part. The instructions of the function stay in the code part of the file.'},
+      {phase: 'crash', text: 'The program still breaks a rule of Linux. Check that the number at `uses` is in a data part. Each load and store should use its address.'},
       {phase: 'again', text: 'The answer is right when `uses` starts at 0 only. Let `bump` add 1 to the number that is there.'},
     ],
     general: 'The number at `uses` should go up by 1 at each call. Look at the part that each label of `bump.s` is in.',
