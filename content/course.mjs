@@ -75,6 +75,7 @@ import averageList from './functions/task.mjs';
 import chooseFunction from './functions/practice.mjs';
 import ninthValue from './functions/second.mjs';
 import multiplyProject from './projects/multiply.mjs';
+import processorProject from './projects/processor.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -89,7 +90,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [multiplyProject],
+  projects: [multiplyProject, processorProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
