@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {CALLS} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 export default {
@@ -7,6 +8,7 @@ export default {
   objective: 'Let each function find its own way back.',
   intro: [
     'A function can call other functions. The function `fourfold` below calls `double` two times.',
+    CALLS,
     'Each `call` puts a way back in the register `ra` and the next return uses it. But there is only one register `ra` for all functions. So `fourfold` stores its own way back on the stack first. The stack is a piece of memory for this, and the register `sp` holds the address where its used part begins.',
   ],
   program: asm`

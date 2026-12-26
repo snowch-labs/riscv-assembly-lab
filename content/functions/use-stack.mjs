@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {STACK} from '../pictures.mjs';
+import {STACK, FREE_ROOM} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 export default {
@@ -9,6 +9,7 @@ export default {
   intro: [
     'By agreement `s1` holds the same number after a call as before. A function may use `s1` all the same, if it first stores the old number in memory and loads it again at the end.',
     'Every program gets a piece of memory for this, the stack. The register `sp` holds the address where the used part of the stack begins. Below this address is free room.',
+    FREE_ROOM,
   ],
   program: asm`
 .text

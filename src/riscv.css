@@ -15,7 +15,11 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 /* Checking a program is a run of all of it. */
 .is-checking .run-button{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .is-checking .step-button{background:var(--paper);color:inherit;border-color:var(--line)}
-.run-status{min-height:3.1em}
+/* One line, so that the page stays where it is when the words change. */
+.run-status{min-height:1.55em;margin:.4rem 0}
+.run-status~h3,.run-status~* h3{margin-top:.5rem}
+/* Going line by line, the words can take two lines. */
+.run-status.is-stepping{min-height:3.1em}
 .run-status code{overflow-wrap:anywhere}
 /* The answer after some wrong tries. A whole program: its longest line has 33 characters, and each is .605 as wide as it is high. */
 .answer{border-left:4px solid var(--soft);padding-left:.8rem;margin:.4rem 0 .8rem;scroll-margin:.5rem;container-type:inline-size}
@@ -69,18 +73,17 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .look-up{margin:.4rem 0}
 .look-up:not(.is-ready){visibility:hidden}
 /* A small still picture before the program shows parts that the learner cannot see in the code. */
-.intro-picture{max-width:22rem;margin:.8rem 0}
-.intro-picture svg{display:block;width:100%;height:auto;font:14px system-ui,sans-serif}
-.intro-picture text{fill:var(--ink)}
-.intro-picture .head{font-weight:700}
-.intro-picture .value,.intro-picture .pic-name{font-family:var(--mono)}
-.intro-picture .note{fill:var(--muted);font-size:13px}
-.intro-picture .part{fill:var(--page);stroke:var(--line);stroke-width:1.5}
-.intro-picture .box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
-.intro-picture .box.is-marked{fill:var(--accent)}
-.intro-picture .is-marked+.value{fill:var(--on-accent);font-weight:700}
-.intro-picture .pic-line{fill:none;stroke:var(--line);stroke-width:.75}
-.intro-picture .pic-axis{fill:none;stroke:var(--muted);stroke-width:2}
-.intro-picture .pic-arrow{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
-.intro-picture .pic-head{fill:var(--accent)}
-.intro-picture figcaption{color:var(--muted);font-size:.95rem;margin-top:.3rem}
+.pic{font:14px system-ui,sans-serif}
+.pic text{fill:var(--ink)}
+.pic .head{font-weight:700}
+.pic .value,.pic .pic-name{font-family:var(--mono)}
+.pic .note{fill:var(--muted);font-size:13px}
+.pic .on-mark{fill:var(--on-accent);font-size:13px;font-weight:700}
+.pic .part{fill:var(--page);stroke:var(--line);stroke-width:1.5}
+.pic .box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.pic .box.is-marked{fill:var(--accent)}
+.pic .is-marked+.value{fill:var(--on-accent);font-weight:700}
+.pic .pic-line{fill:none;stroke:var(--line);stroke-width:.75}
+.pic .pic-axis{fill:none;stroke:var(--muted);stroke-width:2}
+.pic .pic-arrow{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.pic .pic-head{fill:var(--accent)}

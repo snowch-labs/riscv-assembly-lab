@@ -217,7 +217,7 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
 <div class="needs-runtime">
 <div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
-<p class="run-status" data-status role="status"></p>
+<p class="run-status" data-status role="status">Not run yet.</p>
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
