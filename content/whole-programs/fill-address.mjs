@@ -51,7 +51,7 @@ count:
     {head: 'Why a distance helps'},
     'A distance stays right when the whole program moves to another address, because the line and `count` move together. An address that is typed as a number would be wrong after such a move.',
   ],
-  tries: [{text: 'Add this line above line 4 of the main file. Then run again. Which numbers do the two rows with `addi` show now?', code: '    nop'}],
+  tries: [{text: 'Add this line above line 4 of the main file. Then run again. Which numbers do the two rows with `addi` show now?', code: '    li t5, 0'}],
   takeaway: 'An `la` holds no address. The linker fills in how far it is from the `auipc` to the label, so each `la` gets its own numbers.',
   fix: {
     goal: ['The program loads the number at `limit` into `t1` here. It works, but only while the program is at its usual address. The page also moves the whole program to another address, and then the load goes wrong. Make it work at any address. Change the main file only.'],

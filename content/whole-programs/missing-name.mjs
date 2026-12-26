@@ -44,7 +44,7 @@ triple:
     ],
     none: {head: 'Each file was assembled, but the linker stopped, as in C.', text: 'The assembler left the name `triple` to the linker. No file gives that name to the others, so the linker stopped.'},
   },
-  run: 'Choose Run. The reason why the program did not build stands under the program.',
+  run: 'Choose Run. The page says why the program did not build, in a box with an orange edge.',
   why: [
     'The assembler reads one file at a time. When the main file calls a name that this file does not have, the assembler does not stop. It leaves a note for the linker: fill in the place of `triple` here.',
     'A label is known only inside its file, unless a line says `.globl` and the name of the label. Then the file gives that name to the others. The line with `_start` in the main file does this for the start of the program.',
@@ -74,7 +74,7 @@ half:
     again: [{name: 'number', register: 'a0', from: 40, to: -14, expect: {t2: -7}}],
     hints: [
       {phase: 'build', source: String.raw`\.globl\s+hlaf\b`, text: 'The call in the main file needs the name `half` from another file. Look at the line `.globl` in the other file, and read its name letter by letter.'},
-      {phase: 'build', message: 'undefined reference', text: 'No file gives the name `half` to the others yet. The file of the function needs a line `.globl` with the name of its label.'},
+      {phase: 'build', message: "undefined reference to `half'", text: 'No file gives the name `half` to the others yet. The file of the function needs a line `.globl` with the name of its label.'},
       {phase: 'again', text: 'The answer is right for 40 only. Let `half` halve the number that is in `a0` each time.'},
     ],
     general: 'The function should halve the number in `a0` and the main file should keep the answer in `t2` at the end. Look at both files.',

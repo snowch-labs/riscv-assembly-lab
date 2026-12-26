@@ -119,7 +119,7 @@ export default {
       {name: 'length', register: 'a1', from: 4, to: 2, expect: {s1: 5}},
     ],
     hints: [
-      {phase: 'build', message: 'undefined reference', text: 'The files could not be joined, because no file gives the name `sum` to the main file yet. The file `stats.s` needs that label, and a line `.globl` with that name.'},
+      {phase: 'build', message: "undefined reference to `sum'", text: 'The files could not be joined, because no file gives the name `sum` to the main file yet. The file `stats.s` needs that label, and a line `.globl` with that name.'},
       {phase: 'endless', text: 'The program goes round and round. Does each round of your loop count `a1` down, and does the loop stop when it reaches 0?'},
       {phase: 'crash', text: 'The program broke off. Does your function end with `ret` and does its loop stop after `a1` numbers?'},
       {phase: 'again', fails: ['length'], text: 'Nearly. The page tried a list of 2 numbers, and your function added more of them. Let the loop count `a1` down to 0.'},
@@ -150,7 +150,7 @@ export default {
     ],
     hints: [
       {phase: 'build', message: 'already defined', text: 'Two labels in `stats.s` have the same name. Give the labels of the loop in `largest` names of their own.'},
-      {phase: 'build', message: 'undefined reference', text: 'No file gives the name `largest` to `main.s` yet. The file `stats.s` needs a line `.globl` with that name too.'},
+      {phase: 'build', message: "undefined reference to `largest'", text: 'No file gives the name `largest` to `main.s` yet. The file `stats.s` needs a line `.globl` with that name too.'},
       {phase: 'endless', text: 'The program goes round and round. Does each round of the loop in `largest` count `a1` down?'},
       {phase: 'registers', wrong: ['s1'], text: 'The sum in `s1` is not right any more. Leave `sum` and its call as they were. A function may change the t registers but should leave the s registers as they were.'},
       {phase: 'crash', text: 'The program broke off. Does the function `largest` end with a line `ret`? Its loop should stop after `a1` numbers.'},
@@ -211,7 +211,7 @@ export default {
       {name: 'count', set: {count: [2]}, expect: {s1: 5, s2: 8, s3: 2}},
     ],
     hints: [
-      {phase: 'build', message: 'undefined reference', text: 'No file gives the name `mean` to `main.s` yet. The file `stats.s` needs a line `.globl` with that name too.'},
+      {phase: 'build', message: "undefined reference to `mean'", text: 'No file gives the name `mean` to `main.s` yet. The file `stats.s` needs a line `.globl` with that name too.'},
       {phase: 'endless', text: 'The program goes round and round. After the call in your new function the register `ra` points into that function itself. Store `ra` on the stack before the call, and load it back before the end.'},
       {phase: 'crash', source: String.raw`^(?![^]*\bsd\s+ra\b)`, text: 'The program broke off. The call in your new function changes `ra` and the other function changes `a1` there. Store both on the stack before the call, and load them back after it.'},
       {phase: 'crash', text: 'The program broke off. Does each function end with a line `ret`? The function `mean` should load the registers that it stored back after its call.'},

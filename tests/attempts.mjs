@@ -1666,12 +1666,13 @@ export const ATTEMPTS = {
       [[['li a0, 40', 'li a0, 41']], 'read its name letter by letter'],
       [[['.globl hlaf\n', '']], 'needs a line `.globl` with the name of its label'],
       [[['.globl hlaf', '.globl halff']], 'needs a line `.globl` with the name of its label'],
+      [[['.globl hlaf', '.globl half'], ['call half', 'call halff']], 'calls `halff`'],
       [[['.globl hlaf', '.globl half'], ['srai a0, a0, 1', 'li a0, 20']], 'right for 40 only'],
     ],
   },
   'whole-programs/fill-call': {
     example: {regs: {t1: 49}, status: 0},
-    tries: [{change: [['square:\n    mul', 'square:\n    nop\n    mul']], regs: {t1: 49}, status: 0}],
+    tries: [{change: [['    mv t1, a0\n', '    mv t1, a0\n    li t5, 0\n']], regs: {t1: 49}, status: 0}],
     fault: {regs: {t2: 81}, status: 0, hint: 'Step into the call'},
     right: [[['\n# An old try\ncube:\n    mul a0, a0, a0\n    ret\n', '\n']], [['# An old try\ncube:', '# An old try\nold_cube:']], ],
     passes: [[CALL_INLINE, 'should still call the function']],
@@ -1683,7 +1684,7 @@ export const ATTEMPTS = {
   },
   'whole-programs/fill-address': {
     example: {regs: {t0: 69896, t1: 42, t2: 69896}, status: 0},
-    tries: [{change: [['_start:\n    la t0', '_start:\n    nop\n    la t0']], regs: {t1: 42}, status: 0}],
+    tries: [{change: [['_start:\n    la t0', '_start:\n    li t5, 0\n    la t0']], regs: {t1: 42}, status: 0}],
     fault: {regs: {t1: 250}, status: 0, hint: 'typed address'},
     right: [[['    li t0, 69888', '    la t0, limit']], [['    # The address of limit\n    li t0, 69888', '    la t0, limit']]],
     wrong: [
@@ -1721,6 +1722,9 @@ export const ATTEMPTS = {
       [[[SPREAD_GIVEN, SPREAD.replace('sub a0, t0, t1', 'sub a0, t1, t0')]], 'not the other way round'],
       [[[SPREAD_GIVEN, SPREAD.replace('    ld t0, 0(a0)\n    mv t1, t0', '    li t0, 0\n    li t1, 0')]], 'took 0 away'],
       [[[SPREAD_GIVEN, SPREAD.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    mv t1, t0\n', '    mv t1, t0\n    li t0, 0\n')]], 'all below 0'],
+      [[[SPREAD_GIVEN, SPREAD.replace('next:\n', '    addi a1, a1, -1\nnext:\n')]], 'all `a1` numbers'],
+      [[[SPREAD_GIVEN, SPREAD.replace('beq a1, x0, done', 'beq a1, x0, dne')]], 'uses `dne`'],
     ],
   },
   'whole-programs/more-practice': {

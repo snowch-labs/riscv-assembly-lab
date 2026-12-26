@@ -122,7 +122,9 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', 'Files');
   tabs.hidden = note.hidden = true;
-  ui.code.closest('.editor').before(tabs);
+  // The tabs stand in the bar above the editor, where the name of a single file would be.
+  const bar = ui.code.closest('.editor').previousElementSibling;
+  if (bar?.classList.contains('bar')) bar.prepend(tabs); else ui.code.closest('.editor').before(tabs);
   ui.code.closest('.editor').after(note);
   const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
   function drawTabs() {
@@ -135,7 +137,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       Object.assign(tab, {type: 'button', id: `file-tab-${i}`, tabIndex: i === at ? 0 : -1});
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(i === at));
-      tab.setAttribute('aria-controls', ui.code.id);
+      tab.setAttribute('aria-controls', panel.id ||= `${ui.code.id}-panel`);
       tab.append(name);
       if (fault) tab.append(Object.assign(element('span', 'file-fault'), {ariaHidden: 'true'}), element('span', 'visually-hidden', ', has a fault'));
       tab.addEventListener('click', () => choose(i));
@@ -290,7 +292,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       row: ({name, section, global}) => [`\`${name}\``, section === '*UND*' ? 'in another file' : `in \`${section}\``, section === '*UND*' ? 'needed' : global ? 'given' : 'no']},
     relocations: {title: 'Places to fill in', of: item => item.relocations, head: ['Place', 'Kind', 'Name'],
       row: ({section, offset, type, name}) => [`\`${section}\` + ${offset}`, type.replace(/^R_RISCV_/, ''), /^\.L/.test(name) ? 'the line before' : `\`${name}\``]},
-    parts: {title: 'Parts', of: item => item.parts, head: ['Part', 'Address', 'Size'],
+    // A part with no bytes, such as an empty `.bss`, says nothing here.
+    parts: {title: 'Parts', of: item => item.parts.filter(({size}) => size > 0), head: ['Part', 'Address', 'Size'],
       row: ({name, address, size}) => [`\`${name}\``, String(address), `${size} bytes`]},
     segments: {title: 'What Linux loads', of: item => item.segments.filter(({type}) => type === 'LOAD'), head: ['Address', 'Size', 'Rights'],
       row: ({address, memorySize, flags}) => [String(address), `${memorySize} bytes`, [flags.includes('r') && 'read', flags.includes('w') && 'write', flags.includes('x') && 'run'].filter(Boolean).join(', ')]},
