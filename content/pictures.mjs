@@ -84,6 +84,6 @@ export const CALLS = picture(112, 'The program calls fourfold, and fourfold call
 
 export const STRUCT_BYTES = picture(88, 'The struct takes 16 bytes. Byte 0 holds the kind, 3. Bytes 1 to 7 are empty. Bytes 8 to 15 hold the count, 500, and they are marked.',
   'The compiled function reads the count from the 8 marked bytes.',
-  text('note', 22, 18, 'kind'), text('note', 104, 18, 'padding'), text('note', 240, 18, 'count'),
-  box(10, 26, 24, 32, 3), ...Array.from({length: 7}, (_, i) => box(34 + 20 * i, 26, 20, 32)), box(174, 26, 136, 32, 500, true),
-  text('note', 22, 76, '1 byte'), text('note', 104, 76, '7 bytes'), text('note', 242, 76, '8 bytes'));
+  text('note', 32.5, 18, 'kind'), text('note', 100.5, 18, 'padding'), text('note', 228, 18, 'count'),
+  box(24, 26, 17, 32, 3), ...Array.from({length: 7}, (_, i) => box(41 + 17 * i, 26, 17, 32)), box(160, 26, 136, 32, 500, true),
+  text('note', 32.5, 76, '1 byte'), text('note', 100.5, 76, '7 bytes'), text('note', 228, 76, '8 bytes'));
