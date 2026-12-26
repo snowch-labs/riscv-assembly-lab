@@ -7,7 +7,7 @@ export default {
   title: 'What a C compiler writes',
   objective: 'Read the instruction that a C compiler chose for an int.',
   intro: [
-    'A C compiler turns each C function into assembly. The compiler keeps to the calling convention. The values come in `a0` and `a1` and so on. The answer goes back in the first of them.',
+    'A C compiler turns each C function into assembly. The compiler keeps to the calling convention. The values come in `a0` and `a1` and so on. The answer goes back in `a0` too.',
     'The page has no C compiler. So the lines of `add` were written by clang 18.1.3 with the option -O2, which asks for fast code, and copied here as they came out. In C an `int` has 32 bits.',
   ],
   program: asm`
@@ -54,7 +54,7 @@ add:
   follow: 'Choose Step until the program ends. Watch `a0` when the line with `addw` runs.',
   why: [
     'The C code adds two values of type `int` and an `int` has 32 bits. So the compiler wrote `addw` and not `add` for the sum.',
-    'The instruction `addw` works with the lower 32 bits only. The number 2147483647 is the largest one that fits there, so one more wraps round to -2147483648.',
+    'The instruction `addw` works with the lower 32 bits only. The number 2147483647 is the largest signed number of 32 bits, so one more wraps round to -2147483648.',
     {head: 'The whole register'},
     'After `addw` the upper 32 bits of the register copy the leftmost bit of the 32. So all 64 bits of `a0` stand for -2147483648 too.',
     'For a `long` the compiler writes `add` instead. A `long` has 64 bits. The compiler chooses the instruction from the type in the C code.',

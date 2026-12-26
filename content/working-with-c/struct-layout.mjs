@@ -63,7 +63,7 @@ get_count:
     'A C compiler puts a `long` at an address that 8 divides. So it leaves 7 empty bytes after the `char` and the count starts at 8.',
     'These empty bytes are called padding. Data for a C function needs the same padding, or the function reads the wrong bytes.',
   ],
-  tries: ['Add a line with `.zero` and the count 7 after line 3. What does `t1` hold now? Decide first, then run the program.'],
+  tries: ['Add a line with `.zero` and the number 7 after line 3. What does `t1` hold now? Decide first, then run the program.'],
   takeaway: 'In a C struct each value starts at a distance that its size divides, so empty bytes can stand between the values.',
   fix: {
     goal: ['The main program fills a struct and calls the compiled function `get_value` to read it back. At the end `t1` should hold 1250, but it holds 0.'],

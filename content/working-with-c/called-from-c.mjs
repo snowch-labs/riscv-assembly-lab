@@ -65,7 +65,7 @@ more:  # recorded: clang -O2
     'A function that C code calls can change the a registers and the t registers. It can also use an s register, if it stores the old number first and loads it back before `ret` as `more` does.',
   ],
   tries: ['Use `t0` in place of `s0` on lines 12 and 13. What does `t1` hold now? Decide first, then run the program.'],
-  takeaway: 'C code trusts the agreement: a function that it calls leaves every s register as it found it.',
+  takeaway: 'C code trusts the agreement: a function that C code calls leaves every s register as it was.',
   fix: {
     goal: ['The compiled function `sum_squares` adds the squares of 3 and 4, by calling `square` two times. At the end `t1` should hold 25, because 9 and 16 make 25. Instead `t1` holds 18. Change the function `square` only.'],
     program: asm`
