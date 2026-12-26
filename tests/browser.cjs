@@ -1792,6 +1792,9 @@ const layout = () => {
       const only = i => project.steps.map((_, n) => n === i), marks = () => page.locator('.project-steps > .step').evaluateAll(all => all.map(item => item.classList.contains('is-done')));
       const upTo = i => project.steps.map((_, n) => n < i);
       await go('');
+      // The part may be closed, and the learner opens it.
+      const part = page.locator('main > details.home-part').nth(project.part);
+      if (!await part.evaluate(node => node.open)) await part.locator('summary').first().click();
       await page.click(`[data-project="${project.key}"]`); await page.waitForSelector('article[data-ready]');
       for (const [i, step] of project.steps.entries()) {
         const {fix} = step, wrong = ATTEMPTS[step.key].wrong;
@@ -1853,12 +1856,12 @@ const layout = () => {
       await page.locator('.step-title button').first().click();
       assert.deepEqual((await openSteps())[0], true);
       await go('');
-      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).innerText(), 'Done');
+      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).textContent(), 'Done');
       await go(at);
       await page.click('text=Start this project again');
       assert.deepEqual([await openSteps(), await marks(), await code.inputValue()], [only(0), upTo(0), project.steps[0].fix.program]);
       await go('');
-      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).innerText(), 'Optional');
+      assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).textContent(), 'Optional');
       assert.deepEqual(errors, []);
       await context.close();
     });

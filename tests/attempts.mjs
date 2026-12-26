@@ -75,6 +75,13 @@ const COUNT_BRANCHES = 'li t2, 0\n    li t3, 99\nloop:\n    lwu t1, 0(t0)\n    b
 const DISTANCE = 'lw t1, 0(t0)\n    # Bits 1 to 4\n    srli t2, t1, 7\n    andi t2, t2, 30\n    # Bits 5 to 10\n    srli t3, t1, 20\n    andi t3, t3, 0x7e0\n    or t2, t2, t3\n    # Bit 11\n    srli t3, t1, 7\n    andi t3, t3, 1\n    slli t3, t3, 11\n    or t2, t2, t3\n    # The sign\n    srai t3, t1, 31\n    slli t3, t3, 12\n    or t2, t2, t3';
 const SPLIT = 'li t3, 4096\n    div t1, t0, t3\n    rem t2, t0, t3\n    li t4, 2048\n    blt t2, t4, done\n    addi t1, t1, 1\n    sub t2, t2, t3\ndone:';
 const CAPITALS = "li t2, 'a'\n    li t3, 'z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, -32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:";
+// The small processor, in parts.
+const READ1 = '    slli t4, t4, 3\n    add t4, t1, t4\n    ld t4, 0(t4)\n', KEEP1 = '    slli t5, t5, 3\n    add t5, t1, t5\n    sd t3, 0(t5)\n';
+const LIST2 = ['    addi x1, x0, 3\n', '    addi x1, x0, 3\n    addi x2, x1, 4\n    .word 0\n'], LIST3 = ['    .word 0', '    add x3, x3, x2\n    .word 0'], LIST4 = ['    addi x1, x0, 3', '    addi x0, x0, 9\n    addi x1, x0, 3'];
+const LIST5 = ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, .-8\n    .word 0'], SUM = '    # Add, and keep the result', ON = '    # Go to the next instruction';
+const SECOND3 = '    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\n    add t3, t1, t3\n    ld t3, 0(t3)\n', GO99 = ['sum:', '    li a0, 99\n    beq t6, a0, branch\nsum:'], STOP5 = '    j next\ndone:\n', STORED = '    sd t3, 0(t5)\n';
+const PARTS5 = '    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    srli t3, t2, 8\n    andi t3, t3, 15\n    slli t3, t3, 1\n    add t0, t0, t3\n';
+const LAST5 = [GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -1174,6 +1181,95 @@ export const ATTEMPTS = {
     ],
   },
   // The project of Part 1. Each step begins with the answer of the step before.
+  'projects/small-processor/one-instruction': {
+    fault: {regs: {t2: 3145875, t3: 3, t4: 0, t5: 1}, status: 0, hint: 'All four registers of your small processor still hold 0'},
+    right: [
+      [[YOURS, READ1 + 'add t4, t4, t3\n' + KEEP1.replace('sd t3', 'sd t4')]],
+      // The result's address first, and other registers.
+      [[YOURS, 'slli a1, t5, 3\nadd a1, a1, t1\nslli a2, t4, 3\nadd a2, a2, t1\nld a3, 0(a2)\nadd a3, a3, t3\nsd a3, 0(a1)\n']],
+    ],
+    wrong: [
+      [[[YOURS, KEEP1]], 'has to load the number from the list'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 0(t1)\n']], 'The 3 went into register 0'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nadd t5, t1, t5\nsd t3, 0(t5)\n']], 'should hold 0, 3, 0 and 0'],
+      [[[YOURS, READ1 + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('ld ', 'lw ') + 'add t3, t4, t3\n' + KEEP1]], 'take all 8'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 8(t1)\n']], 'Which of the three goes wrong'],
+      [[[YOURS, 'li t3, 3\nsd t3, 8(t1)\n']], 'has to load the number from the list'],
+      [[[YOURS, READ1 + 'li t3, 3\n' + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('    slli t4, t4, 3\n', '') + 'add t3, t4, t3\n' + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, 'slli t5, t5, 3\nsd t3, 0(t5)\n']], 'The place of a register counts from 0'],
+      [[['code:', 'codes:'], ['la t0, code', 'la t0, codes'], [YOURS, READ1 + 'add t3, t4, t3\n' + KEEP1]], 'have to stay in front'],
+    ],
+  },
+  'projects/small-processor/one-after-another': {
+    fault: {regs: {t3: 3}, status: 0, hint: 'the list has no second one yet'},
+    right: [
+      // The question stands at the end. The number 0 then adds 0 to register 0, and that changes nothing.
+      [LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n'], [STORED, STORED + '    addi t0, t0, 4\n    bne t2, x0, next\n']],
+      // The short form of the question, and a branch at the end that goes back.
+      [LIST2, ['    lw t2', 'next:\n    lw t2'], ['    # The number inside', '    beqz t2, done\n    # The number inside'], [STORED, STORED + '    addi t0, t0, 4\n    beq x0, x0, next\ndone:\n']],
+      [LIST2, ['    lw t2, 0(t0)\n', '    addi t0, t0, -4\nnext:\n    addi t0, t0, 4\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    j next\ndone:\n']],
+    ],
+    wrong: [
+      [[LIST2], 'add 4 to `t0` and go back'],
+      [[LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 8\n    j next\ndone:\n']], 'the program should add 4 to `t0` and go back'],
+      [[LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    j next\ndone:\n']], 'does `t0` go up by 4 in every round'],
+      [[LIST2, ['    la t0', 'next:\n    la t0'], ['    lw t2, 0(t0)\n', '    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 4\n    j next\ndone:\n']], 'does `t0` go up by 4 in every round'],
+      [[['    addi x1, x0, 3\n', '    addi x1, x0, 3\n    addi x2, x1, 4\n'], ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 4\n    j next\ndone:\n']], 'The list has no 0 at its end'],
+    ],
+  },
+  'projects/small-processor/add-registers': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'Register 3 still holds 0'},
+    right: [
+      // Asks about the add, and works with bit 5 alone.
+      [LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 51\n    bne t6, a0, sum\n' + SECOND3 + 'sum:\n' + SUM]],
+      [LIST3, [SUM, '    andi t6, t2, 32\n    beq t6, x0, sum\n' + SECOND3 + 'sum:\n' + SUM]],
+    ],
+    wrong: [
+      [[LIST3], 'the place of the second register'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    ld t3, 16(t1)\nsum:\n' + SUM]], 'right for this list only'],
+      [[LIST3, [SUM, SECOND3 + SUM]], 'the round for each instruction'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\nsum:\n' + SUM]], 'the place of the second register'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\nsum:\n' + SUM]], 'Now add the address of the list'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    bne t6, a0, sum\n' + SECOND3 + 'sum:\n' + SUM]], 'the round for each instruction'],
+    ],
+  },
+  'projects/small-processor/register-zero': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'no instruction that writes to register 0 yet'},
+    right: [
+      [LIST4, [ON, '    sd zero, 0(t1)\n' + ON]],
+      // Nothing is stored at all when the place is 0.
+      [LIST4, ['    slli t5, t5, 3\n', '    beq t5, x0, on\n    slli t5, t5, 3\n'], [ON, 'on:\n' + ON]],
+    ],
+    wrong: [
+      [[LIST4], 'Register 0 holds 9'],
+      [[[ON, '    sd x0, 0(t1)\n' + ON]], 'no instruction that writes to register 0 yet'],
+      [[LIST4, ['done:\n', 'done:\n    sd x0, 0(t1)\n']], 'still read 9 there'],
+      [[LIST4, ['    lw t2, 0(t0)\n    beq t2, x0, done\n', '    lw t2, 0(t0)\n    beq t2, x0, done\n    sd x0, 0(t1)\n']], 'whose last instruction writes to register 0'],
+      [[LIST4, [ON, '    sd x0, 0(t5)\n' + ON]], 'may only change register 0'],
+    ],
+  },
+  'projects/small-processor/go-back': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'as they were in the last step'},
+    right: [
+      [['    addi x0, x0, 9\n', ''], LIST5, ...LAST5],
+      // A branch of its own for the same numbers, and one part from the shifts to the left first.
+      [LIST5, GO99, [STOP5, '    j next\n\nbranch:\n    bne t4, t3, far\n    addi t0, t0, 4\n    j next\nfar:\n    srai a1, t2, 31\n    slli a1, a1, 11\n    srli a2, t2, 25\n    andi a2, a2, 63\n    slli a2, a2, 5\n    add a1, a1, a2\n    srli a2, t2, 7\n    andi a2, a2, 30\n    add a1, a1, a2\n    add t0, t0, a1\n    j next\ndone:\n']],
+    ],
+    wrong: [
+      // The loop with a label, as the course writes it.
+      [[['    add x3, x3, x2\n', 'loop:\n    add x3, x3, x2\n'], ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, loop\n    .word 0'], ...LAST5], 'has a label of its own'],
+      // Only the first part of the distance.
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    j next\ndone:\n'], LAST5[2]], 'both parts of the distance together'],
+      [[LIST5], 'There `t0` should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    j onward\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'There `t0` should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    addi t0, t0, -8\n    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'that goes 8 bytes further on'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, x0, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'and not one of them with 0'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5.replace('srai', 'srli') + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n' + PARTS5 + '    j next\ndone:\n']], 'Use the Next round button and watch register 1'],
+    ],
+  },
   'projects/multiply-without-mul/one-bit': {
     fault: {regs: {t0: 13, t1: 11, t2: 0}, status: 0, hint: 'At the end `t2` holds 0'},
     right: [
