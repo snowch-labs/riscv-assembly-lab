@@ -47,7 +47,7 @@ test('every page has its own Source and licences: the two warnings first, then t
     assert.match(section, /^<p>Use trusted code only\. Keep secrets out of the guest\b/, name);
     assert.ok(section.includes(block), name);
     // The link stands beside Run, on each page that has the button, and not in the header.
-    assert.equal(/<div class="controls">(?:(?!<\/div>)[^])* data-run[ >](?:(?!<\/div>)[^])*<\/button><a class="source-link" href="#source-and-licences"[^>]*>Source and licences<\/a><\/div>/.test(text), / data-run[ >]/.test(text), name);
+    assert.equal(/<div class="controls">(?:(?!<\/div>)[^])* data-run[ >](?:(?!<\/div>)[^])*<\/button><a class="source-link(?: source-row)?" href="#source-and-licences"[^>]*>Source and licences<\/a><\/div>/.test(text), / data-run[ >]/.test(text), name);
     assert.doesNotMatch(/<header[^]*<\/header>/.exec(text)[0], /source-and-licences/, name);
   }
 });

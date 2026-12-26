@@ -1031,10 +1031,7 @@ const layout = () => {
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /4097/);
       assert.equal(await main(page), 'Next: what happened');
-      await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /^Line 8 ran\. No register changed\. Next is line 9/);
-      await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /^Line 9 ran\. Now a7 holds 93\./, 'Step says what each line did');
+      assert.match(await text(page, 'status'), /Then lines \d+ to \d+ ended the program\.$/, 'the ending is not a lesson here');
       await go('first-programs/start/'); await openStep(page, 'run');
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /^Line 11 ran\. Now a0 holds 1\./);

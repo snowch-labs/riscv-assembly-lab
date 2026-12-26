@@ -216,7 +216,7 @@ function choice({value, label, output}) {
 const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
 <p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
 <div class="needs-runtime">
-<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link${unit.stepIn ? ' source-row' : ''}" href="#source-and-licences" data-source-link>Source and licences</a></div>
 <p class="run-status" data-status role="status">Not run yet.</p>
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
@@ -267,7 +267,7 @@ ${question.choices.map(choice).join('\n')}
 </div>`)}
 ${step('run', 'Run the program', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
 ${step('why', unit.stepIn ? 'See how it happened' : 'What happened', `${unit.follow ? `<p class="needs-runtime" data-follow>${rich(unit.follow)}</p>\n` : ''}<div class="lesson-feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
-<div class="lesson-explain${unit.stepIn ? ' is-whole' : ''}" data-explain>
+<div class="lesson-explain${unit.stepIn ? ' whole-program' : ''}" data-explain>
 ${unit.stepIn ? '<h3>The program as a whole</h3>\n' : ''}${blocks(unit.why)}
 <p class="takeaway"><strong>Remember:</strong> ${rich(unit.takeaway)}</p>
 </div>
