@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {PRODUCTS} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (first, second, lines) => asm`
@@ -21,6 +22,7 @@ export default {
   intro: [
     'A shop sells two products. For each product the program keeps two numbers: how many are left, and the price in cents. Line 3 is about the first product, with 12 left for 250 each. Line 4 is about the second product.',
     'A `.word` puts numbers of 32 bits in memory, so each of the four numbers takes 4 bytes. The instruction `lw` is short for load word, and loads 4 bytes.',
+    PRODUCTS,
   ],
   program: program('12, 250', '30, 400', `    la t0, stock
     lw t1, 12(t0)`),

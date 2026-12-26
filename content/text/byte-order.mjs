@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {EIGHT_BYTES} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (name, value, lines) => asm`
@@ -19,6 +20,7 @@ export default {
   objective: 'Find one byte of a number that has 8 bytes.',
   intro: [
     'A number of 64 bits takes 8 bytes in memory, and each byte has an address of its own. Which byte stands first?',
+    EIGHT_BYTES,
     'The number on line 3 shows its bytes well, because two hexadecimal digits are one byte. Line 9 loads the byte at the first address, and line 10 the byte at the last one.',
   ],
   program: program('number', '0x1122334455667788', `    la t0, number

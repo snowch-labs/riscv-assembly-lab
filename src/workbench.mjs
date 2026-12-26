@@ -99,7 +99,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false, held = null;
   const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list].filter(Boolean);
-  const say = text => rich(ui.status, text);
+  const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   const text = () => ui.code.value;
   const watched = () => typeof registers === 'function' ? registers(text()) : registers;
   const row = number => (text().split('\n')[number - 1] ?? '').replace(/#.*/, '').trim();

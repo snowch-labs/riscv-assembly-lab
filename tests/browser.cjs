@@ -1717,6 +1717,8 @@ const layout = () => {
       await page.click('[data-run]'); await settled(page);
       assert.deepEqual(await marked(), []);
       // The program to mend has its line marked too, until the learner changes that program.
+      // The page takes no tap while it glides to the result of the run.
+      await page.waitForTimeout(1200);
       await openStep(page, 'fix');
       const broken = await code.inputValue();
       assert.equal(broken, chapter.lessons[0].fix.program);

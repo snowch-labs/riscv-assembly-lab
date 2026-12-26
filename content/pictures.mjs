@@ -4,7 +4,7 @@
 // `label` says the same in words, for a learner who cannot see the picture.
 const text = (kind, x, y, words, anchor = 'middle') => `<text class="${kind}" x="${x}" y="${y}" text-anchor="${anchor}">${words}</text>`;
 const box = (x, y, width, height, words = '', marked = false) => `<rect class="box${marked ? ' is-marked' : ''}" x="${x}" y="${y}" width="${width}" height="${height}"/>${text('value', x + width / 2, y + height / 2 + 5, words)}`;
-const picture = (height, label, caption, ...parts) => ({picture: {label, caption, svg: `<svg viewBox="0 0 320 ${height}" role="img" aria-label="${label}">${parts.join('')}</svg>`}});
+const picture = (height, label, caption, ...parts) => ({picture: {label, caption, svg: `<svg class="pic" viewBox="0 0 320 ${height}" role="img" aria-label="${label}">${parts.join('')}</svg>`}});
 // The 32 bits of an instruction, with the bits `high` to `low` marked.
 const instruction = (high, low, label, caption) => {
   const at = bit => 2 + (31 - bit) * 9.875, left = at(high), right = at(low - 1), middle = (left + right) / 2;
@@ -13,7 +13,7 @@ const instruction = (high, low, label, caption) => {
     text('note', middle, 19, `bits ${low} to ${high}`), high < 31 ? text('note', 2, 73, 'bit 31', 'start') : '', text('note', 318, 73, 'bit 0', 'end'));
 };
 
-export const BITS = picture(74, 'The lowest eight bits of t0 are 1, 0, 1, 1, 0, 1, 0, 0. They are counted from the right: the bit on the right is bit 0, and the bit on the left is bit 7. Bit 5 is marked.',
+export const BITS = picture(65, 'The lowest eight bits of t0 are 1, 0, 1, 1, 0, 1, 0, 0. They are counted from the right: the bit on the right is bit 0, and the bit on the left is bit 7. Bit 5 is marked.',
   'The lowest 8 bits of `t0` with the number of each bit above it.',
   ...[1, 0, 1, 1, 0, 1, 0, 0].map((bit, i) => text('note', 34 + 36 * i, 18, 7 - i) + box(16 + 36 * i, 26, 36, 36, bit, i === 2)));
 
@@ -59,3 +59,25 @@ export const STACK = picture(112, 'A row of places on the stack. In the function
 export const FRAMES = picture(94, 'Six places on the stack in three pairs. The first pair, from the call with 1, holds the number 1 and an address. The second pair, from the call with 2, holds 2 and an address. The third pair, from the call with 3, holds 3 and an address.',
   'The stack when the number has reached 0. Each call has 16 bytes of its own, for its number and its `ra` with the way back.',
   ...[1, 2, 3].map((number, i) => text('note', 60 + 100 * i, 18, `call with ${number}`) + box(12 + 100 * i, 26, 34, 32, number, true) + box(46 + 100 * i, 26, 62, 32, 'ra')), text('pic-name', 12, 80, 'sp', 'start'));
+
+// Openings: only what a learner needs to picture the parts of the program.
+const down = (x, y1, y2) => `<path class="pic-arrow" d="M${x} ${y1}V${y2 - 9}"/><path class="pic-head" d="M${x} ${y2}l-5 -9h10z"/>`;
+export const WALK = picture(116, 'Three numbers stand after each other in memory: 4, 7 and 2. Each takes 8 bytes. An arrow from t0 points to the first number, the 4.',
+  'The list before the first round.',
+  text('pic-name', 60, 16, 't0'), down(60, 22, 50), ...[4, 7, 2].map((value, i) => box(10 + 100 * i, 54, 100, 34, value) + text('note', 60 + 100 * i, 106, '8 bytes')));
+export const PLACES = picture(66, 'Four numbers stand after each other in memory: 5, 9, 4 and 7. Above the first number stands place 0.',
+  'The list. Each number takes 8 bytes.',
+  text('note', 44, 18, 'place 0'), ...[5, 9, 4, 7].map((value, i) => box(5 + 78 * i, 28, 78, 34, value)));
+export const EIGHT_BYTES = picture(88, 'Eight places in memory, one after the other. Each holds one byte that is not known yet. The first one has the first address, and the last one has the last address.',
+  'The number takes eight places. Which byte is in which place?',
+  text('pic-name', 8, 18, 'number', 'start'), ...Array.from({length: 8}, (_, i) => box(8 + 38 * i, 28, 38, 34, '?')), text('note', 8, 82, 'first address', 'start'), text('note', 312, 82, 'last address', 'end'));
+export const PRODUCTS = picture(88, 'Four numbers stand after each other in memory. The first two, 12 and 250, belong to the first product. The next two, 30 and 400, belong to the second product. Each number takes 4 bytes.',
+  'For each product, how many are left and then the price.',
+  text('note', 85, 18, 'first product'), text('note', 235, 18, 'second product'), '<path class="pic-axis" d="M160 6V20"/>', ...[12, 250, 30, 400].map((value, i) => box(10 + 75 * i, 28, 75, 34, value) + text('note', 47.5 + 75 * i, 80, '4 bytes')));
+export const FREE_ROOM = picture(108, 'The stack is a part of memory. On the left is free room. On the right is the part that is used. An arrow from sp points to the place where the used part begins.',
+  'The stack before the function takes room.',
+  text('pic-name', 190, 16, 'sp'), down(190, 22, 48), box(5, 52, 185, 34), box(190, 52, 125, 34, '', true), text('note', 97, 74, 'free room'), text('on-mark', 252, 74, 'used'), text('note', 5, 104, 'lower addresses', 'start'), text('note', 315, 104, 'higher addresses', 'end'));
+const right = (x1, x2, y) => `<path class="pic-arrow" d="M${x1} ${y}H${x2 - 9}"/><path class="pic-head" d="M${x2} ${y}l-9 -5v10z"/>`;
+export const CALLS = picture(112, 'The program calls fourfold, and fourfold calls double. Below them stands the one register ra, which holds a way back.',
+  'Every call puts its way back in the same register.',
+  box(3, 24, 78, 36), text('note', 42, 47, 'program'), box(121, 24, 78, 36, 'fourfold'), box(239, 24, 78, 36, 'double'), right(83, 119, 42), right(201, 237, 42), text('note', 101, 32, 'call'), text('note', 219, 32, 'call'), text('pic-name', 130, 95, 'ra', 'end'), box(138, 74, 110, 32, 'a way back'));

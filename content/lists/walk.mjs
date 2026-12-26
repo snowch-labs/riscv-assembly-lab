@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {WALK} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 // A load that does not read the number at the address in the register.
@@ -11,6 +12,7 @@ export default {
   intro: [
     'A longer list needs a loop. One register holds an address, and in every round the program adds 8 to that address. Then the same `ld` loads the next number each time.',
     'In this program `t0` holds the address. The register `t1` counts how many numbers are left, and `t2` holds the total. Lines 12 to 16 are the loop.',
+    WALK,
   ],
   program: asm`
 .data
