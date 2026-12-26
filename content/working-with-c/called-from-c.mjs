@@ -2,13 +2,14 @@
 import {asm, ENDING} from '../system.mjs';
 
 // The lines of more and sum_squares are what clang 18.1.3 wrote with -O2 for the C code in the comments.
+// The C code of more is long more(long x) { return twice(x) + x; }.
 export default {
   id: 'called-from-c',
   title: 'Assembly that C code calls',
   objective: 'Write a function that compiled C code can call safely.',
   intro: [
     'C code can call a function that you wrote in assembly. Here the C function `more` gives back the answer of `twice` plus the number it got.',
-    'The lines of `more` were written by clang 18.1.3 with the option -O2. The function `twice` was written by hand, and it changes `s0` on its way.',
+    'The lines of `more` are recorded output of clang 18.1.3 with the option -O2. The comment on line 15 shows the sum in C, where `x` is the number that `more` got. The function `twice` was written by hand, and it changes `s0` on its way.',
   ],
   program: asm`
 .text
@@ -21,7 +22,7 @@ ${ENDING}twice:
     slli s0, a0, 1
     mv a0, s0
     ret
-more:  # recorded: clang -O2
+more:  # recorded: twice(x) + x
     addi sp, sp, -16
     sd ra, 8(sp)
     sd s0, 0(sp)
@@ -51,7 +52,7 @@ more:  # recorded: clang -O2
       {value: 'C', label: '10',
         mistake: 'The C code only uses the answer of twice',
         head: 'You chose C, but `t1` holds 20.',
-        text: 'The C code adds a number to the answer of `twice` but that number is not 5 any more. It is in `s0` and `twice` changed it to 10.'},
+        text: 'The C code adds a number to the answer of `twice` but that number is not 5 any more. The compiled code kept the 5 in `s0` and then `twice` changed that register to 10.'},
     ],
     none: {head: 'The register `t1` holds 20, as in B.', text: 'The compiled code kept the 5 in `s0` during the call. Then `twice` changed that register to 10, so the sum was 10 and 10.'},
   },
@@ -62,7 +63,7 @@ more:  # recorded: clang -O2
     'The compiler trusts this agreement and never checks it. The function `twice` broke it, so `more` added 10 and not 5.',
     {head: 'What the compiler did with s0'},
     'Line 18 stores the old number of `s0` on the stack, and line 23 loads it back. The compiled function keeps the agreement itself.',
-    'A function that C code calls can change the a registers and the t registers. It can also use an s register, if it stores the old number first and loads it back before `ret` as `more` does.',
+    'A function that C code calls can change the a registers and the t registers. Such a function may use an s register only if it stores the old number first and loads that number back before `ret` runs.',
   ],
   tries: ['Use `t0` in place of `s0` on lines 12 and 13. What does `t1` hold now? Decide first, then run the program.'],
   takeaway: 'C code trusts the agreement: a function that C code calls leaves every s register as it was.',
