@@ -93,7 +93,7 @@ export function mountSteps(lesson, {bring, moved}) {
 
   // The parts that only the steps need. Slots are the places for the code and
   // for Build and run with Output, in each step.
-  const slots = {read: {code: slot()}, run: {run: slot(), code: slot()}, why: {code: slot()}, fix: {code: slot(), run: slot()}};
+  const slots = {read: {code: slot()}, run: {run: slot(), code: slot()}, why: {code: slot(), ...lesson.stepIn && {run: slot()}}, fix: {code: slot(), run: slot()}};
   code.before(slots.read.code);
   // The page may get the runtime ready before the learner is at Run, so on a phone the link that
   // stands beside Run is here too, beside the button that leads there.
@@ -121,6 +121,7 @@ export function mountSteps(lesson, {bring, moved}) {
   });
   again.lastChild.textContent = 'Reset example';
   const onward = next('why');
+  if (lesson.stepIn) onward.firstChild.textContent = 'Next: see how it happened';
   // The result of the guess stands below Output, as soon as the program has run.
   const verdictLine = form.feedback.nextElementSibling;
   row('run').body.append(again, form.feedback, verdictLine, onward, listing);
@@ -130,7 +131,9 @@ export function mountSteps(lesson, {bring, moved}) {
   const first = need(() => { if (!tooSoon()) open('run'); });
   first.lastChild.className = 'primary';
   why.prepend(first);
-  form.explain.before(slots.why.code);
+  // Step: where the learner follows the program here, its lines, the buttons and the registers stand together.
+  const following = why.querySelector('[data-follow]');
+  form.explain.before(...following ? [following] : [], ...slots.why.run ? [slots.why.run] : [], slots.why.code);
   const last = next('fix');
   form.explain.after(last);
   // Trying a change needs the code and Build and run, so they come along.
@@ -155,6 +158,8 @@ export function mountSteps(lesson, {bring, moved}) {
   const notice = make('p', 'small step-notice'), wait = make('p', 'small step-wait');
   // The fix that passed. While it is in the editor, the next lesson is the main button.
   let passed = null;
+  // Whether the learner has gone through the program in step 3.
+  let followed = false;
   // The program of the step, and whether a build of the other one still holds the editor.
   const program = () => current === 'fix' ? 'fix' : 'example';
   const waiting = () => lesson.busy && lesson.mode !== program();
@@ -236,12 +241,14 @@ export function mountSteps(lesson, {bring, moved}) {
     write(leave, marked ? 'Next: see the result' : choice ? ONWARD.run : 'Skip the guess');
     // One main button at a time: what is needed next. That is Build and run, until
     // the program has run or is fixed.
-    const finished = done && lesson.fix === passed;
-    root.classList.toggle('is-onward', current === 'fix' ? finished : current !== 'run' || marked || changedRun());
+    const finished = done && lesson.fix === passed, toFollow = Boolean(lesson.stepIn) && current === 'why' && marked && !followed;
+    root.classList.toggle('is-trying', Boolean(trial?.open));
+    if (following) following.hidden = !marked;
+    root.classList.toggle('is-onward', current === 'fix' ? finished : toFollow ? false : current !== 'run' || marked || changedRun());
     // Step: a program to mend is for Run and check, whatever the example is for.
     root.classList.toggle('is-checking', lesson.mode === 'fix');
     how.hidden = finished && !form.fixFeedback.hidden;
-    last.firstChild.classList.toggle('primary', marked);
+    last.firstChild.classList.toggle('primary', marked && !toFollow);
     onward.hidden = !marked;
     again.lastChild.classList.toggle('primary', changedRun());
     if (trial) trial.hidden = !marked;
@@ -315,6 +322,7 @@ export function mountSteps(lesson, {bring, moved}) {
     wasBusy = lesson.busy;
     // A build that failed needs the code beside its messages.
     if (ended && current === 'run' && lesson.mode === 'example' && failed()) listing.open = true;
+    if (ended && lesson.through && current === 'why') followed = true;
     const checked = ended && current === 'fix' && lesson.mode === 'fix' && !form.fixFeedback.hidden;
     if (checked && !form.fixFeedback.classList.contains('is-wrong')) passed = lesson.fix;
     // The page keeps its height until it is clear where the result stands.
@@ -507,6 +515,7 @@ export function mountSteps(lesson, {bring, moved}) {
   let line = null;
   trial?.querySelector('summary').addEventListener('click', event => { line = event.currentTarget.getBoundingClientRect().top; });
   trial?.addEventListener('toggle', () => {
+    root.classList.toggle('is-trying', trial.open);
     root.style.minHeight = root.offsetHeight + 'px';
     arrange();
     const by = line === null ? 0 : trial.firstElementChild.getBoundingClientRect().top - line;

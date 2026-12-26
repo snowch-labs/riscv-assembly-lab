@@ -30,6 +30,8 @@ export default {
   ],
   program,
   focus: [3, 9],
+  // This lesson teaches the last lines, so Step goes through them too.
+  ending: true,
   action: 'step',
   stepOnly: true,
   output: true,

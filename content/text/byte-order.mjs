@@ -26,7 +26,8 @@ export default {
   program: program('number', '0x1122334455667788', `    la t0, number
     lbu t1, 0(t0)
     lbu t2, 7(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t1', 't2'],
   hex: true,
   memory: {number: 'hex', visits: 'hex'},
@@ -49,7 +50,8 @@ export default {
     ],
     none: {head: 'The register `t1` holds 0x88, as in B.', text: 'The first address holds the byte that is worth least. People write this byte last, on the right.'},
   },
-  run: 'Choose Step three times. Then read the Memory table from the top to the bottom, and compare the table with the number on line 3.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step three times. Then read the Memory table from the top to the bottom, and compare the table with the number on line 3.',
   why: [
     'The table begins with 0x88 and ends with 0x11. So the byte that is worth least has the lowest address. This order is called little-endian, because the little end comes first.',
     'An `ld` puts the 8 bytes back in the right order. So you do not see the order as long as a program loads and stores whole numbers. You see the order when a program loads single bytes of a longer number.',

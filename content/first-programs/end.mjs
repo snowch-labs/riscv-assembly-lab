@@ -23,6 +23,8 @@ export default {
   ],
   program: program(7, 5, ENDING.replace(CALL, '')),
   focus: [10, 11],
+  // This lesson teaches the last lines, so Step goes through them too.
+  ending: true,
   action: 'run',
   output: true,
   registers: ['t2', 'a0', 'a7'],

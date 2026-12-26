@@ -18,7 +18,7 @@ _start:
     li t0, -5
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
   registers: ['t0'],
   question: {
     line: 5,
@@ -38,7 +38,7 @@ ${ENDING}`,
     ],
     none: {head: 'The number is 0xfffffffffffffffb.', text: 'All 64 ones mean -1, and -5 is four less than -1. So the last digit is `b` where it was `f` before.'},
   },
-  run: 'Choose Step once, so that line 5 runs. Then look at the number in decimal and in hexadecimal.',
+  run: 'Choose Run. Then look at the number in decimal and in hexadecimal.',
   why: [
     'The register holds the pattern 0xfffffffffffffffb. The page reads that pattern as -5. This way of storing negative numbers is called two\'s complement.',
     'The same bits can also mean a very large number without a sign, 18446744073709551611. The bits do not say which number you mean. The instructions that you choose decide.',

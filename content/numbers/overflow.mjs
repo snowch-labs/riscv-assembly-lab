@@ -23,7 +23,9 @@ _start:
     slt t3, t2, t0
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
+  whole: true,
   registers: ['t0', 't1', 't2', 't3'],
   question: {
     line: 9,
@@ -43,7 +45,8 @@ ${ENDING}`,
     ],
     none: {head: 'The sum is the lowest number there is.', text: 'The sum is a 1 and then 63 zeros. The leftmost bit is 1, so the sum is negative.'},
   },
-  run: 'Choose Step until line 10 has run. Line 5 takes three steps, because its number is long. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. Line 9 adds, and line 10 compares the answer with `t0` as signed numbers.',
   why: [
     'Two positive numbers gave a negative sum. A signed sum that does not fit is called signed overflow. Signed overflow is not the same as a carry. A carry is a bit that finds no room in the register, and no bit was lost here.',
     'Adding a number that is not negative should never make the answer smaller. Line 10 put 1 in `t3` so the sum did not fit.',
@@ -53,7 +56,7 @@ ${ENDING}`,
   tries: ['Change the number on line 5 to 100 and step through the program again. What does line 10 say about a sum that fits?'],
   takeaway: 'A signed sum can fail to fit when no bit is lost. So a signed sum needs a check of its own.',
   fix: {
-    goal: ['This program should put 1 in `t5` when the signed sum in `t2` does not fit, and 0 when it does. The sum of 5 and -3 fits, but the program says 1. The two questions on lines 10 and 11 are right.'],
+    goal: ['This program should put 1 in `t5` when the signed sum in `t2` does not fit, and 0 when it does. The sum of 5 and -3 fits, but the program says 1. The two questions on lines 10 and 11 are right. The instruction `or` gives 1 when at least one of the two bits is 1.'],
     program: asm`
 .text
 .globl _start

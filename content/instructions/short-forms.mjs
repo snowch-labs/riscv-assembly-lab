@@ -20,7 +20,8 @@ _start:
     li t1, 9
 done:
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   instructions: true,
   question: {
@@ -41,7 +42,8 @@ ${ENDING}`,
     ],
     none: {head: 'The processor gets an `addi` that adds 0, as in B.', text: 'The `addi` adds 0 to `t0` and that gives the same number.'},
   },
-  run: 'Choose Step two times. Each time the page names the next line in your words. Compare these words with the marked row of the table.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step until the program ends. Each time the page names the next line in your words. Compare these words with the marked row of the table.',
   why: [
     'Words such as `mv` are short forms. The assembler replaces each short form with an instruction that the processor has.',
     {table: {head: ['You write', 'The processor gets'], rows: [['a `li` with a small number', 'an `addi` that adds to `x0`'], ['`mv`', 'an `addi` that adds 0'], ['`neg`', 'a `sub` that starts from `x0`'], ['`j`', 'a `jal` with `x0` for the way back']]}},

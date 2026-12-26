@@ -21,7 +21,8 @@ _start:
     xori t1, t0, 0x20
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   question: {
     line: 8,
@@ -41,7 +42,8 @@ ${ENDING}`,
     ],
     none: {head: 'The answer is 0x94.', text: 'Bit 5 is 1 in both numbers, so it is 0 in the answer. Every other bit is 0 in the mask, and comes through as it was.'},
   },
-  run: 'Choose Step until line 8 has run.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step two times. Which digit of `t0` is different in `t1` in hexadecimal?',
   why: [
     'An `xori` turns round each bit that is 1 in the mask. Bit 5 was on, so it went off. If bit 5 had been off, it would have gone on.',
     'To switch a bit off, whatever it was, use `andi` with a mask that is 1 everywhere except in that bit. Then every other bit comes through.',

@@ -22,7 +22,8 @@ _start:
     rem t3, t0, t1
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2', 't3'],
   question: {
     line: 9,
@@ -42,7 +43,8 @@ ${ENDING}`,
     ],
     none: {head: 'The answer is -2.', text: 'A `div` leaves out the digits after the decimal point. So the answer is rounded towards 0, and -2.33 becomes -2.'},
   },
-  run: 'Choose Step until line 10 has run.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. Which line gives how many, and which line gives what is left?',
   why: [
     'The remainder is -1. You can check the two answers: 3 times -2 is -6, and -1 more is -7 again. The same check works for every division.',
     'A shift with `srai` rounds down instead. It makes -4 out of -7 when the bits move one place.',

@@ -22,7 +22,8 @@ _start:
     ld t1, 0(t0)
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   instructions: true,
   question: {
@@ -43,7 +44,8 @@ ${ENDING}`,
     ],
     none: {head: 'The two instructions hold a distance, as in C.', text: 'The `auipc` adds the first part to its own address, and the `addi` adds the rest.'},
   },
-  run: 'Choose Step two times. In the table, find the address of the `auipc` and the numbers in the two instructions. Then work out `t0` from these numbers.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step two times. In the table, find the address of the `auipc` and the numbers in the two instructions. Then work out `t0` from these numbers.',
   why: [
     DISTANCE,
     'The `auipc` is at the address 65768 and holds a 1. So `t0` becomes 65768 plus 4096, which is 69864. The `addi` adds 24, and that gives 69888, the address of `coins` in memory.',

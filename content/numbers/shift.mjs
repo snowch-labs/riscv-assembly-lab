@@ -21,7 +21,8 @@ _start:
     srli t1, t0, 2
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   question: {
     line: 8,
@@ -41,7 +42,8 @@ ${ENDING}`,
     ],
     none: {head: 'The answer is a very large number.', text: 'The two empty places on the left get zeros. A negative number starts with a 1, so the answer is not negative any more.'},
   },
-  run: 'Choose Step until line 8 has run. Compare the first digits of the two numbers in hexadecimal.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step two times. Compare the first digits of the two numbers in hexadecimal.',
   why: [
     'The pattern began with ffff and now it begins with 3fff. The digit 3 is 0011. The two zeros came in from the left.',
     'For a signed number there is `srai` and it fills the empty places with copies of the leftmost bit. So a negative number stays negative, and -8 gives -2.',

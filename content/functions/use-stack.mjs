@@ -30,7 +30,8 @@ double:
     addi sp, sp, 16
     ret
 `,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   whole: true,
   registers: ['a0', 's1', 't1'],
   question: {
@@ -51,7 +52,8 @@ double:
     ],
     none: {head: 'The register `t1` holds 110, as in B.', text: 'Line 16 stored the 100 on the stack, and line 19 loaded it to `s1` again.'},
   },
-  run: 'Choose Step until the program ends. Watch `s1` while the function runs.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step until the program ends. Watch `s1` while the function runs.',
   why: [
     STACK,
     {table: {head: ['Lines', 'What they do'], rows: [['15 and 16', 'Take 16 bytes of room and store `s1` there'], ['17 and 18', 'The work of the function'], ['19 and 20', 'Load `s1` and give the 16 bytes back']]}},

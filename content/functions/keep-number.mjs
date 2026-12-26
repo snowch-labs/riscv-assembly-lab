@@ -26,7 +26,8 @@ triple:
     add a0, a0, t0
     ret
 `,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   whole: true,
   registers: ['t0', 's1', 't1', 't2'],
   question: {
@@ -47,7 +48,8 @@ triple:
     ],
     none: {head: 'The register `t1` holds 25, as in B.', text: 'The function put 10 in `t0` and the 100 was lost.'},
   },
-  run: 'Choose Step until the program ends. Watch `t0` while the function runs.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step until the program ends. Watch `t0` while the function runs.',
   why: [
     'The function was allowed to do this. Programs and functions that work together on this processor follow an agreement about registers:',
     {table: {head: ['Registers', 'After a call'], rows: [['From `t0` to `t6`', 'May hold something else'], ['From `a0` to `a7`', 'The answer is in `a0` and the others may hold something else'], ['From `s0` to `s11`', 'Hold the same as before the call']]}},

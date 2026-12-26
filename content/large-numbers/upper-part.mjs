@@ -18,7 +18,8 @@ _start:
     lui t1, 5
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   hex: true,
   instructions: true,
@@ -40,7 +41,8 @@ ${ENDING}`,
     ],
     none: {head: 'The register `t1` holds 20480, as in B.', text: 'A `lui` puts its number above the lowest 12 bits, and 12 places to the left make a number 4096 times as large.'},
   },
-  run: 'Choose Step two times. Compare `t0` and `t1` in hexadecimal.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step two times. Compare `t0` and `t1` in hexadecimal.',
   why: [
     FIVE_ABOVE,
     'In hexadecimal, `t1` holds a 5 and then three zeros. The three zeros are the lowest 12 bits. An `addi` can fill these 12 bits, because it has 12 bits for its number.',

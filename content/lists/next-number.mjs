@@ -26,7 +26,8 @@ export default {
   program: program('heights', '110, 98, 125', `    la t0, heights
     ld t1, 8(t0)
     ld t2, 16(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   memory: true,
   whole: true,
@@ -48,7 +49,8 @@ export default {
     ],
     none: {head: 'Line 10 loads the 125, as in B.', text: 'The first number is at distance 0, the second is 8 bytes further on, and the third is 16 bytes from the start.'},
   },
-  run: 'Choose Step three times. Then look at the addresses in the Memory table. How much larger is each address than the one above it?',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step three times. Then look at the addresses in the Memory table. How much larger is each address than the one above it?',
   why: [
     'Each address in the table is 8 more than the one above it, because each number takes 8 bytes. Only the first number has a name. You reach the others by their distance from that name.',
     'The register `t0` held the address of the first number the whole time. Line 10 added 16 to that address only to find its place, and the sum went nowhere else.',
