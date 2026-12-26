@@ -346,8 +346,8 @@ ${blocks([{table: finished.table}])}
 <ol class="steps project-steps">
 ${steps.map(step).join('\n')}
 </ol>
-<div class="lesson-form" data-project-bench>
-<div class="lesson-card">
+<div class="project-bench" data-project-bench>
+<div>
 ${LOOK_UP}
 <section class="lesson-code" aria-label="Program">
 <div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
@@ -355,7 +355,7 @@ ${editor(first.fix.program)}
 <p class="edit-note" data-storage role="status"></p>
 </section>
 </div>
-<div class="lesson-card">
+<div>
 ${run}
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 <p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>

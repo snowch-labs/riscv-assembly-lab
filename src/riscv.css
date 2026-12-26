@@ -98,5 +98,9 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .project-steps{margin-top:var(--gap)}
 .project-text>:first-child{margin-top:.2rem}
 .project-next:has([hidden]){display:none}
-/* On a phone the program takes the whole width of its step, so that its print stays large. */
-@media(max-width:30rem){.project-steps{--code-fit:21.5}.project-steps [data-project-bench]{margin-inline:-.6rem}.project-steps [data-project-bench]>.lesson-card{border:0;border-radius:0;background:none}.project-steps .editor{border-radius:0}}
+/* The program and its run stand in the step, side by side on a wide screen. */
+.project-bench{display:grid;gap:var(--gap);margin-top:var(--gap)}
+.project-bench>*{min-width:0}
+@media(min-width:48rem){.project-bench{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.project-bench>[data-done]{grid-column:1/-1}}
+/* A phone shows a whole line of the program in print that stays large. */
+@media(max-width:30rem){.project-steps{--code-fit:21.5}}
