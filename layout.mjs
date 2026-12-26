@@ -331,7 +331,7 @@ ${more('Show an outline', `<p>Each line is one thing to do. Write your own instr
 </div>
 </li>`;
   // The names in the registers' box change with the step, so the page gives it those of the first one.
-  const run = runCard({registers: first.registers}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button><button type="button" class="step-button" data-step-button>Step</button>`, sentence: ' You can still read the steps.'});
+  const run = runCard({registers: first.registers, memory: project.memory}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button><button type="button" class="step-button" data-step-button>Step</button>`, sentence: ' You can still read the steps.'});
   return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
 <article data-lesson="${key}">
 <h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
@@ -362,7 +362,7 @@ ${run}
 </div>
 <div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
 </div>
-<script type="application/json" data-lesson-data>${JSON.stringify({key, steps: steps.map(({registers, fix}) => ({registers, fix}))}).replace(/</g, '\\u003c')}</script>
+<script type="application/json" data-lesson-data>${JSON.stringify({key, memory: project.memory, steps: steps.map(({registers, fix}) => ({registers, fix}))}).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
 }

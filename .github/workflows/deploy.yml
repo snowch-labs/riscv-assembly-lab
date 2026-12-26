@@ -102,5 +102,5 @@ jobs:
           npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
           export CHROMIUM="$(command -v google-chrome)"
           export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
-          HOSTED=https://snowch-labs.github.io/riscv-assembly-lab/ ONLY='guess, run, read|playground: write' node tests/browser.cjs
+          HOSTED=https://snowch-labs.github.io/riscv-assembly-lab/ ONLY='guess, run, read|playground: write|^project ' node tests/browser.cjs
           HOSTED=https://snowch-labs.github.io/riscv-assembly-lab/ node tests/offline.cjs

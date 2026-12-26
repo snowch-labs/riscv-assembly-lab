@@ -10,7 +10,7 @@ import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, steps} = JSON.parse($('lesson-data').textContent), last = steps.length - 1;
+const {key: id, steps, memory} = JSON.parse($('lesson-data').textContent), last = steps.length - 1;
 const code = $('code'), given = code.defaultValue, same = (a, b) => a.trimEnd() === b.trimEnd();
 const items = [...article.querySelectorAll('.project-steps>.step')], titles = items.map(item => item.querySelector('.step-title button')), bodies = items.map(item => item.querySelector('.step-body'));
 
@@ -121,7 +121,7 @@ const quiet = (words, act) => {
 
 function mount() {
   const box = $('fix-feedback');
-  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, closes: true, on: {
+  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, closes: true, on: {
     busy() { if (!bench || bench.busy) return; wait.textContent = ''; if (news()) enter(); },
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },
