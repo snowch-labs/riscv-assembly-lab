@@ -13,7 +13,7 @@ import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, hex, whole, memory, instructions, focus} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, stepIn, hex, whole, memory, instructions, focus} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -251,7 +251,7 @@ function mount() {
     announce: $('announce'), redo, fix: {faulty: given.fix}, answer: right, answerText: right,
   };
   const lesson = {
-    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step',
+    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step', stepIn,
     get output() { return bench.result; },
     get busy() { return bench.busy; },
     get mode() { return record.mode; },
