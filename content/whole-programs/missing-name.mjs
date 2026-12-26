@@ -28,7 +28,7 @@ triple:
   registers: ['a0', 't1'],
   question: {
     file: 'main.s', line: 5, until: 'build',
-    text: 'Line 5 of `main.s` calls `triple` in the other file. What happens when you choose Run?',
+    text: 'Line 5 of `main.s` calls `triple` in the other file. What happens when you try to run it?',
     choices: [
       {value: 'A', label: 'The program runs, and `t1` holds 18.',
         mistake: 'A label is known in every file of the program',

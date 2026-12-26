@@ -274,7 +274,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       const is = address === pc, first = cell(''), node = line([first, cell(String(address)), cell(number), cell(text)]);
       if (is) { first.append(Object.assign(element('span'), {ariaHidden: 'true', textContent: '\u25B8'}), element('span', 'visually-hidden', 'Next: ')); node.className = 'is-next'; }
       first.append(String(from));
-      if (files) first.append(element('span', 'small', ` ${file}`));
+      if (files) first.append(document.createTextNode(` of ${file}`));
       return node;
     }));
     box.append(table);

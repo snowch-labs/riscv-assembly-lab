@@ -1755,6 +1755,7 @@ export const ATTEMPTS = {
     wrong: [
       [[...COUNTING], 'needs a line `.globl` too'],
       [[['count:\n', '.globl count\ncount:\n'], COUNTING[0]], 'went through 4 numbers'],
+      [[['count:\n', '.globl count\ncount:\n'], [CALL_OF('sum', 's1'), '    la a1, count\n    la a0, list\n    call sum\n    mv s1, a0\n'], COUNTING[1]], 'load the count into `a1`'],
     ],
   },
   'projects/statistics-in-files/mean': {
