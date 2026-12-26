@@ -52,7 +52,7 @@ export default {
     ],
     none: {head: 'The register `t2` holds 28, as in B.', text: 'The 5 bits hold the number of a register, and `t3` has the number 28.'},
   },
-  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
   follow: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
   why: [
     'An `add` always keeps its registers at the same places. Bit 0 is the rightmost bit.',

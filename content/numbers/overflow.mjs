@@ -56,7 +56,7 @@ ${ENDING}`,
   tries: ['Change the number on line 5 to 100 and step through the program again. What does line 10 say about a sum that fits?'],
   takeaway: 'A signed sum can fail to fit when no bit is lost. So a signed sum needs a check of its own.',
   fix: {
-    goal: ['This program should put 1 in `t5` when the signed sum in `t2` does not fit, and 0 when it does. The sum of 5 and -3 fits, but the program says 1. The two questions on lines 10 and 11 are right.'],
+    goal: ['This program should put 1 in `t5` when the signed sum in `t2` does not fit, and 0 when it does. The sum of 5 and -3 fits, but the program says 1. The two questions on lines 10 and 11 are right. The instruction `or` gives 1 when at least one of the two bits is 1.'],
     program: asm`
 .text
 .globl _start

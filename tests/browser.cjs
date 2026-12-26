@@ -1099,6 +1099,19 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    await check('Step works on every task and practice page', async () => {
+      const {page, context, errors, go} = await open(live, {viewport: {width: 390, height: 844}});
+      for (const unit of units.filter(unit => !unit.question && unit.answer)) {
+        await go(`${unit.key}/`);
+        // An answer that is only a part of the program leaves the given program to step through.
+        if (unit.answer.includes('_start:')) await page.fill('[data-code]', unit.answer);
+        await press(page, 'step-button'); await press(page, 'step-button');
+        assert.match(await text(page, 'status'), /^Line \d+ ran\./, unit.key + ': ' + await text(page, 'status'));
+        assert.doesNotMatch(await page.locator('main').innerText(), /Something went wrong/, unit.key + ': ' + await text(page, 'status'));
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('a task, more practice and a challenge offer a whole program after three wrong tries', async () => {
       const {page, context, errors, go} = await open(live, {viewport: {width: 820, height: 1180}});
       page.on('dialog', dialog => dialog.accept());

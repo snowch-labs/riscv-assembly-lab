@@ -43,7 +43,7 @@ ${ENDING}`,
     none: {head: 'Line 8 adds two numbers, as in B.', text: 'The number 0x006283b3 means: put into `t2` the sum of two other registers. The processor needs no words for that.'},
   },
   run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
-  follow: 'Choose Step three times. Find line 8 in the new table, and read the number and the instruction in this row.',
+  follow: 'Choose Step three times. Find line 8 in the table, and read the number and the instruction in this row.',
   why: [
     'The number of every instruction has 32 bits. The assembler turns your words into these numbers.',
     'The number on line 8 also says that `t0` and `t1` are the registers to add.',

@@ -51,7 +51,7 @@ export default {
     ],
     none: {head: 'The register `t2` holds -5, as in B.', text: 'The 12 bits are a signed number. An `lw` and an `srai` both keep the sign, so -5 comes out.'},
   },
-  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
   follow: 'Choose Step three times. Compare the first three digits in the Memory table with the last three digits of `t2` in hexadecimal.',
   why: [
     'Three hexadecimal digits are 12 bits. The instruction begins with ffb, and in 12 bits this is -5.',

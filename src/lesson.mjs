@@ -191,6 +191,7 @@ function mount() {
       return true;
     },
     stepped({ran, line, live}) {
+      if (!isLesson) return;
       // A line can take more than one step. The answer comes when all of it has run.
       const last = typeof question.until === 'number' ? question.until : question.line;
       if (live && asGiven() && !['end', 'crash'].includes(question.until) && (!last || (ran === last && line !== ran))) answered(`Line ${ran} has run`);

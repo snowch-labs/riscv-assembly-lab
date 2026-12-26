@@ -227,3 +227,9 @@ test('a program goes to the playground with the part of the lesson that it stand
   assert.deepEqual(way(true), {from: 'first-programs/add', source, part: 'fix'});
   assert.equal(arrived(''), null);
 });
+
+test('the words about a run name the table of instructions only where the page has it', () => {
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) {
+    if (/number of each instruction/.test(unit.run ?? '')) assert.ok(unit.instructions, unit.id);
+  }
+});

@@ -88,7 +88,7 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .pic .pic-arrow{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
 .pic .pic-head{fill:var(--accent)}
 /* A lesson that runs its program in step 2 and goes through it in step 3: each step has the button that it speaks of. */
-.steps-later[data-current=run] [data-step-button],.steps-later[data-current=read] [data-step-button],.steps-later[data-current=why]:not(.is-trying) [data-run]{display:none}
+.steps-later[data-current=run] :is([data-step-button],[data-round],[data-leave]),.steps-later[data-current=read] [data-step-button],.steps-later[data-current=why]:not(.is-trying) [data-run]{display:none}
 .steps-later[data-current=why] .step-button{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .steps-later.is-onward[data-current=why] .step-button{background:var(--paper);color:inherit;border-color:var(--line)}
 /* Nothing below the buttons moves when Start again comes. */
