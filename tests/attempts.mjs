@@ -66,6 +66,7 @@ const LIST2 = ['    addi x1, x0, 3\n', '    addi x1, x0, 3\n    addi x2, x1, 4\n
 const LIST5 = ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, .-8\n    .word 0'], SUM = '    # Add, and keep the result', ON = '    # Go to the next instruction';
 const SECOND3 = '    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\n    add t3, t1, t3\n    ld t3, 0(t3)\n', GO99 = ['sum:', '    li a0, 99\n    beq t6, a0, branch\nsum:'], STOP5 = '    j next\ndone:\n', STORED = '    sd t3, 0(t5)\n';
 const PARTS5 = '    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    srli t3, t2, 8\n    andi t3, t3, 15\n    slli t3, t3, 1\n    add t0, t0, t3\n';
+const LAST5 = [GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -1176,9 +1177,12 @@ export const ATTEMPTS = {
       [[[YOURS, KEEP1]], 'has to load the number from the list'],
       [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 0(t1)\n']], 'The 3 went into register 0'],
       [[[YOURS, READ1 + 'add t3, t4, t3\nadd t5, t1, t5\nsd t3, 0(t5)\n']], 'should hold 0, 3, 0 and 0'],
+      [[[YOURS, READ1 + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('ld ', 'lw ') + 'add t3, t4, t3\n' + KEEP1]], 'take all 8'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 8(t1)\n']], 'Which of the three goes wrong'],
       [[[YOURS, 'li t3, 3\nsd t3, 8(t1)\n']], 'has to load the number from the list'],
-      [[[YOURS, READ1 + 'li t3, 3\n' + KEEP1]], 'plus 8 times the place'],
-      [[[YOURS, READ1.replace('    slli t4, t4, 3\n', '') + 'add t3, t4, t3\n' + KEEP1]], 'plus 8 times the place'],
+      [[[YOURS, READ1 + 'li t3, 3\n' + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('    slli t4, t4, 3\n', '') + 'add t3, t4, t3\n' + KEEP1]], 'Which of the three goes wrong'],
       [[[YOURS, 'slli t5, t5, 3\nsd t3, 0(t5)\n']], 'The place of a register counts from 0'],
       [[['code:', 'codes:'], ['la t0, code', 'la t0, codes'], [YOURS, READ1 + 'add t3, t4, t3\n' + KEEP1]], 'have to stay in front'],
     ],
@@ -1209,6 +1213,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[LIST3], 'the place of the second register'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    ld t3, 16(t1)\nsum:\n' + SUM]], 'right for this list only'],
       [[LIST3, [SUM, SECOND3 + SUM]], 'the round for each instruction'],
       [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\nsum:\n' + SUM]], 'the place of the second register'],
       [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\nsum:\n' + SUM]], 'Now add the address of the list'],
@@ -1233,12 +1238,17 @@ export const ATTEMPTS = {
   'projects/small-processor/go-back': {
     fault: {regs: {t2: 0}, status: 0, hint: 'as they were in the last step'},
     right: [
+      [['    addi x0, x0, 9\n', ''], LIST5, ...LAST5],
       // A branch of its own for the same numbers, and one part from the shifts to the left first.
       [LIST5, GO99, [STOP5, '    j next\n\nbranch:\n    bne t4, t3, far\n    addi t0, t0, 4\n    j next\nfar:\n    srai a1, t2, 31\n    slli a1, a1, 11\n    srli a2, t2, 25\n    andi a2, a2, 63\n    slli a2, a2, 5\n    add a1, a1, a2\n    srli a2, t2, 7\n    andi a2, a2, 30\n    add a1, a1, a2\n    add t0, t0, a1\n    j next\ndone:\n']],
     ],
     wrong: [
-      [[LIST5], 'the `bne` did not go back'],
-      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    j onward\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'the `bne` did not go back'],
+      // The loop with a label, as the course writes it.
+      [[['    add x3, x3, x2\n', 'loop:\n    add x3, x3, x2\n'], ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, loop\n    .word 0'], ...LAST5], 'has a label of its own'],
+      // Only the first part of the distance.
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    j next\ndone:\n'], LAST5[2]], 'both parts of the distance together'],
+      [[LIST5], 'There `t0` should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    j onward\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'There `t0` should go down by 8'],
       [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    addi t0, t0, -8\n    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'that goes 8 bytes further on'],
       [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, x0, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'and not one of them with 0'],
       [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5.replace('srai', 'srli') + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'should go down by 8'],
