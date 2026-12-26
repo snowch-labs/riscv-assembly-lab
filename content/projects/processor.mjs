@@ -149,7 +149,7 @@ export default {
       {phase: 'again', fails: ['moved'], text: 'Nearly. The page moved the program to another part of memory, and then an address was wrong. Use the address in `t1` and do not type one.'},
       {phase: 'again', fails: ['last', 'reads'], source: String.raw`^(?![^]*\bld\b)`, text: 'Nearly. The page also tried an instruction that reads register 1, with another number in that register. Your program has to load the number from the list.'},
       {phase: 'again', fails: ['last', 'reads'], text: 'Nearly. The page also tried instructions that read register 1 and register 3, and then a register was wrong. Your program should load the number from the place in `t4` first. Then it should add the number in `t3` and store the sum at the place that `t5` holds. Which of the three goes wrong?'},
-      {phase: 'again', fails: ['reads'], text: 'Nearly. The page also put a very large number in register 1. Each register of your small processor has 8 bytes. Do your load and your store take all 8?'},
+      {phase: 'again', fails: ['reads'], text: 'Nearly. The page also put a very large number in register 1. Each register of your small processor has 8 bytes. Do your load, your addition and your store take all 8?'},
       {phase: 'again', text: OTHERS},
     ],
     general: 'At the end the list at `regs` should hold 0, 3, 0 and 0. Choose Step, and look at the Memory table after each store.',
@@ -275,7 +275,7 @@ export default {
     goal: [
       'With a `bne` your small processor can run a loop. Put two more lines in the list, below the `add` line:',
       {code: '    addi x1, x1, -1\n    bne x1, x0, .-8'},
-      'The `bne` holds a distance in place of a label. Write the line as it stands here, without a label in the list. It goes back 8 bytes to the `add` line, until register 1 is 0.',
+      'The `bne` holds a distance in place of a label. Write the line as it stands here, without a label in the list. The branch goes back 8 bytes to the `add` line, until register 1 is 0.',
       'For a `bne` bits 0 to 6 hold 99. It reads two registers as an `add` does, and it stores no result:',
       {list: ['When the two numbers are the same, go on to the next instruction', 'When the two numbers differ, add the distance to `t0` and not 4']},
       'A short distance like this one has two parts. Add both:',
