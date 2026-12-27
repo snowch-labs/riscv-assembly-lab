@@ -11,7 +11,8 @@ import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
 import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
-import {buildHelp, endHelp} from '../src/messages.mjs';
+import {buildHelp, endHelp, filesHelp} from '../src/messages.mjs';
+import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 
@@ -49,8 +50,8 @@ async function stepped(engine) {
 }
 
 async function check(engine, fix, source) {
-  const build = await engine.build({source});
-  if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? buildHelp(source, build).text,
+  const build = await engine.build(program(source)), files = split(source);
+  if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
   const results = await engine.trials(trials(fix));
   return {...verdict(fix, source, results), first: results[0]};
@@ -58,13 +59,16 @@ async function check(engine, fix, source) {
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
   const engine = await open(folder);
-  for (const unit of units) {
+  // RISCV_ONLY=word runs only the pages whose key holds that word, to check a chapter quickly.
+  for (const unit of units.filter(({key}) => !process.env.RISCV_ONLY || key.includes(process.env.RISCV_ONLY))) {
     const known = ATTEMPTS[unit.key];
     assert.ok(known, `${unit.key} has no attempts`);
     if (unit.program) {
       const examples = [{name: 'as given', change: [], ...known.example}, ...known.tries.map(item => ({name: `Try it: ${label(item.change)}`, ...item}))];
       for (const item of examples) await t.test(`${unit.key} example, ${item.name}`, async () => {
-        const build = await engine.build({source: apply(unit.program, item.change)});
+        const build = await engine.build(program(apply(unit.program, item.change)));
+        // A lesson may ask whether its program builds at all. Then the example names the stage that stops.
+        if (item.build) { assert.equal(build.stage, item.build, build.out); note(unit.key, 'example', item.name, `does not build: ${build.messages[0]?.text}`); return; }
         assert.ok(build.ok, build.out);
         assert.deepEqual(build.messages, [], 'no warnings');
         const ran = await engine.run({});
@@ -84,7 +88,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       assert.equal(result.phase === 'crash', Boolean(fault.crash));
       if (result.first) matches(result.first, fault);
       if (fault.help) {
-        await engine.build({source: unit.fix.program});
+        await engine.build(program(unit.fix.program));
         const {text} = endHelp(await engine.run({}));
         assert.ok(text.includes(fault.help), text);
       }

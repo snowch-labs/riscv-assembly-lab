@@ -104,3 +104,14 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 @media(min-width:48rem){.project-bench{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.project-bench>[data-done]{grid-column:1/-1}}
 /* A phone shows a whole line of the program in print that stays large. */
 @media(max-width:30rem){.project-steps{--code-fit:21.5}}
+/* A program of several files: a tab for each file above the editor. The chosen tab has the
+   editor's own colour and joins it. A small orange dot marks a file with a fault. */
+.file-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:.6rem 0 0}
+.bar>.file-tabs{align-self:flex-end;margin-bottom:-.5rem;order:1;flex:1 1 100%}
+.file-reset[hidden]{display:inline-flex!important;visibility:hidden}
+.file-tab{min-height:44px;min-width:44px;padding:0 .5rem;border:1px solid var(--line);border-bottom:0;border-radius:var(--round-s) var(--round-s) 0 0;background:var(--paper);color:var(--ink);font:15px var(--mono);display:inline-flex;align-items:center;gap:.4rem;cursor:pointer}
+.file-tab[aria-selected=true]{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+.file-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.file-fault{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.file-note{margin:.5rem 0 0}
+@media(max-width:30rem){.lesson-code .file-note{padding-inline:.6rem}}

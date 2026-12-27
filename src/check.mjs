@@ -21,7 +21,8 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
 
 export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
-const code = source => source.replace(/#.*/g, '');
+// The line `#file NAME` above each file of a program stays, so that a hint can name a file.
+const code = source => source.split('\n').map(line => line.startsWith('#file ') ? line : line.replace(/#.*/, '')).join('\n');
 // A register that should hold the changed number at the end may get it from another one, so
 // the page also changes the number wherever it is first seen. If the number should move
 // somewhere else, only its own register counts: two numbers typed the other way round

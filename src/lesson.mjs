@@ -10,10 +10,11 @@ import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
+import {where} from './files.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, focus} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, inspect, focus} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -173,7 +174,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, focus, fix, on: {
+  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, focus, fix, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
       through = false;
@@ -184,17 +185,22 @@ function mount() {
     edited() { save(true); draw(); steps?.render(); steps?.reserve(0, true); },
     // Where the other hints are, and in view: the program and its marked line are below it.
     buildFailed(source, reply, help) {
-      if (!fixing()) return false;
-      feedback($('fix-feedback'), false, lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
+      if (!fixing()) {
+        // A lesson can ask whether the program builds at all.
+        if (asGiven() && question?.until === 'build') answered(reply.stage === 'link' ? 'The files could not be joined' : 'The program did not build');
+        return false;
+      }
+      feedback($('fix-feedback'), false, help.file && help.line ? `Look at ${where(help.line, help.file)}.` : lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
       $('fix-feedback').hidden = false;
       miss(source);
       return true;
     },
-    stepped({ran, line, live}) {
+    stepped({ran, line, live, ranFile, file}) {
       if (!isLesson) return;
-      // A line can take more than one step. The answer comes when all of it has run.
-      const last = typeof question.until === 'number' ? question.until : question.line;
-      if (live && asGiven() && !['end', 'crash'].includes(question.until) && (!last || (ran === last && line !== ran))) answered(`Line ${ran} has run`);
+      // A line can take more than one step. The answer comes when all of it has run. In a program of
+      // several files the question names its file.
+      const last = typeof question.until === 'number' ? question.until : question.line, there = !question.file || ranFile === question.file;
+      if (live && asGiven() && !['end', 'crash', 'build'].includes(question.until) && (!last || (there && ran === last && (line !== ran || file !== ranFile)))) answered(`${where(ran, question.file).replace('l', 'L')} has run`);
     },
     async ended(result, ask) {
       through = result.ran !== undefined;

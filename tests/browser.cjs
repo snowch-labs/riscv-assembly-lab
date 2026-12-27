@@ -26,6 +26,10 @@ async function check(name, task) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try { await task(); console.log(`ok   ${name}`); } catch (error) { failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`); }
 }
+// The editor of a program of several files shows one file. Its value in the page is the whole program, with a
+// line #file before each file. Playwright reads and fills the field from a world of its own, which sees one file.
+const code = page => page.evaluate(() => document.querySelector('[data-code]').value);
+const write = (page, text) => page.evaluate(text => { const field = document.querySelector('[data-code]'); field.focus(); field.value = text; field.dispatchEvent(new Event('input', {bubbles: true})); }, text);
 const contrast = () => {
   const parse = text => (text.match(/[\d.]+/g) ?? []).map(Number), found = [];
   const light = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
@@ -464,7 +468,7 @@ const layout = () => {
         await next(page, 'why');
         await next(page, 'fix');
         await is(page, 'fix', 'Run and check');
-        assert.equal(await page.inputValue('[data-code]'), unit.fix.program);
+        assert.equal(await code(page), unit.fix.program);
       }
       await press(page, 'run');
       const complaint = await text(page, 'fix-feedback');
@@ -475,7 +479,7 @@ const layout = () => {
       assert.equal(await page.locator('[data-done]').isVisible(), false);
       if (unit.question) await is(page, 'fix', 'Run and check');
       const source = mend(unit.fix.program, ATTEMPTS[unit.key].right[0]);
-      await page.fill('[data-code]', source);
+      await write(page, source);
       await press(page, 'run');
       await page.waitForSelector('[data-done]:not([hidden])');
       assert.ok((await text(page, 'fix-feedback')).includes(plainText(unit.fix.pass)));
@@ -487,7 +491,7 @@ const layout = () => {
       if (unit.question) { assert.match(await main(page), /^Next: /); assert.ok(await inView(page, '[data-done] a')); assert.ok(await inView(page, '[data-fix-feedback]')); }
       // A reload brings the work, the step and the done mark back.
       await go(`${unit.key}/`);
-      assert.equal(await page.inputValue('[data-code]'), source);
+      assert.equal(await code(page), source);
       assert.ok(await page.locator('[data-done]').isVisible());
       if (unit.question) assert.match(await main(page), /^Next: /);
       await go('');
@@ -496,7 +500,7 @@ const layout = () => {
       await go(`${unit.key}/`);
       await page.click(`text=Start this ${unit.question ? 'lesson' : 'task'} again`);
       await rest(page);
-      assert.equal(await page.inputValue('[data-code]'), unit.question ? unit.program : unit.fix.program);
+      assert.equal(await code(page), unit.question ? unit.program : unit.fix.program);
       if (unit.question) await is(page, 'read', 'Skip the guess');
       await go('');
       assert.equal(await homeCount(page, unit.key), 0);
@@ -583,7 +587,7 @@ const layout = () => {
         }
         await stays('Show the answer', '[data-answer] button');
         assert.ok(await page.evaluate(() => { const box = document.activeElement.getBoundingClientRect(); return box.top >= -1 && (box.bottom <= innerHeight + 1 || box.top <= 1); }), 'the answer is in view');
-        await page.fill('[data-code]', mend(unit.fix.program, ATTEMPTS[unit.key].right[0]));
+        await write(page, mend(unit.fix.program, ATTEMPTS[unit.key].right[0]));
         await stays('a right check', '[data-run]');
         assert.ok(await page.locator('[data-done]').isVisible(), `${unit.key} is fixed`);
         assert.deepEqual(errors, []);
@@ -648,7 +652,7 @@ const layout = () => {
       // A look at the program to mend keeps the place, unless that one ran.
       await openStep(page, 'fix');
       await is(page, 'fix', 'Run and check');
-      assert.equal(await page.inputValue('[data-code]'), given.fix.program);
+      assert.equal(await code(page), given.fix.program);
       await openStep(page, 'run');
       assert.match(await text(page, 'status'), /^Line 6 ran/);
       await openStep(page, 'fix'); await press(page, 'run');
@@ -672,7 +676,7 @@ const layout = () => {
         assert.equal(await GOAL.isVisible(), false);
         assert.equal(await page.locator('[data-code]').isVisible(), wide);
       });
-      assert.equal(await page.inputValue('[data-code]'), given.fix.program);
+      assert.equal(await code(page), given.fix.program);
       await is(page, 'fix', 'Run and check');
       await during('run', async () => {
         await openStep(page, 'read');
@@ -680,7 +684,7 @@ const layout = () => {
         assert.equal(await page.locator('.lesson-question').isVisible(), false);
         assert.equal((await results(page))[3], 'Still running');
       });
-      assert.equal(await page.inputValue('[data-code]'), given.program);
+      assert.equal(await code(page), given.program);
       // The same question again.
       await openStep(page, 'why');
       await is(page, 'why', 'Next: fix a program');
@@ -688,7 +692,7 @@ const layout = () => {
       await is(page, 'read', 'Skip the guess');
       // A changed program does not answer the question. Reset example leads back.
       const mine = given.program.replace('x0, 4', 'x0, 9');
-      await page.fill('[data-code]', mine);
+      await write(page, mine);
       await openStep(page, 'why');
       await is(page, 'why', 'Go to step 2: Reset and run the program', 'You have changed the program. The question is about the program as given.');
       await page.click('.step-need button:visible'); await rest(page);
@@ -696,19 +700,19 @@ const layout = () => {
       await press(page, 'run'); await rest(page);
       await is(page, 'run', 'Reset example', 'The last run was of your changed program. The question is about the program as given.');
       if (width !== 320) assert.ok(await inView(page, '[data-step=run] .step-need button'));
-      await page.fill('[data-code]', mine.replace('addi t1', 'adi t1'));
+      await write(page, mine.replace('addi t1', 'adi t1'));
       await press(page, 'run'); await rest(page);
       assert.match(await text(page, 'problem'), /Look at line 6/);
       await is(page, 'run', 'Step');
       assert.ok(await page.locator('[data-code]').isVisible());
-      await page.fill('[data-code]', mine); await press(page, 'run');
+      await write(page, mine); await press(page, 'run');
       accept = false; await page.click('.step-need button:visible');
-      assert.equal(await page.inputValue('[data-code]'), mine, 'Reset asks first');
+      assert.equal(await code(page), mine, 'Reset asks first');
       accept = true; await page.click('.step-need button:visible'); await rest(page);
-      assert.equal(await page.inputValue('[data-code]'), given.program);
+      assert.equal(await code(page), given.program);
       await is(page, 'run', 'Step');
       // An endless program that the learner stopped.
-      await page.fill('[data-code]', given.program.replace('    # End', 'again:\n    j again\n    # End'));
+      await write(page, given.program.replace('    # End', 'again:\n    j again\n    # End'));
       await page.click('[data-run]'); await page.waitForSelector('[data-stop]:visible');
       await page.click('[data-stop]'); await settled(page);
       assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program/);
@@ -751,13 +755,13 @@ const layout = () => {
         assert.equal(await named(), title);
         assert.ok(await page.evaluate(() => document.activeElement.matches('[data-goal]')));
         assert.ok(await inView(page, '[data-goal] h2'));
-        assert.equal(await page.inputValue('[data-code]'), fix.program);
+        assert.equal(await code(page), fix.program);
         await onlyMain('Run and check');
         await press(page, 'run');
         assert.ok((await text(page, 'fix-feedback')).includes(plainText(ATTEMPTS[id].fault.hint)), id);
         assert.ok(await inView(page, '[data-fix-feedback]') && await inView(page, '[data-run]'), 'the hint and the buttons are in view');
         await onlyMain('Run and check');
-        await page.fill('[data-code]', mend(fix.program, ATTEMPTS[id].right[0]));
+        await write(page, mend(fix.program, ATTEMPTS[id].right[0]));
         assert.equal(await page.locator('[data-fix-feedback]').isVisible(), false);
         await press(page, 'run');
         assert.ok((await text(page, 'fix-feedback')).includes(plainText(fix.pass)), id);
@@ -767,14 +771,14 @@ const layout = () => {
         assert.equal(await page.locator(`[data-challenge="${id}"] [data-state]`).innerText(), 'Done');
         await page.click('[data-next]');
       }
-      assert.equal(await page.inputValue('[data-code]'), PLAY.blank);
+      assert.equal(await code(page), PLAY.blank);
       assert.equal(await page.locator('[data-goal]').isVisible(), false);
       // A challenge opens again as the learner left it, and Reset puts it back.
       page.once('dialog', dialog => dialog.accept());
       await page.click('[data-challenge="play.bill"] button');
-      assert.match(await page.inputValue('[data-code]'), /add t2, t0, t1/);
+      assert.match(await code(page), /add t2, t0, t1/);
       await page.click('[data-reset]');
-      assert.equal(await page.inputValue('[data-code]'), PLAY.challenges[1].fix.program);
+      assert.equal(await code(page), PLAY.challenges[1].fix.program);
       assert.equal((await mine()).length, 5);
       assert.deepEqual(errors, []);
       await context.close();
@@ -788,7 +792,7 @@ const layout = () => {
       for (let i = 0; i < 50 && !tries; i++) await page.waitForTimeout(100);
       assert.equal(tries, 1, 'the page opens its frame early');
       down = false;
-      await page.fill('[data-code]', PLAY.blank.replace('# Your code here', 'li t0, 7'));
+      await write(page, PLAY.blank.replace('# Your code here', 'li t0, 7'));
       const begin = Date.now();
       await press(page, 'run');
       const took = Date.now() - begin;
@@ -805,12 +809,12 @@ const layout = () => {
       let accept = false;
       page.on('dialog', dialog => accept ? dialog.accept() : dialog.dismiss());
       await go('playground/');
-      assert.equal(await page.inputValue('[data-code]'), PLAY.blank);
+      assert.equal(await code(page), PLAY.blank);
       const names = () => page.locator('[data-registers] dt').allInnerTexts();
       assert.deepEqual(await names(), ['a0', 'a7']);
       await onlyMain('Run');
       const own = PLAY.blank.replace('# Your code here', '# t6 is only named here\n    li s1, 41\n    addi x6, s1, 1');
-      await page.fill('[data-code]', own);
+      await write(page, own);
       // The first line stays in view when the cursor is at the end.
       await page.focus('[data-code]'); await page.keyboard.press('Control+End');
       assert.equal(await page.locator('[data-code]').evaluate(node => node.scrollTop), 0);
@@ -837,18 +841,18 @@ const layout = () => {
       assert.equal(require('node:fs').readFileSync(await saving.path(), 'utf8'), own);
       // A second program, and a name that is taken.
       await page.click('[data-new]');
-      assert.equal(await page.inputValue('[data-code]'), PLAY.blank);
+      assert.equal(await code(page), PLAY.blank);
       await page.click('[data-new]');
       assert.equal((await mine()).length, 2, 'an untouched blank program is new enough');
       await page.click('[data-rename]'); await page.fill('[data-name]', 'Forty two'); await page.keyboard.press('Enter');
       assert.equal(await named(), 'Forty two (2)');
       await page.selectOption('[data-programs]', {label: 'Forty two'});
-      assert.equal(await page.inputValue('[data-code]'), own);
+      assert.equal(await code(page), own);
       await go('playground/');
       assert.equal(await named(), 'Forty two');
-      assert.equal(await page.inputValue('[data-code]'), own);
+      assert.equal(await code(page), own);
       // An endless program, stopped. The program in the editor cannot change under it.
-      await page.fill('[data-code]', own.replace('# t6 is', 'again: j again # t6 is'));
+      await write(page, own.replace('# t6 is', 'again: j again # t6 is'));
       await page.click('[data-run]'); await page.waitForSelector('[data-stop]:visible');
       await page.selectOption('[data-programs]', {label: 'Forty two (2)'});
       assert.equal(await named(), 'Forty two');
@@ -859,27 +863,27 @@ const layout = () => {
       accept = true; await page.click('[data-delete]');
       assert.equal(await named(), 'Forty two (2)');
       await page.click('[data-delete]');
-      assert.equal(await page.inputValue('[data-code]'), PLAY.blank);
+      assert.equal(await code(page), PLAY.blank);
       assert.deepEqual(errors, []);
       await context.close();
     });
     for (const unit of units) await check(`${unit.id}: Open in playground takes the program along, and the lesson stays as it was`, async () => {
       const {page, context, errors, go, mine, named} = await play(390);
       await go(`${unit.key}/`);
-      const source = `${await page.inputValue('[data-code]')}    # 50% & "mine" + \u00e9 #2\n`, kept = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key]) => key.startsWith('riscv-assembly:lesson:')).sort()));
-      await page.fill('[data-code]', source);
+      const source = `${await code(page)}    # 50% & "mine" + \u00e9 #2\n`, kept = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key]) => key.startsWith('riscv-assembly:lesson:')).sort()));
+      await write(page, source);
       const before = await kept();
       assert.ok(before.length > 20);
       await page.click('[data-to-playground]'); await page.waitForSelector('[data-playground][data-ready]');
-      assert.equal(await page.inputValue('[data-code]'), source);
+      assert.equal(await code(page), source);
       assert.equal(new URL(page.url()).hash, '');
-      await page.fill('[data-code]', `${source}# changed here\n`);
+      await write(page, `${source}# changed here\n`);
       await page.reload(); await page.waitForSelector('[data-playground][data-ready]');
       assert.equal((await mine()).length, 1, 'a reload does not bring it again');
-      assert.equal(await page.inputValue('[data-code]'), `${source}# changed here\n`);
+      assert.equal(await code(page), `${source}# changed here\n`);
       assert.equal(await kept(), before);
       await page.click('[data-back] a'); await page.waitForSelector('article[data-ready]');
-      assert.equal(await page.inputValue('[data-code]'), source);
+      assert.equal(await code(page), source);
       await page.click('[data-to-playground]'); await page.waitForSelector('[data-playground][data-ready]');
       assert.match(await named(), / \(2\)$/, 'the first copy is not written over');
       assert.equal((await mine()).length, 2);
@@ -921,29 +925,29 @@ const layout = () => {
       await go('playground/');
       const other = await context.newPage();
       await other.goto(`${live}playground/`); await other.waitForSelector('[data-playground][data-ready]');
-      await page.fill('[data-code]', `${PLAY.blank}# one\n`);
+      await write(page, `${PLAY.blank}# one\n`);
       await other.fill('[data-code]', `${PLAY.blank}# two\n`);
-      await page.fill('[data-code]', `${PLAY.blank}# one more\n`);
+      await write(page, `${PLAY.blank}# one more\n`);
       assert.deepEqual((await mine()).map(item => item.source.split('\n').at(-2)).sort(), ['# one more', '# two']);
       // The same program in both tabs. One follows the other, and a change that it has not seen is kept beside its own.
       await other.addInitScript(() => addEventListener('storage', event => { if (window.deaf) event.stopImmediatePropagation(); }));
       await other.goto(`${live}playground/`); await other.waitForSelector('[data-playground][data-ready]');
-      await page.fill('[data-code]', `${PLAY.blank}# three\n`);
+      await write(page, `${PLAY.blank}# three\n`);
       await other.waitForFunction(() => /# three/.test(document.querySelector('[data-code]').value));
       assert.match(await text(other, 'storage'), /^You changed this program in another tab/);
       await other.evaluate(() => { window.deaf = true; });
-      await page.fill('[data-code]', `${PLAY.blank}# four\n`);
+      await write(page, `${PLAY.blank}# four\n`);
       await other.waitForFunction(() => /# four/.test(localStorage.getItem('riscv-assembly:playground')));
       await other.fill('[data-code]', `${PLAY.blank}# five\n`);
       assert.deepEqual((await mine()).map(item => item.source.split('\n').at(-2)).sort(), ['# five', '# four', '# two']);
       assert.equal(new Set((await mine()).map(item => item.name)).size, 3);
       await page.evaluate(() => { Storage.prototype.setItem = () => { throw Error('full'); }; });
-      await page.fill('[data-code]', `${PLAY.blank}# lost\n`);
+      await write(page, `${PLAY.blank}# lost\n`);
       assert.match(await text(page, 'storage'), /does not keep your programs/);
       const asked = page.waitForEvent('dialog').then(dialog => { const words = dialog.message(); return dialog.dismiss().then(() => words); });
       await page.click('[data-new]');
       assert.match(await asked, /lose your changes/);
-      assert.match(await page.inputValue('[data-code]'), /# lost/);
+      assert.match(await code(page), /# lost/);
       const leaving = page.waitForEvent('dialog').then(dialog => dialog.accept().then(() => dialog.type()));
       await page.reload();
       assert.equal(await leaving, 'beforeunload');
@@ -975,8 +979,8 @@ const layout = () => {
         await page.click('[data-rename]'); await looks('rename'); await page.keyboard.press('Enter');
         await page.click('[data-challenge="play.bill"] button'); await press(page, 'step-button'); await looks('step');
         await press(page, 'run'); await looks('wrong');
-        await page.fill('[data-code]', PLAY.challenges[1].fix.program.replace('add t1', 'adn t1')); await press(page, 'run'); await looks('not built');
-        await page.fill('[data-code]', mend(PLAY.challenges[1].fix.program, ATTEMPTS['play.bill'].right[0])); await press(page, 'run'); await looks('right');
+        await write(page, PLAY.challenges[1].fix.program.replace('add t1', 'adn t1')); await press(page, 'run'); await looks('not built');
+        await write(page, mend(PLAY.challenges[1].fix.program, ATTEMPTS['play.bill'].right[0])); await press(page, 'run'); await looks('right');
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await looks('large', true);
         await context.close();
       }
@@ -994,8 +998,8 @@ const layout = () => {
               await press(page, 'run');
               // At the first width three wrong tries bring the link. The answer stays from then on.
               if (width === WIDTHS[0]) {
-                const given = await page.inputValue('[data-code]');
-                for (const wrong of ['li t1, 21', 'li t1, 22', 'lo t1, 20']) { await page.fill('[data-code]', given.replace('addi t1, t0, 20', wrong)); await press(page, 'run'); }
+                const given = await code(page);
+                for (const wrong of ['li t1, 21', 'li t1, 22', 'lo t1, 20']) { await write(page, given.replace('addi t1, t0, 20', wrong)); await press(page, 'run'); }
                 assert.deepEqual([(await page.evaluate(layout)).small, await page.evaluate(contrast)], [[], []], `Show the answer at ${width}`);
                 await page.click('[data-answer] button');
               }
@@ -1057,8 +1061,8 @@ const layout = () => {
       const {page, context, errors, go} = await open(live), goal = 'Hi\nBye';
       await go('first-programs/first-program/'); await openStep(page, 'fix');
       assert.equal(await page.locator('[data-fix-goal] pre').innerText(), goal);
-      const given = await page.inputValue('[data-code]'), told = page.locator('[data-fix-feedback]');
-      const say = async words => { await page.fill('[data-code]', given.replace('Hi Bye', () => words)); await press(page, 'run'); return told.innerText(); };
+      const given = await code(page), told = page.locator('[data-fix-feedback]');
+      const say = async words => { await write(page, given.replace('Hi Bye', () => words)); await press(page, 'run'); return told.innerText(); };
       // What a learner typed who read the word in the old goal as part of the text.
       assert.match(await say('Hi and Bye'), /word and should not show.*Which word should have/);
       assert.equal(await told.locator('pre').count(), 0);
@@ -1076,8 +1080,8 @@ const layout = () => {
       const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
       const seen = async () => [await link.isVisible(), await answer.isVisible()];
       await go('first-programs/add/'); await openStep(page, 'fix');
-      const given = await page.inputValue('[data-code]');
-      const say = async line => { await page.fill('[data-code]', given.replace('add t1, t2, t0', line)); await press(page, 'run'); };
+      const given = await code(page);
+      const say = async line => { await write(page, given.replace('add t1, t2, t0', line)); await press(page, 'run'); };
       // The program as it was given is no try, and neither is the same program once more.
       await press(page, 'run'); await press(page, 'run');
       await say('add t2, t0, t1'); await press(page, 'run');
@@ -1094,7 +1098,7 @@ const layout = () => {
       assert.equal(await page.evaluate(() => document.activeElement.className), 'answer');
       assert.ok(await inView(page, '.answer pre'));
       assert.match(await answer.innerText(), /^In the program you were given, line 7 should be:\s+add t0, t1, t2\s+The register that gets the sum stands first/);
-      assert.match(await page.inputValue('[data-code]'), /add t0, t1, t1/);
+      assert.match(await code(page), /add t0, t1, t1/);
       assert.equal(await page.locator('[data-done]').isVisible(), false);
       await go('first-programs/add/');
       assert.deepEqual(await seen(), [false, true], 'the answer stays');
@@ -1119,7 +1123,7 @@ const layout = () => {
       for (const unit of units.filter(unit => !unit.question && unit.answer)) {
         await go(`${unit.key}/`);
         // An answer that is only a part of the program leaves the given program to step through.
-        if (unit.answer.includes('_start:')) await page.fill('[data-code]', unit.answer);
+        if (unit.answer.includes('_start:')) await write(page, unit.answer);
         await press(page, 'step-button'); await press(page, 'step-button');
         assert.match(await text(page, 'status'), /^Line \d+ ran\./, unit.key + ': ' + await text(page, 'status'));
         assert.doesNotMatch(await page.locator('main').innerText(), /Something went wrong/, unit.key + ': ' + await text(page, 'status'));
@@ -1132,14 +1136,14 @@ const layout = () => {
       page.on('dialog', dialog => dialog.accept());
       const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
       const three = async mark => {
-        const given = await page.inputValue('[data-code]');
+        const given = await code(page);
         for (const line of ['nop', 'nope', 'li t5, 1']) {
           assert.equal(await link.isVisible(), false);
-          await page.fill('[data-code]', given.replace(mark, line)); await press(page, 'run');
+          await write(page, given.replace(mark, line)); await press(page, 'run');
         }
         await link.click();
         // A page whose program needs mending shows the lines that change, and any other page a whole program.
-        assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+\.(text|data)\n/);
+        assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
@@ -1156,7 +1160,7 @@ const layout = () => {
       assert.ok(await answer.isVisible());
       await go('playground/');
       assert.ok(await answer.isVisible());
-      await page.fill('[data-code]', (await answer.locator('pre').innerText()) + '\n'); await press(page, 'run');
+      await write(page, (await answer.locator('pre').innerText()) + '\n'); await press(page, 'run');
       assert.match(await text(page, 'fix-feedback'), /The numbers changed places/);
       assert.deepEqual(errors, []);
       await context.close();
@@ -1193,20 +1197,20 @@ const layout = () => {
       };
       await go('first-programs/end/'); await openStep(page, 'run'); await past(11);
       // In step 4 too, when the learner has taken the request away.
-      await openStep(page, 'fix'); await page.fill('[data-code]', chapter.lessons.at(-1).program); await past(11);
+      await openStep(page, 'fix'); await write(page, chapter.lessons.at(-1).program); await past(11);
       assert.deepEqual(errors, []);
       await context.close();
     });
     await check('an endless program ends by itself, and the page works again', async () => {
       const {page, context, go} = await open(live), given = chapter.lessons[1];
       await go('first-programs/stepping/');
-      await page.fill('[data-code]', given.program.replace('    # End', 'again:\n    j again\n    # End'));
+      await write(page, given.program.replace('    # End', 'again:\n    j again\n    # End'));
       await openStep(page, 'run');
       await page.click('[data-run]');
       await page.waitForFunction(() => document.querySelector('[data-status]').textContent === 'Running.');
       await settled(page);
       assert.match(await text(page, 'problem'), /still running after 5 seconds/);
-      await page.fill('[data-code]', given.program);
+      await write(page, given.program);
       await press(page, 'run');
       assert.match(await text(page, 'status'), /ran to its end/);
       await context.close();
@@ -1236,12 +1240,12 @@ const layout = () => {
         const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('riscv-assembly:lesson:first-programs/stepping')));
         assert.deepEqual([kept.done, kept.fix, kept.choice], [true, right, '7']);
         await openStep(page, 'fix');
-        assert.equal(await page.inputValue('[data-code]'), right);
+        assert.equal(await code(page), right);
         assert.ok(await page.locator('[data-done]').isVisible());
         // Both change the same program. What this page's learner typed stays.
         await other.fill('[data-code]', `${right}# there\n`);
-        await page.fill('[data-code]', `${right}# here\n`);
-        assert.match(await page.inputValue('[data-code]'), /# here/);
+        await write(page, `${right}# here\n`);
+        assert.match(await code(page), /# here/);
         // Start again in one tab starts the other one again too, when nothing was changed there.
         other.on('dialog', dialog => dialog.accept());
         await other.bringToFront(); await other.click('text=Start this lesson again');
@@ -1264,14 +1268,14 @@ const layout = () => {
       for (const high of ['27.5px', '40px', '']) { await page.evaluate(high => { document.querySelector('.editor').style.lineHeight = high; }, high); await bar(7); }
       const cell = name => page.locator('.register', {hasText: new RegExp(`^${name}`)}).innerText();
       assert.match(await cell('t1'), /4\s*was 0/);
-      await page.fill('[data-code]', given.replace('addi t2, t1, 1', 'addi t1, t1, 1'));
+      await write(page, given.replace('addi t2, t1, 1', 'addi t1, t1, 1'));
       assert.ok(await page.locator('article.is-stale').count(), 'the numbers are of the program before the change');
       assert.equal(await text(page, 'status'), 'You have changed the program. Run it to see what it does now.');
       for (let i = 0; i < 3; i++) await press(page, 'step-button');
       assert.equal(await page.locator('article.is-stale').count(), 0);
       assert.match(await cell('t1'), /5\s*was 4/);
       assert.ok(!/was/.test(await cell('t0')), 'only the register that changed says what it was');
-      await page.fill('[data-code]', given.replace('addi t1, x0, 4', 'addi t1 x0, 4'));
+      await write(page, given.replace('addi t1, x0, 4', 'addi t1 x0, 4'));
       await page.focus('[data-code]'); await page.keyboard.press('Control+End');
       await press(page, 'run'); await rest(page); await bar(6);
       assert.match(await text(page, 'problem'), /^Look at line 6\./);
@@ -1280,7 +1284,7 @@ const layout = () => {
     await check('Stop shows on the first run of a page, while the machine is busy with an endless program', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
-      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await write(page, chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
       await openStep(page, 'run');
       await page.click('[data-run]');
       // A fast start is over before the page says that it is getting ready.
@@ -1311,8 +1315,8 @@ const layout = () => {
         assert.deepEqual(steps, ['69888 | price | 250 | t0', '69888 | price | 250 | t0']);
         assert.match(await text(page, 'status'), /^Line 9 ran\. Now t1 holds 250\./);
         // Another program: two numbers, one of them stored, with a register inside a row.
-        const source = await page.inputValue('[data-code]');
-        await page.fill('[data-code]', source.replace('.dword 250', '.dword 250, -3').replace('ld t1, 0(t0)', 'addi t1, t0, 13\n    sd x0, 0(t0)'));
+        const source = await code(page);
+        await write(page, source.replace('.dword 250', '.dword 250, -3').replace('ld t1, 0(t0)', 'addi t1, t0, 13\n    sd x0, 0(t0)'));
         assert.ok(await page.locator('.is-stale [data-memory]').isVisible(), 'the old table stays, and looks old');
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.deepEqual((await rows()).map(row => row.replace(/\d{5}/g, 'N')), ['N | price | 0 was 250 | t0', 'N |  | -3 | t1 at N']);
@@ -1323,7 +1327,7 @@ const layout = () => {
         await press(page, 'run');
         assert.deepEqual((await rows()).map(row => row.split('|')[2].trim()), ['0', '-3'], 'after a whole run');
         // A program without a number in memory has no table, and a Reset takes the table away.
-        await page.fill('[data-code]', source.replace(/^[^]*(?=\.text)/, '').replace(/ {4}la.*\n {4}ld.*\n/, '')); await press(page, 'run');
+        await write(page, source.replace(/^[^]*(?=\.text)/, '').replace(/ {4}la.*\n {4}ld.*\n/, '')); await press(page, 'run');
         assert.equal(await shows(), false);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.deepEqual(errors, []);
@@ -1342,7 +1346,7 @@ const layout = () => {
         assert.deepEqual(await rows(), ['word | 83 was 72 | S | t0', '| 97 | a |', '| 110 | n |', '| 100 | d |', '| 0 |  |']);
         assert.match(await text(page, 'status'), /^Line 10 ran\. Now memory at word holds 83, the letter S\. (?:Next is line|Then lines \d+ to \d+ ended)/);
         assert.ok(await wide());
-        await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('sb t1', 'sd t1'));
+        await write(page, (await code(page)).replace('sb t1', 'sd t1'));
         for (let i = 0; i < 3; i++) await press(page, 'step-button');
         assert.match(await text(page, 'status'), /^Line 10 ran\. Now 4 rows of the Memory table have changed\. (?:Next is line|Then lines \d+ to \d+ ended)/);
         await go('text/parts/'); await tryOut(page); await press(page, 'step-button');
@@ -1382,10 +1386,10 @@ const layout = () => {
         assert.deepEqual(look, {same: true, line: '5', fits: true, page: true, heads: true, stop: -1});
         await press(page, 'run');
         assert.ok((await rows()).every(row => !row.includes('Next')), 'nothing is next after the end');
-        await page.fill('[data-code]', (await page.inputValue('[data-code]')).replace('22', '23'));
+        await write(page, (await code(page)).replace('22', '23'));
         assert.ok(await page.locator('.is-stale [data-instructions]').isVisible(), 'the old table stays, and looks old');
         // A line that is built as two instructions has two rows, and the widest line still fits.
-        await page.fill('[data-code]', '.data\nlong_name:\n    .dword 5\n.text\n.globl _start\n_start:\n    la t0, long_name\n    addiw t2, t1, -2048\n    ld t1, -2048(t0)\n    beq t1, x0, long_label\nlong_label:\n    .word 0\n');
+        await write(page, '.data\nlong_name:\n    .dword 5\n.text\n.globl _start\n_start:\n    la t0, long_name\n    addiw t2, t1, -2048\n    ld t1, -2048(t0)\n    beq t1, x0, long_label\nlong_label:\n    .word 0\n');
         await press(page, 'step-button');
         const all = await rows();
         assert.equal(all.length, 6);
@@ -1427,7 +1431,7 @@ const layout = () => {
         const status = () => page.locator('[data-status]').innerText();
         const rows = () => page.$$eval('[data-rounds] tr', nodes => nodes.map(node => [...node.cells].map(cell => cell.textContent).join(' ')));
         const next = async (button = 'round') => { await page.click(`[data-${button}]`); await settled(page); };
-        const change = async (from, to) => { const source = await page.inputValue('[data-code]'); assert.ok(source.includes(from)); await page.fill('[data-code]', source.replace(from, to)); };
+        const change = async (from, to) => { const source = await code(page); assert.ok(source.includes(from)); await write(page, source.replace(from, to)); };
         await go('decisions/loop/'); await tryOut(page);
         assert.deepEqual(await shown(), ['Run', 'Step', 'Next round']);
         await next();
@@ -1484,7 +1488,7 @@ const layout = () => {
         const press = async button => { await page.click(`[data-${button}]`); await settled(page); };
         const heads = () => page.locator('[data-rounds] tr').first().locator('th').allInnerTexts();
         await go('playground/');
-        await page.fill('[data-code]', nested);
+        await write(page, nested);
         await press('round'); assert.match(await status(), /^Round 1 of the loop at line 5 begins\./);
         // a0 and a7 are not in the loop.
         assert.deepEqual(await heads(), ['Round', 't0', 't1', 't2']);
@@ -1497,7 +1501,7 @@ const layout = () => {
         await press('leave'); assert.match(await status(), /^The loop at line 5 has ended\. Next is line 12/);
         assert.equal(await title(), 'Each time line 5 was next');
         // Seven registers with large numbers: each stays in one line, and the box scrolls, not the page.
-        await page.fill('[data-code]', `.globl _start\n_start:\n    li t0, -1\nloop:\n${[1, 2, 3, 4, 5, 6].map(n => `    srli t${n}, t0, ${n}\n    xor t${n}, t${n}, t0\n`).join('')}    j loop\n${END}`);
+        await write(page, `.globl _start\n_start:\n    li t0, -1\nloop:\n${[1, 2, 3, 4, 5, 6].map(n => `    srli t${n}, t0, ${n}\n    xor t${n}, t${n}, t0\n`).join('')}    j loop\n${END}`);
         await press('round'); await press('round');
         const table = await page.evaluate(() => {
           const box = document.querySelector('.rounds-box');
@@ -1511,18 +1515,18 @@ const layout = () => {
         assert.deepEqual({...table, lines: 0}, {lines: 0, page: true, stays: true, scrolls: true, stop: 0, role: 'region', label: 'Each time line 5 was next', rows: 2, name: 'Each time line 5 was next'});
         if (width === 390) {
           // A jump through a register makes a loop that the page does not see.
-          await page.fill('[data-code]', `.globl _start\n_start:\n    la t0, again\nagain:\n    jr t0\nnever:\n    j never\n${END}`);
+          await write(page, `.globl _start\n_start:\n    la t0, again\nagain:\n    jr t0\nnever:\n    j never\n${END}`);
           await press('round');
           assert.match(await status(), /^No new round has begun after 3 seconds\. The program may go on for ever\. Next is line 5/);
           await press('step-button');
           assert.match(await status(), /^Line 5 ran\./);
           // A loop without a register has no table to look at.
-          await page.fill('[data-code]', `.globl _start\n_start:\na:\n    j a\n`);
+          await write(page, `.globl _start\n_start:\na:\n    j a\n`);
           await press('round'); await press('leave');
           assert.match(await status(), /^The loop has not ended after \d+ rounds, and it may never end\. Next is line 4/);
           assert.equal(await page.locator('[data-rounds]').isVisible(), false);
           // Round 1 of a loop at the first instruction begins with the program, with 0 in each register.
-          await page.fill('[data-code]', `.globl _start\n_start:\n    addi t0, t0, 1\n    li t1, 3\n    blt t0, t1, _start\n${END}`);
+          await write(page, `.globl _start\n_start:\n    addi t0, t0, 1\n    li t1, 3\n    blt t0, t1, _start\n${END}`);
           const begun = () => page.locator('[data-rounds] tr').allInnerTexts().then(all => all.slice(1).map(text => text.trim().split(/\s+/).join(' ')));
           await press('step-button');
           assert.match(await status(), /^Line 3 ran\. Now t0 holds 1\. Next is line 4/);
@@ -1534,7 +1538,7 @@ const layout = () => {
           await press('leave'); assert.match(await status(), /^The loop has ended\. Next is line 6/);
           assert.deepEqual(await begun(), ['1 0 0', '2 1 3', '3 2 3']);
           // The outer loop never ends, and the inner one does each time. Leave is about the outer one.
-          await page.fill('[data-code]', `.globl _start\n_start:\n    li t0, 0\nouter:\n    li t1, 2000\ninner:\n    addi t1, t1, -1\n    bnez t1, inner\n    j outer\n`);
+          await write(page, `.globl _start\n_start:\n    li t0, 0\nouter:\n    li t1, 2000\ninner:\n    addi t1, t1, -1\n    bnez t1, inner\n    j outer\n`);
           await press('round'); await press('leave');
           assert.match(await status(), /^The loop at line 5 has not ended after \d+ rounds, and it may never end\./);
           assert.equal(await title(), 'Each time line 5 was next');
@@ -1552,7 +1556,7 @@ const layout = () => {
         MessagePort.prototype.postMessage = function (message, ...rest) { window.running ||= message?.cmd === 'run'; return message?.cmd === 'interrupt' && window.lost < 2 ? void window.lost++ : postMessage.call(this, message, ...rest); };
       });
       await go('first-programs/stepping/');
-      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await write(page, chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
       await openStep(page, 'run');
       await page.click('[data-run]');
       await page.waitForFunction(() => window.running && !document.querySelector('[data-stop]').hidden);
@@ -1587,7 +1591,7 @@ const layout = () => {
       const stopped = async () => { await settled(page); assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program\./); };
       for (const button of ['[data-run]', '[data-step-button]']) {
         // Another text, so that it has to be built.
-        await page.fill('[data-code]', chapter.lessons[1].program.replace('# End', `# End ${button.length}`));
+        await write(page, chapter.lessons[1].program.replace('# End', `# End ${button.length}`));
         await sent();
         await page.evaluate(name => { document.querySelector(name).click(); document.querySelector('[data-stop]').click(); }, button);
         await stopped();
@@ -1788,7 +1792,7 @@ const layout = () => {
       const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}}), {solved} = await import('../src/answer.mjs');
       let asked = [];
       page.on('dialog', dialog => { asked.push(dialog.message()); dialog.accept(); });
-      const at = `${project.key}/`, code = page.locator('[data-code]'), hint = () => text(page, 'fix-feedback'), openSteps = () => page.locator('.project-steps .step-body').evaluateAll(all => all.map(body => !body.hidden));
+      const at = `${project.key}/`, hint = () => text(page, 'fix-feedback'), openSteps = () => page.locator('.project-steps .step-body').evaluateAll(all => all.map(body => !body.hidden));
       const only = i => project.steps.map((_, n) => n === i), marks = () => page.locator('.project-steps > .step').evaluateAll(all => all.map(item => item.classList.contains('is-done')));
       const upTo = i => project.steps.map((_, n) => n < i);
       await go('');
@@ -1799,7 +1803,7 @@ const layout = () => {
       for (const [i, step] of project.steps.entries()) {
         const {fix} = step, wrong = ATTEMPTS[step.key].wrong;
         assert.deepEqual([await openSteps(), await marks()], [only(i), upTo(i)], step.id);
-        assert.equal(await code.inputValue(), fix.program);
+        assert.equal(await code(page), fix.program);
         assert.ok(await page.locator('.project-steps > .step').nth(i).locator('[data-code]').isVisible(), 'the program stands in the step');
         // A help text shows only when the learner asks for it.
         assert.equal(await page.locator('.project-steps > .step').nth(i).locator('details[open]').count(), 0);
@@ -1809,7 +1813,7 @@ const layout = () => {
         // Three wrong programs, and then the answer.
         for (const [n, [change, words]] of wrong.slice(0, 3).entries()) {
           assert.equal(await page.locator('[data-answer] button').isVisible(), false);
-          await code.fill(mend(fix.program, change)); await press(page, 'run');
+          await write(page, mend(fix.program, change)); await press(page, 'run');
           assert.ok((await hint()).includes(plainText(words)), await hint());
           const [card, box] = await Promise.all(['[data-registers-box]', '[data-fix-feedback]'].map(name => page.locator(name).boundingBox()));
           assert.ok(box.y >= card.y + card.height, `the result stands below what the program did, try ${n}`);
@@ -1823,8 +1827,8 @@ const layout = () => {
         asked = [];
         await page.click('[data-reset]');
         assert.deepEqual(asked, ['Bring back your program as it was when this step began?']);
-        assert.equal(await code.inputValue(), fix.program);
-        await code.fill(solved(fix));
+        assert.equal(await code(page), fix.program);
+        await write(page, solved(fix));
         // Step goes through the program and does not count as the check.
         await press(page, 'step-button');
         assert.equal(await page.locator('[data-fix-feedback]').isVisible(), false);
@@ -1835,7 +1839,7 @@ const layout = () => {
         await go(at);
         assert.deepEqual([await openSteps(), await marks()], [only(i), upTo(i + 1)]);
         assert.ok((await hint()).includes(plainText(fix.pass)));
-        await code.fill(fix.program); await press(page, 'run');
+        await write(page, fix.program); await press(page, 'run');
         assert.match(await hint(), new RegExp(`^Step ${i + 1} is done, but this program does not pass its check`));
         assert.deepEqual(await marks(), upTo(i + 1));
         const last = i === project.steps.length - 1;
@@ -1843,11 +1847,11 @@ const layout = () => {
         // Undo brings back the program that passed. Lines that are typed after the pass go along to the next step.
         await page.click('[data-reset]');
         assert.equal(asked.at(-1), 'Bring back your program as it was when it passed?');
-        assert.equal(await code.inputValue(), solved(fix));
+        assert.equal(await code(page), solved(fix));
         if (!last) {
-          await code.fill(`${solved(fix)}# More\n`);
+          await write(page, `${solved(fix)}# More\n`);
           await page.click('[data-next-step]');
-          assert.equal(await code.inputValue(), `${solved(fix)}# More\n`);
+          assert.equal(await code(page), `${solved(fix)}# More\n`);
           await page.click('[data-reset]');
           assert.ok(await page.locator('.step-title button').nth(i + 1).evaluate(node => node === document.activeElement) || await page.locator('[data-run]').evaluate(node => node === document.activeElement));
         }
@@ -1859,7 +1863,7 @@ const layout = () => {
       assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).textContent(), 'Done');
       await go(at);
       await page.click('text=Start this project again');
-      assert.deepEqual([await openSteps(), await marks(), await code.inputValue()], [only(0), upTo(0), project.steps[0].fix.program]);
+      assert.deepEqual([await openSteps(), await marks(), await code(page)], [only(0), upTo(0), project.steps[0].fix.program]);
       await go('');
       assert.equal(await page.locator(`[data-project="${project.key}"] [data-state]`).textContent(), 'Optional');
       assert.deepEqual(errors, []);
@@ -2012,12 +2016,12 @@ const layout = () => {
       await press(page, 'step-button');
       assert.match(await text(page, 'status'), /^Line 5 ran\. Now t0 holds 3/);
       // While a program runs.
-      await page.fill('[data-code]', chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
+      await write(page, chapter.lessons[1].program.replace('    # End', 'again:\n    j again\n    # End'));
       await page.click('[data-run]'); await page.waitForSelector('[data-stop]:visible');
       await page.click('#code-runner-open'); await panel.locator('[data-runner-stop]').click(); await settled(page);
       assert.match(await text(page, 'status'), /^You stopped the code runner\. Your program is kept/);
       await page.keyboard.press('Escape');
-      await page.fill('[data-code]', chapter.lessons[1].program); await press(page, 'run');
+      await write(page, chapter.lessons[1].program); await press(page, 'run');
       assert.match(await text(page, 'status'), /ran to its end/);
       // It can start first, and it leads to the source links.
       await page.reload(); await page.waitForSelector('article[data-ready]');
@@ -2126,7 +2130,7 @@ const layout = () => {
     for (let i = 0; i < 4; i++) await press(page, 'step-button');
     await shot('step');
     await press(page, 'run'); await shot('not-right-yet');
-    await page.fill('[data-code]', ATTEMPTS['play.bill'].right[0].reduce((text, [from, to]) => text.replace(from, to), bill));
+    await write(page, ATTEMPTS['play.bill'].right[0].reduce((text, [from, to]) => text.replace(from, to), bill));
     await press(page, 'run'); await shot('right');
     await go('first-programs/end/'); await page.click('[data-to-playground]'); await page.waitForSelector('[data-playground][data-ready]'); await shot('from-lesson-1.7');
     await context.close();

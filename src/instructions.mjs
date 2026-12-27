@@ -17,5 +17,5 @@ function words({address, text}, distance) {
 
 // `code` is what a build gives. The runtime has no words for data between the instructions, or for a
 // number that is no instruction. One of 2 bytes has four digits.
-export const instructions = (code, distance = false) => code.map((item, i) => ({address: item.address, line: item.line,
+export const instructions = (code, distance = false) => code.map((item, i) => ({address: item.address, line: item.line, file: item.file,
   number: '0x' + item.word.toString(16).padStart(code[i + 1]?.address - item.address === 2 ? 4 : 8, '0'), text: /^\./.test(item.text) ? 'only a number' : words(item, distance)}));

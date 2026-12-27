@@ -7,6 +7,7 @@ import {advice, buildHint, trials, verdict} from './check.mjs';
 import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
+import {where} from './files.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -126,7 +127,10 @@ function mount() {
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },
     buildFailed(source, reply, help) {
-      feedback(box, false, lookAt(help.line), buildHint(fix(), source, reply) ?? help.text);
+      // A program of several files names the file of the line. A step that has passed stays done.
+      const place = help.file && help.line ? `Look at ${where(help.line, help.file)}.` : lookAt(help.line);
+      const head = record.passed !== null ? `Step ${record.stage + 1} is done, but this program does not pass its check.${place ? ` ${place}` : ''}` : place;
+      feedback(box, false, head, buildHint(fix(), source, reply) ?? help.text);
       box.hidden = false;
       miss(source);
       return true;
