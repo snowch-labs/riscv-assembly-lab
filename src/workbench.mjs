@@ -425,12 +425,12 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, shown, next, error, last, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
-    clear();
+    clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, shown, next, error, last, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, ran, failed, nextFile, errorFile, faults} = back);
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
@@ -625,7 +625,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
       const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
       const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
-      say(!result.ran ? PAST : stop ? `${stop} ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : stop ? `${stop} ${go}. Step starts this program again from its first line.` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);

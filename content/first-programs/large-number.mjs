@@ -43,7 +43,7 @@ export default {
     ],
     none: {head: 'There are 2.', text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
   },
-  run: 'Choose Run to line 5. The page stops the program after that line and says how many instructions it is.',
+  run: 'Choose Run to line 5. The page runs the program and says how many instructions line 5 is.',
   follow: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
