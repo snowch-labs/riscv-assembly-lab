@@ -36,6 +36,8 @@ export function rich(node, text) {
     return code;
   }));
 }
+// The result of a check and the parts that stand under it: the link to the answer, Try again, the next step.
+const withResult = node => { const parts = [node]; for (let next = node.nextElementSibling; next?.matches('[data-answer], p.lesson-again, .project-next'); next = next.nextElementSibling) parts.push(next); return parts; };
 // Whether an answer was right, as a heading and its text. What Output should show stands under them, as it is.
 export function feedback(node, right, head, text, output) {
   const strong = document.createElement('strong'), words = document.createElement('span');
@@ -47,6 +49,15 @@ export function feedback(node, right, head, text, output) {
     node.append(block);
   }
   node.classList.toggle('is-wrong', !right);
+  // A result that stands under the code of several files, beside Run, comes into view after the learner's own
+  // check, with what belongs to it, such as the link to the answer.
+  requestAnimationFrame(() => {
+    if (node.hidden || !node.previousElementSibling?.matches('.file-note') || !navigator.userActivation?.hasBeenActive) return;
+    node.scrollIntoView({block: 'nearest', behavior: 'instant'});
+    // The rest of the group comes into view only when all of it fits: an open answer can be taller than the window.
+    const last = withResult(node).filter(part => part.checkVisibility() && part.getBoundingClientRect().height).at(-1);
+    if (last && last.getBoundingClientRect().bottom - node.getBoundingClientRect().top <= innerHeight) last.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  });
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.
 export function fitBox(box, name) {
@@ -128,11 +139,26 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   if (bar?.classList.contains('bar')) bar.prepend(tabs); else ui.code.closest('.editor').before(tabs);
   // Above the tabs, Reset keeps its row while it is hidden, so the editor does not move when it appears.
   const reset = bar?.querySelector('.reset-button');
+  // On a task or project page that stands in two columns, the result of a check on several files goes under
+  // the code, as in a lesson. What belongs to it goes along: the link to the answer, Try again and the way
+  // to the next step. A mark keeps the place where they stand on a narrow screen.
+  const wide = matchMedia('(min-width: 48rem)'), result = document.querySelector('[data-fix-feedback]');
+  const mark = result && !result.closest('[data-step]') ? document.createComment('result') : null;
+  mark && result.before(mark);
+  function placeResult() {
+    if (!mark) return;
+    const group = withResult(result), under = files && wide.matches;
+    if (under && result.previousElementSibling !== note) note.after(...group);
+    else if (!under && result.previousSibling !== mark) mark.after(...group);
+  }
+  wide.addEventListener('change', placeResult);
+  setTimeout(placeResult);
   ui.code.closest('.editor').after(note);
   const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
   function drawTabs() {
     tabs.hidden = note.hidden = !files;
     reset?.classList.toggle('file-reset', Boolean(files));
+    placeResult();
     const panel = ui.code.closest('.editor');
     if (!files) { tabs.replaceChildren(); panel.removeAttribute('role'); panel.removeAttribute('aria-labelledby'); return; }
     const focused = tabs.contains(document.activeElement);

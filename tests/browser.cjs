@@ -473,6 +473,11 @@ const layout = () => {
       await press(page, 'run');
       const complaint = await text(page, 'fix-feedback');
       assert.ok(complaint.includes(plainText(ATTEMPTS[unit.key].fault.hint)), complaint);
+      // On a task page in two columns, the result of a program of several files stands under the code, and in view.
+      if (!unit.question && /^#file /.test(unit.fix.program)) {
+        assert.equal(await page.evaluate(() => document.querySelector('[data-fix-feedback]').previousElementSibling?.matches('.file-note') ?? false), width >= 768, 'the result stands under the code on a wide page only');
+        assert.ok(await inView(page, '[data-fix-feedback]'), 'the result is in view after the check');
+      }
       assert.equal(await page.locator('[data-registers-box]').isVisible(), Boolean(unit.registers.length || unit.fix.registers));
       await rest(page);
       if (unit.question) assert.ok(await inView(page, '[data-fix-feedback]'), 'what is wrong is in view');
@@ -1135,20 +1140,28 @@ const layout = () => {
       const {page, context, errors, go} = await open(live, {viewport: {width: 820, height: 1180}});
       page.on('dialog', dialog => dialog.accept());
       const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
-      const three = async mark => {
+      const three = async (mark, unit) => {
         const given = await code(page);
         for (const line of ['nop', 'nope', 'li t5, 1']) {
           assert.equal(await link.isVisible(), false);
           await write(page, given.replace(mark, line)); await press(page, 'run');
         }
+        // With several files the result stands under the code, and the link to the answer comes into view with it.
+        if (/^#file /.test(given)) assert.ok(await inView(page, '[data-answer] button'), 'the link to the answer is in view');
         await link.click();
         // A page whose program needs mending shows the lines that change, and any other page a whole program.
         assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
+        // With the answer open, the result of a right program stays in view, though the answer is taller than the window.
+        if (unit && /^#file /.test(given)) {
+          await write(page, mend(unit.fix.program, ATTEMPTS[unit.key].right[0])); await press(page, 'run');
+          assert.ok(!(await page.locator('[data-fix-feedback]').evaluate(node => node.classList.contains('is-wrong'))), await text(page, 'fix-feedback'));
+          assert.ok(await inView(page, '[data-fix-feedback]'), 'the result of the right program is in view');
+        }
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)));
+        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)), unit);
       }
       await go('playground/');
       await page.click('[data-challenge="play.swap"] button');
