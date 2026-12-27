@@ -475,7 +475,7 @@ const layout = () => {
       assert.ok(complaint.includes(plainText(ATTEMPTS[unit.key].fault.hint)), complaint);
       // On a task page in two columns, the result of a program of several files stands under the code, and in view.
       if (!unit.question && /^#file /.test(unit.fix.program)) {
-        assert.equal(await page.evaluate(() => document.querySelector('[data-fix-feedback]').previousElementSibling?.matches('.file-note') ?? false), width >= 768, 'the result stands under the code on a wide page only');
+        assert.equal(await page.evaluate(() => document.querySelector('[data-fix-feedback]').previousElementSibling?.matches('.file-foot') ?? false), width >= 768, 'the result stands under the code on a wide page only');
         assert.ok(await inView(page, '[data-fix-feedback]'), 'the result is in view after the check');
       }
       assert.equal(await page.locator('[data-registers-box]').isVisible(), Boolean(unit.registers.length || unit.fix.registers));
