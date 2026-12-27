@@ -1140,7 +1140,7 @@ const layout = () => {
       const {page, context, errors, go} = await open(live, {viewport: {width: 820, height: 1180}});
       page.on('dialog', dialog => dialog.accept());
       const link = page.locator('[data-answer] button'), answer = page.locator('.answer');
-      const three = async mark => {
+      const three = async (mark, unit) => {
         const given = await code(page);
         for (const line of ['nop', 'nope', 'li t5, 1']) {
           assert.equal(await link.isVisible(), false);
@@ -1152,10 +1152,16 @@ const layout = () => {
         // A page whose program needs mending shows the lines that change, and any other page a whole program.
         assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
+        // With the answer open, the result of a right program stays in view, though the answer is taller than the window.
+        if (unit && /^#file /.test(given)) {
+          await write(page, mend(unit.fix.program, ATTEMPTS[unit.key].right[0])); await press(page, 'run');
+          assert.ok(!(await page.locator('[data-fix-feedback]').evaluate(node => node.classList.contains('is-wrong'))), await text(page, 'fix-feedback'));
+          assert.ok(await inView(page, '[data-fix-feedback]'), 'the result of the right program is in view');
+        }
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)));
+        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)), unit);
       }
       await go('playground/');
       await page.click('[data-challenge="play.swap"] button');

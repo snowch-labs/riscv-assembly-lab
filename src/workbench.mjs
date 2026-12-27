@@ -53,7 +53,9 @@ export function feedback(node, right, head, text, output) {
   requestAnimationFrame(() => {
     if (node.hidden || !node.previousElementSibling?.matches('.file-note') || !navigator.userActivation?.hasBeenActive) return;
     node.scrollIntoView({block: 'nearest', behavior: 'instant'});
-    withResult(node).filter(part => part.checkVisibility() && part.getBoundingClientRect().height).at(-1)?.scrollIntoView({block: 'nearest', behavior: 'instant'});
+    // The rest of the group comes into view only when all of it fits: an open answer can be taller than the window.
+    const last = withResult(node).filter(part => part.checkVisibility() && part.getBoundingClientRect().height).at(-1);
+    if (last && last.getBoundingClientRect().bottom - node.getBoundingClientRect().top <= innerHeight) last.scrollIntoView({block: 'nearest', behavior: 'instant'});
   });
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.
