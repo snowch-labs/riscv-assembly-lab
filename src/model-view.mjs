@@ -34,7 +34,7 @@ export function sentences({instructions: count, cycles, waits, jumps, lost, wron
 // What is recorded and what is modelled, for the panel and a test.
 export const notes = (ending, rule = 'never') => [...rule === 'never'
   ? ['Recorded: the instructions in black, which ran in this order.', 'Modelled: the cycles, and the grey rows after a jump. They come from a model of a simple processor, not from the machine that ran the program.']
-  : ['Recorded: the branches, and where each one went every time it ran.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.', 'Real processors also remember the pattern of the last branches, so they guess some branches better than this model.'],
+  : ['Recorded: the branches, and where each one went every time it ran.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.', 'Real processors remember more, such as the pattern of the last branches, so they guess some branches better than this model.'],
   ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
 
 function make(name, className = '', text = '') {

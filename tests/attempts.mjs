@@ -1860,6 +1860,8 @@ export const ATTEMPTS = {
       [['    andi t0, t0, 1\n    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    andi t0, t0, 1\n    add t4, t0, t4\n']],
     ],
     wrong: [
+      [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t0\n'], ['    ecall\n', '']], 'Its last three lines end the program'],
+      [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t0\n'], ['    li t6, 6\n', '    li t6, 9\n']], 'Does `t6` still start at 6'],
       [[['    li t6, 6\n', '    li t6, 5\n'], ['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t0\n']], 'Does the loop look at all 6 numbers?'],
       [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    bne t0, x0, odd\n    j skip\nodd:\n    addi t4, t4, 1\nskip:\n']], 'is guessed wrong again and again', 'Add `t0` to the count'],
       [[['    beq t0, x0, skip\n', '']], 'every number was counted'],
@@ -1874,6 +1876,9 @@ export const ATTEMPTS = {
       [['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t5, t4, t3\n    add t2, t2, t5\n']],
     ],
     wrong: [
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n'], ['    addi t0, t0, 8\n', '']], 'Which register should come second', 'the limit in `t4` comes second'],
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n'], ['    ecall\n', '']], 'Its last three lines end the program'],
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n'], ['    li t1, 8\n', '    li t1, 4000\n']], 'does the loop stop after the last number?'],
       [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    blt t4, t3, big\n    j small\nbig:\n    addi t2, t2, 1\nsmall:\n']], 'a branch inside the loop is still guessed wrong', 'Let an `slt` put 1 or 0'],
       [[['    bge t4, t3, small\n', '']], 'every number was counted'],
       [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t3, t4\n    add t2, t2, t3\n']], 'Which register should come second', 'So the limit in `t4` comes second'],
@@ -1887,6 +1892,9 @@ export const ATTEMPTS = {
       [['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']],
     ],
     wrong: [
+      [[['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n'], ['    ld t3, 0(t0)\n', '    ld t3, -8(t0)\n']], 'right for this list only'],
+      [[['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n'], ['    ecall\n', '']], 'Its last three lines end the program'],
+      [[['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n'], ['    li t1, 8\n', '    li t1, 4000\n']], 'does the loop stop after the last number?'],
       [[['    la t0, list\n', '    la t1, list\n'], ['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']], 'still start at `list`'],
       [[['    addi t0, t0, 8\n', '    addi t0, t0, 7\n'], ['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']], 'Does each round load a whole number'],
       [[['    beq t3, x0, skip\n', '']], 'every number was counted'],

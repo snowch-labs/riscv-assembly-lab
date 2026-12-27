@@ -1026,20 +1026,37 @@ const layout = () => {
           await go('guessing/data-branch/');
           // After the first run the page keeps the step open.
           if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
-          await page.focus('[data-run]');
+          // Tab from the step's title reaches Run.
+          await page.focus('[data-step=run] .step-title button');
+          for (let i = 0; i < 20 && !await page.evaluate(() => document.activeElement?.matches('[data-run]')); i++) await page.keyboard.press('Tab');
+          assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-run]')), `Tab reaches Run at ${width}`);
           await page.keyboard.press('Enter');
           await settled(page);
           await page.locator('[data-model] td.is-wrong').first().waitFor({timeout: 120000});
+          // The count of wrong guesses stays in view without a scroll.
+          const wrongColumn = await page.locator('[data-model] tr:first-child th:nth-child(2)').boundingBox();
+          assert.ok(wrongColumn.x + wrongColumn.width <= width, `the Wrong column at ${width}`);
           const rows = page.locator('[data-model] tr:has(th[scope=row])');
           assert.deepEqual(await rows.locator('.model-line').allInnerTexts(), ['Line 9', 'Line 14'], `lines at ${width}`);
           assert.equal(await rows.nth(0).locator('td.is-wrong').count(), 6, `wrong guesses at ${width}`);
-          assert.match(await page.locator('[data-model]').innerText(), /Real processors also remember/);
+          assert.match(await page.locator('[data-model]').innerText(), /Real processors remember more/);
           const {wide, small, twice, unnamed} = await page.evaluate(layout);
           assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
           assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
         }
         await context.close();
       }
+      // Every page of the chapter names its branches by the lines that its texts name.
+      const {page, context, go} = await open(live);
+      await page.setViewportSize({width: 390, height: height(390)});
+      for (const [address, lines] of [['guessing/guess-back/', ['Line 9']], ['guessing/remember/', ['Line 11', 'Line 13']], ['guessing/task/', ['Line 14', 'Line 19']], ['guessing/not-zero/', ['Line 13', 'Line 18']]]) {
+        await go(address);
+        if (await page.locator('[data-step=run] .step-title button').count() && !await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+        await press(page, 'run');
+        await page.locator('[data-model] th[scope=row]').first().waitFor({timeout: 120000});
+        assert.deepEqual(await page.locator('[data-model] .model-line').allInnerTexts(), lines, address);
+      }
+      await context.close();
     });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
