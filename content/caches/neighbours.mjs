@@ -7,7 +7,7 @@ export default {
   objective: 'Say how many loads of a list miss the cache when a loop reads the numbers in order.',
   intro: [
     'Memory is slow, so a processor keeps copies of the bytes it used last in a small, fast memory: the cache. A load that finds its number there is a hit. A load that does not is a miss: it copies a whole line of 32 bytes into the cache, the 8 bytes it needs and their neighbours. This model processor has a cache of 4 lines, and a miss waits 10 cycles.',
-    'The line `.balign 128` puts `nums` at an address that is a multiple of 64, so the list starts where a line of the cache starts. Real caches are far larger, so their numbers differ.',
+    'The line with `.balign` and 128 puts `nums` at an address that is a multiple of 128. So the list starts where line 0 of the cache starts. Real caches are far larger, so their numbers differ.',
   ],
   program: asm`
 .data
@@ -54,14 +54,14 @@ ${ENDING}`,
   },
   run: 'Choose Run. Under the registers, the model shows the memory that the loads used, 32 bytes in each row. M in a box is a load that missed, and H a load that found its number in the cache.',
   why: [
-    'The first load missed. It copied the 32 bytes from `nums` to `nums + 31` into the cache: the numbers 4, 7, 1 and 9. The next three loads found them there.',
-    'The fifth load needed `nums + 32`, which was not in the cache. It missed and copied the next 4 numbers.',
+    'The first load missed. It copied the 32 bytes that start at `nums` into the cache: the numbers 4, 7, 1 and 9. The next three loads found them there.',
+    'The fifth load needed the next 32 bytes, which were not in the cache. It missed and copied the next 4 numbers.',
     'So 2 of the 8 loads waited 10 cycles each. A loop that reads a list in order misses once for each 32 bytes of it.',
   ],
   tries: ['Change the 8 on line 9 to 5, so that the loop adds the first 5 numbers. How many loads miss now? Decide first, then run the program.'],
   takeaway: 'A miss copies 32 bytes into the cache, so the numbers next to it are fast. A loop that reads a list in order misses once for each 32 bytes.',
   fix: {
-    goal: ['This program adds 6 prices. Each price has `.zero 24` after it, so the prices stand 32 bytes apart, and every load misses. Put the prices side by side, and let the loop read them.', {list: [
+    goal: ['This program adds 6 prices. Each price has a `.zero` line of 24 bytes after it, so the prices stand 32 bytes apart, and every load misses. Put the prices side by side, and let the loop read them.', {list: [
       'The register `t4` should still end with the sum of the 6 prices',
       'At most 2 loads should miss the cache on the model processor',
     ]}],
@@ -97,20 +97,20 @@ loop:
 ${ENDING}`,
     registers: ['t4', 't5', 't6', 't0'],
     expect: {t4: 90, model: {misses: {atMost: 2}}},
-    again: [{name: 'prices', set: {prices: [3, 1, 4, 1, 5, 9]}, expect: {t4: 23}}],
+    again: [{name: 'count', register: 't6', from: 6, to: 4, expect: {t4: 55}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Does `t6` still count down to 0?'},
       {phase: 'crash', text: 'The program broke off at a load. Does the loop still step through the 6 prices, and no further?'},
-      {phase: 'registers', source: /addi\s+t5\s*,\s*t5\s*,\s*32\b/, regs: {t4: 17}, text: 'The sum is 17, the first two prices only. The prices are side by side now, but the `addi` on `t5` still moves it on by 32 bytes. How far apart are the prices now?'},
-      {phase: 'registers', source: /addi\s+t5\s*,\s*t5\s*,\s*8\b/, text: 'The loop now moves on by 8 bytes, but some of the `.zero 24` lines are still between the prices. The loop adds those zeros in place of prices. Take out every `.zero 24` line.'},
+      {phase: 'registers', source: /addi\s+t5\s*,\s*t5\s*,\s*32\b/, text: 'The sum is wrong. If the prices are side by side now, the `addi` on `t5` still moves it on by 32 bytes. How far apart are the prices now?'},
+      {phase: 'registers', source: /addi\s+t5\s*,\s*t5\s*,\s*8\b/, text: 'The loop now moves on by 8 bytes, but some of the `.zero` lines are still between the prices. The loop adds those zeros in place of prices. Take out every `.zero` line.'},
       {phase: 'registers', text: 'The register `t4` should end with 90, the sum of the 6 prices. Put the prices side by side, and let the `addi` on `t5` move it on by 8 bytes, the size of one price.'},
-      {phase: 'again', text: 'The sum is right for these prices only. The page put other prices at `prices`, and your program did not follow. Let the loop load each price.'},
+      {phase: 'again', text: 'The sum is right for 6 prices only. The page put 4 in `t6` and your program did not follow. Let the loop add as many prices as `t6` says.'},
       {phase: 'model', text: 'The sum is right, but more than 2 loads miss. Look at the rows of the memory table: are all 6 prices in the first two rows?',
-        more: 'Take out every `.zero 24` line, so that the 6 prices fill 48 bytes, and let `t5` move on by 8 bytes.'},
+        more: 'Take out every `.zero` line, so that the 6 prices fill 48 bytes, and let `t5` move on by 8 bytes.'},
     ],
-    general: 'Take out the `.zero 24` lines so that the prices stand side by side, and let the `addi` on `t5` move it on by 8 bytes.',
-    solution: {change: [['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', ''], ['addi t5, t5, 32', 'addi t5, t5, 8']],
+    general: 'Take out the `.zero` lines so that the prices stand side by side. Then let the `addi` on `t5` move it on by 8 bytes.',
+    solution: {change: [['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 20\n'], ['addi t5, t5, 32', 'addi t5, t5, 8']],
       why: 'Side by side the 6 prices fill 48 bytes: the first load copies 4 of them, and the fifth load the last 2.'},
-    pass: 'Only 2 loads miss now, and not 6. The page also put other prices in memory and the sum followed.',
+    pass: 'Only 2 loads miss now, and not 6. The page also let the loop add 4 prices, and the sum followed.',
   },
 };
