@@ -106,12 +106,19 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 @media(max-width:30rem){.project-steps{--code-fit:21.5}}
 /* A program of several files: a tab for each file above the editor. The chosen tab has the
    editor's own colour and joins it. A small orange dot marks a file with a fault. */
-.file-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:.6rem 0 0}
-.bar>.file-tabs{align-self:flex-end;margin-bottom:-.5rem;order:1;flex:1 1 100%}
-.file-reset[hidden]{display:inline-flex!important;visibility:hidden}
-.file-tab{min-height:44px;min-width:44px;padding:0 .5rem;border:1px solid var(--line);border-bottom:0;border-radius:var(--round-s) var(--round-s) 0 0;background:var(--paper);color:var(--ink);font:15px var(--mono);display:inline-flex;align-items:center;gap:.4rem;cursor:pointer}
-.file-tab[aria-selected=true]{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+.file-tabs{display:flex;flex-wrap:wrap;gap:3px;margin:0}
+.bar>.file-tabs{align-self:flex-end;margin-bottom:-.5rem;flex:1 1 100%}
+
+.file-tab{min-height:44px;min-width:44px;padding:0 .5rem;border:0;border-radius:var(--round-s) var(--round-s) 0 0;background:var(--soft);color:var(--ink);font:15px var(--mono);display:inline-flex;align-items:center;gap:.4rem;cursor:pointer}.file-tab:not([aria-selected=true]):hover{text-decoration:underline;text-underline-offset:3px}
+.file-tab[aria-selected=true]{background:var(--code-bg);color:var(--code-ink)}.lesson-code .file-panel{border-top-left-radius:0}
 .file-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .file-fault{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
-.file-note{margin:.5rem 0 0}
-@media(max-width:30rem){.lesson-code .file-note{padding-inline:.6rem}}
+.file-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .75rem;margin-top:.5rem}.file-foot>.file-note{margin:0;flex:1 1 14rem}.file-foot>.reset-button{flex:none;max-width:100%;margin-left:auto}
+@media(max-width:30rem){.lesson-code .file-foot{padding-inline:.6rem}.lesson-code .bar>.file-tabs{margin-left:-.6rem}}
+/* The model processor: a row for each instruction that ran, a column for each cycle. */
+.model td{text-align:center;min-width:1.6rem;padding-inline:.2rem}
+.model th[scope=row]{padding-inline:.35rem}
+.model td.is-wait{position:relative;outline:1.5px dashed var(--muted);outline-offset:-3px}
+.model tr.is-thrown>*{color:var(--muted);text-decoration:line-through}
+.model-sum{margin:.4rem 0}
+.model-key{margin:.3rem 0 0}

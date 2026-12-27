@@ -87,3 +87,10 @@ export const STRUCT_BYTES = picture(88, 'The struct takes 16 bytes. Byte 0 holds
   text('note', 32.5, 18, 'kind'), text('note', 100.5, 18, 'padding'), text('note', 228, 18, 'count'),
   box(24, 26, 17, 32, 3), ...Array.from({length: 7}, (_, i) => box(41 + 17 * i, 26, 17, 32)), box(160, 26, 136, 32, 500, true),
   text('note', 32.5, 76, '1 byte'), text('note', 100.5, 76, '7 bytes'), text('note', 228, 76, '8 bytes'));
+
+// The five stages of the model processor in a row, as an instruction goes through them.
+export const STAGES = picture(84, 'Five boxes in a row, from left to right: F for fetch, D for decode, E for execute, M for memory and W for write back. An instruction goes through them in this order, one box in each cycle.',
+  'An instruction goes through the five stages from left to right, one stage in each cycle.',
+  ...['F', 'D', 'E', 'M', 'W'].map((letter, i) => box(4 + 63 * i, 10, 60, 36, letter)),
+  ...['fetch', 'decode', 'execute', 'memory', 'write back'].map((name, i) => text('note', 34 + 63 * i, 66, name)),
+  ...[0, 1, 2, 3].map(i => `<path class="pic-line" d="M${64 + 63 * i} 28H${67 + 63 * i}"/>`));

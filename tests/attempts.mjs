@@ -1744,6 +1744,92 @@ export const ATTEMPTS = {
       [[[STATS_YOURS, STATS_SUM.replace('    beq a1, x0, sum_done\n', '    beq a1, x0, sum_done\n    li a1, 4\n')]], 'does its loop stop after'],
     ],
   },
+  'pipelines/five-stages': {
+    example: {regs: {t0: 1, t2: 3, t4: 5}, status: 0, model: {instructions: 5, cycles: 9, waits: 0, lost: 0}},
+    tries: [{change: [['    li t4, 5\n', '    li t4, 5\n    li t5, 6\n']], regs: {t4: 5}, status: 0, model: {cycles: 10}}],
+    fault: {regs: {t0: 10}, status: 0, hint: 'Each instruction adds a cycle'},
+    right: [
+      [['    addi t0, t0, 0\n', ''], ['    mv t0, t0\n', '']],
+      [['    addi t0, t0, 3\n    addi t0, t0, 0\n    addi t0, t0, 2\n    mv t0, t0\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    addi t0, t0, 8\n']],
+      [['    addi t0, t0, 0\n', ''], ['    mv t0, t0\n    addi t0, t0, 2\n', '    addi t0, t0, 2\n'], ['    addi t0, t0, 2\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    addi t0, t0, 5\n']],
+    ],
+    wrong: [
+      [[['    addi t0, t0, 0\n', '']], 'Which one copies'],
+      [[['    mv t0, t0\n', '']], 'Which one adds 0'],
+      [[['    addi t0, t0, 0\n', ''], ['    addi t0, t0, 1\n', '']], 'does not end with 10'],
+      [[['    li t0, 2\n    addi t0, t0, 3\n    addi t0, t0, 0\n    addi t0, t0, 2\n    mv t0, t0\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    li t0, 10\n']], 'when `t0` starts with 2 only'],
+    ],
+  },
+  'pipelines/pass-on': {
+    example: {regs: {t0: 7, t1: 14, t2: 21}, status: 0, model: {instructions: 3, cycles: 7, waits: 0}},
+    tries: [{change: [['    add t2, t1, t0\n', '    add t2, t1, t0\n    add t3, t2, t2\n']], regs: {t2: 21, t3: 42}, status: 0, model: {cycles: 8, waits: 0}}],
+    fault: {regs: {t1: 10, t2: 15}, status: 0, hint: 'Each `nop` takes a cycle'},
+    right: [
+      [['    nop\n    nop\n    add t1', '    add t1'], ['    nop\n    nop\n    add t2', '    add t2']],
+      [['    li t0, 5\n    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n', '    li t0, 5\n    add t1, t0, t0\n']],
+    ],
+    wrong: [
+      [[['    nop\n    nop\n    add t1', '    nop\n    add t1'], ['    nop\n    nop\n    add t2', '    add t2']], 'One `nop` is still there'],
+      [[['    nop\n    nop\n    add t1', '    add t1']], 'Each `nop` takes a cycle'],
+      [[['    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n    add t2, t1, t0\n', '    add t2, t1, t0\n']], 'The sums have changed'],
+      [[['    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n    add t2, t1, t0\n', '    li t1, 10\n    li t2, 15\n']], 'when `t0` holds 5 only'],
+    ],
+  },
+  'pipelines/wait-load': {
+    example: {regs: {t0: 40, t1: 80}, status: 0, model: {instructions: 4, cycles: 9, waits: 1}},
+    tries: [{change: [['    ld t0, 0(t2)\n', '    ld t0, 0(t2)\n    li t3, 1\n']], regs: {t1: 80, t3: 1}, status: 0, model: {cycles: 9, waits: 0}}],
+    fault: {regs: {t3: 70}, status: 0, hint: 'Can the second load come before the first'},
+    right: [
+      [['    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t1, 8(t2)\n    add t3, t3, t0\n']],
+      [['    li t3, 0\n    ld t0, 0(t2)\n    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t0, 0(t2)\n    ld t1, 8(t2)\n    li t3, 0\n    add t3, t3, t0\n']],
+      [['    li t3, 0\n    ld t0, 0(t2)\n    add t3, t3, t0\n    ld t1, 8(t2)\n    add t3, t3, t1\n', '    ld t0, 0(t2)\n    ld t1, 8(t2)\n    add t3, t0, t1\n']],
+    ],
+    wrong: [
+      [[['    li t3, 0\n    ld t0, 0(t2)\n', '    ld t0, 0(t2)\n    li t3, 0\n']], 'One `add` still waits'],
+      [[['    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t1, 8(t2)\n']], 'The sum in `t3` is not right'],
+      [[['    ld t1, 8(t2)\n    add t3, t3, t1\n', '    li t1, 30\n    add t3, t3, t1\n']], 'did not follow'],
+    ],
+  },
+  'pipelines/jump-cost': {
+    example: {regs: {t0: 0, t1: 8}, status: 0, model: {instructions: 14, cycles: 24, jumps: 3, lost: 6}},
+    tries: [{change: [['li t0, 4', 'li t0, 8']], regs: {t1: 16}, status: 0, model: {lost: 14}}],
+    fault: {regs: {t1: 40}, status: 0, hint: 'Each jump back loses 2 cycles'},
+    right: [
+      [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n', '    add t1, t1, t2\n    add t1, t1, t2\n']],
+      [['li t0, 8', 'li t0, 8'], ['    add t1, t1, t2\n    addi t0, t0, -1\n', '    add t1, t1, t2\n    add t1, t1, t2\n    addi t0, t0, -2\n']],
+      [['    add t1, t1, t2\n', '    slli t3, t2, 1\n    add t1, t1, t3\n'], ['li t0, 8', 'li t0, 4']],
+    ],
+    wrong: [
+      [[['li t0, 8', 'li t0, 4']], 'adds `t2` only once'],
+      [[['    add t1, t1, t2\n', '    add t1, t1, t2\n    add t1, t1, t2\n']], 'still runs 8 rounds'],
+      [[['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n', '    addi t1, t1, 10\n']], 'did not follow'],
+      [[['li t0, 8', 'li t0, 7']], 'How many rounds does the loop make'],
+    ],
+  },
+  'pipelines/task': {
+    fault: {regs: {t2: 22}, status: 0, hint: 'still waits in every round'},
+    right: [
+      [['    add t2, t2, t3\n    addi t0, t0, 8\n', '    addi t0, t0, 8\n    add t2, t2, t3\n']],
+      [['    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n', '    addi t0, t0, 8\n    addi t1, t1, -1\n    add t2, t2, t3\n']],
+      [['    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n', '    ld t3, 0(t0)\n    addi t1, t1, -1\n    add t2, t2, t3\n    addi t0, t0, 8\n'], ['    addi t1, t1, -1\n    bne', '    bne']],
+    ],
+    wrong: [
+      [[['    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n', '    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n']], 'misses the first number'],
+      [[['    li t2, 0\n', '    li t2, 0\n    nop\n']], 'still waits in every round'],
+      [[['    la t0, list\n    li t1, 4\n    li t2, 0\nloop:\n    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n', '    li t2, 22\n']], 'right for this list only'],
+    ],
+  },
+  'pipelines/more-practice': {
+    fault: {regs: {t2: 31}, status: 0, hint: 'the branch jumps back twice'},
+    right: [
+      [['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n    addi t1, t1, -1\n', '    ld t3, 0(t0)\n    ld t4, 8(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n    add t2, t2, t4\n    addi t1, t1, -2\n']],
+      [['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    add t2, t2, t3\n    ld t3, 8(t0)\n    add t2, t2, t3\n    addi t0, t0, 16\n'], ['addi t1, t1, -1', 'addi t1, t1, -2']],
+    ],
+    wrong: [
+      [[['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    ld t4, 8(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n    add t2, t2, t4\n']], 'still goes down by 1'],
+      [[['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n'], ['addi t1, t1, -1', 'addi t1, t1, -2']], 'The sum is not right'],
+    ],
+  },
   'projects/statistics-in-files/largest': {
     fault: {regs: {s1: 22}, status: 0, hint: 'Labels in one program need names that differ'},
     right: [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN + STATS_END]]],
