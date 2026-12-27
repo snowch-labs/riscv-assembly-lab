@@ -51,12 +51,12 @@ ${ENDING}`,
     'Only the next instruction waits. One that comes later gets the number in time.',
   ],
   tries: ['Put one more `li` line with any register and number just after the `ld` line. Does anything wait now? How many cycles does the program take? Decide first, then run the program.'],
-  takeaway: 'An instruction that uses a loaded number straight after the load waits 1 cycle on the model processor. Any other instruction in between saves that cycle.',
+  takeaway: 'On the model processor of this chapter, an instruction that uses a loaded number straight after the load waits 1 cycle. Any other instruction in between saves that cycle.',
   fix: {
     goal: ['This program adds two prices from memory, and two instructions wait for a load.', {list: [
       'Move one line so that no instruction waits',
       'The register `t3` should still hold the sum of both prices',
-      'The program should take at most 11 cycles',
+      'The program should take at most 11 cycles on the model processor',
     ]}],
     program: asm`
 .data
@@ -87,6 +87,6 @@ ${ENDING}`,
     general: 'An `add` that comes straight after the `ld` that it needs waits a cycle. Load both prices first, then add them.',
     solution: {change: [['    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t1, 8(t2)\n    add t3, t3, t0\n']],
       why: 'With both loads first, each `add` comes at least one line after the `ld` that it needs.'},
-    pass: 'No instruction waits now, and the sum is right. The page also tried other prices.',
+    pass: 'No instruction waits on the model processor now, and the sum is right. The page also tried other prices.',
   },
 };

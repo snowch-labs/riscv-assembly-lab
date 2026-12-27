@@ -80,3 +80,42 @@ test('the fix of lesson 4: twice per round in 4 rounds loses 6 cycles, not 14', 
   assert.equal(cycles(loop([add(6, 6, 7), addi(5, 5, -1), bnez(5)], 8)).lost, 14);
   assert.equal(cycles(loop([add(6, 6, 7), add(6, 6, 7), addi(5, 5, -1), bnez(5)], 4)).lost, 6);
 });
+
+// What the grid shows must be possible: one instruction in each stage in each cycle.
+function oneInEachStage(model) {
+  const seen = new Set();
+  for (const row of model.rows) for (const [cycle, stage] of row.cells) {
+    assert.ok(!seen.has(`${cycle}${stage}`), `two instructions in ${stage} in cycle ${cycle}`);
+    seen.add(`${cycle}${stage}`);
+  }
+}
+const summed = ({instructions, waits, lost, cycles: all}) => assert.equal(all, instructions + 4 + waits + lost);
+
+test('after a load wait, no two instructions are in the same stage, and the cycles add up', () => {
+  // The loop of the chapter task: ld, add that needs it, addi, addi, bne, four rounds.
+  const round = [ld(28, 5, 0), add(7, 7, 28), addi(5, 5, 8), addi(6, 6, -1), bnez(6)];
+  for (const model of [cycles(loop(round, 4)), cycles(ran([ld(5, 7, 0), add(6, 5, 7), addi(28, 0, 1), addi(29, 0, 1)])),
+    cycles(ran([ld(5, 7, 0), add(6, 5, 7), add(28, 6, 6), add(29, 6, 6)]))]) { oneInEachStage(model); summed(model); }
+  const model = cycles(loop(round, 4));
+  assert.deepEqual([model.waits, model.cycles], [4, 34]);
+  // Two dashed boxes for each wait: the instruction that waits in decode, and the next one, held in fetch.
+  assert.equal(model.rows.flatMap(row => row.cells).filter(([, , waits]) => waits).length, 4 + 4);
+});
+
+test('a jump that waits for a load still throws two away, with no stage used twice', () => {
+  const jalr = rs1 => rs1 << 15 | 0x67;
+  const model = cycles([{address: 0, word: ld(5, 7, 0)}, {address: 4, word: jalr(5)}, {address: 100, word: addi(6, 0, 1)}]);
+  oneInEachStage(model); summed(model);
+  assert.deepEqual([model.waits, model.lost], [1, 2]);
+});
+
+test('a last instruction that jumps to the last lines still counts', () => {
+  // A loop with its test at the top: beq to the end, the body, and a j back.
+  const beq = rs1 => rs1 << 15 | 0x63 | 12 << 7;
+  const body = [beq(5), addi(5, 5, -1), jal0];
+  const all = [...loop(body, 2), {address: 0x10000, word: beq(5)}];
+  const model = cycles(all, 0x10000 + 12);
+  assert.equal(model.jumps, 3);
+  summed(model); oneInEachStage(model);
+  assert.equal(cycles(all).jumps, 2);
+});

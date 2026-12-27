@@ -5,7 +5,7 @@ import {STAGE_NAMES} from './model.mjs';
 import {instructions} from './instructions.mjs';
 
 // More rows than this make a grid that nobody reads. The numbers above it are still there.
-export const ROWS = 40;
+export const ROWS = 60;
 const plural = (count, one, more = one + 's') => `${count} ${count === 1 ? one : more}`;
 
 // The sentences above the grid, also for a test.
@@ -18,6 +18,10 @@ export function sentences({instructions: count, cycles, waits, jumps, lost}, cut
   ];
 }
 
+// What is recorded and what is modelled, for the panel and a test.
+export const notes = ending => ['Recorded: the instructions in black, which ran in this order.', 'Modelled: the cycles, and the grey rows after a jump. They come from a model of a simple processor, not from the machine that ran the program.',
+  ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
+
 function make(name, className = '', text = '') {
   const node = document.createElement(name);
   if (className) node.className = className;
@@ -26,10 +30,10 @@ function make(name, className = '', text = '') {
 }
 
 // `found` is {model, cut} from model.mjs, and `code` the runtime's list of the program's instructions.
-export function drawModel(part, {model, cut}, code) {
+export function drawModel(part, {model, cut, ending}, code) {
   const title = make('h3', '', 'On the model processor'), words = new Map(instructions(code).map(({address, text}) => [address, text]));
   title.id = 'model-title';
-  const note = make('p', 'small', 'The instructions are the ones that ran. The cycles come from a model of a simple processor, not from the machine that ran them. The last three lines, which end the program, are not counted.');
+  const note = make('p', 'small', notes(ending));
   const sum = make('p', 'model-sum');
   sum.append(make('strong', '', sentences(model, cut)[0]), ' ', sentences(model, cut).slice(1).join(' '));
   const parts = [title, note, sum];
@@ -53,7 +57,7 @@ export function drawModel(part, {model, cut}, code) {
       table.append(line);
     }
     box.append(table);
-    parts.push(box, make('p', 'small model-key', `${Object.entries(STAGE_NAMES).map(([letter, name]) => `${letter} ${name}`).join(', ')}. A letter in a dashed box: the instruction waits in that stage. A grey row: an instruction that was fetched and thrown away.`));
+    parts.push(box, make('p', 'small model-key', `${Object.entries(STAGE_NAMES).map(([letter, name]) => `${letter} ${name}`).join(', ')}. A letter in a dashed box: the instruction waits in that stage. A grey row: an instruction that the model fetched and threw away. It never ran.`));
   } else if (model.rows.length) parts.push(make('p', 'small', `The program ran too many instructions to draw a row for each. The grid shows at most ${ROWS} rows.`));
   part.replaceChildren(...parts);
   part.hidden = false;

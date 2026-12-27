@@ -50,20 +50,32 @@ export async function record(ask, build, source, limit = LIMIT) {
     if (state.waiting) state = await ask('end');
     if (state.ran === undefined) break;
     ran.push({address: pc, word: words.get(pc) ?? 0, regs});
-    if (!state.live || state.end?.signal || end && state.line === end) return {ran, cut: false};
-    if (ran.length >= limit) return {ran, cut: true};
+    // Where the last instruction went, so that a jump to the last lines still counts.
+    if (end && state.live && state.line === end) return {ran, cut: false, ending: true, next: Number(state.pc)};
+    if (!state.live || state.end?.signal) return {ran, cut: false, ending: Boolean(end)};
+    if (ran.length >= limit) return {ran, cut: true, ending: Boolean(end)};
     regs = state.regs; pc = Number(state.pc);
     state = await ask('step');
   }
-  return {ran, cut: false};
+  return {ran, cut: false, ending: Boolean(end)};
 }
 
 // The cycles of the model processor for the instructions that ran. Each row is one instruction, with the
 // cycle of each stage it is in. A stage that lasts more than one cycle is waiting. After a jump come two rows
 // that were thrown away: the processor had fetched them because it guessed that the jump would not happen.
-export function cycles(ran) {
+// `next` is the address that came after the last instruction, when the program went on to its last lines.
+export function cycles(ran, next) {
   const rows = [];
   let before = null, waits = 0, jumps = 0;
+  // The two that came after a jump in memory, fetched while it was decided. The first was fetched when the
+  // jump left fetch, and waits there with it; the second was fetched as the jump went to execute.
+  const throwAway = jump => {
+    jumps++;
+    const first = [];
+    for (let at = jump.enter; at < jump.execute; at++) first.push([at, 'F', at > jump.enter]);
+    rows.push({address: jump.address + jump.what.size, thrown: true, cells: [...first, [jump.execute, 'D']]});
+    rows.push({address: jump.address + 2 * jump.what.size, thrown: true, cells: [[jump.execute, 'F']]});
+  };
   for (const item of ran) {
     const what = decode(item.word);
     let fetch, enter, execute;
@@ -72,12 +84,10 @@ export function cycles(ran) {
       const jumped = before.what.jumps && item.address !== before.address + before.what.size;
       const waiting = before.what.load && before.what.writes && what.reads.includes(before.what.writes);
       if (jumped) {
-        jumps++;
-        // The two that came after the jump in memory, fetched while it was decided.
-        rows.push({address: before.address + before.what.size, thrown: true, cells: [[before.execute - 1, 'F'], [before.execute, 'D']]});
-        rows.push({address: before.address + 2 * before.what.size, thrown: true, cells: [[before.execute, 'F']]});
+        throwAway(before);
         fetch = before.execute + 1;
-      } else fetch = before.fetch + 1;
+      // Fetch takes the next one when the one before has gone on to decode. So two are never in fetch at once.
+      } else fetch = Math.max(before.fetch + 1, before.enter);
       if (waiting) waits++;
       enter = Math.max(fetch + 1, before.execute);
       execute = Math.max(enter + 1, before.execute + 1 + (waiting ? 1 : 0));
@@ -86,13 +96,18 @@ export function cycles(ran) {
     for (let at = fetch; at < enter; at++) cells.push([at, 'F', at > fetch]);
     for (let at = enter; at < execute; at++) cells.push([at, 'D', at > enter]);
     cells.push([execute, 'E'], [execute + 1, 'M'], [execute + 2, 'W']);
-    const row = {address: item.address, cells, fetch, execute, what};
+    const row = {address: item.address, cells, fetch, enter, execute, what};
     rows.push(row);
     before = row;
   }
+  // A last instruction that jumps to the last lines still throws two away, and the lines after it start 2 cycles later.
+  const last = before, final = last && next !== undefined && last.what.jumps && next !== last.address + last.what.size;
+  if (final) throwAway(last);
   const counted = rows.filter(row => !row.thrown);
-  return {rows, instructions: counted.length, cycles: counted.length ? counted.at(-1).execute + 2 : 0, waits, jumps, lost: 2 * jumps};
+  return {rows, instructions: counted.length, cycles: counted.length ? last.execute + 2 + (final ? 2 : 0) : 0, waits, jumps, lost: 2 * jumps};
 }
 
 // The numbers that a check can ask about.
-export const summary = ({instructions, cycles: all, waits, jumps, lost}) => ({instructions, cycles: all, waits, jumps, lost});
+// A program that ran too long to count is over every limit.
+export const summary = ({instructions, cycles: all, waits, jumps, lost}, cut = false) => cut ? {instructions: Infinity, cycles: Infinity, waits: Infinity, jumps: Infinity, lost: Infinity, cut}
+  : {instructions, cycles: all, waits, jumps, lost};

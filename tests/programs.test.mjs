@@ -51,7 +51,10 @@ async function stepped(engine) {
 }
 
 // What the model processor counts for the program that was built last, as the page does it.
-const modelled = async (engine, build, source) => counted(cycles((await record((name, data = {}) => engine[name](data), build, source)).ran));
+async function modelled(engine, build, source) {
+  const {ran, next, cut} = await record((name, data = {}) => engine[name](data), build, source);
+  return counted(cycles(ran, next), cut);
+}
 
 async function check(engine, fix, source) {
   const build = await engine.build(program(source)), files = split(source);

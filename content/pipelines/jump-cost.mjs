@@ -50,10 +50,9 @@ ${ENDING}`,
     'In the last round the branch does not jump, and the next instructions are the right ones. A guess that is right costs nothing.',
   ],
   tries: ['Change the 4 on line 4 to 8. How many cycles are lost now? Decide first, then run the program.'],
-  takeaway: 'On the model processor every branch or jump that jumps costs 2 cycles. A loop pays that in every round but the last.',
+  takeaway: 'On a processor that guesses that a branch does not jump, every branch or jump that does jump costs cycles. A loop pays that in every round but the last.',
   fix: {
-    goal: ['This loop adds `t2` to `t1` 8 times, once in each round. Its branch jumps back 7 times, and the loop loses 14 cycles.', {list: [
-      'Let each round add `t2` twice, in 4 rounds',
+    goal: ['This loop adds `t2` to `t1` 8 times, once in each round. Its branch jumps back 7 times, and on the model processor the loop loses 14 cycles.', {list: [
       'The register `t1` should still end with 8 times `t2`',
       'The loop should lose at most 6 cycles',
     ]}],
@@ -83,6 +82,6 @@ ${ENDING}`,
     general: 'Each jump back loses 2 cycles. With two additions in each round the loop needs only 4 rounds, and its branch jumps back 3 times.',
     solution: {change: [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n', '    add t1, t1, t2\n    add t1, t1, t2\n']],
       why: 'Four rounds with two additions each add `t2` eight times, and the branch jumps back only 3 times.'},
-    pass: 'The loop now loses 6 cycles and not 14. The page also put another number in `t2` and the sum followed.',
+    pass: 'The loop now loses 6 cycles and not 14 on the model processor. The page also put another number in `t2` and the sum followed.',
   },
 };

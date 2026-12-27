@@ -173,7 +173,7 @@ let redo, wait, answer;
 // instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
 async function modelled(result, ask) {
   if (!model || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
-  const {ran, cut} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran), cut};
+  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran, next), cut, ending};
   bench.model(found);
   return found;
 }
@@ -216,7 +216,7 @@ function mount() {
       const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
-        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model));
+        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model, found.cut));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;

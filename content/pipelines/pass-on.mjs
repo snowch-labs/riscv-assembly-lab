@@ -40,17 +40,17 @@ ${ENDING}`,
     ],
     none: {head: 'Line 5 does not wait.', text: 'The 7 is ready at the end of execute, and it goes straight on to the next instruction.'},
   },
-  run: 'Choose Run. Look at cycles 4 and 5 in the grid.',
+  run: 'Choose Run. Look at cycles 3 and 4 in the grid.',
   why: [
-    'In cycle 4 the `li` is in execute and makes the 7. In cycle 5 the `add` is in execute and uses it. Nothing waits in between.',
+    'In cycle 3 the `li` is in execute and makes the 7. In cycle 4 the `add` is in execute and uses it. Nothing waits in between.',
     'So the grid has no dashed box. Three instructions take 7 cycles, as in lesson {five-stages}.',
     'Passing a result on in this way is called forwarding. The processor does it by itself, and the program needs nothing for it.',
   ],
   tries: ['Put a third `add` after line 6 that adds `t2` to itself. Will it wait? Decide first, then run the program.'],
   takeaway: 'On the model processor a result of an `add` or an `addi` goes straight on to the next instruction. Nothing waits for it.',
   fix: {
-    goal: ['Somebody put `nop` lines in this program, so that no `add` would read a register too early. A `nop` does nothing, but it still takes a cycle.', {list: [
-      'Make the program take at most 7 cycles',
+    goal: ['Somebody thought that each `add` had to wait for the result before it, and put `nop` lines in. A `nop` does nothing, but it still takes a cycle.', {list: [
+      'Make the program take at most 7 cycles on the model processor',
       'Keep the same numbers in `t1` and `t2`',
     ]}],
     program: asm`
@@ -78,6 +78,6 @@ ${ENDING}`,
     general: 'A result is passed straight on to the next instruction, so no `add` needs a `nop` before it. Take out every `nop` line.',
     solution: {change: [['    nop\n    nop\n    add t1', '    add t1'], ['    nop\n    nop\n    add t2', '    add t2']],
       why: 'Each result is passed straight on, so the three instructions need no time in between.'},
-    pass: 'The program takes 7 cycles now, and each `add` gets its number in time. The page also tried another number in `t0` and the sums followed.',
+    pass: 'The program takes 7 cycles on the model processor now, and each `add` gets its number in time. The page also tried another number in `t0` and the sums followed.',
   },
 };

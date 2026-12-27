@@ -1755,7 +1755,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['    addi t0, t0, 0\n', '']], 'Which one copies'],
-      [[['    mv t0, t0\n', '']], 'Which one copies'],
+      [[['    mv t0, t0\n', '']], 'Which one adds 0'],
       [[['    addi t0, t0, 0\n', ''], ['    addi t0, t0, 1\n', '']], 'does not end with 10'],
       [[['    li t0, 2\n    addi t0, t0, 3\n    addi t0, t0, 0\n    addi t0, t0, 2\n    mv t0, t0\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    li t0, 10\n']], 'when `t0` starts with 2 only'],
     ],

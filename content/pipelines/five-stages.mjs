@@ -9,7 +9,7 @@ export default {
   intro: [
     STAGES,
     'A processor does not carry out an instruction in one go. It goes through five stages, and each stage takes one tick of the clock, called a cycle.',
-    'The page counts cycles on a model of a simple processor. A real processor gets the same kind of result, with other numbers.',
+    'The page counts cycles on a model of a simple processor. Many real processors also start several instructions in one cycle, or change their order, so their numbers differ.',
   ],
   program: asm`
 .text
@@ -50,9 +50,9 @@ ${ENDING}`,
     'This way of working is called a pipeline. While one instruction is decoded, the next one is fetched.',
   ],
   tries: ['Add a sixth `li` line. How many cycles do you expect now? Decide first, then run the program.'],
-  takeaway: 'In a pipeline a new instruction starts in each cycle. On the model processor, instructions that never wait take their number and 4 more cycles.',
+  takeaway: 'In a pipeline a new instruction starts in each cycle. On the model processor, instructions that never wait and never jump take their number and 4 more cycles.',
   fix: {
-    goal: ['This program puts 10 in `t0` with seven instructions, and takes 11 cycles. Two of its lines change nothing at all.', {list: [
+    goal: ['This program puts 10 in `t0` with seven instructions, and takes 11 cycles on the model processor. Two of its lines change nothing at all.', {list: [
       'Take out the lines that change nothing',
       'The register `t0` should still end with 10',
       'The program should take at most 9 cycles',
@@ -76,12 +76,13 @@ ${ENDING}`,
     hints: [
       {phase: 'registers', text: 'Now `t0` does not end with 10. Take out only lines that leave `t0` as it was: one that adds 0, and one that copies `t0` to itself.'},
       {phase: 'again', text: 'The 10 is right when `t0` starts with 2 only. The page put 7 there, and your program did not follow. Keep the additions that change `t0` as they are.'},
-      {phase: 'model', model: {cycles: 10}, text: 'One line that changes nothing is gone. One more line leaves `t0` as it was. Which one copies `t0` to itself?'},
+      {phase: 'model', model: {cycles: 10}, source: String.raw`\bmv\s+t0\s*,\s*t0\b`, text: 'One line that changes nothing is gone. One more line leaves `t0` as it was. Which one copies `t0` to itself?'},
+      {phase: 'model', model: {cycles: 10}, text: 'One line that changes nothing is gone. One more line leaves `t0` as it was. Which one adds 0?'},
       {phase: 'model', text: 'Each instruction adds a cycle. Which lines leave the number in `t0` as it was?'},
     ],
     general: 'Every instruction adds one cycle, also one that changes nothing. Take out the line that adds 0 and the line that copies `t0` to itself.',
     solution: {change: [['    addi t0, t0, 0\n', ''], ['    mv t0, t0\n', '']],
       why: 'Each instruction takes a cycle of its own, so five instructions that do the work take 9 cycles.'},
-    pass: 'Five instructions now take 9 cycles. The page also put 7 in `t0` at the start, and the sum followed.',
+    pass: 'Five instructions now take 9 cycles on the model processor. The page also put 7 in `t0` at the start, and the sum followed.',
   },
 };
