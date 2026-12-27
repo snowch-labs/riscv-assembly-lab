@@ -285,8 +285,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<p class="step-how needs-runtime">Change ${split(fix.program) ? 'the files' : '<code>program.s</code>'} and then choose Run and check.</p>
-${LOOK_UP}
+${chapter.number === 1 && at === 0 ? '<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>\n' : ''}${LOOK_UP}
 <div data-fix-source>${plain(fix.program)}</div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 </section>

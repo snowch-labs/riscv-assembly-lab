@@ -7,7 +7,7 @@ export default {
   objective: 'See which way a division rounds.',
   intro: [
     'A register holds whole numbers only. So a division gives two answers: how many times the second number fits, and what is left over.',
-    'The instruction `div` gives how many times, and `rem` gives what is left over. The name `rem` is short for remainder.',
+    'The instruction `div` gives how many times, and `rem` gives what is left over. The name `div` is short for divide, and `rem` for remainder.',
   ],
   program: asm`
 .text

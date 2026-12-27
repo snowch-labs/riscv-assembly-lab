@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'You can look at a bit and switch a bit on. Two jobs are left: turn a bit round, and switch a bit off.',
-    'The instruction `xori` works bit by bit. A bit of its answer is 1 when that bit is 1 in one of the numbers and 0 in the other.',
+    'The name `xori` is short for “exclusive or immediate”. An `xori` works bit by bit. A bit of its answer is 1 when that bit is 1 in one of the numbers and 0 in the other. That is what exclusive means: one or the other, but not both.',
   ],
   program: asm`
 .text

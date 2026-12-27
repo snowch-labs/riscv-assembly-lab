@@ -18,7 +18,7 @@ export default {
   title: 'Load one byte',
   objective: 'Load a number that takes only 8 bits.',
   intro: [
-    'Many numbers are small. The brightness of a point in a picture goes from 0 to 255, and 8 bits are enough for that. Eight bits are called a byte, and every address in memory belongs to one byte.',
+    'Many numbers are small. The brightness of a point in a picture goes from 0 to 255, and 8 bits are enough for that. Eight bits are one byte, and every address in memory belongs to one byte.',
     'The `.byte` on line 3 puts two such numbers in memory. The instruction `lb` is short for load byte. A register has 64 bits, but an `lb` gets only 8 bits from memory.',
   ],
   program: program('light', '90, 200', `    la t0, light
