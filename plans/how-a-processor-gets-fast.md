@@ -1,8 +1,11 @@
 # Plan: How a processor gets fast
 
-Part 4, optional. Chapters 11 to 13, folders `pipelines`, `guessing` and `caches`. Nothing is written yet.
-No program below has run, and the numbers come from the model described here, worked out by hand. Every
-number has to be checked again on the runtime and in the model's own tests before a lesson is written.
+Part 4, optional. Chapters 11 to 13, folders `pipelines`, `guessing` and `caches`.
+
+**Status.** The owner agreed to all five decisions below. Chapter 11 is built and live (#54, with a fix in
+#56), and its section below says what was built. Chapters 12 and 13 are still plans: their programs have
+not run, and their numbers were worked out by hand from the model. Every number has to be checked again on
+the runtime and in `tests/model.test.mjs` before a lesson is written.
 
 **At the end of the part the learner can** look at a short program, say where a processor has to wait,
 and change the program so that it waits less.
@@ -38,10 +41,11 @@ So this part works in two halves, and the page always says which half a number c
 The guide forbids showing a calculated model as a recorded trace. Here the order of instructions really is
 recorded, and only the cycles are calculated. The panel keeps the two apart, with a heading on each.
 
-No new release of the runtime is needed to begin. `step` already gives every state, and the table of
-instructions gives each number. A program in this part runs a few hundred instructions at most. If stepping
-that many is slow on a phone, the runtime gets a request `trace`, which gives the address of each
-instruction for one run, and that needs a new runtime-riscv release. Measure first.
+No new release of the runtime was needed. `step` already gives every state, and the table of instructions
+gives each number. Measured: 904 steps take 26 ms in Node, and Chapter 11 runs without delay in Chromium.
+The page records a run only after it ended with a status, so a crash, a Stop or an endless loop shows no
+panel. It stops recording at the ending lines (`li a0, 0`, `li a7, 93`, `ecall`), which are not counted,
+or after 2000 instructions. A program cut off there fails any `model` goal.
 
 ### The rules of the model
 
@@ -60,29 +64,52 @@ The same rules hold in all three chapters, so that a learner who knows one chapt
 These rules are a simple textbook processor. Real RISC-V processors differ in every number, and many run
 instructions out of order. A short note on each chapter's first page says so, in one sentence.
 
+**Cycles on the model** = instructions + 4 + waits + 2 × jumps that jumped. A last branch that jumps to the
+ending lines still counts. `tests/model.test.mjs` checks this sum, and that no stage ever holds two
+instructions in one cycle. After a load wait, the next instruction stays in fetch for that cycle too.
+
 ## Chapter 11: Inside the processor
+
+**Built and live.** Folder `content/pipelines/`. Every lesson has `model: true`.
 
 **At the end the learner can** draw which stage each instruction is in, cycle by cycle, and say where one
 has to wait.
 
-| | Lesson | The one idea | The question, and what people believe | The program to fix |
+The plan had five lessons. While writing, lessons 1 and 2 became one, because the five stages alone gave
+no program to fix. Every lesson now has a program to fix (decision 5).
+
+| | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|
-| 1 | Steps of an instruction | An instruction goes through five stages, one cycle each. | One `addi` alone: how many cycles? 1, **5**, or 0 because it is so small | None. Lesson 1 shows the picture only; the fix is in lesson 2 |
-| 2 | Five at once | While one instruction is in decode, the next is fetched. So 5 instructions take 9 cycles, not 25. | Five `addi` lines that do not use each other's results: 5, **9**, or 25 cycles | A program of 7 instructions takes 11 cycles. Take out the 2 lines that do nothing and reach 9 |
-| 3 | A result passed on | An `add` that uses the result of the instruction just before does not wait: the result is passed on. | `addi t0` then `add t1, t0, t0`. Does the `add` wait? 2 cycles, 1 cycle, **no** | (none: this lesson removes a fear. The question and the picture carry it) |
-| 4 | Waiting for a load | A value from memory is ready one cycle later than a sum. The next instruction that uses it waits. | `ld t0` then `add t1, t0, t2`: how many cycles of waiting? 0, **1**, or 10 because memory is slow | Two loads and two sums wait 2 cycles. Move one line so that nothing waits |
-| 5 | A jump costs | After a branch the processor has already fetched the next two instructions. If the branch jumps, they are thrown away. | A loop of 3 instructions runs 4 rounds. Cycles lost to the branch: 0, **6**, or 8 | A loop adds a number 8 times, once per round, and loses 14 cycles. Add it twice per round in 4 rounds, and lose 6 |
+| 11.1 | Five instructions at once (`five-stages`) | Five stages, and a new instruction enters each cycle, so 5 instructions take 9 cycles | Five `li` lines: 5, **9** or 25 cycles | 7 instructions put 10 in `t0` in 11 cycles. Take out the 2 that do nothing: at most 9 cycles |
+| 11.2 | A result passed on (`pass-on`) | The result of execute goes straight to the next instruction, so nothing waits | The `add` needs the 7 that the `li` just made: how many cycles does it wait? Three, until write back, is the belief to undo | Somebody put `nop` lines in, thinking each `add` must wait. Take them out: at most 7 cycles |
+| 11.3 | Waiting for a load (`wait-load`) | A loaded value is ready a cycle later, so an instruction that uses it at once waits 1 cycle | The `add` needs the number that the `ld` loads: how many cycles does it wait? None, as for a sum, is the belief to undo | Two prices: move one `ld` up so that nothing waits, at most 11 cycles |
+| 11.4 | A jump costs two cycles (`jump-cost`) | A taken branch throws away the 2 instructions fetched after it | A loop of 3 instructions runs 4 rounds: how many cycles are lost to the branch? None, because the program needs the jump, is one belief. It runs 14 instructions in 24 cycles and loses 6 | A loop adds `t2` 8 times and loses 14 cycles. Lose at most 6, with `t1` still 8 × `t2`. The goal does not say how |
 
-**The task: make a loop faster.** A loop adds the numbers of a list. It loads a number and adds it at once,
-so it waits each round. The learner moves the lines so that the sum stays right and the model counts at most
-a given number of cycles. The page also tries a list of another length.
+**The task: make a loop faster** (`task`). A loop sums the list 3, 8, 5, 6 and waits in every round: 38
+cycles. Move `addi t0` between the `ld` and the `add`: 34 cycles. The page also tries other numbers and a
+list of length 2.
 
-**More practice, optional:** the loop of the task, twice per round, for a list of any length, odd too.
+**More practice** (`more-practice`). Six numbers, two in each round, so the loop loses at most 4 cycles.
 
-**Lesson 5 numbers:** 4 rounds, the branch jumps in 3 of them and not in the last. 3 wrong guesses × 2
-cycles = 6. A learner who says 8 counted all 4 rounds. In the fix, 8 rounds lose 7 × 2 = 14, and 4 rounds
-lose 3 × 2 = 6. A `j` is decided in execute too, so moving the test of a loop to the top does not help on
-this model: one jump per round either way.
+**Lesson 11.4 numbers:** 4 rounds, the branch jumps in 3 of them and not in the last: 3 × 2 = 6 cycles. A
+learner who says 8 counted all 4 rounds. In the fix, 8 rounds lose 7 × 2 = 14, and 4 rounds lose 6. A `j`
+is decided in execute too. So a loop with its test at the top loses more on this model: the `j` jumps in
+every round, and the test jumps once more to leave.
+
+**The Model panel as built.** One heading, "On the model processor". A note under it says what is recorded
+(the instructions in black, in the order they ran) and what is modelled (the cycles, and the grey rows the
+model threw away after a jump). It names the ending lines only when it found them. Then the sums, a grid
+of up to 60 rows that scrolls in its box, and a key. A wait is a dashed cell with a hidden word "waits" for
+screen readers.
+
+**Hints and checks.** The `model` phase runs only after the registers are right, so a fast wrong program
+never passes. Its hints may also test the source. The live check after the deploy caught one page that
+scrolled sideways at 390 px. #56 fixed it.
+
+**Left for later in Chapter 11:**
+
+- The 11.1 fix practises "fewer instructions take fewer cycles" more than the overlap of stages.
+- The task's grid is 38 cycles wide, so it scrolls a long way on a phone.
 
 ## Chapter 12: Guessing the next instruction
 
@@ -140,44 +167,47 @@ what change of layout helps?
 
 ## What the page needs
 
-All of this is new, and none of it exists yet.
+Chapter 11 built the panel, the check, the field and the model. Chapters 12 and 13 extend them.
 
-- **A Model panel**, beside the registers. It has two headings: "What ran (recorded)" with the list of
-  instructions, and "On the model processor (modelled)" with the cycles. In Chapter 11 it shows a small
+- **A Model panel**, under the registers. As built it has one heading, and a note that names what is
+  recorded and what is modelled (see Chapter 11). In Chapter 11 it shows a small
   grid, one row per instruction and one column per cycle, with the stage in each cell. In Chapter 12 it
   shows each branch with its guess and whether it was right. In Chapter 13 it shows the four lines of the
   cache, and hit or miss beside each load.
-- **On a phone** the grid of Chapter 11 is too wide after about 12 cycles. It scrolls sideways, and the
-  instruction column stays in place. Lessons keep to 9 instructions or fewer, so the first screen shows
-  the point.
+- **On a phone** the grid of Chapter 11 is too wide after about 12 cycles. It scrolls sideways in its box. The
+  instruction column does not stay in place yet. Lessons 11.1 to 11.3 keep to 9 instructions or fewer.
 - **A new kind of check.** `expect` gets `model`, for example `model: {cycles: {atMost: 31}}` or
   `model: {misses: {atMost: 16}}`, and a hint can use the phase `model`. The sum is still checked with the
   registers, first, so that a fast program that is wrong does not pass.
-- **A new field** `model` on a lesson, naming the rules: `{guess: 'backwards'}`, `{cache: {ways: 2}}`.
+- **A field** `model` on a lesson. Chapter 11 uses `model: true`. Chapters 12 and 13 will name the rules:
+  `{guess: 'backwards'}`, `{cache: {ways: 2}}`.
 - **The model and its tests** in `src/model.mjs` and `tests/model.test.mjs`: every number in this plan, from
   recorded lists of instructions, so that the model can be checked without a runtime.
-- **A note** on the first lesson of each chapter, in one sentence: "The cycles here come from a model of a
-  simple processor. A real processor gets the same kind of result with other numbers."
+- **A note** on the first lesson of each chapter, in one sentence. Chapter 11 says that many real processors
+  start several instructions in one cycle, or change their order, so their numbers differ.
 
 ## What the runtime needs
 
-Nothing at first. If tracing a loop by `step` is slower than about one second on a phone, add a request
-`trace` to runtime-riscv: one run, and the address of each instruction that ran, up to a limit. That is a
-new runtime-riscv release, and the owner decides it.
+Nothing. Stepping proved fast enough, so no `trace` request and no new runtime-riscv release. If Chapter 13
+records loops much longer than 2000 instructions, measure again.
 
-## Open decisions for the owner
+## Decisions
 
-1. The new lesson form: the Model panel and the `model` check. Agree to the idea before any lesson is built.
+The owner agreed to all five, as written here. Where building Chapter 11 settled one, the note says how.
+
+1. The new lesson form: the Model panel and the `model` check. Agreed. Built in Chapter 11.
 2. The model's numbers: 5 stages, a load that waits 1 cycle, 2 cycles for a wrong guess, 10 cycles for a
    miss, a cache of 4 lines of 32 bytes. These are chosen to be small and easy to count, not to match a
-   real processor.
+   real processor. Agreed.
 3. The first guess of a branch that has never run. The plan takes the rule of Chapter 12, lesson 2 (a
-   backward branch jumps). Other first guesses change the numbers of lessons 3 and 4.
+   backward branch jumps). Other first guesses change the numbers of lessons 3 and 4. Agreed.
 4. Whether to build Chapter 11 first and try it on a phone before planning the other two in detail.
+   Agreed. Chapter 11 is built and live, and checked at 390, 820 and 1280 px.
 5. Lessons with no program to fix: Chapter 11 lessons 1 and 3, Chapter 12 lessons 1 to 4, Chapter 13
    lesson 4. The course's own guide gives every lesson one. In Chapter 12 the learner changes the rule,
    not the program, so a fix is hard to find. Either the lesson asks the learner to choose the rule that
-   is wrong least often, as a check of the model, or two lessons become one.
+   is wrong least often, as a check of the model, or two lessons become one. Agreed, either way. Chapter 11
+   needed neither: every lesson got a program to fix. Chapter 12 is where this choice really comes up.
 
 ## What is left for later
 
