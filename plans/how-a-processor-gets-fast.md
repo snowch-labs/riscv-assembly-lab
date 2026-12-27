@@ -124,7 +124,7 @@ planned here became three, each with a program to fix, so decision 5 below did n
 | | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|
 | 1 | A guess, and what it costs | The rule "does not jump" is wrong in every round of a loop but the last, 2 cycles each. | A loop of 10 rounds: 1, **9** or 10 wrong guesses | A loop that tests at the top and jumps back with `j`. Test at the bottom instead, and reach 5 wrong guesses or fewer |
-| 2 | A processor that remembers | A counter from 0 to 3 for each branch changes its guess only after two wrong guesses in a row. | A loop of 4 rounds inside a loop of 3: the inner branch is wrong 9, **3** or once | A branch inside the loop changes direction every round. Take two numbers per round instead, and reach 1 |
+| 2 | A processor that remembers | A counter from 0 to 3 for each branch: after two jumps in a row, one surprise does not change its guess. | A loop of 4 rounds inside a loop of 3: the inner branch is wrong 9, **3** or once | A branch inside the loop changes direction every round. Take two numbers per round instead, and reach 1 |
 | 3 | A branch that cannot be guessed | A branch that depends on the data follows no pattern, so no rule guesses it well. | The bits of 105, counted with a branch: once, **6 of the 8**, or all 8 wrong | Count the odd numbers of a list with `andi` and `add`, and reach 1 |
 
 **The task: count without guessing.** Count the numbers of a list above a limit, with `slt` and `add`

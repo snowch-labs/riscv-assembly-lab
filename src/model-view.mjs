@@ -29,7 +29,7 @@ export function guessSentences({instructions: count, cycles, waits, guesses, wro
 }
 
 // What is recorded and what is modelled, in a lesson about guessing.
-export const guessNotes = ending => ['Recorded: the instructions that ran, and where each branch went.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.',
+export const guessNotes = ending => ['Recorded: the instructions that ran, and where each branch went.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.', 'Real processors also remember the pattern of the last branches, so they guess some branches better than this model.',
   ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
 
 // What is recorded and what is modelled, for the panel and a test.
@@ -52,10 +52,12 @@ function drawBranches(model, words) {
   const list = make('ul', 'model-branches');
   for (const {address, times} of model.branches) {
     const item = make('li'), head = make('p', 'model-branch'), wrong = times.filter(time => time.wrong).length, letters = make('span', 'model-times');
-    head.append(make('code', '', words.get(address) ?? '\u2013'), ' ', make('span', 'model-count', `${plural(wrong, 'wrong guess', 'wrong guesses')} of ${times.length}`));
+    const {text, line} = words.get(address) ?? {text: '\u2013'};
+    head.append(...line ? [make('span', 'model-line', `Line ${line}`), ' '] : [], make('code', '', text), ' ', make('span', 'model-count', `${plural(wrong, 'wrong guess', 'wrong guesses')} of ${times.length}`));
     letters.append(...times.map(({jumped, wrong}) => {
-      const node = make('span', wrong ? 'model-time is-wrong' : 'model-time', jumped ? 'J' : 'N');
-      node.append(make('span', 'visually-hidden', `${jumped ? ' jumped' : ' did not jump'}${wrong ? ', guessed wrong' : ''},`));
+      const node = make('span', wrong ? 'model-time is-wrong' : 'model-time'), letter = make('span', '', jumped ? 'J' : 'N');
+      letter.setAttribute('aria-hidden', 'true');
+      node.append(letter, make('span', 'visually-hidden', `${jumped ? 'jumped' : 'did not jump'}${wrong ? ', guessed wrong' : ''},`));
       return node;
     }));
     item.append(head, letters);
@@ -67,7 +69,7 @@ function drawBranches(model, words) {
 // `found` is {model, cut, ending, rules} from model.mjs, and `code` the runtime's list of the program's instructions.
 // `rules` is the lesson's `model` field. A lesson that names a guessing rule shows the branches, not the grid.
 export function drawModel(part, {model, cut, ending, rules}, code) {
-  const title = make('h3', '', 'On the model processor'), words = new Map(instructions(code).map(({address, text}) => [address, text]));
+  const title = make('h3', '', 'On the model processor'), words = new Map(instructions(code).map(({address, text, line}) => [address, {text, line}]));
   title.id = 'model-title';
   if (rules?.guess) {
     const sum = make('p', 'model-sum'), said = guessSentences(model, cut);

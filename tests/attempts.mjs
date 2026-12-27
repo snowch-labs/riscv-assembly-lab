@@ -1844,7 +1844,9 @@ export const ATTEMPTS = {
       [['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    addi t3, t3, 8\n    ld t4, 0(t3)\n    add t1, t1, t4\n    addi t3, t3, 8\n'], ['    addi t0, t0, -1\n', '    addi t0, t0, -2\n']],
     ],
     wrong: [
-      [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 0(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n']], 'the first, third, fifth and seventh'],
+      [[['    li t0, 8\n', '    li t0, 3\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n']], 'Does the loop run 4 rounds?'],
+      [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    add t1, t1, t4\n    ld t4, 8(t3)\n    addi t3, t3, 16\n']], 'before it adds?'],
+      [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 0(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n']], 'load the second of its two numbers'],
       [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 8\n']], 'move on by two numbers'],
       [[['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n    addi t0, t0, -1\n    bne t0, x0, loop\n', '    li t1, 24\n']], 'right for this list only'],
       [[['    li t0, 8\n', '    li t0, 7\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n    addi t0, t0, -1\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n    addi t0, t0, -2\n']], 'does the loop stop when `t0` reaches 0'],
@@ -1859,6 +1861,7 @@ export const ATTEMPTS = {
       [['    andi t4, t3, 1\n    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    andi t4, t3, 1\n    add t1, t4, t1\n']],
     ],
     wrong: [
+      [[['    ld t3, 0(t2)\n', '    ld t3, -8(t2)\n'], ['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    add t1, t1, t4\n']], 'ends with an even number'],
       [[['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    addi t1, t1, 1\n']], 'one for every number'],
       [[['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    xori t4, t4, 1\n    add t1, t1, t4\n']], 'the even numbers'],
       [[['    andi t4, t3, 1\n    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '']], 'Does each round add to `t1`'],
@@ -1872,6 +1875,7 @@ export const ATTEMPTS = {
       [['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t4, t2, t4\n    add t1, t1, t4\n']],
     ],
     wrong: [
+      [[['    li t0, 8\n', '    li t0, 7\n'], ['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t5, t2, t4\n    add t1, t1, t5\n']], 'Does the loop look at all 8 numbers?'],
       [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t5, t4, t2\n    add t1, t1, t5\n']], 'the numbers below the limit'],
       [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    addi t1, t1, 1\n']], 'one for every number'],
       [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slti t5, t4, 51\n    xori t5, t5, 1\n    add t1, t1, t5\n']], 'the limit 20'],
@@ -1885,6 +1889,7 @@ export const ATTEMPTS = {
       [['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    mul t6, t4, t5\n    add t1, t1, t6\n']],
     ],
     wrong: [
+      [[['    li t0, 8\n', '    li t0, 7\n'], ['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    mul t5, t5, t4\n    add t1, t1, t5\n']], 'Does the loop look at all 8 numbers?'],
       [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    add t1, t1, t5\n']], 'added the 1 that `slt` gave'],
       [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t4, t2\n    mul t5, t5, t4\n    add t1, t1, t5\n']], 'the numbers below the limit'],
       [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    li t5, 50\n    slt t5, t5, t4\n    mul t5, t5, t4\n    add t1, t1, t5\n']], 'the limit 20'],

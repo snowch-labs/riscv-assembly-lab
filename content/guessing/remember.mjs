@@ -7,7 +7,7 @@ export default {
   objective: 'Count the wrong guesses of a processor that remembers what each branch did.',
   intro: [
     'Real processors do not guess "does not jump" every time. They remember what each branch did, and guess that it does the same again.',
-    'From here on, the model processor keeps a count from 0 to 3 for each branch. It adds 1 when the branch jumps, and takes 1 off when it does not. At 2 or 3 it guesses "jumps", so one surprise does not change its guess. A branch that it has never met starts at 2 when it goes back, as a loop does, and at 1 otherwise.',
+    'From here on, the model processor keeps a count from 0 to 3 for each branch. It adds 1 when the branch jumps, and takes 1 off when it does not. At 2 or 3 it guesses "jumps". After two jumps in a row the count is 3, so one surprise does not change the guess. A branch that it has never met starts at 2 when it goes back, as a loop does, and at 1 otherwise.',
   ],
   program: asm`
 .text
@@ -54,7 +54,7 @@ ${ENDING}`,
     'So the guess is wrong once at each end of the inner loop, 3 times. The branch of the outer loop on line 13 is wrong once, when it ends.',
   ],
   tries: ['Change the 4 on line 7 to 8, so that the inner loop runs 8 rounds. How many wrong guesses has its branch now? Decide first, then run the program.'],
-  takeaway: 'A processor that remembers each branch guesses a loop well: it is wrong once each time the loop ends. Two wrong guesses in a row are needed to change its guess.',
+  takeaway: 'A processor that remembers each branch guesses a loop well: it is wrong once each time the loop ends. A branch that changes direction every time fools it.',
   fix: {
     goal: ['This program adds the second, fourth, sixth and eighth numbers of the list. In each round a branch skips the number when `t0` is even, so it jumps, then does not, then jumps, in turn. The processor guesses wrong every time.', {list: [
       'The register `t1` should still end with the sum of the second, fourth, sixth and eighth numbers',
@@ -92,7 +92,7 @@ ${ENDING}`,
     hints: [
       {phase: 'endless', text: 'The loop never ends. Does the count in `t0` still reach 0? If it goes down by 2 in each round, it has to start at an even number.'},
       {phase: 'crash', text: 'The program loaded from an address where it has no memory. Does `t3` hold the address of the list, and does the loop stop when `t0` reaches 0, after the last pair of numbers?'},
-      {phase: 'registers', regs: {t1: 19}, text: 'The sum is 4 + 1 + 6 + 8: the first, third, fifth and seventh numbers. The second number is 8 bytes after the first.'},
+      {phase: 'registers', regs: {t1: 19}, text: 'The sum is 19, not 24. Does each round load the second of its two numbers, 8 bytes after the first, before it adds? Does the loop run 4 rounds?'},
       {phase: 'registers', text: 'The register `t1` should end with 7 + 9 + 3 + 5, which is 24. Does each round load the second of two numbers, and does the address in `t3` move on by two numbers?'},
       {phase: 'again', text: 'The sum is right for this list only. The page tried other numbers, and your sum did not follow. Let the loop load each number that it adds.'},
       {phase: 'model', text: 'The processor still guesses wrong too often. The branch inside the loop changes direction every round, and the counter cannot follow it. Can each round take two numbers and add the second, so that no branch inside the loop is needed?'},

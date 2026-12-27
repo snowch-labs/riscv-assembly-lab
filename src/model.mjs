@@ -15,8 +15,8 @@
 // The guess (Chapter 12 changes it, `rules.guess`):
 //   'not', the default: every branch and jump is guessed not to jump;
 //   'counter': the processor keeps a count from 0 to 3 for each branch and `jal`. It guesses "jumps" at 2
-//   or 3, adds 1 when the branch jumped and takes 1 off when it did not, so the guess changes only after
-//   two wrong guesses in a row. A branch it has not met yet starts at 2 when it goes back, as a loop
+//   or 3, adds 1 when the branch jumped and takes 1 off when it did not. After two jumps in a row the count
+//   is 3, and one surprise does not change the guess. From 2 or 1, one surprise does. A branch it has not met yet starts at 2 when it goes back, as a loop
 //   does, and at 1 when it goes forward. A `jalr` is guessed not to jump, as with 'not'.
 // The last lines that end the program are not counted.
 
@@ -45,7 +45,7 @@ export function target(word, address) {
 }
 
 // The rules of guessing, by name, for the panel.
-export const GUESS_NAMES = {not: 'guess that a branch does not jump', counter: 'remember each branch, and change the guess after two wrong guesses in a row'};
+export const GUESS_NAMES = {not: 'guess that a branch does not jump', counter: 'count up from 0 to 3 when a branch jumps and down when it does not, and guess "jumps" at 2 or 3'};
 
 // The line where the program's last lines begin (ENDING in content/system.mjs), or 0. They end every
 // program, and counting them would add the same 3 instructions to every number in the lessons.
