@@ -88,7 +88,7 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -100,6 +100,11 @@ test('hints are for the learner, and never hold the answer', () => {
     if (!/\s/.test(line)) continue;
     for (const text of [...unit.fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), unit.fix.general]) assert.ok(!text.replaceAll('`', '').includes(line), `${unit.key}: ${text}`);
   }
+});
+
+// The page reads a lesson's data as JSON, where a regular expression would become {} and fit every program.
+test('a hint names its pattern as text', () => {
+  for (const unit of units.filter(unit => unit.fix)) for (const hint of unit.fix.hints) for (const name of ['source', 'message', 'out']) if (hint[name] !== undefined) assert.equal(typeof hint[name], 'string', `${unit.key}: ${name}`);
 });
 
 // A learner may have added a line above.

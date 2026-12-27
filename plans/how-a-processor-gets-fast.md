@@ -3,9 +3,7 @@
 Part 4, optional. Chapters 11 to 13, folders `pipelines`, `guessing` and `caches`.
 
 **Status.** The owner agreed to all five decisions below. Chapter 11 is built and live (#54, with a fix in
-#56). Chapter 12 is built, and its section below says what changed from the plan. Chapter 13 is still a plan:
-its programs have not run, and its numbers were worked out by hand from the model. Every number has to be
-checked again on the runtime and in `tests/model.test.mjs` before a lesson is written.
+#56). Chapters 12 and 13 are built, and their sections below say what changed from the plan.
 
 **At the end of the part the learner can** look at a short program, say where a processor has to wait,
 and change the program so that it waits less.
@@ -162,28 +160,49 @@ question about a sorted list had no program to fix, so it is left for later.
 
 ## Chapter 13: Caches
 
+**Built.** Folder `content/caches/`. Each page has `model: {cache: true}`, and lesson 4 has
+`{cache: {ways: 2}}`. The guess is the counter of Chapter 12. `tests/model.test.mjs` checks every number below
+with the small interpreter, and `tests/attempts.mjs` checks them again on the runtime.
+
 **At the end the learner can** say which loads of a loop are fast, and order a loop so that more of them are.
 
-The model cache: 4 lines of 32 bytes. A line holds 4 numbers of 8 bytes. The page shows the 4 lines, what
-address each holds, and marks a hit or a miss beside each load in the Memory table. Labels in `.data` get
-`.balign 64`, so that the numbers in the lessons do not depend on where the runtime puts the data.
+The model cache: 4 lines of 32 bytes. A line holds 4 numbers of 8 bytes. A load's address is the register
+before it plus the number inside, from the recorded registers. A store goes to memory and leaves the cache as
+it was. Labels in `.data` get `.balign 128`, so that every list starts at line 0, whatever address the runtime
+gives the data. That address depends on the program: on rc.4 it is 0x11118, 0x1112c or 0x11140, as the
+programs of this chapter show without the line.
 
-| | Lesson | The one idea | The question, and what people believe | The program to fix |
+| | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|
-| 1 | A load brings its neighbours | A miss brings a whole line of 32 bytes, so the next three numbers are already there. | Summing 8 numbers in order: how many misses? 8, **2**, or 1 | The 8 numbers stand 32 bytes apart, with `.space 24` between them, so each load misses: 8. Put them side by side and reach 2 |
-| 2 | Rows and columns | A table is one list in memory, row after row. Going down a column jumps a whole row each time. | An 8 × 8 table, summed row by row: 64, **16**, or 8 misses. Then column by column? | A program sums by columns and misses 64 times. Swap the loops and reach 16 |
-| 3 | Two lists in the same lines | Addresses 128 bytes apart use the same line, and push each other out. | Adding `a[i] + b[i]` for two lists of 16, 128 bytes apart: 8, 16, or **32** misses | Put 32 bytes between the two lists so that they use other lines (with `.space`), and reach 8 |
-| 4 | Two places for each line | A cache with two places in each set keeps both lists. It holds the same 128 bytes. | The program of lesson 3, unchanged, with the new cache: 32, **8**, or 4 misses | (none: the model changes, the program does not) |
+| 13.1 | A load brings its neighbours (`neighbours`) | A miss copies a whole line of 32 bytes, so the next three numbers are already there | Summing 8 numbers in order: 8, **2**, or 1 misses | 6 prices stand 32 bytes apart, with `.zero 24` after each: 6 misses. Side by side: at most 2 |
+| 13.2 | Rows and columns (`rows-columns`) | A table is one list, row after row, so going down a column jumps a whole row | Column 0 of a 4 × 8 table: 1, 2, or **4** misses | A 4 × 8 table summed by columns misses 32 times. Swap the loops: at most 8 |
+| 13.3 | Two lists in the same lines (`same-lines`) | Addresses 128 bytes apart use the same line, and push each other out | `a[i] + b[i]`, two lists of 16, 128 bytes apart: 8, 16, or **32** misses | Put 32 bytes of room before the second list: at most 8 |
+| 13.4 | Two places for each line (`two-places`) | With 2 places in each set, both lists stay. The cache holds the same 128 bytes | The program of 13.3, unchanged: 32, **8**, or 4 misses | Three lists 128 bytes apart push each other out even with 2 places: 48 misses. Move the third by 32 bytes: at most 12 |
 
-**Lesson 2 numbers:** rows of 64 bytes are 2 lines each. By rows, 16 lines are each loaded once. By
-columns, the 8 rows of one column fall alternately on lines 0 and 2 with different addresses, so every load
-pushes out the one before: 64 misses.
+**What changed from the plan.**
 
-**The task: sum a table fast.** A table of 8 × 8 numbers is summed column by column. The learner reorders
-the loops. The sum must stay right, and the misses must be 16 at most. The page tries another table.
+- `.zero` in place of `.space`: Chapter 5 taught it, and a program uses only what an earlier page showed.
+  `.balign` is new, so 13.1 says what it does, and the Manuals have it.
+- 13.2 uses a table of 4 × 8 in place of 8 × 8, so that its example fits on a phone. The plan's 16 and 64
+  misses become 8 and 32. Its example adds one column, so that it needs no loop inside a loop.
+- 13.4 got a program to fix (decision 5): three lists in one set.
+- The examples of this chapter may have 25 lines, as in Chapters 9 and 10, because each needs data and a loop.
+  The owner agreed (2026-12-27).
+- The task was the fix of 13.2. It is now its own table.
 
-**More practice, optional:** two tables are added into a third. Where do they push each other out, and
-what change of layout helps?
+**The Model panel in Chapter 13**, agreed by the owner from pictures at 390 and 1280 px. Under the sums it
+shows the memory that the loads used, 32 bytes in each row, named by the label before it, with the line (or
+set) of the cache that the row uses. Each cell of 8 bytes has a letter for each load, in order: M in a box for
+a miss and H for a hit. Under it, the cache when the program ended.
+
+**The check.** `expect.model` can name `misses` and `loads`, such as `{misses: {atMost: 8}}`.
+
+**The task: sum a table fast** (`task`). A table of 8 rows of 4 numbers, summed column by column: rows 4 to 7
+use the same lines as rows 0 to 3, so all 32 loads miss. Row after row: at most 8. The page also tries other
+numbers.
+
+**More practice** (`room-between`). Price times count for 8 goods. 64 bytes of room put the second list 128
+bytes after the first: 16 misses. Without the room: at most 4.
 
 ## What the page needs
 

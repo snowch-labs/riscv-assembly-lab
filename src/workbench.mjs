@@ -671,7 +671,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     // The runtime's reply to the last build that worked: the instructions and the labels.
     get build() { return inspected; },
     // What the model processor counted for the program that ran last (model.mjs), or nothing.
-    model(found) { if (!ui.model) return; if (found) { drawModel(ui.model, found, code); fitRounds(); } else ui.model.hidden = true; },
+    model(found) { if (!ui.model) return; if (found) { drawModel(ui.model, found, code, inspected?.labels ?? []); fitRounds(); } else ui.model.hidden = true; },
     get missed() { return missed; },
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },

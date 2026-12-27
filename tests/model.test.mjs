@@ -3,7 +3,7 @@
 // plans/how-a-processor-gets-fast.md gives for Chapter 11 is here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GUESSES, cycles, decode, endingLine} from '../src/model.mjs';
+import {GUESSES, cached, cacheOf, cycles, decode, endingLine, ruleOf, summary} from '../src/model.mjs';
 import {ENDING} from '../content/system.mjs';
 
 // Instructions as numbers, as the assembler makes them. Registers by number: t0 = 5, t1 = 6, t2 = 7.
@@ -26,7 +26,8 @@ function loop(body, rounds, starts = 0x10000) {
 
 test('what an instruction reads and writes', () => {
   assert.deepEqual(decode(add(7, 5, 6)), {kind: 'r', size: 4, reads: [5, 6], writes: 7, load: false, jumps: false, by: undefined});
-  assert.deepEqual(decode(ld(5, 7, 0)), {kind: 'load', size: 4, reads: [7], writes: 5, load: true, jumps: false, by: undefined});
+  assert.deepEqual(decode(ld(5, 7, 0)), {kind: 'load', size: 4, reads: [7], writes: 5, load: true, jumps: false, by: undefined, base: 7, offset: 0});
+  assert.deepEqual([decode(ld(5, 7, -8)).offset, decode(ld(5, 7, 2040)).offset], [-8, 2040]);
   assert.equal(decode(bnez(5)).jumps, true);
   assert.equal(decode(bnez(5)).writes, 0);
   // x0 is never read, so nothing waits for it.
@@ -127,8 +128,9 @@ function interpret(lines, memory = []) {
   const labels = {}, code = [];
   for (const line of lines) if (line.endsWith(':')) labels[line.slice(0, -1)] = 4 * code.length; else code.push(line.split(/[ ,()]+/).filter(Boolean));
   const reg = new Map(), get = name => name === 'x0' ? 0 : reg.get(name) ?? 0, set = (name, value) => { if (name !== 'x0') reg.set(name, value); };
-  const out = [];
+  const out = [], regs = () => { const all = Array(32).fill(0n); for (const [name, value] of reg) all[T[name]] = BigInt(value); return all; };
   for (let pc = 0; pc < 4 * code.length && out.length < 5000;) {
+    const before = regs();
     const [op, a, b, c] = code[pc / 4], to = label => labels[label];
     const branch = {beq: (x, y) => x === y, bne: (x, y) => x !== y, blt: (x, y) => x < y, bge: (x, y) => x >= y}[op];
     // The number of each instruction, with the parts that the model reads: registers, and how far a branch goes.
@@ -143,13 +145,14 @@ function interpret(lines, memory = []) {
       word = (off >> 20 & 1) << 31 | (off >> 1 & 1023) << 21 | (off >> 11 & 1) << 20 | (off >> 12 & 255) << 12 | 0x6f;
       nextPc = to(a);
     } else if (op === 'ld') { word = ld(r(a), r(c), Number(b)); set(a, memory[(get(c) + Number(b)) / 8]); }
+    else if (op === 'sd') word = (Number(b) >> 5 & 127) << 25 | r(a) << 20 | r(c) << 15 | 3 << 12 | (Number(b) & 31) << 7 | 0x23;
     else if (op === 'li') { word = addi(r(a), 0, Number(b)); set(a, Number(b)); }
     else if (op === 'addi') { word = addi(r(a), r(b), Number(c)); set(a, get(b) + Number(c)); }
     else if (op === 'andi') { word = addi(r(a), r(b), Number(c)); set(a, get(b) & Number(c)); }
     else if (op === 'add') { word = add(r(a), r(b), r(c)); set(a, get(b) + get(c)); }
     else if (op === 'slt') { word = add(r(a), r(b), r(c)); set(a, get(b) < get(c) ? 1 : 0); }
     else throw Error(op);
-    out.push({address: 0x10000 + pc, word, regs: null});
+    out.push({address: 0x10000 + pc, word, regs: before});
     pc = nextPc;
   }
   return {ran: out, regs: Object.fromEntries(reg), next: 0x10000 + 4 * code.length};
@@ -270,5 +273,75 @@ test('every page of the model names a rule that the model has', async () => {
   const {COURSE} = await import('../content/course.mjs');
   const pages = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second]).filter(page => page?.model);
   assert.ok(pages.length >= 11);
-  for (const page of pages) assert.ok(page.model === true || GUESSES[page.model.guess], page.id);
+  for (const page of pages) assert.ok(page.model === true || GUESSES[ruleOf(page.model)] && (!page.model.cache || [1, 2].includes(cacheOf(page.model).ways)), page.id);
+});
+
+// Chapter 13: the cache. The numbers of the lists start at address 0 here, which is where `.balign 128` would put them.
+// On the runtime the data starts at an address that depends on the program. The lessons put `.balign 128` before
+// their data, so their lists start at line 0 there too. tests/attempts.mjs checks the counts again there.
+const cachedRun = (lines, memory, cache = {cache: true}) => { const {ran, next} = interpret(lines, memory); return cycles(ran, next, 'counter', cacheOf(cache)); };
+const sumList = (count, step) => ['li t0, 0', `li t1, ${count}`, 'li t2, 0', 'loop:', 'ld t3, 0(t0)', 'add t2, t2, t3', `addi t0, t0, ${step}`, 'addi t1, t1, -1', 'bne t1, x0, loop'];
+const numbers = length => Array.from({length}, (_, i) => i + 1);
+
+test('a load finds its address from the register before it and the number inside', () => {
+  const model = cachedRun(sumList(3, 8), numbers(3));
+  assert.deepEqual(model.memory.loads.map(load => load.at), [0, 8, 16]);
+  assert.deepEqual(model.memory.loads.map(load => load.hit), [false, true, true]);
+  // A store is counted and leaves the cache as it was.
+  const stored = cachedRun(['li t0, 0', 'li t1, 7', 'sd t1, 32(t0)', 'ld t2, 32(t0)'], Array(8).fill(1));
+  assert.deepEqual([stored.memory.stores, stored.misses], [1, 1]);
+});
+
+test('a miss waits 10 cycles, and the cycles still add up with no stage used twice', () => {
+  const one = cachedRun(['li t0, 0', 'ld t3, 0(t0)', 'addi t1, t1, 1'], [5]);
+  assert.deepEqual([one.instructions, one.misses, one.cycles], [3, 1, 3 + 4 + 10]);
+  // A use straight after a load that missed waits the 10 cycles and the 1 of the load.
+  const used = cachedRun(['li t0, 0', 'ld t3, 0(t0)', 'add t1, t1, t3'], [5]);
+  assert.deepEqual([used.waits, used.cycles], [1, 3 + 4 + 1 + 10]);
+  for (const model of [one, used, cachedRun(sumList(8, 32), numbers(32)), cachedRun(sumList(8, 8), numbers(8))]) {
+    oneInEachStage(model);
+    assert.equal(model.cycles, model.instructions + 4 + model.waits + model.lost + model.missed);
+  }
+  // Without a cache nothing changes: the numbers of Chapters 11 and 12 stay.
+  assert.equal(cycles(interpret(sumList(8, 8), numbers(8)).ran).misses, undefined);
+  assert.deepEqual(summary(cycles(interpret(sumList(8, 8), numbers(8)).ran)).misses, 0);
+});
+
+test('lesson 13.1: 8 numbers side by side miss twice, and 32 bytes apart every time', () => {
+  const near = cachedRun(sumList(8, 8), numbers(8)), apart = cachedRun(sumList(8, 32), numbers(32));
+  assert.equal(interpret(sumList(8, 8), numbers(8)).regs.t2, 36);
+  assert.deepEqual([near.loads, near.misses], [8, 2]);
+  assert.deepEqual([apart.loads, apart.misses], [8, 8]);
+  assert.equal(apart.cycles - near.cycles, 60);
+});
+
+// An 8 by 8 table of numbers of 8 bytes, row after row: a row is 64 bytes, two lines of the cache.
+const byRows = ['li t5, 0', 'li t4, 8', 'li t2, 0', 'row:', 'li t1, 8', 'col:', 'ld t3, 0(t5)', 'add t2, t2, t3', 'addi t5, t5, 8', 'addi t1, t1, -1', 'bne t1, x0, col', 'addi t4, t4, -1', 'bne t4, x0, row'];
+const byColumns = ['li t6, 0', 'li t4, 8', 'li t2, 0', 'col:', 'addi t5, t6, 0', 'li t1, 8', 'row:', 'ld t3, 0(t5)', 'add t2, t2, t3', 'addi t5, t5, 64', 'addi t1, t1, -1', 'bne t1, x0, row', 'addi t6, t6, 8', 'addi t4, t4, -1', 'bne t4, x0, col'];
+test('lesson 13.2: a table by rows misses 16 times, and by columns 64 times', () => {
+  assert.equal(interpret(byRows, numbers(64)).regs.t2, 2080);
+  assert.equal(interpret(byColumns, numbers(64)).regs.t2, 2080);
+  assert.deepEqual([cachedRun(byRows, numbers(64)).misses, cachedRun(byColumns, numbers(64)).misses], [16, 64]);
+  // Going down a column, the rows use lines 0 and 2 in turn, each time with another address.
+  assert.deepEqual(cachedRun(byColumns, numbers(64)).memory.loads.slice(0, 4).map(load => load.set), [0, 2, 0, 2]);
+});
+
+// a[i] + b[i] for two lists of 16 numbers, the second `gap` bytes after the start of the first.
+const twoLists = gap => ['li t5, 0', `li t6, ${gap}`, 'li t1, 16', 'li t2, 0', 'loop:', 'ld t3, 0(t5)', 'ld t4, 0(t6)', 'add t2, t2, t3', 'add t2, t2, t4', 'addi t5, t5, 8', 'addi t6, t6, 8', 'addi t1, t1, -1', 'bne t1, x0, loop'];
+const lists = gap => { const all = []; for (let i = 0; i < 16; i++) { all[i] = i + 1; all[gap / 8 + i] = 100 + i; } return all; };
+test('lesson 13.3: two lists 128 bytes apart push each other out, 32 times; 32 bytes more and 8', () => {
+  assert.equal(interpret(twoLists(128), lists(128)).regs.t2, 136 + 1720);
+  assert.equal(cachedRun(twoLists(128), lists(128)).misses, 32);
+  assert.equal(cachedRun(twoLists(160), lists(160)).misses, 8);
+  assert.equal(interpret(twoLists(160), lists(160)).regs.t2, 136 + 1720);
+});
+
+const threeLists = (b, c) => ['li t5, 0', `li t6, ${b}`, `li t0, ${c}`, 'li t1, 16', 'li t2, 0', 'loop:', 'ld t3, 0(t5)', 'ld t4, 0(t6)', 'add t2, t2, t3', 'add t2, t2, t4', 'ld t3, 0(t0)', 'add t2, t2, t3', 'addi t5, t5, 8', 'addi t6, t6, 8', 'addi t0, t0, 8', 'addi t1, t1, -1', 'bne t1, x0, loop'];
+test('lesson 13.4: two places in each set keep both lists, but not three', () => {
+  const twoWays = {cache: {ways: 2}};
+  assert.equal(cachedRun(twoLists(128), lists(128), twoWays).misses, 8);
+  assert.deepEqual(cached(interpret(twoLists(128), lists(128)).ran, cacheOf(twoWays)).sets, 2);
+  const three = (b, c) => cachedRun(threeLists(b, c), Array(64).fill(1), twoWays).misses;
+  assert.equal(three(128, 256), 48);
+  assert.equal(three(128, 288), 12);
 });
