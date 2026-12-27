@@ -169,8 +169,8 @@ with the small interpreter, and `tests/attempts.mjs` checks them again on the ru
 The model cache: 4 lines of 32 bytes. A line holds 4 numbers of 8 bytes. A load's address is the register
 before it plus the number inside, from the recorded registers. A store goes to memory and leaves the cache as
 it was. Labels in `.data` get `.balign 128`, so that every list starts at line 0, whatever address the runtime
-gives the data. That address depends on the program: on rc.4 it is 0x11140 for 13.1, and 0x11118 or
-0x1112c for others.
+gives the data. That address depends on the program: on rc.4 it is 0x11118, 0x1112c or 0x11140, as the
+programs of this chapter show without the line.
 
 | | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|

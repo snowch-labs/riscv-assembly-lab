@@ -1991,11 +1991,13 @@ export const ATTEMPTS = {
   'caches/room-between': {
     fault: {regs: {t2: 63}, status: 0, hint: 'where does `count` start'},
     right: [
+      [['    .zero 64\n', ''], ['.balign 128', '.balign 256']],
       [['    .zero 64\n', '']],
       [['    .zero 64\n', '    .zero 32\n']],
       [['    .zero 64\n', '    .zero 96\n']],
     ],
     wrong: [
+      [[['    .zero 64\n', '    .zero 48\n']], 'where does `count` start', 'starts 64 bytes after'],
       [[['    .zero 64\n', ''], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
       [[['    .zero 64\n', '    .zero 192\n']], 'where does `count` start', 'Take out the `.zero` line'],
       [[['    .zero 64\n', ''], ['la t6, count', 'la t0, count']], 'Does each `la` still put'],
