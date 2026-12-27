@@ -23,8 +23,8 @@ count:
     .dword 42
 `,
   action: 'run',
-  // Run shows all that the question needs. Step stands in step 3 or nowhere.
-  noStep: true,
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   instructions: 'distance',
   inspect: 'relocations',
@@ -47,6 +47,7 @@ count:
     none: {head: 'The numbers are not the same, as in B.', text: 'Each `la` holds how far it is from its own `auipc` to the number. The second auipc is 12 bytes further on, so its addi adds 12 less.'},
   },
   run: 'Choose Run. Compare the two rows with `addi` in the table of instructions. Then compare the registers `t0` and `t2` here.',
+  follow: 'Choose Step until the program ends. Each time, the page says which line of which file ran.',
   why: [
     'Both registers end with the same address, but the two lines hold different numbers. Each `auipc` adds 1 times 4096 to its own address. Then the first `addi` adds 32, and the second adds 20.',
     'The table of places to fill in shows two rows for each `la` in `main.o` here. A row `PCREL_HI20` is for the upper part in the auipc. A row `PCREL_LO12_I` is for the lower part in the addi.',

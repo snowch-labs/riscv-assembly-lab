@@ -24,8 +24,8 @@ square:
     ret
 `,
   action: 'run',
-  // Run shows all that the question needs. Step stands in step 3 or nowhere.
-  noStep: true,
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['a0', 't1'],
   instructions: 'distance',
   inspect: 'relocations',
@@ -48,6 +48,7 @@ square:
     none: {head: 'The linker put in a distance, as in B.', text: 'The two instructions hold how far it is from the `auipc` to `square` in bytes. That is 24 here.'},
   },
   run: 'Choose Run. Under the registers the page shows the instructions of the program and the places to fill in.',
+  follow: 'Choose Step until the program ends. Each time, the page says which line of which file ran.',
   why: [
     'The table of places to fill in belongs to `main.o` and shows one row. At byte 4 of the code part the linker has to fill in a call to `square` of the kind `CALL_PLT` there.',
     'The linker places every part, so it knows where the call is and where `square` is. It puts the distance into the instructions: the `auipc` adds 0 to its own address, and the `jalr` jumps 24 bytes further.',

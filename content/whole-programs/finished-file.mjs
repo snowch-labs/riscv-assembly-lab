@@ -24,8 +24,8 @@ total:
     .dword 0
 `,
   action: 'run',
-  // Run shows all that the question needs. Step stands in step 3 or nowhere.
-  noStep: true,
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   status: true,
   inspect: 'segments',
@@ -48,6 +48,7 @@ total:
     none: {head: 'The system stopped the program at line 6, as in C.', text: 'The piece of memory with the part `.text` may be read and run, but not written. So the store broke a rule.'},
   },
   run: 'Choose Run. Under the registers the page shows what Linux loads.',
+  follow: 'Choose Step until the program stops. Each time, the page says which line of which file ran.',
   why: [
     'The table shows one piece. Linux loads it at address 65536 with the rights read and run. The code parts of both files are in it, and so is the label `total` here.',
     'Line 4 could find `total` and line 6 tried to store there. A piece without the right to write ends a program that stores to it, so the system stopped the program.',

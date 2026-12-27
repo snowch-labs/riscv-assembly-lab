@@ -27,8 +27,8 @@ second:
     .dword 7
 `,
   action: 'run',
-  // Run shows all that the question needs. Step stands in step 3 or nowhere.
-  noStep: true,
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   memory: true,
   inspect: 'parts',
@@ -51,6 +51,7 @@ second:
     none: {head: 'The register `t2` holds 8, as in A.', text: 'The linker put the data part of the second file right after the data part of `main.s` in the program.'},
   },
   run: 'Choose Run. The page shows the registers, the Memory table, and the parts of each file.',
+  follow: 'Choose Step until the program ends. Each time, the page says which line of which file ran.',
   why: [
     'A label belongs to the part that the last line `.data` or `.text` above it names. So both labels with numbers are in data parts, one in each file.',
     'Look at the tables of parts. In each object file the data part holds 8 bytes and starts at 0. In the program the data part holds 16 bytes.',

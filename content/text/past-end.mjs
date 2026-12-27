@@ -30,8 +30,8 @@ loop:
 
 ${ENDING}`,
   action: 'run',
-  // Run shows all that the question needs. Step stands in step 3 or nowhere.
-  noStep: true,
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: {room: 'numbers', text: 'letters'},
   whole: true,
@@ -55,6 +55,7 @@ ${ENDING}`,
     none: {head: 'Linux stopped the program, as in C.', text: 'The program broke off after 3824 rounds. Linux does not know about the room, but it knows which memory the program has.'},
   },
   run: 'Choose Run. Then compare the number of rounds in `t1` with the 8 bytes of the room.',
+  follow: 'Choose Step until line 14 has run. Then choose Next round a few times, and watch `t0` and the Memory table.',
   why: [
     'The loop stored 3824 zeros, and only 8 of them belong in the room. The other 3816 went over whatever came after the room, and nothing said so.',
     'Linux gives memory in pieces of 4096 bytes. The store to the first address after the piece with the room failed, and Linux stopped the program.',

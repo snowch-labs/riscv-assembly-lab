@@ -209,6 +209,8 @@ function mount() {
     },
     stepped({ran, line, live, ranFile, file, there: atStop}) {
       if (!isLesson) return;
+      // Step came to the end, also where the program broke off.
+      if (!live) through = true;
       // Run stopped where the question looks.
       if (atStop && asGiven()) { answered(runTo.done ?? `${where(ran, question.file).replace('l', 'L')} has run`); return; }
       // A line can take more than one step. The answer comes when all of it has run. In a program of
@@ -217,7 +219,7 @@ function mount() {
       if (live && asGiven() && !['end', 'crash', 'build'].includes(question.until) && (!last || (there && ran === last && (line !== ran || file !== ranFile)))) answered(`${where(ran, question.file).replace('l', 'L')} has run`);
     },
     async ended(result, ask) {
-      through = result.ran !== undefined;
+      through ||= result.ran !== undefined;
       const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;

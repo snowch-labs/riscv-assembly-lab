@@ -622,8 +622,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const go = next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`, asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      const stop = there ? `${made} The page stopped the program there.` : '';
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran.${stop} ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
+      const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
+      const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
+      say(!result.ran ? PAST : stop ? `${stop} ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
