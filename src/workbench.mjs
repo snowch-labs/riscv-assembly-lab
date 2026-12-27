@@ -10,6 +10,8 @@
 // gives them for the program in the editor. With `whole` a step does a whole line, also a
 // line that is built as several instructions. With `inspect` the page shows what the
 // build lists of each file: 'names', 'relocations', 'parts' or 'segments', or a list of these.
+// `runTo()` gives where Run stops, or nothing for a whole run: {line} stops when that line has run,
+// {steps} after that many instructions. The program then waits there, and the next Step begins again.
 //
 // A program of several files (files.mjs) shows each file in a tab. The editor's `value`
 // is then the one text of all the files, so the pages read and set the program as before.
@@ -104,7 +106,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, inspect: lists, focus, fix, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, inspect: lists, focus, fix, runTo, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'),
     status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -115,6 +117,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false, held = null;
+  // Run stopped the program where the question looks. It waits there, but Step begins again.
+  let paused = false;
   const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
@@ -421,12 +425,12 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, shown, next, error, last, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
-    clear();
+    clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, shown, next, error, last, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, ran, failed, nextFile, errorFile, faults} = back);
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
@@ -527,6 +531,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // How the program ended, for the code runner. Nothing after a step that was not the last.
   const outcome = ({end}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 ? 'done' : 'program-failed';
   const run = () => work(async (ask, stage) => {
+    paused = false;
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     held = null;
@@ -556,16 +561,22 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   }
   // The last lines that every program has (ENDING in content/system.mjs), when `line` is the first of them.
   const ending = (line, file) => closes && ['li a0, 0', 'li a7, 93', 'ecall'].every((words, i) => row(line + i, file) === words);
-  // One line, or with `far` as many as it takes until a round begins or the loop is left.
+  // Whether Run has come to the place where it stops: after `steps` instructions, or when `line` has run.
+  const reached = (to, result, count) => to.steps ? count >= to.steps :
+    result.ran === to.line && (!to.file || result.ranFile === to.file) && (result.line !== to.line || result.file !== result.ranFile);
+  // One line, or with `far` as many as it takes until a round begins or the loop is left. With `far` as
+  // {line} or {steps}, as many as it takes to get there (runTo).
   const step = (restart = false, far = '') => work(async (ask, stage) => {
-    const again = restart || !stepping || built !== joined();
+    const to = typeof far === 'object' ? far : null;
+    const again = restart || !stepping || paused || built !== joined();
+    paused = false;
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     if (stopped) return halted();
     if (again) rounds = follow(code, ({regs}) => watched().map(name => String(signed(regs[REGISTER[name]]))));
     const before = again ? null : last, changed = new Set(), start = performance.now();
     rounds.mark();
-    let result, begins, loop = rounds.loop, first = again, late = false;
+    let result, begins, loop = rounds.loop, first = again, late = false, count = 0;
     // Stop only has to end this loop. The program is then still at its line, with its rounds.
     between = true;
     do {
@@ -577,9 +588,11 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       first = false;
       begins = rounds.step(result);
       for (const number of result.changed ?? []) changed.add(number);
+      count += 1;
       // It waits at the start of a round, if one begins at all.
       late = performance.now() - start > PATIENCE * (far === 'leave' && !begins ? 1.1 : 1);
-    } while (far && result.live && result.ran && !stopped && !late && !(loop && !loop.inside) && !(begins && far === 'round'));
+    } while (far && result.live && result.ran && !stopped && (to ? !reached(to, result, count) && count < 5000 :
+      !late && !(loop && !loop.inside) && !(begins && far === 'round')));
     between = false;
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
@@ -592,30 +605,37 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
-    const words = far && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
+    const words = far && !to && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
+    // Run stopped where the question looks.
+    const there = Boolean(to && result.live && result.ran && !stopped && reached(to, result, count));
     drawRounds(); drawInstructions(end.live ? Number(end.pc) : undefined); drawInspect(inspected);
+    // A line that the assembler made into several instructions says so where Run stopped after it.
+    const parts = there && to.line ? code.filter(({line, file}) => line === result.ran && file === result.ranFile).length : 0, made = parts > 1 ? ` It is ${parts} instructions.` : '';
     if (closing && !end.live) {
       const seen = names.filter(name => !row(result.ran, result.ranFile).endsWith('ecall') || watched().includes(name)), these = files ? ` of \`${result.file}\`` : '';
       finished(end);
-      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
+      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran.${made} ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
     } else if (result.live) {
-      stepping = true; next = result.line; nextFile = result.file;
-      ui.restart.hidden = false;
+      stepping = true; next = result.line; nextFile = result.file; paused = there;
+      ui.restart.hidden = there;
       if (next) show(nextFile);
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
       const go = next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`, asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
-      say(!result.ran ? PAST : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
+      const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
+      const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
+      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
     }
-    on.stepped?.(result);
+    on.stepped?.({...result, there});
     if (!end.live) await on.ended?.(end, ask);
     return outcome(end);
   });
 
-  ui.run.addEventListener('click', run);
+  ui.run.addEventListener('click', () => { const to = runTo?.(); if (to) step(true, to); else run(); });
   ui.step?.addEventListener('click', () => step());
   ui.restart.addEventListener('click', () => step(true));
   ui.round.addEventListener('click', () => step(false, 'round'));
@@ -626,7 +646,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   ui.code.addEventListener('input', () => {
     if (files) files[at].text = text();
     if (faults.size) { faults = new Set(); drawTabs(); }
-    stepping = false; ui.restart.hidden = ui.problem.hidden = true;
+    stepping = paused = false; ui.restart.hidden = ui.problem.hidden = true;
     next = error = 0;
     if (shown) { stale(true); say('You have changed the program. Run it to see what it does now.'); }
     drawEditor();
@@ -645,7 +665,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   return {
     get busy() { return busy; },
     // Between two instructions of the program in the editor.
-    get live() { return stepping; },
+    get live() { return stepping && !paused; },
     get ran() { return ran; },
     get failed() { return failed; },
     // The runtime's reply to the last build that worked: the instructions and the labels.

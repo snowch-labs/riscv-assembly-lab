@@ -32,8 +32,10 @@ export default {
   focus: [3, 9],
   // This lesson teaches the last lines, so Step goes through them too.
   ending: true,
-  action: 'step',
-  stepOnly: true,
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {steps: 1, label: 'Run the first instruction'},
   output: true,
   registers: [],
   question: {
@@ -53,7 +55,8 @@ export default {
     ],
     none: {head: 'Line 11 runs first.', text: 'Line 11 is the first instruction below the label `_start` and the processor begins at that label.'},
   },
-  run: 'Choose Step once. The page says which line ran.',
+  run: 'Choose Run the first instruction. The page stops the program after one instruction and says which line ran.',
+  follow: 'Choose Step until the program ends. Which lines run, and which lines never run?',
   why: [
     'The program begins at the label `_start` on line 9. The first instruction below that label is on line 11.',
     'The lines above the label are not instructions. Line 4 is text. Line 7 says that instructions come next. Line 8 lets the tools that build the program find the label.',

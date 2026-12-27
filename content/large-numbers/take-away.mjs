@@ -17,8 +17,10 @@ _start:
     li t0, 7000
 
 ${ENDING}`,
-  action: 'step',
-  stepOnly: true,
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {steps: 1, label: 'Run one instruction', done: 'The first instruction has run'},
   registers: ['t0'],
   hex: true,
   instructions: true,
@@ -40,7 +42,8 @@ ${ENDING}`,
     ],
     none: {head: 'The register `t0` holds 8192, as in C.', text: 'The `lui` loads more than 7000, and the next instruction adds -1192.'},
   },
-  run: 'Choose Step two times, and look at `t0` after each step.',
+  run: 'Choose Run one instruction. The page stops the program after the `lui` and shows what `t0` holds.',
+  follow: 'Choose Step two times, and look at `t0` after each step.',
   why: [
     BACK_FROM_ABOVE,
     'The number in an `addi` goes from -2048 to 2047. When the lower part is larger than 2047, the number of the `lui` becomes 1 larger. Then the second instruction adds a negative number.',

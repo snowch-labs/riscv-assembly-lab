@@ -62,7 +62,11 @@ test('every lesson has all its parts', () => {
   for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons) {
     const {question, fix} = lesson, where = lesson.key;
     for (const part of ['title', 'objective', 'intro', 'program', 'action', 'question', 'run', 'why', 'tries', 'takeaway', 'fix']) assert.ok(lesson[part]?.length ?? lesson[part], `${where}: ${part}`);
-    assert.ok(['run', 'step'].includes(lesson.action));
+    // One flow in every lesson: Run marks the guess in step 2, and Step shows why in step 3.
+    // A lesson without Step (noStep) has Run alone.
+    assert.deepEqual([lesson.action, lesson.stepIn, Boolean(lesson.follow), Boolean(lesson.stepOnly)], lesson.noStep ? ['run', undefined, false, false] : ['run', 'why', true, false], `${where}: Run in step 2 and Step in step 3`);
+    // Run stops at a line that the program has, and the question is about that moment.
+    if (lesson.runTo?.line) assert.ok(lesson.program.split('\n')[lesson.runTo.line - 1]?.trim() && !['end', 'crash', 'build'].includes(question.until) && (!question.line || question.line === lesson.runTo.line), `${where}: runTo`);
     // Until lesson 1.7 a program has lines that a later lesson explains. The lesson marks its own.
     assert.equal(Boolean(lesson.focus?.length), lesson.number.startsWith('1.'), `${where}: focus`);
     for (const {program, focus} of [lesson, lesson.fix]) for (const line of focus ?? []) assert.ok(program.split('\n')[line - 1]?.trim(), `${where}: line ${line} is empty`);

@@ -19,6 +19,8 @@ _start:
 
 ${ENDING}`,
   action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0'],
   question: {
     line: 5,
@@ -39,6 +41,7 @@ ${ENDING}`,
     none: {head: 'The number is 0xfffffffffffffffb.', text: 'All 64 ones mean -1, and -5 is four less than -1. So the last digit is `b` where it was `f` before.'},
   },
   run: 'Choose Run. Then look at the number in decimal and in hexadecimal.',
+  follow: 'Choose Step, and look at the number in `t0` in decimal and in hexadecimal.',
   why: [
     'The register holds the pattern 0xfffffffffffffffb. The page reads that pattern as -5. This way of storing negative numbers is called two\'s complement.',
     'To make the negative of a number, turn every 0 into a 1 and every 1 into a 0, and then add 1. The instruction `not` turns every bit. From 5 a `not` makes -6, and adding 1 gives -5.',

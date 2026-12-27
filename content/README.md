@@ -54,8 +54,13 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
-5. **Say what to do, and let the learner see it.** Give `stepOnly` to a lesson whose
-   point is lost when the whole program runs at once.
+5. **Say what to do, and let the learner see it.** Every lesson has the same four steps:
+   the guess, Run in step 2, which marks the guess, then Step in step 3, which shows why.
+   So a lesson has `action: 'run'`, `stepIn: 'why'`, a `run` text and a `follow` text. Ask
+   about something that Run shows: registers, memory, Output, or the line that runs next.
+   Where the question is about a moment partway through, `runTo` makes Run stop there.
+   Build the lesson from its one idea, never from a button: Step is how the learner sees why.
+   Step never stands in step 2. Where stepping shows nothing more, the lesson has `noStep`.
 6. **Explain what happened.** Two to four short pieces that name the lines. The
    sentence to remember must be true for the whole course, also for instructions that
    come later. "An `addi` reads" is safe where "an instruction reads" is not. Check each
@@ -136,7 +141,9 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
 | `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran. `true` is the processor of Chapter 11, which guesses that a branch does not jump, and the panel shows a grid of cycles. `{guess: 'backwards'}` or `{guess: 'counter'}` names another rule for the guess (`GUESSES` in `src/model.mjs`), and the panel shows each branch and its guesses in place of the grid |
-| `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
+| `stepIn`, `follow` | With `stepIn: 'why'` Step stands in step 3, and `follow` says there what to watch. Every lesson has them |
+| `runTo` | Run stops where the question looks, for the example as given: `{line: 6}` when line 6 has run, or `{steps: 1}` after one instruction. The button then reads "Run to line 6", or `label`. `done` holds the words of step 2's row, if not "Line 6 has run". The next Step begins again at the start |
+| `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step. A lesson whose Run shows all that the question needs, and whose reason needs no stepping, has `noStep` and no `stepIn`. `stepOnly` is only for a page without a guess |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, with `until: 'crash'` when it broke off, or with `until: 'build'` when the build stops. In a program of several files `file` names the file of `line` |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |

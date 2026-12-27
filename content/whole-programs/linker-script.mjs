@@ -29,6 +29,8 @@ SECTIONS
 }
 `,
   action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   registers: ['t0', 't1'],
   hex: true,
   inspect: 'segments',
@@ -51,6 +53,7 @@ SECTIONS
     none: {head: 'The register `t0` holds 0x30000, as in A.', text: 'The script puts the part `.data` at 0x30000, and `count` is the first number in it.'},
   },
   run: 'Choose Run. The page shows the registers in hexadecimal, and what Linux loads.',
+  follow: 'Choose Step until the program ends. Each time, the page says which line of which file ran.',
   why: [
     'Line 3 of the script sets the dot to 0x20000, so the part `.text` of the program starts there. Line 5 sets the dot to 0x30000 for the part `.data` and `count` is at the start of it.',
     'The table shows two pieces that Linux loads, at 131072 and 196608. These are 0x20000 and 0x30000 written in decimal. The piece with the instructions may be read and run, and the piece with `count` may be read and written.',

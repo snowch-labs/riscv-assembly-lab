@@ -27,6 +27,8 @@ one:
 
 ${ENDING}`,
   action: 'run',
+  // Run shows all that the question needs, and stepping would show nothing more.
+  noStep: true,
   model: {guess: 'counter'},
   hex: true,
   registers: ['t0', 't1', 't2'],
