@@ -3,7 +3,7 @@
 // plans/how-a-processor-gets-fast.md gives for Chapter 11 is here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GUESSES, cached, cacheOf, cycles, decode, endingLine, summary} from '../src/model.mjs';
+import {GUESSES, cached, cacheOf, cycles, decode, endingLine, ruleOf, summary} from '../src/model.mjs';
 import {ENDING} from '../content/system.mjs';
 
 // Instructions as numbers, as the assembler makes them. Registers by number: t0 = 5, t1 = 6, t2 = 7.
@@ -273,7 +273,7 @@ test('every page of the model names a rule that the model has', async () => {
   const {COURSE} = await import('../content/course.mjs');
   const pages = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second]).filter(page => page?.model);
   assert.ok(pages.length >= 11);
-  for (const page of pages) assert.ok(page.model === true || GUESSES[page.model.guess], page.id);
+  for (const page of pages) assert.ok(page.model === true || GUESSES[ruleOf(page.model)] && (!page.model.cache || [1, 2].includes(cacheOf(page.model).ways)), page.id);
 });
 
 // Chapter 13: the cache. The numbers of the lists start at address 0 here, which is where `.balign 128` would put them.
