@@ -1911,6 +1911,7 @@ export const ATTEMPTS = {
       [['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30\n    .dword 8, 15, 20\n'], ['addi t5, t5, 32', 'addi t5, t5, 8']],
     ],
     wrong: [
+      [[['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 20\n'], ['addi t5, t5, 32', 'addi t5, t5, 8'], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
       [[['addi t5, t5, 32', 'addi t5, t5, 8']], 'some of the `.zero` lines are still between'],
       [[['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 21\n'], ['addi t5, t5, 32', 'addi t5, t5, 8']], 'stand side by side as given'],
       [[['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', '']], 'should end with 90'],
@@ -1930,6 +1931,7 @@ export const ATTEMPTS = {
       [['outer:\n    addi t4, t3, 0\n    li t2, 4\ninner:\n    ld t0, 0(t4)\n    add t6, t6, t0\n    addi t4, t4, 64\n    addi t2, t2, -1\n    bne t2, x0, inner\n    addi t3, t3, 8\n    addi t1, t1, -1\n    bne t1, x0, outer\n', 'loop:\n    ld t0, 0(t3)\n    add t6, t6, t0\n    addi t3, t3, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n'], ['li t1, 8', 'li t1, 32']],
     ],
     wrong: [
+      [[['li t1, 8', 'li t1, 4'], ['li t2, 4', 'li t2, 8'], ['addi t4, t4, 64', 'addi t4, t4, 8'], ['addi t3, t3, 8', 'addi t3, t3, 64'], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
       [[['addi t4, t4, 64', 'addi t4, t4, 8']], 'should end with 175'],
       [[['li t1, 8', 'li t1, 4'], ['li t2, 4', 'li t2, 8'], ['addi t4, t4, 64', 'addi t4, t4, 8'], ['addi t3, t3, 8', 'addi t3, t3, 64'], ['li t2, 8', 'li t2, -8']], 'Does each row start at an address'],
       [[['addi t4, t4, 64', 'addi t4, t4, 8'], ['addi t3, t3, 8', 'addi t3, t3, 64']], 'should end with 175'],
@@ -1947,6 +1949,8 @@ export const ATTEMPTS = {
       [['evening:', '    .zero 96\nevening:']],
     ],
     wrong: [
+      [[['evening:', '    .zero 32\nevening:'], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
+      [[['evening:', '    .zero 32\nevening:'], ['li t6, 16', 'li t6, 4000']], 'does the loop stop at the end of the lists?'],
       [[['evening:', '    .zero 128\nevening:']], 'With that much room'],
       [[['morning:', '    .zero 32\nmorning:']], 'use the same lines?', 'Add a `.zero` line of 32 bytes'],
       [[['    .dword 4, 6, 8, 9, 7, 5, 6, 7\n', '    .zero 32\n    .dword 4, 6, 8, 9, 7, 5, 6, 7\n']], 'should end with 244'],
@@ -1976,6 +1980,7 @@ export const ATTEMPTS = {
       [['column:\n    addi t5, t0, 0\n    li t1, 8\ndown:\n    ld t3, 0(t5)\n    add t2, t2, t3\n    addi t5, t5, 32\n    addi t1, t1, -1\n    bne t1, x0, down\n    addi t0, t0, 8\n    addi t4, t4, -1\n    bne t4, x0, column\n', 'loop:\n    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n    addi t4, t4, -1\n    bne t4, x0, loop\n'], ['li t4, 4', 'li t4, 32']],
     ],
     wrong: [
+      [[['li t4, 4', 'li t4, 8'], ['li t1, 8', 'li t1, 4'], ['addi t5, t5, 32', 'addi t5, t5, 8'], ['addi t0, t0, 8', 'addi t0, t0, 32'], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
       [[['addi t5, t5, 32', 'addi t5, t5, 8']], 'should end with 158'],
       [[['la t0, table', 'la t3, table']], 'Does each row start at an address'],
       [[['li t4, 4', 'li t4, 8'], ['li t1, 8', 'li t1, 4']], 'should end with 158'],
@@ -1991,6 +1996,7 @@ export const ATTEMPTS = {
       [['    .zero 64\n', '    .zero 96\n']],
     ],
     wrong: [
+      [[['    .zero 64\n', ''], ['.balign 128\n', '']], 'The line with `.balign` and 128 is gone'],
       [[['    .zero 64\n', '    .zero 192\n']], 'where does `count` start', 'Take out the `.zero` line'],
       [[['    .zero 64\n', ''], ['la t6, count', 'la t0, count']], 'Does each `la` still put'],
       [[['    .dword 3, 5, 2, 8, 4, 6, 1, 7\n    .zero 64\n', '    .zero 64\n    .dword 3, 5, 2, 8, 4, 6, 1, 7\n']], 'should end with 63'],

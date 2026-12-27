@@ -6,7 +6,7 @@ export default {
   title: 'Two places for each line',
   objective: 'Say how a cache with two places in each set keeps two lists that push each other out of a simpler cache.',
   intro: [
-    'In the cache of lesson {same-lines}, 32 bytes of memory can use one line only, so two lists 128 bytes apart push each other out. This model cache has the same 4 lines of 32 bytes, but as 2 sets of 2 places. Each 32 bytes of memory can use one set: set 0, 1, and then 0 again. A miss copies its 32 bytes into the place of its set that was used longest ago.',
+    'In the cache of lesson {same-lines}, 32 bytes of memory can use one line only, so two lists 128 bytes apart push each other out. This model cache has the same 4 lines of 32 bytes, but as 2 sets of 2 places. Each 32 bytes of memory can use one set: set 0, 1, and then 0 again. A miss copies its 32 bytes into an empty place of its set, or else over the line used longest ago.',
     'The program is the same: two lists of 16 numbers, with the list `b` 128 bytes after the list `a` starts. The second `ld` loads from 128 bytes past the address in `t5` and so reaches the same place in the second list.',
   ],
   program: asm`
@@ -106,9 +106,10 @@ ${ENDING}`,
     again: [{name: 'numbers', set: {red: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], green: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], blue: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}, expect: {t5: 96}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Does `t6` still count down to 0?'},
-      {phase: 'crash', text: 'The program broke off at a load. Does each `la` still put the address of its list in the register that the loop loads from?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each `la` still put the address of its list in the register that the loop loads from? And does the loop stop at the end of the lists?'},
       {phase: 'registers', text: 'The register `t5` should end with 256, the sum of all 48 numbers. A `.zero` line adds room, and changes no number of the lists.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the lists, and your program did not follow. Let the loop load each number.'},
+      {phase: 'model', source: String.raw`^(?![\s\S]*\.balign\s+128\b)`, text: 'The sum is right, but more loads miss than they should. The line with `.balign` and 128 is gone, so the data no longer starts where the first line of the cache starts. Put it back above the first label.'},
       {phase: 'model', text: 'The sum is right, but more than 12 loads miss. Look at the column Set in the memory table: how many lists use each set?',
         more: 'Add a `.zero` line of 32 bytes just before the label `blue` and nothing else. Then the rows of that list use the other set.'},
     ],

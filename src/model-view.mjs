@@ -21,7 +21,7 @@ export const RULES = {
 // Chapter 13: the cache in one sentence or two, for each kind of cache.
 export const CACHES = {
   1: `The cache of the model has 4 lines of 32 bytes. Each 32 bytes of memory can use one line: line 0, 1, 2, 3, and then 0 again. A miss copies its 32 bytes into that line, in place of what was there, and waits ${MISS} cycles.`,
-  2: `The cache of the model has the same 4 lines of 32 bytes, as 2 sets of 2 places. Each 32 bytes of memory can use one set: set 0, 1, and then 0 again. A miss copies its 32 bytes into that set, in place of the line that was used longest ago, and waits ${MISS} cycles.`,
+  2: `The cache of the model has the same 4 lines of 32 bytes, as 2 sets of 2 places. Each 32 bytes of memory can use one set: set 0, 1, and then 0 again. A miss copies its 32 bytes into an empty place of that set, or else over the line used longest ago, and waits ${MISS} cycles.`,
 };
 // A memory table of more rows than this is cut. The numbers above it are still there.
 export const MEMORY_ROWS = 32;
@@ -161,8 +161,10 @@ function cacheTables(memory, labels) {
     line.append(name, make('td', '', String(set)), ...cells.map(hits => {
       const node = make('td');
       for (const hit of hits) {
-        const mark = make('span', hit ? 'is-hit' : 'is-miss', hit ? 'H' : 'M');
-        mark.append(make('span', 'visually-hidden', hit ? ' hit' : ' miss'));
+        // A screen reader says the word, not the letter.
+        const mark = make('span', hit ? 'is-hit' : 'is-miss'), letter = make('span', '', hit ? 'H' : 'M');
+        letter.setAttribute('aria-hidden', 'true');
+        mark.append(letter, make('span', 'visually-hidden', hit ? ' hit' : ' miss'));
         node.append(mark);
       }
       return node;
@@ -183,5 +185,5 @@ function cacheTables(memory, labels) {
     held.append(line);
   });
   heldBox.append(held);
-  return [box, make('p', 'small model-key', `M in a box: a load that missed and waited ${MISS} cycles. H: a load that found its 8 bytes in the cache. Each letter is one load, in the order they ran. ${place}: the ${ways === 1 ? 'line' : 'set'} of the cache that those 32 bytes can use.${order.length > shown.length ? ` The table shows the first ${MEMORY_ROWS} rows.` : ''}`), heldBox, ...ways > 1 ? [make('p', 'small model-key', 'Each place holds 32 bytes from the address in it. Place 1 was used longest ago, so a miss in that set would push it out.')] : []];
+  return [box, make('p', 'small model-key', `M in a box: a load that missed and waited ${MISS} cycles. H: a load that found its 8 bytes in the cache. Each letter is one load, in the order they ran. ${place}: the ${ways === 1 ? 'line' : 'set'} of the cache that those 32 bytes can use.${order.length > shown.length ? ` The table shows the first ${MEMORY_ROWS} rows.` : ''}`), heldBox, ...ways > 1 ? [make('p', 'small model-key', 'Each place holds 32 bytes from the address in it. Place 1 was used longest ago. In a full set, a miss pushes it out.')] : []];
 }

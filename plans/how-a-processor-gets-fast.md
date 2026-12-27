@@ -169,7 +169,8 @@ with the small interpreter, and `tests/attempts.mjs` checks them again on the ru
 The model cache: 4 lines of 32 bytes. A line holds 4 numbers of 8 bytes. A load's address is the register
 before it plus the number inside, from the recorded registers. A store goes to memory and leaves the cache as
 it was. Labels in `.data` get `.balign 128`, so that every list starts at line 0, whatever address the runtime
-gives the data (on rc.4 it starts at 0x11140, a multiple of 64 only).
+gives the data. That address depends on the program: on rc.4 it is 0x11140 for 13.1, and 0x11118 or
+0x1112c for others.
 
 | | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|
@@ -185,7 +186,7 @@ gives the data (on rc.4 it starts at 0x11140, a multiple of 64 only).
 - 13.2 uses a table of 4 × 8 in place of 8 × 8, so that its example fits on a phone. The plan's 16 and 64
   misses become 8 and 32. Its example adds one column, so that it needs no loop inside a loop.
 - 13.4 got a program to fix (decision 5): three lists in one set.
-- The examples of this chapter may have 26 lines, as in Chapters 9 and 10, because each needs data and a loop.
+- The examples of this chapter may have 25 lines, as in Chapters 9 and 10, because each needs data and a loop.
   The owner agreed (2026-12-27).
 - The task was the fix of 13.2. It is now its own table.
 

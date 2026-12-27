@@ -277,8 +277,8 @@ test('every page of the model names a rule that the model has', async () => {
 });
 
 // Chapter 13: the cache. The numbers of the lists start at address 0 here, which is where `.balign 128` would put them.
-// On the runtime the data starts at another address that is a multiple of 64, which moves every line by 2 and changes
-// no count. tests/attempts.mjs checks the counts again there.
+// On the runtime the data starts at an address that depends on the program. The lessons put `.balign 128` before
+// their data, so their lists start at line 0 there too. tests/attempts.mjs checks the counts again there.
 const cachedRun = (lines, memory, cache = {cache: true}) => { const {ran, next} = interpret(lines, memory); return cycles(ran, next, 'counter', cacheOf(cache)); };
 const sumList = (count, step) => ['li t0, 0', `li t1, ${count}`, 'li t2, 0', 'loop:', 'ld t3, 0(t0)', 'add t2, t2, t3', `addi t0, t0, ${step}`, 'addi t1, t1, -1', 'bne t1, x0, loop'];
 const numbers = length => Array.from({length}, (_, i) => i + 1);
