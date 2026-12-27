@@ -11,10 +11,11 @@ import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 import {where} from './files.mjs';
+import {cycles, record as recordRun, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, inspect, focus} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, inspect, focus, model} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -168,6 +169,14 @@ function startAgain() {
   steps?.reserve();
 }
 let redo, wait, answer;
+// A lesson about the model processor goes through a program that ended as it should once more, one
+// instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
+async function modelled(result, ask) {
+  if (!model || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
+  const {ran, cut} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran), cut};
+  bench.model(found);
+  return found;
+}
 const told = new Set();                  // the hints that this page has given
 
 function mount() {
@@ -204,9 +213,10 @@ function mount() {
     },
     async ended(result, ask) {
       through = result.ran !== undefined;
+      const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
-        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
+        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;

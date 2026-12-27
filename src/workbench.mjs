@@ -17,6 +17,7 @@ import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, signed} from './check.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {instructions} from './instructions.mjs';
+import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp, filesHelp} from './messages.mjs';
@@ -94,7 +95,7 @@ const element = (name, className, text = '') => {
 
 export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, inspect: lists, focus, fix, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
-  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'),
+  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'),
     status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
@@ -103,7 +104,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   let rounds = null, stepping = false, shown = false, next = 0, error = 0, last = null, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false, held = null;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
   // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
@@ -325,7 +326,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     fitRounds();
   }
   const fitRounds = () => { for (const box of ui.inspect?.querySelectorAll('.rounds-box') ?? []) fitBox(box, box.previousElementSibling.textContent);
-    for (const part of [ui.rounds, ui.memory, ui.list]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+    for (const part of [ui.rounds, ui.memory, ui.list, ui.model]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -366,7 +367,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   function clear() {
     next = error = 0; stepping = shown = failed = false; last = rounds = held = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list, ui.inspect]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect, ui.model]) if (table) table.hidden = true;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
@@ -618,6 +619,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     get live() { return stepping; },
     get ran() { return ran; },
     get failed() { return failed; },
+    // The runtime's reply to the last build that worked: the instructions and the labels.
+    get build() { return inspected; },
+    // What the model processor counted for the program that ran last (model.mjs), or nothing.
+    model(found) { if (!ui.model) return; if (found) { drawModel(ui.model, found, code); fitRounds(); } else ui.model.hidden = true; },
     get missed() { return missed; },
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
