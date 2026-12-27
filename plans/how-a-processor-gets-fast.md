@@ -3,9 +3,10 @@
 Part 4, optional. Chapters 11 to 13, folders `pipelines`, `guessing` and `caches`.
 
 **Status.** The owner agreed to all five decisions below. Chapter 11 is built and live (#54, with a fix in
-#56), and its section below says what was built. Chapters 12 and 13 are still plans: their programs have
-not run, and their numbers were worked out by hand from the model. Every number has to be checked again on
-the runtime and in `tests/model.test.mjs` before a lesson is written.
+#56), and its section below says what was built. Chapter 12 is built, and its section says what was built.
+Chapter 13 is still a plan: its programs have not run, and its numbers were worked out by hand from the
+model. Every number has to be checked again on the runtime and in `tests/model.test.mjs` before a lesson is
+written.
 
 **At the end of the part the learner can** look at a short program, say where a processor has to wait,
 and change the program so that it waits less.
@@ -113,32 +114,30 @@ scrolled sideways at 390 px. #56 fixed it.
 
 ## Chapter 12: Guessing the next instruction
 
-**At the end the learner can** say how often a guessing rule is wrong for a given loop, and choose a rule
-or a loop that is wrong less often.
+**At the end the learner can** say how often a guessing rule is wrong for a given loop, and change a program
+so that the processor guesses wrong less often.
 
-Each lesson changes one rule of the model. The panel names the rule in use.
+**As built.** The owner chose "the right thing for the learner" for the number of lessons. The five lessons
+planned here became three, each with a program to fix, so decision 5 below did not come up. The rule
+"backwards jumps" is not a lesson of its own: it is the first guess of the counter.
 
-| | Lesson | The one idea | The question, and what people believe | The program to fix |
+| | Lesson | The one idea | The question | The program to fix |
 |---|---|---|---|---|
-| 1 | Guess "does not jump" | A guess is needed because the branch is decided two stages later. Guessing "does not jump" is wrong in every round but the last. | A loop of 10 rounds: how many wrong guesses? 1, **9**, or 10 | (none: the fix is in lesson 2) |
-| 2 | Guess "backwards jumps" | A branch that goes back is usually a loop, so guess that it jumps. A branch that goes forward, guess that it does not. | The same loop with this rule: 0, **1**, or 9 wrong | (none found yet: see the open decisions) |
-| 3 | Remember each branch | The processor remembers what each branch did last time, and guesses the same. | A loop of 4 rounds, inside a loop of 3 rounds. Wrong guesses for the inner branch: 1, 3, or **5** | (none) |
-| 4 | Two wrong before a change | A small counter of 2 bits changes the guess only after two wrong guesses in a row. | The same two loops with the counter: 5, **3**, or 1 | (none) |
-| 5 | A branch that cannot be guessed | When a branch depends on the data, as "is this number odd", no rule guesses it well. A program without the branch has nothing to guess. | Counting the odd numbers of a mixed list: which rule is right most often? **None does well**, the counter, or "backwards jumps" | Count odd numbers with `andi` and `add`, and no branch inside the loop |
+| 1 | A guess, and what it costs | The rule "does not jump" is wrong in every round of a loop but the last, 2 cycles each. | A loop of 10 rounds: 1, **9** or 10 wrong guesses | A loop that tests at the top and jumps back with `j`. Test at the bottom instead, and reach 5 wrong guesses or fewer |
+| 2 | A processor that remembers | A counter from 0 to 3 for each branch changes its guess only after two wrong guesses in a row. | A loop of 4 rounds inside a loop of 3: the inner branch is wrong 9, **3** or once | A branch inside the loop changes direction every round. Take two numbers per round instead, and reach 1 |
+| 3 | A branch that cannot be guessed | A branch that depends on the data follows no pattern, so no rule guesses it well. | The bits of 105, counted with a branch: once, **6 of the 8**, or all 8 wrong | Count the odd numbers of a list with `andi` and `add`, and reach 1 |
 
-**Lessons 3 and 4 numbers:** the inner branch closes the loop, so it goes back, and its first guess is
-"jumps", from the rule of lesson 2. It does jump, jump, jump, then not, in each of the 3 runs. Remembering
-last time, it is wrong at the end of each run, and at the start of the next two runs, because it remembers
-leaving: 3 + 2 = 5. A learner who says 3 counted the ends only. With the 2-bit counter the guess stays
-"jumps" after one wrong guess, so only the 3 ends are wrong.
+**The task: count without guessing.** Count the numbers of a list above a limit, with `slt` and `add`
+instead of a branch. The count must stay right, with at most 1 wrong guess. The page tries other numbers,
+another limit and another address.
 
-**The task: count without guessing.** A program counts the numbers of a list that are above a limit, with
-a branch inside the loop. On a list in random order the model counts many wrong guesses. The learner
-removes the branch with `slt` and `add`. The count must stay right, and the wrong guesses inside the loop
-must be 0. The page tries other lists and limits.
+**More practice: add without guessing.** The same list, but the loop adds the numbers above the limit,
+with `slt`, `mul` and `add`. It replaces the planned sorted list, which needed no program to fix.
 
-**More practice, optional:** the same list, sorted. The branch is now easy to guess, and the program with
-the branch is as fast as the one without. Which would you keep?
+**The model.** `model: {guess: 'not'}` or `{guess: 'counter'}`. The counter starts at 2 for a branch that
+goes back, and at 1 otherwise. `jalr` is always guessed "does not jump". The Model panel shows each branch
+with a J or N for each time it ran, and marks the wrong guesses. Every number above is in
+`tests/model.test.mjs` and `tests/attempts.mjs`, checked on the runtime.
 
 ## Chapter 13: Caches
 
@@ -179,8 +178,8 @@ Chapter 11 built the panel, the check, the field and the model. Chapters 12 and 
 - **A new kind of check.** `expect` gets `model`, for example `model: {cycles: {atMost: 31}}` or
   `model: {misses: {atMost: 16}}`, and a hint can use the phase `model`. The sum is still checked with the
   registers, first, so that a fast program that is wrong does not pass.
-- **A field** `model` on a lesson. Chapter 11 uses `model: true`. Chapters 12 and 13 will name the rules:
-  `{guess: 'backwards'}`, `{cache: {ways: 2}}`.
+- **A field** `model` on a lesson. Chapter 11 uses `model: true`. Chapter 12 names the rule,
+  `{guess: 'not'}` or `{guess: 'counter'}`. Chapter 13 will name the cache, `{cache: {ways: 2}}`.
 - **The model and its tests** in `src/model.mjs` and `tests/model.test.mjs`: every number in this plan, from
   recorded lists of instructions, so that the model can be checked without a runtime.
 - **A note** on the first lesson of each chapter, in one sentence. Chapter 11 says that many real processors
@@ -200,7 +199,8 @@ The owner agreed to all five, as written here. Where building Chapter 11 settled
    miss, a cache of 4 lines of 32 bytes. These are chosen to be small and easy to count, not to match a
    real processor. Agreed.
 3. The first guess of a branch that has never run. The plan takes the rule of Chapter 12, lesson 2 (a
-   backward branch jumps). Other first guesses change the numbers of lessons 3 and 4. Agreed.
+   backward branch jumps). Other first guesses change the numbers of lessons 3 and 4. Agreed. As built,
+   the counter of Chapter 12 starts there.
 4. Whether to build Chapter 11 first and try it on a phone before planning the other two in detail.
    Agreed. Chapter 11 is built and live, and checked at 390, 820 and 1280 px.
 5. Lessons with no program to fix: Chapter 11 lessons 1 and 3, Chapter 12 lessons 1 to 4, Chapter 13

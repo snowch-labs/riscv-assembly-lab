@@ -173,7 +173,7 @@ let redo, wait, answer;
 // instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
 async function modelled(result, ask) {
   if (!model || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
-  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran, next), cut, ending};
+  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran, next, model), cut, ending, rules: model};
   bench.model(found);
   return found;
 }

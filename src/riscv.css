@@ -122,3 +122,11 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .model tr.is-thrown>*{color:var(--muted);text-decoration:line-through}
 .model-sum{margin:.4rem 0}
 .model-key{margin:.3rem 0 0}
+/* A lesson about guessing: each branch, and a letter for each time it ran, J or N, in a dashed box where the guess was wrong. */
+.model-rule{margin:.4rem 0}
+.model-branches{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.6rem}
+.model-branch{margin:0 0 .3rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .75rem}
+.model-count{color:var(--muted)}
+.model-times{display:flex;flex-wrap:wrap;gap:4px}
+.model-time{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border:1px solid var(--soft);border-radius:var(--round-s);font:14px var(--mono)}
+.model-time.is-wrong{border:2px dashed var(--accent);background:var(--warn-bg)}

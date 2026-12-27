@@ -3,7 +3,7 @@
 // plans/how-a-processor-gets-fast.md gives for Chapter 11 is here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cycles, decode, endingLine} from '../src/model.mjs';
+import {cycles, decode, endingLine, target} from '../src/model.mjs';
 import {ENDING} from '../content/system.mjs';
 
 // Instructions as numbers, as the assembler makes them. Registers by number: t0 = 5, t1 = 6, t2 = 7.
@@ -118,4 +118,75 @@ test('a last instruction that jumps to the last lines still counts', () => {
   assert.equal(model.jumps, 3);
   summed(model); oneInEachStage(model);
   assert.equal(cycles(all).jumps, 2);
+});
+
+// Chapter 12: guessing. A branch with its distance, as the assembler makes it: bne rs1, x0, offset.
+const bne = (rs1, offset) => (offset >>> 12 & 1) << 31 | (offset >>> 5 & 0x3f) << 25 | rs1 << 15 | 1 << 12 | (offset >>> 1 & 0xf) << 8 | (offset >>> 11 & 1) << 7 | 0x63;
+const beq = (rs1, offset) => bne(rs1, offset) & ~(1 << 12);
+const jal = offset => (offset >>> 20 & 1) << 31 | (offset >>> 1 & 0x3ff) << 21 | (offset >>> 11 & 1) << 20 | (offset >>> 12 & 0xff) << 12 | 0x6f;
+// The instructions that ran for a loop of `rounds`, made of `body` and a last `bne` back to its start.
+// `after` is the address after the loop, where the last round goes on: the model needs it to decide the last branch.
+function rounds(body, count, starts = 0x10000) {
+  const words = [...body, bne(5, -4 * body.length)], all = [];
+  for (let round = 0; round < count; round++) words.forEach((word, i) => all.push({address: starts + 4 * i, word, regs: null}));
+  return Object.assign(all, {after: starts + 4 * words.length});
+}
+
+test('where a branch or jal goes, from its number', () => {
+  assert.equal(target(bne(5, -8), 0x10010), 0x10008);
+  assert.equal(target(beq(5, 12), 0x10000), 0x1000c);
+  assert.equal(target(jal(-16), 0x10020), 0x10010);
+  assert.equal(target(add(5, 6, 7), 0x10000), undefined);
+});
+
+test('guessing "does not jump": a loop of 10 rounds is guessed wrong 9 times', () => {
+  const loop = rounds([addi(6, 6, 3), addi(5, 5, -1)], 10), model = cycles(loop, loop.after);
+  assert.deepEqual([model.guesses, model.wrong, model.lost], [10, 9, 18]);
+  assert.deepEqual(model.branches.map(({times}) => times.filter(time => time.wrong).length), [9]);
+  // The same as Chapter 11 counted: the rule of Chapter 11 is the default.
+  assert.deepEqual(cycles(loop, loop.after, {guess: 'not'}).cycles, model.cycles);
+});
+
+test('remembering each branch: the same loop is guessed wrong once, when it ends', () => {
+  const loop = rounds([addi(6, 6, 3), addi(5, 5, -1)], 10), model = cycles(loop, loop.after, {guess: 'counter'});
+  assert.deepEqual([model.guesses, model.wrong], [10, 1]);
+  // A right guess that the branch jumps costs nothing: 30 instructions, 4 more to fill the stages, 2 for the end.
+  assert.equal(model.cycles, 30 + 4 + 2);
+  // A branch that goes forward is guessed not to jump the first time.
+  const forward = cycles([{address: 0x10000, word: beq(5, 8), regs: null}, {address: 0x10008, word: addi(6, 0, 1), regs: null}], undefined, {guess: 'counter'});
+  assert.deepEqual([forward.wrong, forward.rows.filter(row => row.thrown).map(row => row.address)], [1, [0x10004, 0x10008]]);
+});
+
+test('a loop inside a loop: the counter is wrong only where the inner loop ends', () => {
+  // Inner: 4 rounds of an addi and a bne back. Outer: 3 rounds of that, then an addi and a bne back to the inner start.
+  const all = [];
+  for (let outer = 0; outer < 3; outer++) {
+    for (let inner = 0; inner < 4; inner++) all.push({address: 0x10000, word: addi(6, 6, 1), regs: null}, {address: 0x10004, word: bne(6, -4), regs: null});
+    all.push({address: 0x10008, word: addi(7, 7, -1), regs: null}, {address: 0x1000c, word: bne(7, -12), regs: null});
+  }
+  const inner = cycles(all, undefined, {guess: 'counter'}).branches.find(({address}) => address === 0x10004);
+  assert.equal(inner.times.length, 12);
+  assert.deepEqual(inner.times.filter(time => time.wrong).length, 3);
+  // Guessing "does not jump", the inner branch is wrong 9 times.
+  assert.equal(cycles(all).branches.find(({address}) => address === 0x10004).times.filter(time => time.wrong).length, 9);
+});
+
+test('a branch that goes the other way each time fools the counter', () => {
+  // beq forward over one line, taken in every other round, inside a loop of 8 rounds.
+  const all = [];
+  for (let round = 0; round < 8; round++) {
+    const skip = round % 2 === 0;
+    all.push({address: 0x10000, word: beq(28, 8), regs: null});
+    if (!skip) all.push({address: 0x10004, word: addi(6, 6, 1), regs: null});
+    all.push({address: 0x10008, word: addi(5, 5, -1), regs: null}, {address: 0x1000c, word: bne(5, -12), regs: null});
+  }
+  const model = cycles(all, undefined, {guess: 'counter'}), inside = model.branches.find(({address}) => address === 0x10000);
+  assert.equal(inside.times.filter(time => time.wrong).length, 8);
+});
+
+test('a jal back is remembered, and guessed wrong every time when the guess is "does not jump"', () => {
+  const all = [];
+  for (let round = 0; round < 3; round++) all.push({address: 0x10000, word: addi(6, 6, 1), regs: null}, {address: 0x10004, word: jal(-4), regs: null});
+  assert.equal(cycles(all, 0x10000, {guess: 'counter'}).wrong, 0);
+  assert.equal(cycles(all, 0x10000).wrong, 3);
 });

@@ -135,7 +135,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
 | `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
-| `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran |
+| `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran. `true` uses the rules of Chapter 11 and shows the grid of stages. `{guess: 'not'}` or `{guess: 'counter'}` names the rule for guessing branches, and shows each branch with its guesses instead |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, with `until: 'crash'` when it broke off, or with `until: 'build'` when the build stops. In a program of several files `file` names the file of `line` |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
@@ -185,7 +185,7 @@ and stops at the first that is not right:
 | `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
 | `start` | It is right only when the registers hold 0 before it starts | |
 | `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
-| `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps` and `lost`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
+| `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps`, `lost`, `guesses` and `wrong`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
 
 Every kind can also name `source`, a pattern for the program without its comments, and `regs`
 once the program has ended. `endless`, `crash`, `status` and `start` have words of their own

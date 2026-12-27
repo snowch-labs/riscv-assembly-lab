@@ -1819,6 +1819,77 @@ export const ATTEMPTS = {
       [[['    la t0, list\n    li t1, 4\n    li t2, 0\nloop:\n    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n', '    li t2, 22\n']], 'right for this list only'],
     ],
   },
+  'guessing/does-not-jump': {
+    example: {regs: {t2: 0, t1: 30}, status: 0, model: {instructions: 32, cycles: 54, guesses: 10, wrong: 9, lost: 18}},
+    tries: [{change: [['li t2, 10', 'li t2, 3']], regs: {t1: 9}, status: 0, model: {guesses: 3, wrong: 2}}],
+    fault: {regs: {t1: 21}, status: 0, hint: 'The `j` at the bottom jumps in every round'},
+    right: [
+      [['    beq t0, x0, done\n', ''], ['    j loop\n', '    bne t0, x0, loop\n']],
+      [['    j loop\n', '    bne t0, x0, loop\n']],
+      [['    beq t0, x0, done\n    add t1, t1, t0\n    addi t0, t0, -1\n    j loop\n', '    add t1, t1, t0\n    addi t0, t0, -1\n    blt x0, t0, loop\n']],
+    ],
+    wrong: [
+      [[['    beq t0, x0, done\n    add t1, t1, t0\n    addi t0, t0, -1\n    j loop\n', '    addi t0, t0, -1\n    add t1, t1, t0\n    bne t0, x0, loop\n']], 'it misses the 6'],
+      [[['    beq t0, x0, done\n', ''], ['    j loop\n', '    bne t0, x0, loop\n'], ['li t1, 0', 'li t1, 21'], ['    add t1, t1, t0\n', '']], 'did not follow'],
+      [[['    beq t0, x0, done\n', ''], ['    addi t0, t0, -1\n', ''], ['    j loop\n', '    bne t0, x0, loop\n']], 'The loop never ends'],
+    ],
+  },
+  'guessing/remember': {
+    example: {regs: {t0: 0, t1: 12, t2: 0}, status: 0, model: {instructions: 47, guesses: 15, wrong: 4, cycles: 59}},
+    tries: [{change: [['li t2, 4', 'li t2, 8']], regs: {t1: 24}, status: 0, model: {wrong: 4}}],
+    fault: {regs: {t1: 24}, status: 0, hint: 'changes direction every round'},
+    right: [
+      [['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n']],
+      [['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n    addi t0, t0, -1\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n    addi t0, t0, -2\n']],
+      [['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    addi t3, t3, 8\n    ld t4, 0(t3)\n    add t1, t1, t4\n    addi t3, t3, 8\n'], ['    addi t0, t0, -1\n', '    addi t0, t0, -2\n']],
+    ],
+    wrong: [
+      [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 0(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n']], 'the first, third, fifth and seventh'],
+      [[['    li t0, 8\n', '    li t0, 4\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 8\n']], 'move on by two numbers'],
+      [[['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n    addi t0, t0, -1\n    bne t0, x0, loop\n', '    li t1, 24\n']], 'right for this list only'],
+      [[['    li t0, 8\n', '    li t0, 7\n'], ['    andi t5, t0, 1\n    beq t5, x0, skip\n    ld t4, 0(t3)\n    add t1, t1, t4\nskip:\n    addi t3, t3, 8\n    addi t0, t0, -1\n', '    ld t4, 8(t3)\n    add t1, t1, t4\n    addi t3, t3, 16\n    addi t0, t0, -2\n']], 'does the loop stop when `t0` reaches 0'],
+    ],
+  },
+  'guessing/data-branch': {
+    example: {regs: {t1: 4, t2: 0}, status: 0, model: {guesses: 16, wrong: 7}},
+    tries: [{change: [['li t2, 105', 'li t2, 255']], regs: {t1: 8}, status: 0, model: {wrong: 1}}],
+    fault: {regs: {t1: 5}, status: 0, hint: 'depends on each number'},
+    right: [
+      [['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    add t1, t1, t4\n']],
+      [['    andi t4, t3, 1\n    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    andi t4, t3, 1\n    add t1, t4, t1\n']],
+    ],
+    wrong: [
+      [[['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    addi t1, t1, 1\n']], 'one for every number'],
+      [[['    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '    xori t4, t4, 1\n    add t1, t1, t4\n']], 'the even numbers'],
+      [[['    andi t4, t3, 1\n    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '']], 'Does each round add to `t1`'],
+      [[['    li t1, 0\n', '    li t1, 5\n'], ['    andi t4, t3, 1\n    beq t4, x0, even\n    addi t1, t1, 1\neven:\n', '']], 'right for this list only'],
+    ],
+  },
+  'guessing/task': {
+    fault: {regs: {t1: 3}, status: 0, hint: 'depends on each number'},
+    right: [
+      [['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t5, t2, t4\n    add t1, t1, t5\n']],
+      [['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t4, t2, t4\n    add t1, t1, t4\n']],
+    ],
+    wrong: [
+      [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slt t5, t4, t2\n    add t1, t1, t5\n']], 'the numbers below the limit'],
+      [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    addi t1, t1, 1\n']], 'one for every number'],
+      [[['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '    slti t5, t4, 51\n    xori t5, t5, 1\n    add t1, t1, t5\n']], 'the limit 20'],
+      [[['    li t1, 0\n', '    li t1, 3\n'], ['    bge t2, t4, small\n    addi t1, t1, 1\nsmall:\n', '']], 'right for this list only'],
+    ],
+  },
+  'guessing/more-practice': {
+    fault: {regs: {t1: 242}, status: 0, hint: '`mul` turn the number'},
+    right: [
+      [['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    mul t5, t5, t4\n    add t1, t1, t5\n']],
+      [['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    mul t6, t4, t5\n    add t1, t1, t6\n']],
+    ],
+    wrong: [
+      [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t2, t4\n    add t1, t1, t5\n']], 'added the 1 that `slt` gave'],
+      [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    slt t5, t4, t2\n    mul t5, t5, t4\n    add t1, t1, t5\n']], 'the numbers below the limit'],
+      [[['    bge t2, t4, small\n    add t1, t1, t4\nsmall:\n', '    li t5, 50\n    slt t5, t5, t4\n    mul t5, t5, t4\n    add t1, t1, t5\n']], 'the limit 20'],
+    ],
+  },
   'pipelines/more-practice': {
     fault: {regs: {t2: 31}, status: 0, hint: 'the branch jumps back twice'},
     right: [

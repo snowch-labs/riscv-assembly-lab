@@ -1018,6 +1018,29 @@ const layout = () => {
         await context.close();
       }
     });
+    await check('Chapter 12: the Model panel shows each branch and its wrong guesses, fits at every width, and the keyboard runs it', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, go} = await open(live, {colorScheme});
+        for (const width of [320, 390, 820, 1280]) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('guessing/data-branch/');
+          // After the first run the page keeps the step open.
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await page.focus('[data-run]');
+          await page.keyboard.press('Enter');
+          await settled(page);
+          await page.locator('.model-branches').waitFor({timeout: 120000});
+          const rows = page.locator('.model-branches > li');
+          assert.equal(await rows.count(), 2, `branches at ${width}`);
+          assert.equal(await rows.nth(0).locator('.model-time.is-wrong').count(), 6, `wrong guesses at ${width}`);
+          assert.match(await page.locator('main').innerText(), /was wrong 7 times, 2 cycles each/);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        await context.close();
+      }
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');

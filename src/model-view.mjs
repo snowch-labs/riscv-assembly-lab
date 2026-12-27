@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The Model panel: what the model processor (model.mjs) made of the instructions that ran. The rows
 // are the instructions that really ran, in order. The cycles are the model's, and the panel says so.
-import {STAGE_NAMES} from './model.mjs';
+import {GUESS_NAMES, STAGE_NAMES} from './model.mjs';
 import {instructions} from './instructions.mjs';
 
 // More rows than this make a grid that nobody reads. The numbers above it are still there.
@@ -18,6 +18,20 @@ export function sentences({instructions: count, cycles, waits, jumps, lost}, cut
   ];
 }
 
+// The sentences of a lesson about guessing, also for a test. They count wrong guesses, not jumps.
+export function guessSentences({instructions: count, cycles, waits, guesses, wrong}, cut) {
+  return [
+    `${plural(count, 'instruction')} took ${plural(cycles, 'cycle')}.`,
+    guesses ? `The processor guessed ${plural(guesses, 'time')} where a branch or jump would go, and was wrong ${plural(wrong, 'time')}${wrong ? ', 2 cycles each' : ''}.` : 'No branch or jump ran, so the processor had nothing to guess.',
+    ...waits ? [`${plural(waits, 'instruction')} waited for a load, 1 cycle each.`] : [],
+    ...cut ? ['The program ran so many instructions that the model stopped counting.'] : [],
+  ];
+}
+
+// What is recorded and what is modelled, in a lesson about guessing.
+export const guessNotes = ending => ['Recorded: the instructions that ran, and where each branch went.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.',
+  ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
+
 // What is recorded and what is modelled, for the panel and a test.
 export const notes = ending => ['Recorded: the instructions in black, which ran in this order.', 'Modelled: the cycles, and the grey rows after a jump. They come from a model of a simple processor, not from the machine that ran the program.',
   ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
@@ -29,10 +43,39 @@ function make(name, className = '', text = '') {
   return node;
 }
 
-// `found` is {model, cut} from model.mjs, and `code` the runtime's list of the program's instructions.
-export function drawModel(part, {model, cut, ending}, code) {
+// A lesson about guessing shows each branch: what it did each time it ran, and where the guess was wrong.
+// J: it jumped. N: it did not. One block for each branch, so that the letters wrap on a narrow screen.
+function drawBranches(model, words) {
+  const rule = make('p', 'model-rule');
+  rule.append(make('strong', '', 'The rule: '), `${GUESS_NAMES[model.guess]}.`);
+  if (!model.branches.length) return [rule];
+  const list = make('ul', 'model-branches');
+  for (const {address, times} of model.branches) {
+    const item = make('li'), head = make('p', 'model-branch'), wrong = times.filter(time => time.wrong).length, letters = make('span', 'model-times');
+    head.append(make('code', '', words.get(address) ?? '\u2013'), ' ', make('span', 'model-count', `${plural(wrong, 'wrong guess', 'wrong guesses')} of ${times.length}`));
+    letters.append(...times.map(({jumped, wrong}) => {
+      const node = make('span', wrong ? 'model-time is-wrong' : 'model-time', jumped ? 'J' : 'N');
+      node.append(make('span', 'visually-hidden', `${jumped ? ' jumped' : ' did not jump'}${wrong ? ', guessed wrong' : ''},`));
+      return node;
+    }));
+    item.append(head, letters);
+    list.append(item);
+  }
+  return [rule, list, make('p', 'small model-key', 'J: the branch jumped. N: it did not jump. A letter in a dashed box: the processor guessed wrong, and threw away 2 instructions.')];
+}
+
+// `found` is {model, cut, ending, rules} from model.mjs, and `code` the runtime's list of the program's instructions.
+// `rules` is the lesson's `model` field. A lesson that names a guessing rule shows the branches, not the grid.
+export function drawModel(part, {model, cut, ending, rules}, code) {
   const title = make('h3', '', 'On the model processor'), words = new Map(instructions(code).map(({address, text}) => [address, text]));
   title.id = 'model-title';
+  if (rules?.guess) {
+    const sum = make('p', 'model-sum'), said = guessSentences(model, cut);
+    sum.append(make('strong', '', said[0]), ' ', said.slice(1).join(' '));
+    part.replaceChildren(title, make('p', 'small', guessNotes(ending)), sum, ...drawBranches(model, words));
+    part.hidden = false;
+    return;
+  }
   const note = make('p', 'small', notes(ending));
   const sum = make('p', 'model-sum');
   sum.append(make('strong', '', sentences(model, cut)[0]), ' ', sentences(model, cut).slice(1).join(' '));
