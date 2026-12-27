@@ -15,7 +15,7 @@ import {cycles, record as recordRun, ruleOf, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, inspect, focus, model} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, stepIn, runTo, ending, hex, whole, memory, instructions, inspect, focus, model} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -41,6 +41,7 @@ const same = (a, b) => a.trimEnd() === b.trimEnd();
 const work = mode => record.mode === mode ? code.value : record[mode] ?? given[mode];
 const fixing = () => record.mode === 'fix';
 const asGiven = () => !fixing() && same(code.value, given.example);
+const stopsEarly = () => Boolean(runTo) && asGiven();
 // Something that a learner would miss. A look around the steps is not work.
 const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || record.misses > 0 || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
@@ -85,7 +86,8 @@ function draw() {
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
   end?.show();
-  $('run').textContent = fixing() ? 'Run and check' : 'Run';
+  // Run stops where the question looks, for the example as given.
+  $('run').textContent = fixing() ? 'Run and check' : stopsEarly() ? runTo.label ?? `Run to line ${runTo.line}` : 'Run';
   $('run').hidden = Boolean(stepOnly) && !fixing();
   $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
   if (!isLesson) return;
@@ -183,7 +185,8 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, focus, fix, on: {
+  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, focus, fix,
+    runTo: () => stopsEarly() ? runTo : null, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
       through = false;
@@ -204,15 +207,19 @@ function mount() {
       miss(source);
       return true;
     },
-    stepped({ran, line, live, ranFile, file}) {
+    stepped({ran, line, live, ranFile, file, there: atStop}) {
       if (!isLesson) return;
+      // Step came to the end, also where the program broke off.
+      if (!live) through = true;
+      // Run stopped where the question looks.
+      if (atStop && asGiven()) { answered(runTo.done ?? `${where(ran, question.file).replace('l', 'L')} has run`); return; }
       // A line can take more than one step. The answer comes when all of it has run. In a program of
       // several files the question names its file.
       const last = typeof question.until === 'number' ? question.until : question.line, there = !question.file || ranFile === question.file;
       if (live && asGiven() && !['end', 'crash', 'build'].includes(question.until) && (!last || (there && ran === last && (line !== ran || file !== ranFile)))) answered(`${where(ran, question.file).replace('l', 'L')} has run`);
     },
     async ended(result, ask) {
-      through = result.ran !== undefined;
+      through ||= result.ran !== undefined;
       const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;

@@ -238,10 +238,10 @@ export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
-  const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
+  const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>${unit.runTo ? esc(unit.runTo.label ?? `Run to line ${unit.runTo.line}`) : 'Run'}</button>` :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

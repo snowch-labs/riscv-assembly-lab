@@ -20,8 +20,10 @@ export default {
   ],
   program: program('li t0, 4097'),
   focus: [5],
-  action: 'step',
-  stepOnly: true,
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {line: 5},
   registers: ['t0'],
   question: {
     line: 5,
@@ -41,7 +43,8 @@ export default {
     ],
     none: {head: 'There are 2.', text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
   },
-  run: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
+  run: 'Choose Run to line 5. The page runs the program and says how many instructions line 5 is.',
+  follow: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
   why: [
     'Line 5 took two steps, because the assembler made two instructions from it.',
     'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first. The name `lui` is short for load upper immediate, because `lui` loads the upper part of a number, here 4096. A second instruction added the 1 that was missing.',

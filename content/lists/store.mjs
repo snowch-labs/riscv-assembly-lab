@@ -25,13 +25,15 @@ export default {
     ld t1, 0(t0)
     addi t1, t1, 1
     sd t1, 0(t0)`),
-  action: 'step',
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {line: 10},
   registers: ['t0', 't1'],
   memory: true,
   whole: true,
   question: {
     line: 10,
-    until: 11,
     text: 'Line 10 has run, and line 11 has not run yet. What does memory hold at `visitors` then?',
     choices: [
       {value: 'A', label: 'The number 99', right: true,
@@ -48,7 +50,8 @@ export default {
     ],
     none: {head: 'Memory still holds 99, as in A.', text: 'Line 9 made a copy in `t1` and line 10 added 1 to that copy. Memory changes only when line 11 stores the 100.'},
   },
-  run: 'Choose Step four times. Watch `t1` and the number in the Memory table. Which line changes the register, and which line changes the table?',
+  run: 'Choose Run to line 10. The page stops the program before line 11. Look at `t1` and the number in the Memory table.',
+  follow: 'Choose Step four times. Which line changes the register, and which line changes the Memory table?',
   why: [
     'After line 10 the register held 100 and memory held 99. A register and a place in memory are never linked. Each `ld` and each `sd` makes one copy.',
     'Look at the order in line 11. An `add` names first the register that changes. In an `sd` no register changes. The register `t1` stands first and holds the number to store. The brackets hold the address where the number goes.',

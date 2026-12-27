@@ -25,7 +25,10 @@ first:
     mv t2, t0
 done:
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {line: 6},
   registers: ['t0', 't1', 't2'],
   question: {
     line: 6,
@@ -45,7 +48,8 @@ ${ENDING}`,
     ],
     none: {head: 'Line 9 runs.', text: 'The branch asks if 7 is less than 5. The answer is no, so the processor goes on with the next instruction.'},
   },
-  run: 'Choose Step until line 6 has run. The page then says which line is next. Step on to the end, and see which lines never run.',
+  run: 'Choose Run to line 6. The page stops the program after the branch and says which line is next.',
+  follow: 'Choose Step until the program ends. Which lines never run?',
   why: [
     'The branch did not jump, so line 9 copied the 5. The instruction `mv` is short for move, and it copies one register to another.',
     'Line 10 is `j` which is short for jump, and it always jumps. Without line 10 the processor would go on into line 13, and copy the 7 as well. A label does not stop the processor.',

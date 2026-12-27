@@ -26,6 +26,8 @@ export default {
   // This lesson teaches the last lines, so Step goes through them too.
   ending: true,
   action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
   output: true,
   registers: ['t2', 'a0', 'a7'],
   status: true,
@@ -49,6 +51,7 @@ export default {
     none: {head: 'The processor goes on past line 11, as in B.', text: BEYOND},
   },
   run: 'Choose Run. The page says how the program ended.',
+  follow: 'Choose Step until line 11 has run. Then choose Step again, and see where the processor goes.',
   why: [
     'The system stopped this program. A program has to ask the system to end it.',
     'The missing line is `ecall` and it makes the request. The name `ecall` is short for environment call. The environment is the system around your program, and `ecall` calls the system to do a job.',

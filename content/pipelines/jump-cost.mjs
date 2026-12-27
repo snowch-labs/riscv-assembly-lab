@@ -22,6 +22,8 @@ loop:
 
 ${ENDING}`,
   action: 'run',
+  // Run shows all that the question needs, and stepping would show nothing more.
+  noStep: true,
   model: true,
   registers: ['t0', 't1'],
   question: {

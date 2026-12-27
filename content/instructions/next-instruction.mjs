@@ -20,7 +20,10 @@ done:
     addi t0, t0, 10
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  // Run answers the question in step 2. Step goes through the program in step 3.
+  stepIn: 'why',
+  runTo: {line: 5},
   registers: ['t0'],
   instructions: true,
   question: {
@@ -41,7 +44,8 @@ ${ENDING}`,
     ],
     none: {head: 'The next address is 4 larger, as in B.', text: 'An instruction has 32 bits, so it takes 4 bytes in memory. The next instruction begins 4 bytes further on.'},
   },
-  run: 'Choose Step two times. In the table, compare the address of the branch with the address of the next instruction.',
+  run: 'Choose Run to line 5. The page stops the program after the branch. In the table, compare the address of the branch with the address of the instruction that is marked as next.',
+  follow: 'Choose Step until the program ends. Watch the address of each instruction in the table.',
   why: [
     'The processor keeps the address of its instruction in a special place, the program counter. After an ordinary instruction the program counter goes up by 4.',
     'A jump puts another address in the program counter.',
