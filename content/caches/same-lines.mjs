@@ -99,6 +99,7 @@ ${ENDING}`,
     again: [{name: 'temperatures', set: {morning: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], evening: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]}, expect: {t4: 168}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Does `t6` still count down to 0?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each `la` still put the address of its list in the register that the loop loads from?'},
       {phase: 'registers', text: 'The register `t4` should end with 244, the sum of all 32 numbers. A `.zero` line adds room, and changes no number of the lists.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the lists, and your program did not follow. Let the loop load each number.'},
       {phase: 'model', source: /\.zero\s+(128|256)\b/, text: 'With that much room, the list `evening` still starts a multiple of 128 bytes after `morning` begins. So the two lists use the same lines. Try 32 bytes.'},

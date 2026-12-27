@@ -44,6 +44,7 @@ ${ENDING}`,
     again: [{name: 'numbers', set: {price: [1, 2, 3, 4, 5, 6, 7, 8], count: [1, 1, 1, 1, 1, 1, 1, 1]}, expect: {t2: 36}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Does `t1` still count down to 0?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each `la` still put the address of its list in the register that the loop loads from?'},
       {phase: 'registers', text: 'The register `t2` should end with 63, the sum of price times count. A `.zero` line adds room, and changes no number of the lists.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the lists, and your program did not follow. Let the loop load each number.'},
       {phase: 'model', text: 'The sum is right, but more than 4 loads miss. Look at the column Line in the memory table: where does `count` start, and which lines does it use?',

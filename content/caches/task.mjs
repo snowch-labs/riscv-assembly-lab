@@ -51,7 +51,7 @@ ${ENDING}`,
     again: [{name: 'numbers', set: {table: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8]}, expect: {t2: 144}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Do `t1` and `t4` still count down to 0?'},
-      {phase: 'crash', text: 'The program broke off at a load. The table is 8 rows of 32 bytes, 256 bytes in all. Does each loop still stop at the end of the table?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each row start at an address in `table` and does each loop stop at the end of the table? It is 8 rows of 32 bytes.'},
       {phase: 'registers', text: 'The register `t2` should end with 158, the sum of the 32 numbers. Along a row a loop runs 4 times and moves on by 8 bytes. Down the rows it runs 8 times and moves on by 32 bytes.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the table, and your program did not follow. Let the loop load each number.'},
       {phase: 'model', text: 'The sum is right, but more than 8 loads miss. A row fills one line of the cache, and row 4 uses the same line as row 0. So going down a column, rows 4 to 7 push out rows 0 to 3. Let the inner loop go along a row.',

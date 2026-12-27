@@ -106,6 +106,7 @@ ${ENDING}`,
     again: [{name: 'numbers', set: {red: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], green: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], blue: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}, expect: {t5: 96}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Does `t6` still count down to 0?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each `la` still put the address of its list in the register that the loop loads from?'},
       {phase: 'registers', text: 'The register `t5` should end with 256, the sum of all 48 numbers. A `.zero` line adds room, and changes no number of the lists.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the lists, and your program did not follow. Let the loop load each number.'},
       {phase: 'model', text: 'The sum is right, but more than 12 loads miss. Look at the column Set in the memory table: how many lists use each set?',

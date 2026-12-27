@@ -100,7 +100,7 @@ ${ENDING}`,
     again: [{name: 'scores', set: {scores: [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8]}, expect: {t6: 144}}],
     hints: [
       {phase: 'endless', text: 'The program does not end. Do `t1` and `t2` still count down to 0?'},
-      {phase: 'crash', text: 'The program broke off at a load. Count how far `t4` moves: 8 scores of 8 bytes in a row, and 4 rows. Does each loop still stop at the end of the table?'},
+      {phase: 'crash', text: 'The program broke off at a load. Does each row start at an address in `scores` and does each loop stop at the end of the table? A row is 8 scores of 8 bytes, and there are 4 rows.'},
       {phase: 'registers', text: 'The register `t6` should end with 175, the sum of all 32 scores. Along a row the inner loop runs 8 times and moves on by 8 bytes. Over the players the outer loop runs 4 times and moves on by 64 bytes, a whole row.'},
       {phase: 'again', text: 'The sum is right for these scores only. The page put other scores in the table, and your program did not follow. Let the loop load each score.'},
       {phase: 'model', text: 'The sum is right, but more than 8 loads miss. Look at the memory table: does the inner loop still jump from one row to the next?',

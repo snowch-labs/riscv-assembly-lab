@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -140,7 +140,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
 | `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
-| `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran. `true` is the processor of Chapter 11, which guesses that a branch does not jump, and the panel shows a grid of cycles. `{guess: 'backwards'}` or `{guess: 'counter'}` names another rule for the guess (`GUESSES` in `src/model.mjs`), and the panel shows each branch and its guesses in place of the grid |
+| `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran. `true` is the processor of Chapter 11, which guesses that a branch does not jump, and the panel shows a grid of cycles. `{guess: 'backwards'}` or `{guess: 'counter'}` names another rule for the guess (`GUESSES` in `src/model.mjs`), and the panel shows each branch and its guesses in place of the grid. `{cache: true}` adds the cache of Chapter 13 (`CACHE`), or `{cache: {ways: 2}}` with 2 places in each set, and keeps the counter for the guess. The panel then shows the memory that the loads used, 32 bytes in a row, with a hit or a miss for each load, and the cache at the end |
 | `stepIn`, `follow` | With `stepIn: 'why'` Step stands in step 3, and `follow` says there what to watch. Every lesson has them |
 | `runTo` | Run stops where the question looks, for the example as given: `{line: 6}` when line 6 has run, or `{steps: 1}` after one instruction. The button then reads "Run to line 6", or `label`. `done` holds the words of step 2's row, if not "Line 6 has run". The next Step begins again at the start |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step. A lesson whose Run shows all that the question needs, and whose reason needs no stepping, has `noStep` and no `stepIn`. `stepOnly` is only for a page without a guess |
@@ -192,7 +192,7 @@ and stops at the first that is not right:
 | `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
 | `start` | It is right only when the registers hold 0 before it starts | |
 | `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
-| `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps`, `wrongGuesses` and `lost`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
+| `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps`, `wrongGuesses`, `lost`, and on a page with a cache `loads` and `misses`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
 
 Every kind can also name `source`, a pattern for the program without its comments, and `regs`
 once the program has ended. `endless`, `crash`, `status` and `start` have words of their own

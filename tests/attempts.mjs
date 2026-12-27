@@ -1912,7 +1912,9 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['addi t5, t5, 32', 'addi t5, t5, 8']], 'some of the `.zero` lines are still between'],
-      [[['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', '']], 'still moves it on by 32 bytes'],
+      [[['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 21\n'], ['addi t5, t5, 32', 'addi t5, t5, 8']], 'stand side by side as given'],
+      [[['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', '']], 'should end with 90'],
+      [[['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 20\n']], 'still moves it on by 32 bytes'],
       [[['    .zero 24\n', ''], ['    .zero 24\n', ''], ['    .zero 24\n', ''], ['addi t5, t5, 32', 'addi t5, t5, 8']], 'some of the `.zero` lines are still between'],
       [[['    .dword 12\n    .zero 24\n    .dword 5\n    .zero 24\n    .dword 30\n    .zero 24\n    .dword 8\n    .zero 24\n    .dword 15\n    .zero 24\n    .dword 20\n    .zero 24\n', '    .dword 12, 5, 30, 8, 15, 20\n'], ['addi t5, t5, 32', 'addi t5, t5, 16']], 'should end with 90'],
       [[['    la t5, prices\n    li t6, 6\n    li t4, 0\nloop:\n    ld t0, 0(t5)\n    add t4, t4, t0\n    addi t5, t5, 32\n    addi t6, t6, -1\n    bne t6, x0, loop\n', '    li t4, 90\n']], 'right for 6 prices only'],
@@ -1929,6 +1931,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['addi t4, t4, 64', 'addi t4, t4, 8']], 'should end with 175'],
+      [[['li t1, 8', 'li t1, 4'], ['li t2, 4', 'li t2, 8'], ['addi t4, t4, 64', 'addi t4, t4, 8'], ['addi t3, t3, 8', 'addi t3, t3, 64'], ['li t2, 8', 'li t2, -8']], 'Does each row start at an address'],
       [[['addi t4, t4, 64', 'addi t4, t4, 8'], ['addi t3, t3, 8', 'addi t3, t3, 64']], 'should end with 175'],
       [[['li t1, 8', 'li t1, 4'], ['li t2, 4', 'li t2, 8']], 'should end with 175'],
       [[['    li t6, 0\n', '    li t6, 175\n    li t1, 0\n'], ['outer:\n    addi t4, t3, 0\n    li t2, 4\ninner:\n    ld t0, 0(t4)\n    add t6, t6, t0\n    addi t4, t4, 64\n    addi t2, t2, -1\n    bne t2, x0, inner\n    addi t3, t3, 8\n    addi t1, t1, -1\n    bne t1, x0, outer\n', '']], 'right for these scores only'],
@@ -1947,6 +1950,7 @@ export const ATTEMPTS = {
       [[['evening:', '    .zero 128\nevening:']], 'With that much room'],
       [[['morning:', '    .zero 32\nmorning:']], 'use the same lines?', 'Add a `.zero` line of 32 bytes'],
       [[['    .dword 4, 6, 8, 9, 7, 5, 6, 7\n', '    .zero 32\n    .dword 4, 6, 8, 9, 7, 5, 6, 7\n']], 'should end with 244'],
+      [[['evening:', '    .zero 32\nevening:'], ['la t3, evening', 'la t0, evening']], 'Does each `la` still put'],
       [[['    la t0, morning\n    la t3, evening\n    li t6, 16\n    li t4, 0\nloop:\n    ld t1, 0(t0)\n    ld t2, 0(t3)\n    add t4, t4, t1\n    add t4, t4, t2\n    addi t0, t0, 8\n    addi t3, t3, 8\n    addi t6, t6, -1\n    bne t6, x0, loop\n', '    li t4, 244\n']], 'right for these numbers only'],
     ],
   },
@@ -1961,6 +1965,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['blue:', '    .zero 64\nblue:']], 'how many lists use each set?', 'Add a `.zero` line of 32 bytes'],
       [[['    .dword 8, 7, 6, 5, 4, 3, 2, 1\n', '    .zero 32\n    .dword 8, 7, 6, 5, 4, 3, 2, 1\n']], 'should end with 256'],
+      [[['blue:', '    .zero 32\nblue:'], ['la t2, blue', 'la t3, blue']], 'Does each `la` still put'],
       [[['    la t0, red\n', '    li t5, 256\n    j done\n    la t0, red\n'], ['    bne t6, x0, loop\n', '    bne t6, x0, loop\ndone:\n']], 'right for these numbers only'],
     ],
   },
@@ -1972,6 +1977,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['addi t5, t5, 32', 'addi t5, t5, 8']], 'should end with 158'],
+      [[['la t0, table', 'la t3, table']], 'Does each row start at an address'],
       [[['li t4, 4', 'li t4, 8'], ['li t1, 8', 'li t1, 4']], 'should end with 158'],
       [[['addi t5, t5, 32', 'addi t5, t5, 8'], ['addi t0, t0, 8', 'addi t0, t0, 32']], 'should end with 158'],
       [[['    li t2, 0\n', '    li t2, 158\n    li t4, 1\n'], ['    li t1, 8\n', '    li t1, 0\n    j skip\n'], ['    bne t4, x0, column\n', '    bne t4, x0, column\nskip:\n']], 'right for these numbers only'],
@@ -1986,6 +1992,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['    .zero 64\n', '    .zero 192\n']], 'where does `count` start', 'Take out the `.zero` line'],
+      [[['    .zero 64\n', ''], ['la t6, count', 'la t0, count']], 'Does each `la` still put'],
       [[['    .dword 3, 5, 2, 8, 4, 6, 1, 7\n    .zero 64\n', '    .zero 64\n    .dword 3, 5, 2, 8, 4, 6, 1, 7\n']], 'should end with 63'],
       [[['    la t5, price\n', '    li t2, 63\n    j done\n    la t5, price\n'], ['    bne t1, x0, loop\n', '    bne t1, x0, loop\ndone:\n']], 'right for these numbers only'],
     ],
