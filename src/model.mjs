@@ -13,6 +13,8 @@
 //   every branch and jump is decided in E. Until then the processor fetches the instruction that it
 //   guessed. A wrong guess throws away the 2 instructions fetched after it, and costs 2 cycles.
 // The guess follows a rule (GUESSES). Chapter 11 always guesses "does not jump".
+// Chapter 13 adds a cache for loads (CACHE): a load whose number is not in the cache misses, stays in M for
+// 10 more cycles, and everything behind it waits with it.
 // The last lines that end the program are not counted.
 
 export const STAGES = ['F', 'D', 'E', 'M', 'W'];
@@ -27,7 +29,14 @@ export function decode(word) {
   const kind = {0x33: 'r', 0x3b: 'r', 0x13: 'i', 0x1b: 'i', 0x03: 'load', 0x23: 'store', 0x63: 'branch', 0x6f: 'jal', 0x67: 'jalr', 0x37: 'u', 0x17: 'u'}[size === 4 ? op : -1] ?? 'other';
   const reads = {r: [rs1, rs2], i: [rs1], load: [rs1], store: [rs1, rs2], branch: [rs1, rs2], jalr: [rs1]}[kind] ?? [];
   const writes = ['r', 'i', 'load', 'jal', 'jalr', 'u'].includes(kind) ? rd : 0;
-  return {kind, size, reads: reads.filter(Boolean), writes, load: kind === 'load', jumps: ['branch', 'jal', 'jalr'].includes(kind), by: by(kind, word)};
+  return {kind, size, reads: reads.filter(Boolean), writes, load: kind === 'load', jumps: ['branch', 'jal', 'jalr'].includes(kind), by: by(kind, word), ...offset(kind, word)};
+}
+
+// The number inside a load or a store, which is added to the register `base` to give the address.
+function offset(kind, word) {
+  if (kind === 'load') return {base: word >>> 15 & 31, offset: word >> 20};
+  if (kind === 'store') return {base: word >>> 15 & 31, offset: word >> 25 << 5 | word >>> 7 & 31};
+  return {};
 }
 
 // How far a branch or a `jal` goes, from its number. A `jalr` goes to an address in a register: null.
@@ -64,8 +73,44 @@ export const GUESSES = {
     };
   },
 };
-// The rule of a lesson's field `model`: `true` in Chapter 11, `{guess: 'backwards'}` in Chapter 12.
-export const ruleOf = model => (model && typeof model === 'object' && model.guess) || 'never';
+// The rule of a lesson's field `model`: `true` in Chapter 11, `{guess: 'backwards'}` in Chapter 12. Chapter 13,
+// `{cache: true}`, keeps the counter of Chapter 12, the best rule that the learner has met.
+export const ruleOf = model => (model && typeof model === 'object' && (model.guess || model.cache && 'counter')) || 'never';
+
+// The cache of Chapter 13: 4 lines of 32 bytes, 128 bytes in all. With `ways: 1` each address has one line it
+// can use: the line is the address divided by 32, counted round the 4 lines. With `ways: 2` the 4 lines are 2 sets
+// of 2 places, and a new line pushes out the one in its set that was used longest ago. A load that misses waits
+// MISS cycles. A store writes to memory and leaves the cache as it was, so it costs nothing more.
+export const CACHE = {lines: 4, bytes: 32, ways: 1};
+export const MISS = 10;
+// The cache of a lesson's field `model`: `{cache: true}` or `{cache: {ways: 2}}`, else none.
+export const cacheOf = model => model && typeof model === 'object' && model.cache ? {...CACHE, ...model.cache === true ? {} : model.cache} : null;
+
+// The address of a load or a store that ran, from the registers before it. The first instruction has none:
+// every register but sp is 0 then, and no lesson starts with a load.
+export function addressOf(item, what = decode(item.word)) {
+  const base = item.regs ? Number(BigInt.asUintN(64, item.regs[what.base] ?? 0n)) : 0;
+  return base + what.offset;
+}
+
+// Each load and store that ran, through the cache. Each load says whether it was a hit, and which set it used.
+// `lines` is what the cache holds at the end: for each set, the first address of each line in it, newest first.
+export function cached(ran, cache = CACHE) {
+  const sets = cache.lines / cache.ways, held = Array.from({length: sets}, () => []), loads = [];
+  let stores = 0;
+  for (const item of ran) {
+    const what = decode(item.word);
+    if (what.kind === 'store') stores++;
+    if (!what.load) continue;
+    const at = addressOf(item, what), start = at - at % cache.bytes, set = start / cache.bytes % sets, places = held[set];
+    const hit = places.includes(start);
+    places.splice(0, places.length, start, ...places.filter(line => line !== start));
+    places.length = Math.min(places.length, cache.ways);
+    loads.push({address: item.address, at, line: start, set, hit});
+  }
+  const misses = loads.filter(load => !load.hit).length;
+  return {...cache, sets, loads, stores, hits: loads.length - misses, misses, lines: held};
+}
 
 // The line where the program's last lines begin (ENDING in content/system.mjs), or 0. They end every
 // program, and counting them would add the same 3 instructions to every number in the lessons.
@@ -103,9 +148,11 @@ export async function record(ask, build, source, limit = LIMIT) {
 // two rows that were thrown away: the processor had fetched them because of its guess. `next` is the address
 // that came after the last instruction, when the program went on to its last lines. `rule` names the guess
 // (GUESSES). Each time a branch or jump ran, `branches` has its address, whether it jumped, and the guess.
-export function cycles(ran, next, rule = 'never') {
-  const rows = [], branches = [], guesser = GUESSES[rule]();
-  let before = null, waits = 0, jumps = 0, wrong = 0;
+// With `cache` (CACHE) a load that misses stays in memory MISS cycles more, and the instructions behind it wait
+// in their stages. `memory` then says what the cache did with each load.
+export function cycles(ran, next, rule = 'never', cache = null) {
+  const rows = [], branches = [], guesser = GUESSES[rule](), memory = cache && cached(ran, cache);
+  let before = null, waits = 0, jumps = 0, wrong = 0, loads = 0;
   // Decides the guess for a branch that ran, when it is known where it went. Returns true for a wrong guess.
   const decide = (jump, to) => {
     const jumped = to !== jump.address + jump.what.size, guess = guesser.guess(jump.what, jump.address);
@@ -137,24 +184,33 @@ export function cycles(ran, next, rule = 'never') {
       else fetch = Math.max(before.fetch + 1, before.enter);
       if (waiting) waits++;
       enter = Math.max(fetch + 1, before.execute);
-      execute = Math.max(enter + 1, before.execute + 1 + (waiting ? 1 : 0));
+      // Execute is free when the one before has gone on to memory, and it has left memory one cycle later.
+      execute = Math.max(enter + 1, before.execute + 1, before.left + (waiting ? 1 : 0));
     }
+    const miss = Boolean(what.load && memory && !memory.loads[loads++].hit), left = execute + 1 + (miss ? MISS : 0);
     const cells = [];
     for (let at = fetch; at < enter; at++) cells.push([at, 'F', at > fetch]);
     for (let at = enter; at < execute; at++) cells.push([at, 'D', at > enter]);
-    cells.push([execute, 'E'], [execute + 1, 'M'], [execute + 2, 'W']);
-    const row = {address: item.address, cells, fetch, enter, execute, what};
+    cells.push([execute, 'E']);
+    for (let at = execute + 1; at <= left; at++) cells.push([at, 'M', at > execute + 1]);
+    cells.push([left + 1, 'W']);
+    const row = {address: item.address, cells, fetch, enter, execute, left, what, ...miss ? {miss} : {}};
     rows.push(row);
     before = row;
   }
   // A last branch that goes on to the last lines is decided too. A wrong guess there throws two away,
   // and the lines after it start 2 cycles later.
   const last = before, final = Boolean(last && next !== undefined && last.what.jumps) && decide(last, next);
-  const counted = rows.filter(row => !row.thrown);
-  return {rows, branches, rule, instructions: counted.length, cycles: counted.length ? last.execute + 2 + (final ? 2 : 0) : 0, waits, jumps, wrongGuesses: wrong, lost: 2 * wrong};
+  const counted = rows.filter(row => !row.thrown), misses = memory ? memory.misses : 0;
+  return {rows, branches, rule, instructions: counted.length, cycles: counted.length ? last.left + 1 + (final ? 2 : 0) : 0, waits, jumps, wrongGuesses: wrong, lost: 2 * wrong,
+    ...memory ? {memory, loads: memory.loads.length, misses, missed: MISS * misses} : {}};
 }
+
+// What the model processor makes of a run, by the rules that a lesson's field `model` names.
+export const modelOf = (ran, next, model) => cycles(ran, next, ruleOf(model), cacheOf(model));
 
 // The numbers that a check can ask about.
 // A program that ran too long to count is over every limit.
-export const summary = ({instructions, cycles: all, waits, jumps, wrongGuesses, lost}, cut = false) => cut ? {instructions: Infinity, cycles: Infinity, waits: Infinity, jumps: Infinity, wrongGuesses: Infinity, lost: Infinity, cut}
-  : {instructions, cycles: all, waits, jumps, wrongGuesses, lost};
+export const NAMES = ['instructions', 'cycles', 'waits', 'jumps', 'wrongGuesses', 'lost', 'loads', 'misses'];
+export const summary = (model, cut = false) => cut ? {...Object.fromEntries(NAMES.map(name => [name, Infinity])), cut}
+  : Object.fromEntries(NAMES.map(name => [name, name === 'cycles' ? model.cycles : model[name] ?? 0]));

@@ -125,3 +125,10 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .model td.is-wrong{position:relative;outline:2px solid var(--accent);outline-offset:-3px;font-weight:700}
 .model-key{margin:.3rem 0 0}
 .model-line{display:block;font-size:.85em;font-weight:400;color:var(--muted)}
+/* Chapter 13: the memory that the loads used, 32 bytes in a row, and the lines of the cache. A miss has a box round it. */
+.model caption{text-align:left;font-weight:700;padding:.2rem 0 .3rem}
+.model .cache-memory td{white-space:nowrap}
+.model .is-miss,.model .is-hit{display:inline-block;position:relative;min-width:1.4em;padding:0 .1em;text-align:center}
+.model .is-miss{outline:2px solid var(--accent);outline-offset:-1px;font-weight:700}
+.model .is-miss+span,.model .is-hit+span{margin-left:.25em}
+.model .cache-lines td{text-align:left}

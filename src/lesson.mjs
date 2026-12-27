@@ -11,7 +11,7 @@ import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 import {where} from './files.mjs';
-import {cycles, record as recordRun, ruleOf, summary} from './model.mjs';
+import {modelOf, record as recordRun, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -175,7 +175,7 @@ let redo, wait, answer;
 // instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
 async function modelled(result, ask) {
   if (!model || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
-  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran, next, ruleOf(model)), cut, ending};
+  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: modelOf(ran, next, model), cut, ending};
   bench.model(found);
   return found;
 }

@@ -4,6 +4,9 @@
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
+import neighbours from './caches/neighbours.mjs';
+import sameLines from './caches/same-lines.mjs';
+import twoPlaces from './caches/two-places.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -227,6 +230,13 @@ const course = {
     lessons: [guessBack, remember, dataBranch],
     task: countWithoutGuessing,
     practice: notZero,
+  }, {
+    number: 13,
+    folder: 'caches',
+    title: 'Caches',
+    summary: 'Predict which loads are fast, and order a loop so that more loads are fast.',
+    lead: 'A processor keeps the bytes it used last in a small, fast cache. Here you count which loads of a model processor find their number there, and change programs so that more of them do.',
+    lessons: [neighbours, sameLines, twoPlaces],
   }],
 };
 
