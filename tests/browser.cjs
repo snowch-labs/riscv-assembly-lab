@@ -1091,7 +1091,7 @@ const layout = () => {
         await press(page, 'run');
         await page.locator('[data-model] .is-miss').first().waitFor({timeout: 120000});
         assert.deepEqual([await page.locator('[data-model] .is-miss').count(), await page.locator('[data-model] .is-hit').count()], [misses, hits], address);
-        assert.deepEqual((await page.locator('[data-model] .cache-lines tr:first-child th').allInnerTexts()).slice(1), places, address);
+        assert.deepEqual((await page.locator('[data-model] .cache-lines tr:first-of-type th').allInnerTexts()).slice(1), places, address);
         assert.ok((await page.evaluate(layout)).wide <= 0, `${address} is wider than 320 px`);
       }
       await context.close();

@@ -102,6 +102,11 @@ test('hints are for the learner, and never hold the answer', () => {
   }
 });
 
+// The page reads a lesson's data as JSON, where a regular expression would become {} and fit every program.
+test('a hint names its pattern as text', () => {
+  for (const unit of units.filter(unit => unit.fix)) for (const hint of unit.fix.hints) for (const name of ['source', 'message', 'out']) if (hint[name] !== undefined) assert.equal(typeof hint[name], 'string', `${unit.key}: ${name}`);
+});
+
 // A learner may have added a line above.
 test('a hint names an instruction and not the number of a line', () => {
   for (const chapter of COURSE.chapters) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
