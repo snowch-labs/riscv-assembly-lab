@@ -115,3 +115,10 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .file-fault{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
 .file-note{margin:.5rem 0 0}
 @media(max-width:30rem){.lesson-code .file-note{padding-inline:.6rem}}
+/* The model processor: a row for each instruction that ran, a column for each cycle. */
+.model td{text-align:center;min-width:1.6rem;padding-inline:.2rem}
+.model th[scope=row]{padding-inline:.35rem}
+.model td.is-wait{outline:1.5px dashed var(--muted);outline-offset:-3px}
+.model tr.is-thrown>*{color:var(--muted);text-decoration:line-through}
+.model-sum{margin:.4rem 0}
+.model-key{margin:.3rem 0 0}

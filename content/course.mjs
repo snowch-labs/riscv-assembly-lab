@@ -90,6 +90,12 @@ import linkerScript from './whole-programs/linker-script.mjs';
 import joinFiles from './whole-programs/task.mjs';
 import twoNames from './whole-programs/practice.mjs';
 import statisticsProject from './projects/statistics.mjs';
+import fiveStages from './pipelines/five-stages.mjs';
+import passOn from './pipelines/pass-on.mjs';
+import waitLoad from './pipelines/wait-load.mjs';
+import jumpCost from './pipelines/jump-cost.mjs';
+import fasterLoop from './pipelines/task.mjs';
+import twoPerRound from './pipelines/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -198,6 +204,15 @@ const course = {
     lessons: [programParts, missingName, fillCall, fillAddress, finishedFile, linkerScript],
     task: joinFiles,
     practice: twoNames,
+  }, {
+    number: 11,
+    folder: 'pipelines',
+    title: 'Inside the processor',
+    summary: 'Follow an instruction through the processor, and see why the next instruction sometimes waits.',
+    lead: 'A processor works on several instructions at once, each in another stage. Here you watch a model of a simple processor, count its cycles, and change programs so that fewer instructions wait.',
+    lessons: [fiveStages, passOn, waitLoad, jumpCost],
+    task: fasterLoop,
+    practice: twoPerRound,
   }],
 };
 

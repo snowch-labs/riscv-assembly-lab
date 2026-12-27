@@ -15,6 +15,7 @@ import {buildHelp, endHelp, filesHelp} from '../src/messages.mjs';
 import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
+import {cycles, record, summary as counted} from '../src/model.mjs';
 
 const folder = process.env.RISCV_RELEASE;
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
@@ -49,12 +50,18 @@ async function stepped(engine) {
   }
 }
 
+// What the model processor counts for the program that was built last, as the page does it.
+async function modelled(engine, build, source) {
+  const {ran, next, cut} = await record((name, data = {}) => engine[name](data), build, source);
+  return counted(cycles(ran, next), cut);
+}
+
 async function check(engine, fix, source) {
   const build = await engine.build(program(source)), files = split(source);
   if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
-  const results = await engine.trials(trials(fix));
-  return {...verdict(fix, source, results), first: results[0]};
+  const results = await engine.trials(trials(fix)), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source) : undefined;
+  return {...verdict(fix, source, results, model), first: results[0], model};
 }
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
@@ -74,10 +81,13 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         const ran = await engine.run({});
         matches(ran, item);
         const {lines, state} = await stepped(engine);
+        const model = item.model ? await modelled(engine, build, apply(unit.program, item.change)) : undefined;
         matches(state, item);
         if (item.lines) assert.deepEqual(lines, item.lines);
         if (item.first) assert.equal(lines[0], item.first);
         if (item.never) assert.ok(!lines.includes(item.never));
+        // A lesson about the model processor: what the model counts for this program.
+        if (item.model) assert.deepEqual(Object.fromEntries(Object.keys(item.model).map(name => [name, model[name]])), item.model);
         note(unit.key, 'example', item.name, `${summary(ran)} | lines stepped ${lines.join(' ')}`);
       });
     }
