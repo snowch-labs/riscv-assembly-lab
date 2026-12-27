@@ -1055,6 +1055,47 @@ const layout = () => {
       }
       await context.close();
     });
+    await check('Chapter 13: the Model panel shows the memory that the loads used, with each miss, fits at every width, and the keyboard runs it', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('caches/same-lines/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await page.focus('[data-step=run] .step-title button');
+          for (let i = 0; i < 20 && !await page.evaluate(() => document.activeElement?.matches('[data-run]')); i++) await page.keyboard.press('Tab');
+          assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-run]')), `Tab reaches Run at ${width}`);
+          await page.keyboard.press('Enter');
+          await settled(page);
+          await page.locator('[data-model] .is-miss').first().waitFor({timeout: 120000});
+          // Two lists 128 bytes apart: every load misses, and the rows of a and b use lines 0 to 3 in turn.
+          assert.deepEqual([await page.locator('[data-model] .is-miss').count(), await page.locator('[data-model] .is-hit').count()], [32, 0], `misses at ${width}`);
+          const rows = page.locator('[data-model] .cache-memory tr:has(th[scope=row])');
+          assert.deepEqual(await rows.locator('td:nth-of-type(1)').allInnerTexts(), ['0', '1', '2', '3', '0', '1', '2', '3'], `lines at ${width}`);
+          assert.match(await rows.first().locator('th').innerText(), /^a\b/);
+          assert.match(await page.locator('[data-model]').innerText(), /Real caches are far larger/);
+          // The words for screen readers say miss, not only the box.
+          assert.match(await rows.first().locator('td').nth(1).textContent(), /M miss/);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        await context.close();
+      }
+      // The other lessons: 2 misses for a list read in order, 4 down a column, 8 with 2 places in each set.
+      const {page, context, go} = await open(live);
+      await page.setViewportSize({width: 320, height: height(320)});
+      for (const [address, misses, hits, places] of [['caches/neighbours/', 2, 6, ['Holds 32 bytes from']], ['caches/rows-columns/', 4, 0, ['Holds 32 bytes from']], ['caches/two-places/', 8, 24, ['Place 1', 'Place 2']]]) {
+        await go(address);
+        if (await page.locator('[data-step=run] .step-title button').count() && !await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+        await press(page, 'run');
+        await page.locator('[data-model] .is-miss').first().waitFor({timeout: 120000});
+        assert.deepEqual([await page.locator('[data-model] .is-miss').count(), await page.locator('[data-model] .is-hit').count()], [misses, hits], address);
+        assert.deepEqual((await page.locator('[data-model] .cache-lines tr:first-child th').allInnerTexts()).slice(1), places, address);
+        assert.ok((await page.evaluate(layout)).wide <= 0, `${address} is wider than 320 px`);
+      }
+      await context.close();
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
