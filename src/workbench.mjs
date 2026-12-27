@@ -625,7 +625,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
       const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
       const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
-      say(!result.ran ? PAST : stop ? `${stop} ${go}. Step starts this program again from its first line.` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);

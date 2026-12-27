@@ -1049,13 +1049,13 @@ const layout = () => {
       // The button, what the status says where Run stopped, and the first line that Step runs afterwards.
       const STOPS = [
         ['first-programs/large-number', 'Run to line 5', /^Line 5 ran\. It is 2 instructions\. Now t0 holds 4097\. Then lines \d+ to \d+ ended the program\.$/, 5],
-        ['first-programs/start', 'Run the first instruction', /^Line 11 ran, and the page stopped the program there\. Next is line 12/, 11],
-        ['large-numbers/take-away', 'Run one instruction', /^The first instruction of line 4 ran, and the page stopped the program there\. Next is line 4/, 4],
-        ['instructions/next-instruction', 'Run to line 5', /^Line 5 ran, and the page stopped the program there\. Next is line 6/, 4],
-        ['decisions/branch', 'Run to line 6', /^Line 6 ran, and the page stopped the program there\. Next is line 9/, 4],
-        ['decisions/jump', 'Run to line 12', /^Line 12 ran, and the page stopped the program there\. Next is line 6/, 4],
-        ['lists/store', 'Run to line 10', /^Line 10 ran, and the page stopped the program there\. Next is line 11/, 8],
-        ['functions/nested-call', 'Run to line 24', /^Line 24 ran, and the page stopped the program there\. Next is line 17/, 4],
+        ['first-programs/start', 'Run the first instruction', /^Line 11 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 12/, 11],
+        ['large-numbers/take-away', 'Run one instruction', /^The first instruction of line 4 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 4/, 4],
+        ['instructions/next-instruction', 'Run to line 5', /^Line 5 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 6/, 4],
+        ['decisions/branch', 'Run to line 6', /^Line 6 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 9/, 4],
+        ['decisions/jump', 'Run to line 12', /^Line 12 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 6/, 4],
+        ['lists/store', 'Run to line 10', /^Line 10 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 11/, 8],
+        ['functions/nested-call', 'Run to line 24', /^Line 24 ran, and the page stopped the program there\. Step starts this program again from its first line\. Next is line 17/, 4],
       ];
       for (const [key, words, said, first] of STOPS) {
         const unit = units.find(item => item.key === key), right = unit.question.choices.find(choice => choice.right);
