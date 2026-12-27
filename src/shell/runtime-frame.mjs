@@ -20,6 +20,12 @@ const TAG = /^[a-z0-9]+(?:-[a-z0-9]+)*-v\d+\.\d+\.\d+(?:-rc\.\d+)?$/;
 // module address or a stack: the learner sees one of these sentences.
 export const failureText = {
   'frame-load': 'Linux could not be loaded. Check your connection, then try again.',
+  // The course pins a version that this shell refuses: only the course can fix it.
+  outdated: 'Linux cannot start here, because this course needs an update. Trying again now will not help. ' +
+    'Your code is kept. Please tell the people who run the course.',
+  // A lesson with typed input on a runtime that has no commands for it.
+  'no-typing': 'This program asks you to type, and this course uses a version of Linux that cannot do that. ' +
+    'Trying again will not help. Your code is kept. Please tell the people who run the course.',
   'frame-origin': 'Linux could not be loaded: this page and its runtime are on different sites.',
   withdrawn: 'This version of Linux was withdrawn, so it cannot start. See Settings for why.',
   damaged: 'The Linux files on this device are damaged. Open Settings and save Linux again to repair them.',
@@ -30,16 +36,48 @@ export const failureText = {
   quota: 'Offline download stopped: not enough storage on this device. Free some space, then save again.',
   'no-answer': 'Linux did not answer in time. Try again.',
   unknown: 'Linux did not understand a request from this course. Reload the page to try again.',
+  'bad-request': 'Linux did not understand a request from this course. Reload the page to try again.',
+  'bad-version': 'Linux did not understand a request from this course. Reload the page to try again.',
   start: 'Linux could not start. Try again, or reload the page.',
+  // From v0.2.0-rc.3 Linux starts without the browser's storage, and only a
+  // save is refused, with this code. An older version cannot start either.
+  'storage-blocked': 'Your browser blocks storage for this site, so Linux cannot be saved. It still works, but needs the ' +
+    'network each time. To save it, allow cookies and site data for this site, then reload the page.',
+  'start-blocked': 'Your browser blocks storage for this site, so Linux cannot start or be saved. ' +
+    'Allow cookies and site data for this site, then reload the page.',
+  // The frame did not load, so nothing says which of the two it was.
+  'load-blocked': 'Linux could not be loaded. Check your connection, then try again. Your browser also blocks storage ' +
+    'for this site, and some versions of Linux cannot start without it.',
   failed: 'Linux stopped unexpectedly. Start it again; your code is kept.',
   // Neither sentence starts with "Linux stopped": a course may say that first.
   'offline-missing': 'Linux needs a file that is not saved on this device, and the network could not be ' +
     'reached. Connect to the internet, then start Linux again; your code is kept.',
+  // From v0.2.0-rc.3: a file came late, broke off or was not the right one,
+  // while the device says it is online. These words are for a running Linux.
+  network: 'Linux needs a file that did not arrive, so it had to stop. Check your connection, then start Linux ' +
+    'again; your code is kept.',
 };
+// The same code from a start or a save.
+export const networkText = {
+  start: 'Linux could not start, because a file it needs did not arrive. Check your connection, then try again.',
+  save: 'The save did not start, because the site did not answer. Check your connection, then save again. ' +
+    'The files already here stay.',
+};
+// Which of the two was stopped. The rest says no more than failureText.
+const stoppedText = {
+  start: 'The start of Linux was stopped.',
+  save: 'Saving stopped. Save again to finish; the files already here stay.',
+};
+const byCommand = {network: networkText, stopped: stoppedText};
+// Codes of a frame that say no more than another one does.
+const sameAs = new Map([['crash', 'failed']]);
+// Whether the shell has words for a frame's code. The tests hold every code of
+// the published frames against this.
+export const knownCode = code => sameAs.has(code) || Object.hasOwn(failureText, code);
 
 // Failures that reloading the page cannot fix. The runner does not offer its
 // reload dialog for them (backends.mjs reads error.reload).
-const noReload = new Set(['withdrawn', 'damaged', 'offline-missing']);
+const noReload = new Set(['outdated', 'storage-blocked', 'start-blocked', 'withdrawn', 'damaged', 'offline-missing']);
 
 // A file of an add-on set that is not on this device, offline (save rule 12).
 // title: the set's title from the offline manifest, else its name.
@@ -51,12 +89,12 @@ const SET_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 // An Error for the learner: plain text, with the frame's code and detail kept
 // for the course. Addresses and module names never reach the text. titles:
 // {set name: title}, so an offline-missing failure that names an add-on set
-// (detail.set, from v0.2.0-rc.2) says which one.
-export function plainError(code, detail = null, titles = null) {
+// (detail.set, from v0.2.0-rc.2) says which one. cmd: the command that failed.
+export function plainError(code, detail = null, titles = null, cmd = null) {
   const known = Object.hasOwn(failureText, code) ? code : 'failed';
   const set = known === 'offline-missing' && typeof detail?.set === 'string' && SET_NAME.test(detail.set) ? detail.set : null;
   const title = set && titles && Object.hasOwn(titles, set) && typeof titles[set] === 'string' ? titles[set] : set;
-  const message = set ? setMissingText(title) : failureText[known];
+  const message = set ? setMissingText(title) : Object.hasOwn(byCommand, known) && Object.hasOwn(byCommand[known], cmd) ? byCommand[known][cmd] : failureText[known];
   return Object.assign(new Error(message), {code: known, detail, reload: !noReload.has(known)});
 }
 
@@ -92,7 +130,7 @@ export async function readRuntimePin(url, {fetcher = fetch, origin = globalThis.
   if (!pin) throw plainError('frame-load', {reason: 'pin'});
   if (refusedPins.has(pin.tag) && !allowRefused) {
     console.error(`readRuntimePin: this shell does not run ${pin.tag}: ${refusedPins.get(pin.tag)}.`);
-    throw plainError('frame-load', {reason: 'pin-refused'});
+    throw plainError('outdated', {reason: 'pin-refused'});
   }
   return pin;
 }
@@ -122,7 +160,9 @@ const opened = new WeakMap();
 // onEvent(listener) hears the frame's events ({event: 'crash', ...}) and the
 // shell's own {event: 'damaged'} when a reply says the saved copy is
 // damaged; it returns a function that stops listening. damaged stays true
-// from such a reply until a save completes. retry() gives ready, with a new
+// from such a reply until a save completes. entry is what the site last said
+// about this version, from a start or a status command, or null; a change
+// comes as {event: 'site'}. retry() gives ready, with a new
 // frame if the last one did not load or could not start Linux.
 export function openRuntimeFrame(runtimeUrl, options = {}) {
   const doc = options.document ?? globalThis.document;
@@ -134,6 +174,18 @@ export function openRuntimeFrame(runtimeUrl, options = {}) {
   const runtime = makeFrame(runtimeUrl, options);
   opened.set(doc, runtime);
   return runtime;
+}
+
+// That frame if the page has it already, or null. It loads nothing.
+export const openedRuntimeFrame = (doc = globalThis.document) => opened.get(doc) ?? null;
+
+// The entry of status.json that a start's verdict came from (judge() in the
+// runtime's frame.mjs), or null when the start did not learn one.
+export function entryOf(verdict) {
+  if (typeof verdict?.state !== 'string' || verdict.state === 'unknown') return null;
+  const {state, withdrawn = false, warn = false, notice = null, correction = null, source = null} = verdict;
+  return withdrawn ? {state, withdrawn, notice} : warn ? {state, reason: notice, correction, source}
+    : {state, superseded: state === 'retired'};
 }
 
 // another() opens the same runtime in a second hidden frame, only for a save,
@@ -162,11 +214,17 @@ function makeFrame(runtimeUrl, options) {
     return frame;
   };
   const replies = new Map(), listeners = new Set();
-  let next = 1, port = null, closed = false, giveUp = null, frame, ready;
+  let next = 1, starts = 0, port = null, closed = false, giveUp = null, frame, ready;
   // lost: the frame did not load. stale: Linux failed to start in it. A page
   // keeps a module that failed to load, so only a new frame can try again.
   let lost = false, stale = false;
   const emit = event => { for (const listener of [...listeners]) try { listener(event); } catch { /* A listener's own fault. */ } };
+  const withdrawn = {state: 'retired', withdrawn: true, notice: null};
+  const heard = entry => {
+    if (!entry || JSON.stringify(entry) === JSON.stringify(runtime.entry)) return;
+    runtime.entry = entry;
+    emit({event: 'site'});
+  };
   const connect = () => {
     frame?.remove();
     port?.close();
@@ -197,13 +255,18 @@ function makeFrame(runtimeUrl, options) {
         const channel = new MessageChannel();
         port = channel.port1;
         port.onmessage = ({data}) => {
-          if (data?.id === undefined && typeof data?.event === 'string') return emit(data);
+          if (data?.id === undefined && typeof data?.event === 'string') {
+            // Linux stopped by itself, unless a new start is already on its way.
+            if (data.event === 'crash' && data.code === 'withdrawn') heard(entryOf(data.detail) ?? withdrawn);
+            if (data.event === 'crash' && ![...replies.values()].some(({cmd}) => cmd === 'start')) runtime.inUse = false;
+            return emit(data);
+          }
           const waiting = replies.get(data?.id);
           if (!waiting) return;
           if (data.progress) return void waiting.progress?.(...data.progress);
           replies.delete(data.id);
           if (data.ok) waiting.resolve(data.result);
-          else waiting.reject(plainError(data.code, {...(data.detail ?? {}), frameCode: data.code}, runtime.setTitles));
+          else waiting.reject(plainError(data.code, {...(data.detail ?? {}), frameCode: data.code}, runtime.setTitles, waiting.cmd));
         };
         replies.set(0, {
           resolve: result => { clearTimeout(timer); runtime.isReady = true; resolve(result); },
@@ -222,29 +285,48 @@ function makeFrame(runtimeUrl, options) {
     get frame() { return frame; },
     get ready() { return ready; },
     damaged: false,
+    entry: null,
     isReady: false,
+    // Linux was started in this frame, and since then neither stopped nor failed to start. A new frame in its
+    // place (retry with force) would end that Linux.
+    inUse: false,
     // {set name: title}, filled in by runtime-offline.mjs from the frame's
     // usage, so a failure can name the add-on it needs.
     setTitles: null,
     // ready, after a new try if the last one failed. Call it when the learner
     // tries again. A frame that works, or still has work to answer, is kept.
-    retry() {
-      if (!closed && (lost || stale && !replies.size)) { runtime.isReady = false; connect(); }
+    // force: also in place of one whose work never ends; that work is refused.
+    retry({force = false} = {}) {
+      if (!closed && (force || lost || stale && !replies.size)) {
+        const waiting = force ? [...replies.values()] : [];
+        if (force) replies.clear();
+        for (const {reject, cmd} of waiting) reject(plainError('stopped', null, null, cmd));
+        runtime.isReady = runtime.inUse = false;
+        connect();
+      }
       return ready;
     },
     async call(cmd, args = {}, progress) {
       await ready;
       if (closed) throw plainError('stopped');
       const id = next++;
+      if (cmd === 'start') { starts++; runtime.inUse = true; }
+      // An answer that comes after a later start says nothing about that Linux.
+      const start = starts;
       try {
         const result = await new Promise((resolve, reject) => {
-          replies.set(id, {resolve, reject, progress});
+          replies.set(id, {resolve, reject, progress, cmd});
           port.postMessage({id, cmd, args});
         });
         if (cmd === 'save' && result?.complete) runtime.damaged = false;
+        if (cmd === 'stop' && start === starts) runtime.inUse = false;
+        if (cmd === 'start') heard(entryOf(result?.status));
+        if (cmd === 'status') heard(result?.entry);
         return result;
       } catch (error) {
-        if (cmd === 'start' && error.code === 'failed') stale = true;
+        if (cmd === 'start' && start === starts) runtime.inUse = false;
+        if (cmd === 'start' && ['failed', 'network'].includes(error.code)) stale = true;
+        if (error.code === 'withdrawn') heard(entryOf(error.detail) ?? withdrawn);
         if (error.code === 'damaged' && !runtime.damaged) {
           runtime.damaged = true;
           emit({event: 'damaged'});
@@ -255,6 +337,18 @@ function makeFrame(runtimeUrl, options) {
     onEvent(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    // While on, no click on the page counts as a request in this frame. It
+    // can only refuse more, never allow more. Gives whether that is certain.
+    ignoreClicks(on) {
+      try {
+        const view = frame.contentWindow.navigator;
+        if (!on) return delete view.userActivation;
+        Object.defineProperty(view, 'userActivation', {configurable: true, value: {isActive: false, hasBeenActive: false}});
+        return view.userActivation.isActive === false;
+      } catch {
+        return false;
+      }
     },
     another() {
       const second = makeFrame(runtimeUrl, {...options, title: title + ' (saving)', className: 'lab-runtime-save-frame'});
@@ -270,7 +364,7 @@ function makeFrame(runtimeUrl, options) {
       frame.remove();
       const waiting = [...replies.values()];
       replies.clear();
-      for (const {reject} of waiting) reject(plainError('stopped'));
+      for (const {reject, cmd} of waiting) reject(plainError('stopped', null, null, cmd));
     },
   };
   connect();
@@ -296,6 +390,11 @@ export function capabilities(hello) {
     tinycc,
     // The versions that report keep also report memory in status.
     memory: keep,
+    // Whether the version names what it can do, as v0.2.0-rc.3 and later do.
+    features: Array.isArray(hello?.features),
+    // Typing into a running program: open, type, more, end, close and check.
+    // runtime-linux has it from v0.2.0-rc.3.
+    console: Array.isArray(hello?.features) && hello.features.includes('console'),
   };
 }
 
@@ -305,22 +404,54 @@ export function statusMemory(status) {
   return Number.isSafeInteger(bytes) && bytes >= 0 ? bytes : null;
 }
 
+// Per frame, the end of a start that was stopped before it was over.
+const endings = new WeakMap();
+// Whether the browser refuses this site its storage. It then refuses the
+// runtime's worker too. A runtime before v0.2.0-rc.3 cannot start then, and can
+// give no reason of its own.
+export function storageBlocked() {
+  try { return globalThis.window !== undefined && !globalThis.localStorage; } catch { return true; }
+}
+
+// The failure to show for one that has no reason of its own, when the browser
+// blocks storage. A runtime that needs storage cannot answer hello either; one
+// that answers can start without it, so the cause is another.
+export async function blockedError(error, frame = null) {
+  if (!storageBlocked()) return error;
+  if (error?.code === 'frame-load' && ['no-ready', 'timeout'].includes(error.detail?.reason)) return plainError('load-blocked', error.detail);
+  if (error?.code !== 'failed' || !frame) return error;
+  const answers = await within(frame.call('hello'), 5000).then(() => true, reason => reason?.code !== 'failed');
+  return answers ? error : plainError('start-blocked', error.detail);
+}
+
 // A createMachine for machineBackend (backends.mjs) on a runtime frame.
 // runtime: the object openRuntimeFrame returns, a promise of it, or a
 //   function returning either, called at the first start (so a page loads
 //   the frame only when the learner first builds).
 // tasks: {name: async (guest, request, context, machine) => reply fields}.
 //   A request names its task with request.task. guest.run(script, input)
-//   resolves with {status, out, err, expired}.
+//   resolves with {status, out, err, expired}. guest.console has the frame's
+//   commands for a program that asks for input: open, type, more, end, close
+//   and check (program-input.mjs shows the field). On a runtime without them,
+//   each one ends the task with failureText['no-typing'], and Linux keeps
+//   running. To say so before a build, read machine.capabilities.console.
 // onStart(result, machine): optional; sees what start returned (restored,
 //   saved, status), for example to show a status warning.
 // Stop run, Stop startup, Free memory and the idle limit all terminate the
 // port, which calls destroy: the frame's stop. The frame itself stays, so the
 // next start restores again. A crash event while Linux runs reaches the
 // runner through context.crash, in plain words.
-export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Linux…'} = {}) {
+//
+// The learner may stop while Linux starts, and run again at once. v0.2.0-rc.1
+// and rc.2 ignore a stop during a start, so its late stop would end the Linux
+// of the new run. So stop is sent at once, for a runtime that can end a start,
+// and again when that start has ended; the next start waits for both, and
+// shows stoppingText meanwhile. A start that has not ended after stopWaitMs may
+// never end, so a new frame takes its place.
+export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Linux…',
+  stoppingText = 'Stopping the earlier start of Linux. Then it starts again for this run…', stopWaitMs = 60_000} = {}) {
   return function createMachine() {
-    let frame = null, stopped = false, running = false, memory = null, unlisten = null, measuring = false;
+    let starting = null, frame = null, stopped = false, running = false, memory = null, unlisten = null, measuring = false;
     // Ask for the emulator's memory without holding up a result: the frame's
     // status can wait on the network (rc.2 fetches status.json first, with no
     // time limit). One question at a time; a late answer updates the runner
@@ -339,18 +470,44 @@ export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Lin
       capabilities: capabilities(null),
       async boot(context) {
         context.stage(startText, 'starting');
-        try {
-          frame = await (typeof runtime === 'function' ? runtime() : runtime);
-          await (frame.retry?.() ?? frame.ready);
-        } catch (error) {
-          throw error?.code ? error : plainError('frame-load');
+        const load = async () => {
+          try {
+            frame ??= await (typeof runtime === 'function' ? runtime() : runtime);
+            await (frame.retry?.() ?? frame.ready);
+          } catch (error) {
+            throw error?.code ? await blockedError(error) : plainError('frame-load');
+          }
+          context.signal.throwIfAborted();
+        };
+        await load();
+        if (endings.has(frame)) {
+          context.stage(stoppingText, 'starting', {waiting: true});
+          while (endings.has(frame)) {
+            try {
+              await within(endings.get(frame), stopWaitMs);
+            } catch {
+              context.signal.throwIfAborted();
+              endings.delete(frame);
+              frame.retry?.({force: true});
+            }
+          }
+          context.signal.throwIfAborted();
+          context.stage(startText, 'starting');
+          await load();
         }
-        context.signal.throwIfAborted();
         let started;
         try {
-          started = await frame.call('start');
+          started = await (starting = frame.call('start'));
         } catch (error) {
-          throw error?.code && error.code !== 'failed' ? error : plainError('start', error?.detail);
+          const cause = error?.code ? await blockedError(error, frame) : null;
+          throw cause && cause.code !== 'failed' ? cause : plainError('start', error?.detail);
+        } finally {
+          starting = null;
+        }
+        // Stopped meanwhile: destroy() sees to the Linux that has just started.
+        if (stopped) {
+          context.signal.throwIfAborted();
+          throw plainError('not-started');
         }
         running = true;
         unlisten = frame.onEvent?.(event => {
@@ -359,10 +516,9 @@ export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Lin
           unlisten?.();
           context.crash(plainError(event.code, {...(event.detail ?? {}), frameCode: event.code}, frame.setTitles));
         }) ?? null;
-        if (stopped || context.signal.aborted) {
+        if (context.signal.aborted) {
           await machine.destroy();
           context.signal.throwIfAborted();
-          throw plainError('not-started');
         }
         machine.restored = started?.restored === true;
         const hello = await frame.call('hello').catch(() => null);
@@ -372,16 +528,38 @@ export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Lin
       async exec(request, context) {
         const task = Object.hasOwn(tasks, request?.task) ? tasks[request.task] : null;
         if (!task) throw new Error('Unknown course task.');
-        const guest = {
-          run: async (script, input = '') => {
-            try {
-              return await frame.call('run', {script: String(script), input: String(input)});
-            } catch (error) {
-              throw error?.code ? error : plainError('failed');
-            }
-          },
+        const send = async (cmd, args) => {
+          let result;
+          try {
+            result = await frame.call(cmd, args);
+          } catch (error) {
+            throw error?.code ? error : plainError('failed');
+          }
+          // Linux was stopped meanwhile. The page has been told, so a task must
+          // not show it an answer that was still on its way.
+          context.signal.throwIfAborted();
+          return result;
         };
-        const result = await task(guest, request, context, machine);
+        const typing = cmd => async (args = {}) => {
+          try {
+            return await send(cmd, args);
+          } catch (error) {
+            // An older frame does not know the command.
+            throw error.code === 'unknown' ? plainError('no-typing') : error;
+          }
+        };
+        const guest = {
+          run: (script, input = '') => send('run', {script: String(script), input: String(input)}),
+          console: Object.fromEntries(['open', 'type', 'more', 'end', 'close', 'check'].map(cmd => [cmd, typing(cmd)])),
+        };
+        let result;
+        try {
+          result = await task(guest, request, context, machine);
+        } catch (error) {
+          // The course's fault, not Linux's: Linux stays for the other lessons.
+          if (error?.code !== 'no-typing') throw error;
+          return {error: error.message, programError: true};
+        }
         if (machine.capabilities.memory) measure(context);
         return result;
       },
@@ -389,6 +567,21 @@ export function frameMachine(runtime, tasks, {onStart, startText = 'Starting Lin
         stopped = true;
         unlisten?.();
         unlisten = null;
+        if (starting) {
+          const mine = frame, start = starting;
+          const ending = (async () => {
+            // A frame that can end a start answers stopped. An older one does
+            // not, and gets a second stop once its start is over. No new start
+            // is sent before that, so no stop can reach the wrong one.
+            const told = within(mine.call('stop'), 10_000).catch(() => null);
+            if (await start.then(() => true, () => false) && (await told)?.stopped !== true) {
+              await within(mine.call('stop'), 10_000).catch(() => {});
+            }
+            if (endings.get(mine) === ending) endings.delete(mine);
+          })();
+          endings.set(mine, ending);
+          return;
+        }
         if (!running || !frame) return;
         running = false;
         await frame.call('stop').catch(() => {});

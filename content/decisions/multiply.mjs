@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'Two numbers of 64 bits can make a product of 128 bits. One register is too small for 128 bits, so there is an instruction for each half.',
-    'The name `mul` is short for multiply. A `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed. The `h` stands for high.',
+    'The name `mul` is short for multiply. A `mul` gives the lower half of the product. For the upper half there is `mulh` and it reads both numbers as signed. A signed number can be negative. The `h` stands for high.',
   ],
   program: asm`
 .text
@@ -23,7 +23,8 @@ _start:
     mulh t3, t0, t1
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2', 't3'],
   question: {
     line: 10,
@@ -43,7 +44,8 @@ ${ENDING}`,
     ],
     none: {head: 'The upper half is -1.', text: 'The number -6 in 128 bits has ones all the way to the left. So the upper half is 64 ones, and 64 ones mean -1.'},
   },
-  run: 'Choose Step until line 10 has run. Then read the two halves next to each other in hexadecimal.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. Then read the two halves next to each other in hexadecimal.',
   why: [
     'The two halves belong together: first the 64 bits in `t3` and then the 64 bits in `t2` as well. Together the two halves are the number -6 in 128 bits.',
     'Most programs use only `mul` because their products are small enough for one register. The upper half tells you when a product is too large for one register.',

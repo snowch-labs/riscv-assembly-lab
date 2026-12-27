@@ -7,8 +7,8 @@ export default {
   objective: 'Let the program find out that a count wrapped.',
   hex: true,
   intro: [
-    'In lesson {wrap} a sum went past the largest number and came out as 0. The processor said nothing. A program that has to know when a sum wrapped must find out for itself.',
-    'The name `sltu` is short for set if less than, unsigned. An `sltu` compares two unsigned numbers. If its second register holds less than its third, `sltu` sets its first register to 1. If not, `sltu` sets its first register to 0.',
+    'When a sum goes past the largest number, the count starts again at 0 and the processor says nothing. A program that has to know when a sum wrapped must find out for itself.',
+    'The name `sltu` is short for set if less than, unsigned. An `sltu` compares two unsigned numbers. If its second register holds less than its third, its first register gets 1. If not, its first register gets 0.',
   ],
   program: asm`
 .text
@@ -22,7 +22,8 @@ _start:
     sltu t2, t1, t0
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   question: {
     line: 9,
@@ -42,7 +43,8 @@ ${ENDING}`,
     ],
     none: {head: 'The number is 1.', text: 'For `sltu` the bits in `t0` are the largest unsigned number, and 2 is less than that number.'},
   },
-  run: 'Choose Step until line 9 has run. Look at `t1` before you go on.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. What does `t1` hold before line 9 compares?',
   why: [
     'You added to a number, and the answer is smaller than the number you began with. An unsigned sum gets smaller only when it wrapped.',
     'So a program can find out if an unsigned sum wrapped. The program asks if the answer is less than one of the two numbers. A 1 means that the sum did not fit. The bit that is lost has a name: the carry.',

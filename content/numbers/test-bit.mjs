@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {BITS} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 export default {
@@ -8,7 +9,8 @@ export default {
   hex: true,
   intro: [
     'Programs often keep several small answers in one number, one bit for each. Then you need to look at one bit and leave out the others.',
-    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The name `andi` is short for “and immediate”. A bit of the answer is 1 only when that bit is 1 in one number and in the other. The second number stands in the line.',
+    'Bits are counted from the right, and the first one is bit 0. So bit 5 is worth 32, or 0x20. The name `andi` is short for “and immediate”. An `andi` compares two numbers bit by bit. A bit of the answer is 1 only when that bit is 1 in both numbers.',
+    BITS,
   ],
   program: asm`
 .text
@@ -21,7 +23,8 @@ _start:
     andi t1, t0, 0x20
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   question: {
     line: 8,
@@ -41,7 +44,8 @@ ${ENDING}`,
     ],
     none: {head: 'The answer is 0x20.', text: 'Only bit 5 is 1 in both numbers. Bit 5 stays in its own place, where it is worth 0x20.'},
   },
-  run: 'Choose Step until line 8 has run.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step two times. Compare `t0` and `t1` in hexadecimal.',
   why: [
     'The answer is 0x20 because bit 5 is on. If bit 5 were off, the answer would be 0. So 0 means off, and any other answer means on.',
     'A number that picks out bits, such as 0x20 here, is called a mask.',

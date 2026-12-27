@@ -20,8 +20,10 @@ export default {
   intro: [
     'One `add` reads two registers, so it cannot add three numbers at once. This program needs two `add` lines.',
   ],
+  focus: [5, 6, 7, 8, 9],
   program: program('Add three numbers', '', '    add t2, t2, t3\n'),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2', 't3'],
   question: {
     line: 9,
@@ -41,7 +43,8 @@ export default {
     ],
     none: {head: 'The total becomes 21, as in A.', text: 'The processor reads the old 12 and the 9 first. Then it writes 21 over the 12.'},
   },
-  run: 'Choose Step until line 9 has run. Watch how `t2` changes.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. Which two lines change `t2` here?',
   why: [
     'Line 8 made the total 12. Line 9 read that total, added the third number, and wrote 21 back to the same register.',
     'A fourth number needs only one more line like line 9. So one register is enough for the total, however many numbers there are.',

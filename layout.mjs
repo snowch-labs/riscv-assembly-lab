@@ -2,10 +2,11 @@
 // Turns the content into pages. A lesson's four steps are all open here, so the page
 // is whole without scripts or a runtime. src/steps.mjs then shows one at a time. The
 // names step, data-step, lesson-code and lesson-run are the ones it looks for.
+import {split} from './src/files.mjs';
 const esc = text => String(text).replace(/[&<>"]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[char]));
 // Text with `code` in it.
 const rich = text => text.split('`').map((part, i) => i % 2 ? `<code>${esc(part)}</code>` : esc(part)).join('');
-const plain = text => `<pre class="plain" tabindex="0"><code>${esc(text)}</code></pre>`;
+const plain = text => `<pre class="code-block" tabindex="0"><code>${esc(text)}</code></pre>`;
 const bullets = lines => `<ul>\n${lines.map(line => `<li>${rich(line)}</li>`).join('\n')}\n</ul>`;
 // With large letters on a phone a table may be too wide. Then it scrolls in its box.
 const table = ({head, rows}) => `<div class="table-box"><table>
@@ -14,17 +15,19 @@ const table = ({head, rows}) => `<div class="table-box"><table>
 ${rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(cell => `<td>${rich(cell)}</td>`).join('')}</tr>`).join('\n')}
 </tbody>
 </table></div>`;
-const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.list ? bullets(item.list) : item.table ? table(item.table) : plain(item.code)).join('\n');
+const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(item)}</p>` : item.picture ? `<figure class="intro-picture">${item.picture.svg}\n<figcaption>${rich(item.picture.caption)}</figcaption></figure>` : item.head ? `<h3>${rich(item.head)}</h3>` : item.list ? bullets(item.list) : item.strong ? `<p><strong>${rich(item.strong)}</strong> ${rich(item.text)}</p>` : item.table ? table(item.table) : plain(item.code)).join('\n');
 // Both warnings are in the shared introduction, which opens at a learner's first run. They also begin the
 // Source and licences part of every page. Their words are fixed: runtime_pin.py looks for them.
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
-const SHELL = ['app-status.css', 'code-runner.css', 'runtime-recovery.css'];
+// It stands beside every program to mend or write, so nothing moves when a hint comes. Its place is kept until the header's script is there.
+const LOOK_UP = '<p class="look-up" data-look-up>Need to look something up? <button type="button" class="lesson-quiet" data-open-manuals>Open Manuals</button></p>';
+const SHELL = ['app-status.css', 'code-runner.css', 'manuals.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.kind === 'task';
 const name = unit => isTask(unit) ? `Chapter task: ${unit.title}` : unit.kind === 'lesson' ? `${unit.number} ${unit.title}` : `More practice: ${unit.title}`;
 
-function page(course, {title, up, body, script}) {
+function page(course, {title, up, body, script, main}) {
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -34,16 +37,16 @@ function page(course, {title, up, body, script}) {
 <title>${esc(title)}</title>
 <link rel="icon" href="${up}app/icon.svg" type="image/svg+xml">
 ${SHELL.map(file => `<link rel="stylesheet" href="${up}app/shell/${file}">`).join('\n')}
-<link rel="stylesheet" href="${up}app/course.css">
+<link rel="stylesheet" href="${up}app/riscv.css">
 <script src="${up}app/theme.js"></script>
 <script type="module" src="${up}app/header.mjs"></script>
 <script type="module" src="${up}app/${script}"></script>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="site-header">
-<a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span class="brand-name">${esc(course.name)}</span></a>
-<div class="header-actions"><a href="#source-and-licences" data-source-link>Source and licences</a></div>
+<a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span>${esc(course.name)}</span></a>
+<div class="header-actions"></div>
 </header>
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1"${main ? ` class="${main}"` : ''}>
 ${body}
 </main>
 <footer>
@@ -105,55 +108,92 @@ export function contents(plan, chapters) {
   const main = parts.filter(part => !part.optional).reduce((sum, part) => sum + part.chapters.length, 0);
   return {parts, main, total: number, open: parts.findIndex(part => part.chapters.some(({live}) => live))};
 }
-const liveChapter = chapter => `<section class="chapter" aria-labelledby="chapter-${chapter.number}">
-<p class="eyebrow">Chapter ${chapter.number}</p>
-<h4 id="chapter-${chapter.number}"><a href="${chapter.folder}/">${esc(chapter.title)}</a></h4>
-<p>${rich(chapter.summary)}</p>
-${list(chapter, `${chapter.folder}/`)}
-</section>`;
-const plannedChapter = ({number, title, summary}) => `<li><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <div class="what"><p><strong>${esc(title)}</strong> <span class="planned-mark">Planned</span></p>
-<p class="objective">${rich(summary)}</p></div></li>`;
+// One row for each chapter. Its lessons are on the chapter's page.
+const liveChapter = ({number, folder, title}) => `<li><a href="${folder}/" data-chapter="${folder}"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="what">${esc(title)}</span> <span class="state" data-state></span></a></li>`;
+// The project at the end of a part. It is optional, so it does not count in the course's progress.
+const projectRow = ({key, title}) => `<li><a href="${key}/" data-project="${key}"><span class="n"></span> <span class="what">Project: ${esc(title)}</span> <span class="state" data-state>Optional</span></a></li>`;
+const plannedChapter = ({number, title}) => `<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>${number}</span> <span class="what">${esc(title)}</span> <span class="state">Planned</span></span></li>`;
+// Every part has the same form, whether its chapters are ready or not, so the page shows the whole course.
 // The first part with a chapter to read is open. home.mjs opens the part where the learner is.
-function partOf({title, summary, optional, chapters}, i, open) {
-  const live = chapters.filter(chapter => chapter.live), planned = chapters.filter(chapter => !chapter.live), many = list => `chapter${list.length === 1 ? '' : 's'}`;
-  const count = live.length ? `${live.length} ${many(live)} ready${planned.length ? `, ${planned.length} planned` : ''}` : `${planned.length} planned ${many(planned)}`;
-  return `<details class="part"${open ? ' open' : ''}>
-<summary><span class="eyebrow">Part ${i + 1}${optional ? ' · Optional' : ''}</span>
-<h3>${esc(title)}</h3>
-<span class="part-summary">${rich(summary)}</span>
-<span class="small">${count}</span></summary>
-${[...live.map(chapter => liveChapter(chapter.live)), planned.length && `<ul class="planned">
-${planned.map(plannedChapter).join('\n')}
-</ul>`].filter(Boolean).join('\n')}
+const partOf = ({title, summary, chapters, projects = []}, i, open) => `<details class="home-part"${open ? ' open' : ''}>
+<summary><span><span class="home-label">Part ${i + 1}</span> <h3>${esc(title)}</h3></span></summary>
+<p class="home-small">${rich(summary)}</p>
+<ol class="home-rows">
+${[...chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)), ...projects.map(projectRow)].join('\n')}
+</ol>
 </details>`;
-}
+const partsOf = (parts, open) => parts.map((part, i) => (part.optional && !parts[i - 1]?.optional ? '<p class="home-label home-optional">Optional</p>\n' : '') + partOf(part, i, i === open)).join('\n');
+// The lessons in course order, for the card and the counts in home.mjs.
+const lessonData = chapters => JSON.stringify(chapters.map(chapter => ({folder: chapter.folder, number: chapter.number, title: chapter.title,
+  lessons: units(chapter).map(unit => ({key: unit.key, folder: unit.folder, name: isTask(unit) ? `Task ${unit.title}` : `${unit.number} ${unit.title}`}))}))).replace(/</g, '\\u003c');
 
 export function homePage(course) {
-  const {parts, main, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
-  const notes = [main < total && `Chapters 1 to ${main} are the main course. You can leave out every part marked “Optional”.`,
-    ready < total && 'Chapters marked “Planned” do not exist yet. The plan can change.'].filter(Boolean).join(' ');
+  const {parts, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
+  const next = ready < total ? ` data-planned="Chapter ${ready + 1}"` : '';
   const first = course.chapters[0], start = first.lessons[0];
-  return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', body: `<h1>${esc(course.heading)}</h1>
+  return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', main: 'home-main', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
-<ul class="facts">
+<p class="how-link"><a href="${course.how.folder}/">${esc(course.how.question)}</a></p>
+<ul class="home-facts">
 ${course.facts.map(fact => `<li>${esc(fact)}</li>`).join('\n')}
 </ul>
 <p class="notice no-runtime">This course is being built. You can read the lessons, but programs cannot run here yet.</p>
-<section class="card next" aria-labelledby="next-label" data-next>
-<div><p class="eyebrow" id="next-label" data-next-label>Start</p>
-<p class="next-title" data-next-title>${esc(name(start))}</p>
-<p class="small" data-next-progress>Your progress is kept in this browser.</p></div>
-<a class="button" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
+<section class="home-next" aria-labelledby="next-label" data-next${next}>
+<div><p class="home-label" id="next-label" data-next-label>Start</p>
+<p class="home-next-title" data-next-title>${esc(name(start))}</p>
+<p class="home-small" data-next-progress>Your progress is kept in this browser.</p></div>
+<a class="button primary" href="${first.folder}/${start.folder}/" aria-label="Start: ${esc(name(start))}" data-next-link>Start</a>
 </section>
 <h2>Contents</h2>
-${notes ? `<p class="small">${notes}</p>\n` : ''}${parts.map((part, i) => partOf(part, i, i === open)).join('\n')}
+${partsOf(parts.map((part, i) => ({...part, projects: course.projects.filter(project => project.part === i)})), open)}
+<script type="application/json" data-course>${lessonData(course.chapters)}</script>
 <h2 id="playground">${esc(course.playground.title)}</h2>
 <ul class="extras"><li><a href="${course.playground.folder}/">Open the playground</a> <span class="objective">${rich(course.playground.objective)}</span></li></ul>
-<h2>What you will learn</h2>
-<p>${rich(course.goal.text)}</p>
-${bullets(course.goal.list)}
-<p>${rich(course.goal.end)}</p>
 <p class="place"><a href="/">All courses</a></p>`});
+}
+
+// The page behind the question on the home page: how the course can run its programs here.
+// One machine of the picture on the page that answers the first question.
+const box = item => {
+  if (Array.isArray(item)) return `<div class="how-row">${item.map(box).join('')}</div>`;
+  if (item.yours) return `<div class="how-part is-yours">${esc(item.yours)}</div>`;
+  return `<div class="how-part">${esc(item.name ?? item)}${(item.holds ?? []).map(box).join('')}</div>`;
+};
+const machine = (course, {name, chapter, boxes, between, text}) => `<div class="how-machine">
+<p class="how-name"><strong>${esc(name)}</strong>${course.chapters.some(({folder}) => folder === chapter) ? '' : ' <span class="how-planned">Planned</span>'}</p>
+${boxes.map(box).join('\n')}${between ? `\n<p class="how-link-between">${esc(between)}</p>` : ''}
+<p class="how-text">${esc(text)}</p>
+</div>`;
+const machines = (course, {title, list}, start = '') => `<p class="how-pick">${esc(title)}</p>${start}
+<div class="how-machines">
+${list.map(item => machine(course, item)).join('\n')}
+</div>`;
+export function howPage(course) {
+  const {question, answer, steps, machines: inside, desk, see, real, different, more, work} = course.how;
+  const list = (title, rows) => `<section><h2>${title}</h2><ul>\n${rows.map(([name, text]) => `<li><strong>${esc(name)}</strong> ${esc(text)}</li>`).join('\n')}\n</ul></section>`;
+  return page(course, {title: `${question} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>
+<h1>${esc(question)}</h1>
+<p class="lead">${esc(answer)}</p>
+<p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
+<figure class="how-map">
+<p class="how-you">You press Run</p>
+<div class="how-browser">
+<p class="how-label">All of this happens in your browser</p>
+<ol>
+${steps.map(([name, text]) => `<li><strong>${esc(name)}</strong><span>${esc(text)}</span></li>`).join('\n')}
+</ol>
+${machines(course, inside)}
+</div>
+${desk ? `${machines(course, desk, '\n<div class="how-desk">\n<p class="how-label">Outside your browser</p>')}\n</div>\n` : ''}<p class="how-you">${esc(see)}</p>
+</figure>
+<div class="how-two">
+${list('What is real', real)}
+${list('What is different', different)}
+</div>
+${more.map(({title, text, link}) => `<h2>${esc(title)}</h2>\n<p>${esc(text)}</p>${link ? `\n<p class="how-link"><a href="${link.href}">${esc(link.name)}</a></p>` : ''}`).join('\n')}
+<h2>Where your work is kept</h2>
+<p>${esc(work)}</p>
+<p><a class="button primary" href="../">Go to the lessons</a></p>`});
 }
 
 export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${chapter.number}: ${chapter.title} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>
@@ -162,30 +202,33 @@ export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${
 <p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
 ${list(chapter, '')}`});
 
-const toPlayground = up => `<p class="again needs-runtime"><a href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. The program on this page does not change.</span></p>`;
+// The editor's name: a program of several files has the name of each file on its tab.
+const caption = source => split(source) ? '<label for="program" class="visually-hidden">The file in the chosen tab</label>' : '<label for="program">program.s</label>';
+const fileOf = (source, file) => file ? split(source).find(({name}) => name === file).text : source;
+const toPlayground = up => `<p class="lesson-again needs-runtime"><a class="to-playground" href="${up}playground/" data-to-playground>Open in playground</a> <span class="small">with the program as you have it now. The program on this page does not change.</span></p>`;
 function editor(source) {
   const rows = source.replace(/\n$/, '').split('\n').length;
-  return `<div class="editor"><div class="marker" data-marker hidden></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
+  return `<div class="editor"><div class="marks" aria-hidden="true"><div class="marker" data-marker hidden>\n</div></div><pre class="numbers" data-numbers aria-hidden="true">${Array.from({length: rows}, (_, i) => i + 1).join('\n')}</pre>
 <textarea id="program" data-code wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" rows="${rows}">
 ${esc(source)}</textarea></div>`;
 }
 
 function choice({value, label, output}) {
-  const shown = output !== undefined ? `<code class="shown">${esc(output)}</code>` : `<span>${rich(label ?? value)}</span>`;
-  return `<label class="choice"><input type="radio" name="guess" value="${esc(value)}" autocomplete="off">${/^[A-Z]$/.test(value) ? `<span class="letter">${value}</span>` : ''}${shown}</label>`;
+  const shown = output !== undefined ? `<code class="lesson-out">${esc(output)}</code>` : `<span>${rich(label ?? value)}</span>`;
+  return `<label class="lesson-choice"><input type="radio" name="guess" value="${esc(value)}" autocomplete="off">${/^[A-Z]$/.test(value) ? `<span class="lesson-letter">${value}</span>` : ''}${shown}</label>`;
 }
 
 // The buttons, and what a run shows. `check` adds the place for what the check says.
 const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class="lesson-card lesson-run" aria-label="Run">
 <p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
 <div class="needs-runtime">
-<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button></div>
-<p class="status" data-status role="status"></p>
-${check ? '<div class="feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="problem" data-problem hidden></div>
+<div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link${unit.stepIn ? ' source-row' : ''}" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<p class="run-status" data-status role="status">Not run yet.</p>
+${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}<div class="rounds" data-rounds hidden></div>
+` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.model ? '<div class="rounds model" data-model hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
@@ -195,14 +238,14 @@ export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
-  const button = action => action === 'run' ? `<button type="button" data-run${unit.action === 'run' ? ' class="primary"' : ''}${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
-    `<button type="button" data-step-button${unit.action === 'step' ? ' class="primary"' : ''}>Step</button>`;
+  const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>Run</button>` :
+    `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
-  const past = after?.kind === 'practice' && following ? `<a href="../../${following.folder}/">Or go on to Chapter ${following.number}</a>` : '';
+  const past = after?.kind === 'practice' && following ? `<a class="past" href="../../${following.folder}/">Or go on to Chapter ${following.number}</a>` : '';
   const next = after ? {href: `../${after.folder}/`, text: after.kind === 'practice' ? 'Next: more practice (optional)' : `Next: ${name(after)}`} : following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const step = (name, title, body) => `<li class="step" data-step="${name}">
 <h2 class="step-title" id="step-${['read', 'run', 'why', 'fix'].indexOf(name) + 1}">${title}</h2>
@@ -210,28 +253,28 @@ export function lessonPage(course, chapter, unit) {
 ${body}
 </div>
 </li>`;
-  const program = `<section class="lesson-card lesson-code" aria-label="Program">
-<div class="bar"><label for="program">program.s</label><button type="button" data-reset hidden>Reset</button></div>
+  const program = `<section class="${lesson ? 'lesson-card ' : ''}lesson-code" aria-label="Program">
+<div class="bar">${caption(unit.program ?? unit.fix.program)}<button type="button" class="reset-button" data-reset hidden>Reset</button></div>
 ${editor(lesson ? unit.program : fix.program)}
-${unit.note ? `<p class="small" data-note>${rich(unit.note)}</p>\n` : ''}<p class="small" data-storage role="status"></p>
+${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p class="edit-note" data-storage role="status"></p>
 </section>`;
   const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
-  const done = `<div class="done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
-  const form = lesson ? `<div class="lesson-form is-steps">
+  const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
+  const form = lesson ? `<div class="lesson-form is-steps${unit.stepIn ? ' steps-later' : ''}">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
 <div class="lesson-predict">
-<div id="question">${question.line ? `<p>Line ${question.line}:</p>
-${plain(unit.program.split('\n')[question.line - 1].trim())}
-` : ''}<p class="question">${rich(question.text)}</p></div>
-<fieldset data-choices aria-labelledby="question">
+<div id="question">${question.line ? `<p>${question.file ? `Line ${question.line} of <code>${question.file}</code>` : `Line ${question.line}`}:</p>
+${plain(fileOf(unit.program, question.file).split('\n')[question.line - 1].trim())}
+` : ''}<p class="lesson-question">${rich(question.text)}</p></div>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
 ${question.choices.map(choice).join('\n')}
 </fieldset>
 </div>`)}
 ${step('run', 'Run the program', `${unit.run ? `<p class="needs-runtime">${rich(unit.run)}</p>\n` : ''}${run}`)}
-${step('why', 'What happened', `<div class="feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
-<div class="lesson-explain" data-explain>
-${blocks(unit.why)}
+${step('why', unit.stepIn ? 'See how it happened' : 'What happened', `${unit.follow ? `<p class="needs-runtime" data-follow>${rich(unit.follow)}</p>\n` : ''}<div class="lesson-feedback" data-guess-feedback><strong>${rich(question.none.head)}</strong> ${rich(question.none.text)}</div>
+<div class="lesson-explain${unit.stepIn ? ' whole-program' : ''}" data-explain>
+${unit.stepIn ? '<h3>The program as a whole</h3>\n' : ''}${blocks(unit.why)}
 <p class="takeaway"><strong>Remember:</strong> ${rich(unit.takeaway)}</p>
 </div>
 <details class="lesson-try needs-runtime" open>
@@ -242,26 +285,28 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-${chapter.number === 1 && at === 0 ? '<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>\n' : ''}<div data-fix-source>${plain(fix.program)}</div>
-<div class="feedback" data-fix-feedback role="status" hidden></div>
+${chapter.number === 1 && at === 0 ? '<p class="step-how needs-runtime">Change <code>program.s</code> and then choose Run and check.</p>\n' : ''}${LOOK_UP}
+<div data-fix-source>${plain(fix.program)}</div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 </section>
 ${done}`)}
 </ol>
 <p class="visually-hidden" data-announce role="status"></p>
 </div>` : `<div class="lesson-form">
-<div class="card write">
+<div class="lesson-card">
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
+${LOOK_UP}
 ${program}
 </div>
-<div class="card">
+<div class="lesson-card">
 ${run}
 </div>
 ${done}
 </div>`;
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lesson.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>${place}</span></p>
-<article data-lesson="${key}">
+<article data-lesson="${key}"${isTask(unit) ? ` data-parts="${all.map(part => part.key).join(' ')}"` : ''}>
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
 <div class="intro">
 ${blocks(unit.intro)}
@@ -273,13 +318,65 @@ ${toPlayground('../../')}
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a>${past}</nav>`});
 }
 
+// A project: one program in steps. Without scripts every step is open, with the program after the last one.
+export function projectPage(course, project) {
+  const {key, steps, finished} = project, [first] = steps, up = '../../', next = course.chapters[course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0)];
+  const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
+  const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
+  const step = ({title, fix, help, outline}, i) => `<li class="step">
+<h2 class="step-title" id="step-${i + 1}"><button type="button" aria-expanded="true" aria-controls="project-step-${i + 1}"><span class="step-name">${esc(title)}</span> <span class="step-result"></span></button></h2>
+<div class="step-body" id="project-step-${i + 1}">
+<div class="project-text">
+${blocks(fix.goal)}
+${help.map((text, n) => more(`Hint ${n + 1}`, `<p>${rich(text)}</p>`)).join('\n')}
+${more('Show an outline', `<p>Each line is one thing to do. Write your own instructions for it.</p>${bullets(outline)}`)}
+</div>
+</div>
+</li>`;
+  // The names in the registers' box change with the step, so the page gives it those of the first one.
+  const run = runCard({registers: first.registers, memory: project.memory}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button><button type="button" class="step-button" data-step-button>Step</button>`, sentence: ' You can still read the steps.'});
+  return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
+<article data-lesson="${key}">
+<h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
+<div class="intro">
+${blocks(project.intro)}
+</div>
+<h2>What your finished program can do</h2>
+<div class="intro">
+<p>${rich(finished.text)}</p>
+${blocks([{table: finished.table}])}
+</div>
+<ol class="steps project-steps">
+${steps.map(step).join('\n')}
+</ol>
+<div class="project-bench" data-project-bench>
+<div>
+${LOOK_UP}
+<section class="lesson-code" aria-label="Program">
+<div class="bar">${caption(first.fix.program)}<button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
+${editor(first.fix.program)}
+<p class="edit-note" data-storage role="status"></p>
+</section>
+</div>
+<div>
+${run}
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
+</div>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+</div>
+<script type="application/json" data-lesson-data>${JSON.stringify({key, memory: project.memory, steps: steps.map(({registers, fix}) => ({registers, fix}))}).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
+}
+
 export const extraPage = (course, chapter, extra) => page(course, {title: `${extra.title} · ${course.name}`, up: '../../', script: 'download.mjs', body: `<p class="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Optional</span></p>
 <h1>${esc(extra.title)}</h1>
 ${blocks(extra.intro)}
 <h2>Get the program</h2>
 <p>${rich(extra.download.text)} Save the file with the name below.</p>
 ${plain(extra.download.file)}
-<pre class="plain" tabindex="0" data-program data-from="${extra.download.from}" data-file="${esc(extra.download.file)}"><code>${esc(extra.download.program)}</code></pre>
+<pre class="code-block" tabindex="0" data-program data-from="${extra.download.from}" data-file="${esc(extra.download.file)}"><code>${esc(extra.download.program)}</code></pre>
 <p><button type="button" data-download hidden>Download the file</button></p>
 ${toPlayground('../../')}
 <p class="needs-runtime">${rich(extra.download.more)}</p>
@@ -291,26 +388,34 @@ ${plain(part.code)}`).join('\n')}
 export function playgroundPage(course) {
   const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean).map(unit => {
     const title = isTask(unit) ? `Chapter ${chapter.number} task` : unit.kind === 'lesson' ? `Lesson ${unit.number}` : `Chapter ${chapter.number} more practice`;
-    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`}];
+    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`, ...(unit.kind !== 'lesson' && {asks: true})}];
   })));
+  // The words that go along with a program from a task, a practice page or a lesson's last step.
+  const brought = course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(unit => unit?.fix)).map(unit => {
+    const {title, name, href} = lessons[unit.key];
+    // A task's first paragraphs may say what it needs. A lesson's belong to its example.
+    const lesson = unit.kind === 'lesson', words = [...lesson ? [] : unit.intro, ...unit.fix.goal.slice(0, unit.fix.along)];
+    const page = lesson ? `the last step of <a href="${href}">Lesson ${unit.number}</a>` : `the <a href="${href}">${unit.kind === 'practice' ? `practice page of ${name.replace(' more practice', '')}` : name}</a>`;
+    return `<template id="goal-${unit.key}"><h2>${esc(title)}</h2>\n${blocks(words)}\n<p class="small">This page runs your program and does not check it${unit.memory ? ', and it does not show memory' : ''}. To check the program, copy it to ${page}.</p></template>`;
+  });
   const run = runCard({registers: ['named'], output: true, status: true}, {check: true, sentence: ' You can read the challenges.',
     extra: '<p class="onward"><button type="button" class="primary" data-next hidden>Next challenge</button></p>\n',
-    order: '<button type="button" data-run class="primary">Run</button><button type="button" data-step-button>Step</button>'});
+    order: '<button type="button" class="run-button primary" data-run>Run</button><button type="button" class="step-button" data-step-button>Step</button>'});
   const goal = ({fix}) => blocks(fix.goal);
   return page(course, {title: `${play.title} · ${course.name}`, up: '../', script: 'playground.mjs', body: `<p class="place"><a href="../">Contents</a> <span class="needs-runtime" data-back hidden><a href="../"></a></span></p>
 <h1>${esc(play.title)}</h1>
 <p class="lead">${rich(play.lead)}</p>
 <div class="play" data-playground>
 <div class="play-file needs-runtime"><label for="programs">Program</label> <select id="programs" data-programs></select><button type="button" data-new>New</button></div>
-<section class="play-goal needs-runtime" data-goal tabindex="-1" aria-label="Challenge" hidden></section>
-<div class="card play-code needs-runtime">
+<section class="play-goal needs-runtime" data-goal tabindex="-1" aria-label="What the program should do" hidden></section>
+<div class="play-card play-code needs-runtime">
 <section class="lesson-code" aria-label="Program">
-<div class="bar"><label for="program">program.s</label><button type="button" data-reset hidden>Reset</button></div>
+<div class="bar"><label for="program">program.s</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
 ${editor(play.blank)}
-<p class="small" data-storage role="status"></p>
+<p class="edit-note" data-storage role="status"></p>
 </section>
 </div>
-<div class="card play-run">
+<div class="play-card play-run">
 ${run}
 </div>
 <div class="play-keep needs-runtime">
@@ -320,8 +425,8 @@ ${run}
 </div>
 <h2>Challenges</h2>
 <p>All the challenges need only what Chapter 1 teaches, and you can start with any challenge.</p>
-<ul class="lessons challenges">
-${play.challenges.map(item => `<li data-challenge="${item.id}"><span class="tick" aria-hidden="true"></span><span class="what"><strong>${esc(item.title)}</strong> <span class="objective">${rich(item.objective)}</span></span><span class="state" data-state></span><button type="button" class="needs-runtime">Open<span class="visually-hidden"> ${esc(item.title)}</span></button></li>`).join('\n')}
+<ul class="lessons">
+${play.challenges.map(item => `<li class="challenge" data-challenge="${item.id}"><span class="tick" aria-hidden="true"></span><span class="challenge-what"><strong>${esc(item.title)}</strong> <span class="objective">${rich(item.objective)}</span></span><span class="state" data-state></span><button type="button" class="needs-runtime">Open<span class="visually-hidden"> ${esc(item.title)}</span></button></li>`).join('\n')}
 </ul>
 <div class="no-runtime">
 ${play.challenges.map(item => `<h3>${esc(item.title)}</h3>\n${goal(item)}\n${plain(item.fix.program)}`).join('\n')}
@@ -332,5 +437,6 @@ ${bullets(play.can)}
 <p>The playground cannot do these things yet:</p>
 ${bullets(play.cannot)}
 ${play.challenges.map(item => `<template id="${item.id}"><h2>${esc(item.title)}</h2>\n${goal(item)}</template>`).join('\n')}
+${brought.join('\n')}
 <script type="application/json" data-playground-data>${JSON.stringify({blank: play.blank, lessons, challenges: play.challenges.map(({id, title, fix}) => ({id, title, fix}))}).replace(/</g, '\\u003c')}</script>`});
 }

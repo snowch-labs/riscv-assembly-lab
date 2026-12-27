@@ -3,6 +3,7 @@
 const PREFIX = 'riscv-assembly:lesson:';
 export const key = id => PREFIX + id;
 export const isRecord = key => key === null || key.startsWith(PREFIX);
+export const isWork = key => key.startsWith(PREFIX);
 export function read(id) {
   try {
     const record = JSON.parse(localStorage.getItem(PREFIX + id));

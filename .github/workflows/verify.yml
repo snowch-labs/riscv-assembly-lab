@@ -35,6 +35,8 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Build the site
         run: node build.mjs
+      - name: Check that the pages keep the shared course style
+        run: node .work/shared/platform/shell/scripts/course-style.mjs --own app/riscv.css out/site
       - name: Install the shared project's locked browser harness
         run: npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
       - name: Open every page in a browser

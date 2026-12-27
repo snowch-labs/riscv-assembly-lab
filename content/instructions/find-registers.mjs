@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {REGISTER_BITS} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (words, number, lines) => asm`
@@ -20,13 +21,15 @@ export default {
   objective: 'Read which registers an instruction uses.',
   intro: [
     'The number of an instruction has to say which registers to use. Each register has a number of its own, from 0 to 31. The registers `t0` to `t2` have the numbers 5 to 7. The registers `t3` to `t6` have the numbers 28 to 31.',
-    'Line 4 has the instruction from line 3 as a number, and your program can load that number. Lines 11 and 12 cut 5 bits out of the number.',
+    'Line 4 has the instruction from line 3 as a number, and your program can load that number.',
+    REGISTER_BITS,
   ],
   program: program('add t3, t0, t1', '0x00628e33', `    la t0, code
     lwu t1, 0(t0)
     srli t2, t1, 7
     andi t2, t2, 31`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   hex: true,
   memory: {code: 'instructions'},
@@ -49,7 +52,8 @@ export default {
     ],
     none: {head: 'The register `t2` holds 28, as in B.', text: 'The 5 bits hold the number of a register, and `t3` has the number 28.'},
   },
-  run: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step four times. Compare `t1` with `t2` after line 11, and again after line 12.',
   why: [
     'An `add` always keeps its registers at the same places. Bit 0 is the rightmost bit.',
     {table: {head: ['Bits', 'What they say', 'Here'], rows: [['15 to 19', 'first register', '5, `t0`'], ['7 to 11', 'where the sum goes', '28, `t3`']]}},

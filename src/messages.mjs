@@ -54,7 +54,9 @@ export function buildHelp(source, build) {
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
   if (/^junk at end of line/.test(first.text) && /\.(ascii|asciz|string)\b/.test(code)) return {line, text: 'The text on this line needs one quotation mark before it and one after it, and none inside.'};
   if (/^junk/.test(first.text) && /\.(byte|half|word|dword|quad)\b/.test(code)) return {line, text: 'The assembler cannot read all the numbers on this line. Write only numbers, with a comma between two of them.'};
-  if (/^bad expression|^junk|unsupported large constant/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
+  if (/^lui expression not in range/.test(first.text)) return {line, text: `The number after \`${op}\` has to be from 0 to 1048575, because it has 20 bits.`};
+  if (/^unsupported large constant/.test(first.text)) return {line, text: 'The number on this line needs more than 64 bits, and a register has only 64.'};
+  if (/^bad expression|^junk/.test(first.text)) return {line, text: 'There is something extra or misspelt on this line.'};
   return {line, text: 'The assembler could not read this line.'};
 }
 
@@ -66,7 +68,7 @@ const SHAPE = {
     'mul', 'mulw', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'divw', 'divuw', 'remw', 'remuw'),
   ...all(['register', 'register', 'name'], 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'),
   ...all(['register', 'register'], 'not', 'neg'), jr: ['register'],
-  li: ['register', 'number'], lui: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
+  li: ['register', 'number'], lui: ['register', 'number'], auipc: ['register', 'number'], mv: ['register', 'register'], la: ['register', 'name'],
 };
 // A load or a store: a register, and then the place in memory.
 const MOVES = ['lb', 'lbu', 'lh', 'lhu', 'lw', 'lwu', 'ld', 'sb', 'sh', 'sw', 'sd'];
@@ -138,4 +140,38 @@ export function endHelp({end, crash}) {
   if (end.signal === 5) return {line, text: `${here} asks for a debugger, and there is none here, so the program ended.`};
   if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
+}
+
+// The same for a program of several files (files.mjs): {line, file, text}, and `head` when the
+// fault is in how the files fit together. `files` is [{name, text}].
+const JOINED = 'The files could not be joined.';
+export function filesHelp(files, build) {
+  const text = name => files.find(item => item.name === name)?.text ?? '';
+  if (build.stage === 'size' || build.stage === 'memory') return buildHelp('', build);
+  for (const {name, text} of files) {
+    const open = text.split('\n').map(plain).findIndex(row => row.replace(/""/g, '').includes('"'));
+    if (open >= 0 && name.endsWith('.s')) return {line: open + 1, file: name, text: 'One quotation mark is missing on this line. The text needs a quotation mark before it and another after it.'};
+  }
+  const first = build.messages.find(item => item.kind !== 'warning'), file = first?.file ?? null;
+  if (build.stage === 'link') {
+    const label = name => files.find(item => item.name.endsWith('.s') && new RegExp(`^\\s*${name}\\s*:`, 'm').test(item.text.split('\n').map(plain).join('\n')));
+    if (/_start' not defined/.test(build.out)) {
+      const has = label('_start');
+      if (has) return {line: has.text.split('\n').map(plain).findIndex(row => /^\s*_start\s*:/.test(row)) + 1, file: has.name, head: JOINED, text: 'The label `_start` is here, but no file gives it to the others. A line above the label has to say `.globl _start`.'};
+      return {line: 0, file: null, head: JOINED, text: 'No file has the label `_start`, so the computer does not know where to begin.'};
+    }
+    const missing = /undefined reference to `(.+?)'/.exec(first?.text ?? '')?.[1], twice = /multiple definition of `(.+?)'/.exec(first?.text ?? '')?.[1];
+    if (missing && file && !(missing in REGISTER)) {
+      const op = /^\s*(?:[\w.$]+:\s*)?(\S+)/.exec(plain(text(file).split('\n')[first.line - 1] ?? ''))?.[1], has = label(missing);
+      const also = has && has.name !== file ? ` The file \`${has.name}\` has the label, but it does not give it with \`.globl ${missing}\`.` :
+        has ? ` This file has the label, but no line says \`.globl ${missing}\`, so the label stays inside this file.` : '';
+      return {line: first.line, file, head: JOINED, text: `Line ${first.line} of \`${file}\` ${['call', 'tail', 'jal'].includes(op) ? 'calls' : op === 'j' || /^b/.test(op) ? 'jumps to' : 'uses'} \`${missing}\`, but no file gives that name to the others.${also}`};
+    }
+    if (twice && file) return {line: first.line, file, head: JOINED, text: `Two files give the name \`${twice}\` to the others. A name that files share can mark only one place in the program.`};
+    if (file?.endsWith('.ld')) return {line: first.line, file, head: JOINED, text: first.line ? 'The linker could not read this line of the script.' : 'The linker could not use the script. Its own words are below.'};
+    if (file) return {...buildHelp(text(file), {...build, messages: [first]}), file};
+    return {line: 0, file: null, head: JOINED, text: 'Each file could be read, but the parts do not fit together. The linker\u2019s own words are below.'};
+  }
+  if (!first || !file) return {line: 0, file: null, text: 'The assembler could not read the program.'};
+  return {...buildHelp(text(file), {...build, messages: build.messages.filter(item => item.file === file)}), file};
 }

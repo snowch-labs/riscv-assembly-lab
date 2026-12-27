@@ -10,7 +10,7 @@ export default {
   hex: true,
   intro: [
     'A program has no cards to mix. So a simple game works out its next number from the last one, and the numbers only look like chance.',
-    'Lesson {words} had `addw` for sums of 32 bits. In the same way there is `mulw` for products. For unsigned numbers of 32 bits there are `divuw` and `remuw` too.',
+    'The instruction `mulw` multiplies the lower 32 bits of two registers, and keeps 32 bits of the product. For unsigned numbers of 32 bits there are `divuw` and `remuw` too.',
   ],
   action: 'run',
   registers: ['t0', 't1', 't2', 't3'],
@@ -46,7 +46,7 @@ ${ENDING}`,
     hints: [
       {phase: 'registers', regs: {t3: 0}, text: 'Nothing is in `t3` yet. Begin with the product.'},
       {phase: 'registers', regs: {t3: 19}, text: 'Your answer is what is left, from 0 to 51. The first card should be 1 and not 0.'},
-      {phase: 'registers', regs: {t3: 51}, text: 'Your answer comes from the product alone. The number in `t2` has to be added to the product too.'},
+      {phase: 'registers', regs: {t3: 51}, text: 'Your answer comes only from the product. The number in `t2` has to be added to the product too.'},
       {phase: 'registers', regs: {t3: -28}, text: 'A card below 0! The leftmost of the 32 bits is 1 here, so a signed division reads a negative number.'},
       {phase: 'registers', regs: {t3: 56184711}, text: 'Your answer says how many times 52 fits. The card needs what is left. Which instruction gives what is left?'},
       {phase: 'registers', regs: {t3: 40}, text: 'Nearly. The division read the whole register, and the upper half is full of ones. Which form of the division reads only the lower half?'},

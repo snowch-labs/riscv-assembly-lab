@@ -3,7 +3,8 @@
 // it on the real runtime.
 //
 //   example  what the lesson's program does: regs, out, status, and the lines that
-//            Step reports, in order
+//            Step reports, in order. `build` names the stage at which a program stops
+//            that a lesson shows not building
 //   tries    each "Try it", as a change to the example, and what it does
 //   fault    what the program to mend does before it is mended
 //   right    changes to that program that must pass
@@ -15,6 +16,82 @@
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
 
+// Chapter 10 and the project of Part 3: parts of their programs that an attempt changes.
+const PARTS_MAIN = [['#file more.s\n', '#file more.s\n.data\n'], ['    la t1, scores\n    ld t2, 8(t1)', '    la t1, extra\n    ld t2, 0(t1)']];
+const CALL_INLINE = [['    call cube', '    mul t0, a0, a0\n    mul a0, t0, a0']];
+const SPREAD_GIVEN = '.text\nspread:\n    # Your code here\n\n';
+const SPREAD = `.text
+.globl spread
+spread:
+    ld t0, 0(a0)
+    mv t1, t0
+next:
+    beq a1, x0, done
+    ld t2, 0(a0)
+    bge t0, t2, small
+    mv t0, t2
+small:
+    bge t2, t1, on
+    mv t1, t2
+on:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j next
+done:
+    sub a0, t0, t1
+`;
+const STATS_YOURS = '#file stats.s\n.text\n    # Your code here\n';
+const SUM_FN = `.globl sum
+sum:
+    li t0, 0
+sum_next:
+    beq a1, x0, sum_done
+    ld t1, 0(a0)
+    add t0, t0, t1
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j sum_next
+sum_done:
+    mv a0, t0
+    ret
+`;
+const STATS_SUM = `#file stats.s\n.text\n${SUM_FN}`;
+const LARGEST_FN = `
+.globl largest
+largest:
+    ld t0, 0(a0)
+largest_next:
+    beq a1, x0, largest_done
+    ld t1, 0(a0)
+    bge t0, t1, largest_on
+    mv t0, t1
+largest_on:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j largest_next
+largest_done:
+    mv a0, t0
+    ret
+`;
+const MEAN_FN = `
+.globl mean
+mean:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    sd a1, 0(sp)
+    call sum
+    ld a1, 0(sp)
+    div a0, a0, a1
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+`;
+const STATS_END = '#file numbers.s\n';
+const CALL_OF = (name, into) => `    la a0, list\n    li a1, 4\n    call ${name}\n    mv ${into}, a0\n`;
+const COUNTED_OF = (name, into) => `    la t0, count\n    ld a1, 0(t0)\n    la a0, list\n    call ${name}\n    mv ${into}, a0\n`;
+const CALLED_SUM = CALL_OF('sum', 's1');
+const COUNTED_LARGEST = COUNTED_OF('largest', 's2');
+const COUNTING = [[CALL_OF('sum', 's1'), COUNTED_OF('sum', 's1')], [CALL_OF('largest', 's2'), COUNTED_OF('largest', 's2')]];
 const EMPTY = practice.fix.program;
 const S = String.raw;
 const COLOURS = S`Red Green Blue\n`;
@@ -23,6 +100,43 @@ const HI = 'Hi from RISC-V!\n';
 const BREAKS = [['Hi Bye', 'Hi\nBye']];
 const PLAINLY = 'put `\\n` in that place';
 const YOURS = '# Your code here';
+// The project of Part 1: lines of its program that an attempt changes.
+const STOP = 'skip:\n', LOOK = '    # Is the last bit of t1 on?\n', BACK = '    slli t0, t0, 1\n    srli t1, t1, 1\n';
+const NEW = [['li t0, 13', 'li t0, 5'], ['li t1, 11', 'li t1, 1000']], LOOP = 'loop:\n', TALLY = '    addi t4, t4, 1\n';
+const SWAP = '    li t4, 0\n    bgeu t0, t1, small\n    mv t3, t0\n    mv t0, t1\n    mv t1, t3\nsmall:\n';
+const BELOW = [['li t0, 5', 'li t0, -5'], ['li t1, 1000', 'li t1, -1000']], ZERO = '    li t4, 0\n', LOOP_FOUR = 'loop:\n';
+const SIGNS = '    bge t0, x0, signs\n    bge t1, x0, signs\n    sub t0, x0, t0\n    sub t1, x0, t1\nsigns:\n';
+const COUNT_ABOVE = `    li t0, 0
+next:
+    beq a1, x0, done
+    ld t1, 0(a0)
+    bge a2, t1, skip
+    addi t0, t0, 1
+skip:
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j next
+done:
+    mv a0, t0`;
+const STRUCT_EDIT = [['ld a0, 8(a0)', 'ld a0, 4(a0)']];
+const SQUARES_EDIT = [['    mv s0, a1\n', '    mv t0, a1\n'], ['    mv a0, s0\n', '    mv a0, t0\n']];
+const SQUARE_KEEPS = [['    mv s0, a0\n    mul a0, s0, s0', '    addi sp, sp, -16\n    sd s0, 0(sp)\n    mv s0, a0\n    mul a0, s0, s0\n    ld s0, 0(sp)\n    addi sp, sp, 16']];
+// Right answers of the chapter Functions that get another word than `pass`. Each is named, so that `passes` can say which.
+const OTHER_REGISTER = [['mv t1, a0', 'mv t1, t0']], T3 = [['mv t1, a0\n    li', 'mv t3, a0\n    li'], ['t2, t1, a0', 't2, t3, a0']], IN_FUNCTION = [['mv t1, a0\n    mul a0, a0, t1', 'mul a0, a0, a0']];
+const TYPED = [['a0, s2, a0\n', 'a0, s2, a0\n    li s2, 1000\n']];
+const NO_S = [['mul s2, a0, a0\n    mul a0, s2, a0', 'mul t0, a0, a0\n    mul a0, t0, a0']], STORE = ['    mv t2, a0\n', '    sd a0, 8(sp)\n'];
+const AVERAGE = 'addi sp, sp, -16\n    sd ra, 8(sp)\n    sd a1, 0(sp)\n    call total\n    ld a1, 0(sp)\n    ld ra, 8(sp)\n    addi sp, sp, 16\n    beq a1, x0, empty\n    div a0, a0, a1\nempty:';
+const KEEPS_S = [[YOURS, AVERAGE.replace('    sd a1, 0(sp)\n', '    mv s3, a1\n').replace('    ld a1, 0(sp)\n', '    mv a1, s3\n')]];
+// Answers that work and break the agreement between functions: the page says so.
+const KEEP_CUBE = ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n'];
+const CUBE_FULL = [KEEP_CUBE, ['    addi sp, sp, 16\n', '']], CUBE_LW = [['a0, s2, a0\n', 'a0, s2, a0\n    lw s2, 8(sp)\n']];
+const CUBE_COPY = [['sd s2, 8(sp)', 'mv t3, s2'], ['a0, s2, a0\n', 'a0, s2, a0\n    mv s2, t3\n']];
+const EVEN = ['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'];
+const EVEN_FULL = [EVEN, ['    addi sp, sp, 16\n', '']], EVEN_ROOM = [EVEN, ['    addi sp, sp, -16\n', ''], ['    addi sp, sp, 16\n', '']];
+const EVEN_T = [['    call double\n    sd ra, 0(sp)\n', '    mv t3, ra\n    call double\n'], ['ld ra, 0(sp)', 'mv ra, t3']];
+const EVEN_S = [['    addi sp, sp, -16\n    call double\n    sd ra, 0(sp)', '    mv s1, ra\n    call double'], ['    ld ra, 0(sp)\n    addi sp, sp, 16', '    mv ra, s1']];
+const LIST_FULL = [[YOURS, AVERAGE.replace('    addi sp, sp, 16\n', '')]], LIST_ROOM = [[YOURS, AVERAGE.replace('addi sp, sp, -16\n    ', '').replace('    addi sp, sp, 16\n', '')]];
+const LIST_T = [[YOURS, 'mv t3, ra\n    mv t4, a1\n    call total\n    mv ra, t3\n    beq t4, x0, empty\n    div a0, a0, t4\nempty:']];
 const DRAW = 'mulw t0, t0, t1\n    addw t0, t0, t2\n    li t3, 52\n    remuw t3, t0, t3\n    addi t3, t3, 1';
 const FAR = 'addi t1, t0, 3000';
 const COUNT = 'mv t1, t0\n    li t2, 0\n    li t3, 10\nloop:\n    divu t1, t1, t3\n    addi t2, t2, 1\n    bne t1, x0, loop';
@@ -36,7 +150,15 @@ const COPY = 'loop:\n    addi t2, t2, -1\n    beq t2, x0, done\n    lbu t3, 0(t0
 const TAKE_APART = 'lw t0, 0(t0)\n    srli t1, t0, 7\n    andi t1, t1, 31\n    srli t2, t0, 15\n    andi t2, t2, 31\n    srai t3, t0, 20';
 const COUNT_BRANCHES = 'li t2, 0\n    li t3, 99\nloop:\n    lwu t1, 0(t0)\n    beq t1, x0, done\n    addi t0, t0, 4\n    andi t1, t1, 127\n    bne t1, t3, loop\n    addi t2, t2, 1\n    j loop\ndone:';
 const DISTANCE = 'lw t1, 0(t0)\n    # Bits 1 to 4\n    srli t2, t1, 7\n    andi t2, t2, 30\n    # Bits 5 to 10\n    srli t3, t1, 20\n    andi t3, t3, 0x7e0\n    or t2, t2, t3\n    # Bit 11\n    srli t3, t1, 7\n    andi t3, t3, 1\n    slli t3, t3, 11\n    or t2, t2, t3\n    # The sign\n    srai t3, t1, 31\n    slli t3, t3, 12\n    or t2, t2, t3';
+const SPLIT = 'li t3, 4096\n    div t1, t0, t3\n    rem t2, t0, t3\n    li t4, 2048\n    blt t2, t4, done\n    addi t1, t1, 1\n    sub t2, t2, t3\ndone:';
 const CAPITALS = "li t2, 'a'\n    li t3, 'z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, -32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:";
+// The small processor, in parts.
+const READ1 = '    slli t4, t4, 3\n    add t4, t1, t4\n    ld t4, 0(t4)\n', KEEP1 = '    slli t5, t5, 3\n    add t5, t1, t5\n    sd t3, 0(t5)\n';
+const LIST2 = ['    addi x1, x0, 3\n', '    addi x1, x0, 3\n    addi x2, x1, 4\n    .word 0\n'], LIST3 = ['    .word 0', '    add x3, x3, x2\n    .word 0'], LIST4 = ['    addi x1, x0, 3', '    addi x0, x0, 9\n    addi x1, x0, 3'];
+const LIST5 = ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, .-8\n    .word 0'], SUM = '    # Add, and keep the result', ON = '    # Go to the next instruction';
+const SECOND3 = '    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\n    add t3, t1, t3\n    ld t3, 0(t3)\n', GO99 = ['sum:', '    li a0, 99\n    beq t6, a0, branch\nsum:'], STOP5 = '    j next\ndone:\n', STORED = '    sd t3, 0(t5)\n';
+const PARTS5 = '    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    srli t3, t2, 8\n    andi t3, t3, 15\n    slli t3, t3, 1\n    add t0, t0, t3\n';
+const LAST5 = [GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -771,8 +893,8 @@ export const ATTEMPTS = {
       [['la t1, stock', 'la t1, stock+4'], ['4(t1)', '0(t1)']], [['la t1, stock', 'la t1, stock\n    addi t1, t1, 4'], ['4(t1)', '0(t1)']],
     ],
     wrong: [
-      [[['4(t1)', '0(t1)']], 'adds 10 to the count'], [[['4(t1)', '0(t1)'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The number 18 is the count'], [[['sw t2, 0(t1)', 'sd t2, 4(t1)']], 'stores 8 bytes'], [[['sw t2, 0(t1)', 'sw t2, 8(t1)']], 'where the second thing begins'],
-      [[['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'went to the second thing'], [[['4(t1)', '12(t1)'], ['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'raised the price of the second thing'], [[['    sw t2, 0(t1)\n', '']], 'as they were'],
+      [[['4(t1)', '0(t1)']], 'adds 10 to the count'], [[['4(t1)', '0(t1)'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The number 18 is the count'], [[['sw t2, 0(t1)', 'sd t2, 4(t1)']], 'stores 8 bytes'], [[['sw t2, 0(t1)', 'sw t2, 8(t1)']], 'where the second product begins'],
+      [[['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'went to the second product'], [[['4(t1)', '12(t1)'], ['sw t2, 0(t1)', 'sw t2, 12(t1)']], 'raised the price of the second product'], [[['    sw t2, 0(t1)\n', '']], 'as they were'],
       [[['8, 120', '8, 130'], ['    sw t2, 0(t1)\n', '']], 'right for this shop only'], [[['addi t2, t2, 10', 'li t2, 130'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'right for this shop only'], [[['la t1, stock', 'li t1, 69896'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'moved the program'], [[['lw t2', 'lbu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lh t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sb t2, 4(t1)']], 'move 4 bytes'], [[['sw t2, 0(t1)', 'sh t2, 4(t1)']], 'move 4 bytes'], [[['lw t2', 'lhu t2'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'move 4 bytes'],
       [[['sw t2, 0(t1)', 'sw t1, 0(t2)']], 'Look at the register in brackets'], [[['stock:', 'shop:'], ['t1, stock', 't1, shop'], ['sw t2, 0(t1)', 'sw t2, 4(t1)']], 'The name `stock` is gone'], [[['sw t2, 0(t1)', 'sw t2, 1(t1)']], 'Load the price, add 10'],
     ],
@@ -991,6 +1113,89 @@ export const ATTEMPTS = {
       [[[YOURS, DISTANCE.replace('0x7e0', '0x7ff')]], 'compares other registers'], [[[YOURS, DISTANCE.replace('t2, 30', 't2, 62')]], 'not for every branch'],
     ],
   },
+  'large-numbers/upper-part': {
+    example: {regs: {t0: 5, t1: 20480}, status: 0, lines: [4, 5, 8, 9, 10]},
+    tries: [{change: [['lui t1, 5', 'lui t1, 0x12345']], regs: {t1: 0x12345000}, status: 0}],
+    fault: {regs: {t2: 100663396}, status: 0, hint: 'Which number times 4096'},
+    right: [
+      [['lui t1, 24576', 'lui t1, 6']], [['lui t1, 24576', 'li t1, 24576']], [['lui t1, 24576', 'li t1, 6\n    slli t1, t1, 12']], [['lui t1, 24576', 'lui t1, 0x6']], [['lui t1, 24576', 'lui t1, 5'], ['    add t2, t0, t1', '    add t2, t0, t1\n    lui t1, 1\n    add t2, t2, t1']],
+    ],
+    wrong: [
+      [[['lui t1, 24576', 'li t1, 6']], 'the program adds 6'], [[['lui t1, 24576', 'lui t1, 5']], '5 times 4096'], [[['t2, t0, t1', 't2, x0, t1'], ['lui t1, 24576', 'lui t1, 6']], 'the 100 is not added'], [[['lui t1, 24576', '']], 'Nothing was added'], [[['lui t1, 24576', 'lui t1, 7']], 'divide 24576 by 4096'],
+      [[['lui t1, 24576\n    add t2, t0, t1', 'li t2, 24676']], 'right for 100 only'], [[['li t0, 100', 'li t0, 0'], ['lui t1, 24576', 'li t1, 24676']], 'right for 100 only'], [[['lui t1, 24576', 'lui t1, 0x6000000']], 'from 0 to 1048575'], [[['lui t1, 24576', 'lui t1, -6']], 'from 0 to 1048575'], [[['lui t1, 24576', 'lui 6']], 'a register and then a number'],
+      [[['lui t1, 24576\n    add t2, t0, t1', 'addi t2, t0, 24576']], 'from -2048 to 2047'],
+    ],
+  },
+  'large-numbers/lower-part': {
+    example: {regs: {t0: 5000, t1: 5000}, status: 0, lines: [4, 5, 6, 6, 9, 10, 11]},
+    tries: [{change: [['li t1, 5000', 'li t1, 8192']], regs: {t1: 8192}, status: 0, lines: [4, 5, 6, 9, 10, 11]}],
+    fault: {regs: {t2: 1815}, status: 0, hint: 'What does the next line do'},
+    right: [
+      [['t1, x0', 't1, t1']], [['lui t1, 2\n    addi t1, x0, 1808', 'li t1, 10000']], [['addi t1, x0, 1808\n    add t2, t0, t1', 'add t2, t0, t1\n    addi t2, t2, 1808']], [['addi t1, x0', 'addiw t1, t1']], [['lui t1, 2\n    addi t1, x0, 1808', 'lui t2, 2\n    addi t1, t2, 1808']],
+    ],
+    wrong: [
+      [[['addi t1, x0, 1808', 'li t1, 1808']], 'What does the next line do', 'so the 8192 is lost'], [[['    addi t1, x0, 1808\n', '']], '1808 is still missing'], [[['addi t1, x0', 'addi t2, t1']], '1808 is still missing'], [[['    lui t1, 2\n', '']], 'adds only 1808'], [[['t1, x0', 't1, t1'], ['t2, t0, t1', 't2, x0, t1']], 'the 7 is not added'],
+      [[['t2, t0, t1', 't2, t1, t1']], '1808 two times'], [[['lui t1, 2', 'lui t1, 1'], ['t1, x0', 't1, t1']], 'should hold 8192 after'], [[['t1, x0', 't1, t0']], 'should hold 8192 after'], [[['add t2, t0, t1', 'li t2, 10007']], 'right for 7 only'], [[['t1, x0, 1808', 't1, t1, 5904'], ['lui t1, 2', 'lui t1, 1']], 'from -2048 to 2047'],
+    ],
+  },
+  'large-numbers/take-away': {
+    example: {regs: {t0: 7000}, status: 0, lines: [4, 4, 7, 8, 9]},
+    tries: [{change: [['7000', '6143']], regs: {t0: 6143}, status: 0}, {change: [['7000', '6144']], regs: {t0: 6144}, status: 0}],
+    fault: {regs: {t2: 10924}, status: 0, hint: 'From which multiple of 4096'},
+    right: [
+      [['lui t1, 3', 'lui t1, 4']], [['lui t1, 3\n    addi t1, t1, -1384', 'li t1, 15000']], [['-1384', '2047\n    addi t1, t1, 665']],
+    ],
+    wrong: [
+      [[['-1384', '1384']], '15000 is 2712 more'], [[['-1384', '1384'], ['lui t1, 3', 'lui t1, 4']], 'and not add it'], [[['-1384', '2712']], 'from -2048 to 2047'], [[['lui t1, 3', 'lui t1, 4'], ['t2, t0, t1', 't2, x0, t1']], 'the 20 is not added'], [[['add t2, t0, t1', 'li t2, 15020']], 'right for 20 only'], [[['lui t1, 3', 'lui t1, 2']], 'the next multiple of 4096'],
+      [[['lui t1, 3', 'lui t1, 15000']], 'the next multiple of 4096'],
+    ],
+  },
+  'large-numbers/in-memory': {
+    example: {regs: {t0: 1234567890123456, t1: 69912, t2: 1234567890123456}, status: 0, lines: [9, 9, 9, 9, 9, 9, 10, 10, 11, 14, 15, 16]},
+    tries: [{change: [['li t0, 1234567890123456', 'li t0, 4294967296']], regs: {t0: 4294967296}, status: 0, lines: [9, 9, 10, 10, 11, 14, 15, 16]}],
+    fault: {regs: {t2: 705119104}, status: 0, hint: 'how many does the load take'},
+    right: [
+      [['lw t1', 'ld t1']], [['lw t1, 0(t0)', 'lwu t1, 0(t0)\n    lw t3, 4(t0)\n    slli t3, t3, 32\n    add t1, t1, t3']],
+    ],
+    wrong: [
+      [[['lw t1', 'lwu t1']], 'how many does the load take', 'load 4 bytes'], [[['lw t1', 'lh t1']], 'Load all 8 bytes'], [[['lw t1, 0(t0)', 'li t1, 5000000000']], 'right for this time only'], [[['la t0, time', 'li t0, 69900'], ['lw', 'ld']], 'moved the program'], [[['    lw t1, 0(t0)\n', '']], 'adds the day to 0'],
+      [[['lw t1, 0(t0)', 'ld t1, 0(t1)']], 'Look at the register in brackets'], [[['lw t1', 'ld t1'], ['t2, 86400', 't2, 0']], 'the day is not added'], [[['time:', 'when:'], ['t0, time', 't0, when'], ['lw t1', 'ld t1']], 'that name is gone'], [[['lw t1', 'ld t1'], ['t2, 86400', 't2, 8640']], 'Load all 8 bytes'],
+    ],
+  },
+  'large-numbers/near-program': {
+    example: {regs: {t0: 69888, t1: 25}, status: 0, lines: [8, 8, 9, 12, 13, 14]},
+    tries: [{change: [['    la t0', '    li t2, 7\n    la t0']], regs: {t0: 69892, t1: 25}, status: 0}],
+    fault: {regs: {t2: 171798691955}, status: 0, hint: 'before the program got longer'},
+    right: [
+      [['li t1, 69892', 'la t1, price']], [['li t1, 69892\n    ld t2, 0(t1)', 'la t2, price\n    ld t2, 0(t2)']], [['li t1, 69892\n    ld t2, 0(t1)', 'ld t2, price']],
+    ],
+    wrong: [
+      [[['69892', '69896']], 'is at another place'], [[['ld t2, 0(t1)', 'li t2, 40']], 'Let the program load the price'], [[['li t1, 69892\n    ld t2, 0(t1)', 'li t2, 40']], 'a price of 40 only'], [[['li t1, 69892', 'la t1, price'], ['t0, t2', 't0, t1']], 'multiplies the address'], [[['li t1, 69892', 'li t1, price']], 'cannot find out what that address is'], [[['li t1, 69892', 'la t1, coins']], 'nothing in the program has that name'],
+      [[['    li t1, 69892\n', '']], 'Look at the register in brackets'], [[['li t1, 69892', 'lui t1, 17\n    addi t1, t1, 264']], 'moved the program'], [[['price:', 'cost:'], ['li t1, 69892', 'la t1, cost']], 'that name is gone'], [[['li t1, 69892', 'la t1, price'], ['li t0, 3', 'li t0, 4']], 'do not type a number'],
+    ],
+  },
+  'large-numbers/task': {
+    fault: {regs: {t0: 7000, t2: 0}, status: 0, hint: 'Begin with a division'},
+    right: [
+      [[YOURS, SPLIT]], [[YOURS, 'slli t2, t0, 52\n    srai t2, t2, 52\n    sub t1, t0, t2\n    srai t1, t1, 12']], [[YOURS, 'li t2, 2048\n    add t1, t0, t2\n    srli t1, t1, 12\n    slli t2, t1, 12\n    sub t2, t0, t2']],
+      [[YOURS, 'li t3, 4096\n    li t1, 0\n    mv t2, t0\nagain:\n    li t4, 2048\n    blt t2, t4, done\n    sub t2, t2, t3\n    addi t1, t1, 1\n    j again\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, SPLIT.slice(0, SPLIT.indexOf('    li t4')).trimEnd()]], 'The division is right'], [[[YOURS, SPLIT.replace('    addi t1, t1, 1\n', '')]], 'has to be 1 larger'], [[[YOURS, SPLIT.replace('    sub t2, t2, t3\n', '')]], '4096 smaller'], [[[YOURS, SPLIT.replace('sub t2, t2, t3', 'sub t2, t3, t2')]], 'the sign is wrong'],
+      [[[YOURS, SPLIT.replace('    blt t2, t4, done\n', '')]], 'Only a lower part above 2047'], [[[YOURS, SPLIT.replace('2048', '2047')]], 'There the lower part is 2047'], [[[YOURS, SPLIT.replace('2048', '2049')]], 'There the lower part is 2048'], [[[YOURS, 'li t1, 2\n    li t2, -1192']], 'not for every number'], [[[YOURS, 'li t1, -1192\n    li t2, 2']], 'the wrong way round'],
+      [[[YOURS, SPLIT.replace('blt t2, t4, done', 'back:\n    blt t2, t4, done').replace('done:', 'j back\ndone:').replace('sub t2, t2, t3', 'addi t2, t2, 1')]], 'never ends'], [[[YOURS, SPLIT.replace('li t4, 2048', 'li t4, 3000')]], 'The division is right'],
+    ],
+  },
+  'large-numbers/more-practice': {
+    fault: {regs: {t2: -2147483643}, status: 0, hint: 'Which two shifts'},
+    right: [
+      [['0x80000\n', '0x80000\n    slli t1, t1, 32\n    srli t1, t1, 32\n']], [['lui t1, 0x80000', 'li t1, 0x80000000']], [['0x80000\n', '0x40000\n    add t1, t1, t1\n']], [['lui t1, 0x80000', 'lui t1, 0x8\n    slli t1, t1, 16']], [['0x80000\n', '0x80000\n    neg t1, t1\n']], [['lui t1, 0x80000', 'li t1, 1\n    slli t1, t1, 31']],
+    ],
+    wrong: [
+      [[['t2, t0, t1\n', 't2, t0, t1\n    slli t2, t2, 32\n    srli t2, t2, 32\n']], 'and not of the answer'], [[['0x80000\n', '0x80000\n    slli t1, t1, 32\n    srai t1, t1, 32\n']], 'Which two shifts'], [[['    lui t1, 0x80000\n', '']], 'Nothing was added'], [[['add t2, t0, t1', 'li t2, 2147483653']], 'right for 5 only'], [[['add t2', 'addw t2']], 'Which two shifts'],
+      [[['lui t1, 0x80000', 'lui t1, 0x80000000']], 'from 0 to 1048575'], [[['t2, t0, t1\n', 't2, x0, t1\n    neg t2, t2\n']], 'the 5 is not added'],
+    ],
+  },
   'decisions/task': {
     fault: {regs: {t0: 4096, t2: 0}, status: 0, hint: 'Nothing is in `t2` yet'},
     right: [
@@ -1052,6 +1257,194 @@ export const ATTEMPTS = {
       [[[YOURS, 'mv t2, t0']], 'should be 1 or 0'],
     ],
   },
+  // The project of Part 1. Each step begins with the answer of the step before.
+  'projects/small-processor/one-instruction': {
+    fault: {regs: {t2: 3145875, t3: 3, t4: 0, t5: 1}, status: 0, hint: 'All four registers of your small processor still hold 0'},
+    right: [
+      [[YOURS, READ1 + 'add t4, t4, t3\n' + KEEP1.replace('sd t3', 'sd t4')]],
+      // The result's address first, and other registers.
+      [[YOURS, 'slli a1, t5, 3\nadd a1, a1, t1\nslli a2, t4, 3\nadd a2, a2, t1\nld a3, 0(a2)\nadd a3, a3, t3\nsd a3, 0(a1)\n']],
+    ],
+    wrong: [
+      [[[YOURS, KEEP1]], 'has to load the number from the list'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 0(t1)\n']], 'The 3 went into register 0'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nadd t5, t1, t5\nsd t3, 0(t5)\n']], 'should hold 0, 3, 0 and 0'],
+      [[[YOURS, READ1 + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('ld ', 'lw ') + 'add t3, t4, t3\n' + KEEP1]], 'take all 8'],
+      [[[YOURS, READ1 + 'add t3, t4, t3\nsd t3, 8(t1)\n']], 'Which of the three goes wrong'],
+      [[[YOURS, 'li t3, 3\nsd t3, 8(t1)\n']], 'has to load the number from the list'],
+      [[[YOURS, READ1 + 'li t3, 3\n' + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, READ1.replace('    slli t4, t4, 3\n', '') + 'add t3, t4, t3\n' + KEEP1]], 'Which of the three goes wrong'],
+      [[[YOURS, 'slli t5, t5, 3\nsd t3, 0(t5)\n']], 'The place of a register counts from 0'],
+      [[['code:', 'codes:'], ['la t0, code', 'la t0, codes'], [YOURS, READ1 + 'add t3, t4, t3\n' + KEEP1]], 'have to stay in front'],
+    ],
+  },
+  'projects/small-processor/one-after-another': {
+    fault: {regs: {t3: 3}, status: 0, hint: 'the list has no second one yet'},
+    right: [
+      // The question stands at the end. The number 0 then adds 0 to register 0, and that changes nothing.
+      [LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n'], [STORED, STORED + '    addi t0, t0, 4\n    bne t2, x0, next\n']],
+      // The short form of the question, and a branch at the end that goes back.
+      [LIST2, ['    lw t2', 'next:\n    lw t2'], ['    # The number inside', '    beqz t2, done\n    # The number inside'], [STORED, STORED + '    addi t0, t0, 4\n    beq x0, x0, next\ndone:\n']],
+      [LIST2, ['    lw t2, 0(t0)\n', '    addi t0, t0, -4\nnext:\n    addi t0, t0, 4\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    j next\ndone:\n']],
+    ],
+    wrong: [
+      [[LIST2], 'add 4 to `t0` and go back'],
+      [[LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 8\n    j next\ndone:\n']], 'the program should add 4 to `t0` and go back'],
+      [[LIST2, ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    j next\ndone:\n']], 'does `t0` go up by 4 in every round'],
+      [[LIST2, ['    la t0', 'next:\n    la t0'], ['    lw t2, 0(t0)\n', '    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 4\n    j next\ndone:\n']], 'does `t0` go up by 4 in every round'],
+      [[['    addi x1, x0, 3\n', '    addi x1, x0, 3\n    addi x2, x1, 4\n'], ['    lw t2, 0(t0)\n', 'next:\n    lw t2, 0(t0)\n    beq t2, x0, done\n'], [STORED, STORED + '    addi t0, t0, 4\n    j next\ndone:\n']], 'The list has no 0 at its end'],
+    ],
+  },
+  'projects/small-processor/add-registers': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'Register 3 still holds 0'},
+    right: [
+      // Asks about the add, and works with bit 5 alone.
+      [LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 51\n    bne t6, a0, sum\n' + SECOND3 + 'sum:\n' + SUM]],
+      [LIST3, [SUM, '    andi t6, t2, 32\n    beq t6, x0, sum\n' + SECOND3 + 'sum:\n' + SUM]],
+    ],
+    wrong: [
+      [[LIST3], 'the place of the second register'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    ld t3, 16(t1)\nsum:\n' + SUM]], 'right for this list only'],
+      [[LIST3, [SUM, SECOND3 + SUM]], 'the round for each instruction'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\nsum:\n' + SUM]], 'the place of the second register'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    beq t6, a0, sum\n    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\nsum:\n' + SUM]], 'Now add the address of the list'],
+      [[LIST3, [SUM, '    andi t6, t2, 127\n    li a0, 19\n    bne t6, a0, sum\n' + SECOND3 + 'sum:\n' + SUM]], 'the round for each instruction'],
+    ],
+  },
+  'projects/small-processor/register-zero': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'no instruction that writes to register 0 yet'},
+    right: [
+      [LIST4, [ON, '    sd zero, 0(t1)\n' + ON]],
+      // Nothing is stored at all when the place is 0.
+      [LIST4, ['    slli t5, t5, 3\n', '    beq t5, x0, on\n    slli t5, t5, 3\n'], [ON, 'on:\n' + ON]],
+    ],
+    wrong: [
+      [[LIST4], 'Register 0 holds 9'],
+      [[[ON, '    sd x0, 0(t1)\n' + ON]], 'no instruction that writes to register 0 yet'],
+      [[LIST4, ['done:\n', 'done:\n    sd x0, 0(t1)\n']], 'still read 9 there'],
+      [[LIST4, ['    lw t2, 0(t0)\n    beq t2, x0, done\n', '    lw t2, 0(t0)\n    beq t2, x0, done\n    sd x0, 0(t1)\n']], 'whose last instruction writes to register 0'],
+      [[LIST4, [ON, '    sd x0, 0(t5)\n' + ON]], 'may only change register 0'],
+    ],
+  },
+  'projects/small-processor/go-back': {
+    fault: {regs: {t2: 0}, status: 0, hint: 'as they were in the last step'},
+    right: [
+      [['    addi x0, x0, 9\n', ''], LIST5, ...LAST5],
+      // A branch of its own for the same numbers, and one part from the shifts to the left first.
+      [LIST5, GO99, [STOP5, '    j next\n\nbranch:\n    bne t4, t3, far\n    addi t0, t0, 4\n    j next\nfar:\n    srai a1, t2, 31\n    slli a1, a1, 11\n    srli a2, t2, 25\n    andi a2, a2, 63\n    slli a2, a2, 5\n    add a1, a1, a2\n    srli a2, t2, 7\n    andi a2, a2, 30\n    add a1, a1, a2\n    add t0, t0, a1\n    j next\ndone:\n']],
+    ],
+    wrong: [
+      // The loop with a label, as the course writes it.
+      [[['    add x3, x3, x2\n', 'loop:\n    add x3, x3, x2\n'], ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, loop\n    .word 0'], ...LAST5], 'has a label of its own'],
+      // Only the first part of the distance.
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    j next\ndone:\n'], LAST5[2]], 'both parts of the distance together'],
+      [[LIST5], 'There `t0` should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    j onward\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'There `t0` should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n    addi t0, t0, -8\n    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'that goes 8 bytes further on'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, x0, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'and not one of them with 0'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5.replace('srai', 'srli') + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']], 'should go down by 8'],
+      [[LIST5, GO99, [STOP5, '    j next\nbranch:\n' + PARTS5 + '    j next\ndone:\n']], 'Use the Next round button and watch register 1'],
+    ],
+  },
+  'projects/multiply-without-mul/one-bit': {
+    fault: {regs: {t0: 13, t1: 11, t2: 0}, status: 0, hint: 'At the end `t2` holds 0'},
+    right: [
+      [[YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    add t2, t2, t0\nskip:']],
+      // Without a branch: the bit becomes a mask of all ones or all zeros.
+      [[YOURS, 'andi t3, t1, 1\n    sub t3, x0, t3\n    and t2, t0, t3']],
+      [[YOURS, 'slli t3, t1, 63\n    bge t3, x0, skip\n    mv t2, t0\nskip:']],
+    ],
+    wrong: [
+      [[[YOURS, 'mul t2, t0, t1']], 'an instruction that multiplies'],
+      [[[YOURS, 'again: mulw t2, t0, t1']], 'an instruction that multiplies'],
+      [[[YOURS, 'andi t3, t1, 1\n    bne t3, x0, skip\n    add t2, t2, t0\nskip:']], 'At the end `t2` holds 0'],
+      [[[YOURS, 'andi t1, t1, 1\n    beq t1, x0, skip\n    add t2, t2, t0\nskip:']], 'Leave both numbers as they are'],
+      [[[YOURS, 'beq t1, x0, skip\n    add t2, t2, t0\nskip:']], 'the last bit of 10 is off'],
+      [[[YOURS, 'add t2, t2, t0']], 'the last bit of 10 is off'],
+      [[[YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    li t2, 13\nskip:']], 'and not a number that you typed'],
+      [[[YOURS, 'li t2, 13']], 'right for these two numbers only'],
+      [[[YOURS, 'add t2, t2, t1']], 'The program should put 13 in `t2`'],
+      [[['    li t2, 0\n', ''], [YOURS, 'andi t3, t1, 1\n    beq t3, x0, skip\n    add t2, t2, t0\nskip:']], 'works only if a register holds 0'],
+    ],
+  },
+  'projects/multiply-without-mul/next-bit': {
+    fault: {regs: {t0: 13, t1: 11, t2: 13}, status: 0, hint: 'Both numbers are as they were'},
+    right: [[[STOP, 'skip:\n    slli t0, t0, 1\n    srli t1, t1, 1\n']], [[STOP, 'skip:\n    srli t1, t1, 1\n    add t0, t0, t0\n']]],
+    wrong: [
+      [[[STOP, 'skip:\n    srli t1, t1, 1\n']], 'Now double `t0` too'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n']], 'Now shift `t1` too'],
+      [[[STOP, 'skip:\n    srli t0, t0, 1\n    slli t1, t1, 1\n']], 'It should be the other way round'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n    slli t1, t1, 1\n']], 'Its bits have to go to the right'],
+      [[[STOP, 'skip:\n    slli t0, t0, 1\n    srai t1, t1, 1\n']], 'puts a 0 there'],
+      [[[STOP, '    slli t0, t0, 1\n    srli t1, t1, 1\nskip:\n']], 'They belong after the label'],
+      [[['    andi t3', '    slli t0, t0, 1\n    andi t3'], [STOP, 'skip:\n    srli t1, t1, 1\n']], 'First add `t0` and only then'],
+      [[[STOP, 'skip:\n    li t0, 26\n    li t1, 5\n']], 'right for these two numbers only'],
+    ],
+  },
+  'projects/multiply-without-mul/every-bit': {
+    fault: {regs: {t0: 26, t1: 5, t2: 13}, status: 0, hint: 'as if only the first bit counted'},
+    right: [
+      [[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t1, x0, loop\n']],
+      // The test stands at the top.
+      [[LOOK, 'loop:\n    beq t1, x0, done\n' + LOOK], [BACK, BACK + '    j loop\ndone:\n']],
+    ],
+    wrong: [
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, '    slli t0, t0, 1\n    bne t1, x0, loop\n']], 'does that register change in each round'],
+      [[['    li t2, 0', 'loop:\n    li t2, 0'], [BACK, BACK + '    bne t1, x0, loop\n']], 'which is only the last part'],
+      [[['    add t2, t2, t0', '    mv t2, t0'], [LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t1, x0, loop\n']], 'which is only the last part'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bge t1, x0, loop\n']], 'look at what your branch asks'],
+      [[[LOOK, 'loop:\n    bge x0, t1, done\n' + LOOK], [BACK, BACK + '    j loop\ndone:\n']], 'exactly 0'],
+      // Four rounds, whatever the number.
+      [[[LOOK, '    li t4, 4\nloop:\n' + LOOK], [BACK, BACK + '    addi t4, t4, -1\n    bne t4, x0, loop\n']], 'right for these two numbers only'],
+      [[['    li t0, 13', 'loop:\n    li t0, 13'], [BACK, BACK + '    bne t1, x0, loop\n']], 'does a line fill it again'],
+      [[['    beq t3', 'loop:\n    beq t3'], [BACK, BACK + '    bne t1, x0, loop\n']], 'added in all four rounds'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, BACK + '    bne t3, x0, loop\n']], 'there should be 4 rounds'],
+      [[[LOOK, 'loop:\n' + LOOK], [BACK, '    slli t0, t0, 1\n    srai t1, t1, 1\n    bne t1, x0, loop\n']], 'a 0 has to come in on the left'],
+      [[['li t2, 0', 'li t2, 143'], ['add t2, t2, t0', 'li t2, 143']], 'right for these two numbers only'],
+    ],
+  },
+  'projects/multiply-without-mul/fewer-rounds': {
+    fault: {regs: {t2: 143}, status: 0, hint: 'First put the new numbers 5 and 1000'},
+    right: [
+      [...NEW, [LOOP, SWAP + LOOP + TALLY]],
+      [...NEW, [LOOP, SWAP.replace('bgeu t0, t1, small', 'bltu t1, t0, small') + LOOP + TALLY]],
+    ],
+    wrong: [
+      [[...NEW], '`t4` holds 0 at the end'],
+      [[...NEW, [LOOP, '    li t4, 0\n' + LOOP + TALLY]], 'the loop took 10 rounds'],
+      [[...NEW, [LOOP, SWAP + LOOP + '    li t4, 0\n' + TALLY]], 'the count is 1 at the end'],
+      [[...NEW, [LOOP, '    li t4, 0\n    mv t0, t1\n    mv t1, t0\n' + LOOP + TALLY]], 'The number 5 was lost'],
+      [[...NEW, [LOOP, '    li t4, 0\n    mv t1, t0\n    mv t0, t1\n' + LOOP + TALLY]], 'The number 1000 was lost'],
+      [[...NEW, [LOOP, SWAP.replace('    li t4, 0\n', '') + LOOP + TALLY]], 'Put 0 in `t2` and in `t4` yourself'],
+      [[...NEW, [LOOP, SWAP.replace('    bgeu t0, t1, small\n', '') + LOOP + TALLY]], 'so then the swap should be skipped'],
+      [[...NEW, [LOOP, SWAP.replace('bgeu', 'bge') + LOOP + TALLY]], 'Use the branch for unsigned numbers'],
+      [[...NEW, [LOOP, SWAP + LOOP.replace('loop:\n', '    li t1, 7\nloop:\n') + TALLY]], 'The product in `t2` should be 5000'],
+      [[...NEW, [LOOP, SWAP + LOOP + '    li t1, 7\n' + TALLY]], 'does a line fill it again'],
+      [[['li t0, 13', 'li t0, 1000'], ['li t1, 11', 'li t1, 5'], [LOOP, SWAP + LOOP + TALLY]], 'in this order'],
+      [[...NEW, ['    add t2', TALLY + '    add t2'], [LOOP, SWAP + LOOP]], 'the count is not 3'],
+    ],
+  },
+  'projects/multiply-without-mul/two-negative': {
+    fault: {regs: {t2: 5000, t4: 3}, status: 0, hint: 'First put the new numbers -5 and -1000'},
+    right: [
+      [...BELOW, [ZERO, ZERO + SIGNS]],
+      // Two times: the first question about t1.
+      [...BELOW, [ZERO, ZERO + SIGNS.replace('t0, x0, signs', 'tX, x0, signs').replace('t1, x0, signs', 't0, x0, signs').replace('tX', 't1')]],
+    ],
+    wrong: [
+      [[...BELOW], 'the loop took 64 rounds'],
+      [[...BELOW, [LOOP_FOUR, SIGNS + LOOP_FOUR]], 'the signs have to change before the swap'],
+      [[...BELOW, [ZERO, ZERO + '    sub t0, x0, t0\n']], 'one number was negative and the other was not'],
+      [[...BELOW, [ZERO, ZERO + '    sub t0, x0, t0\n    sub t1, x0, t1\n']], 'only when both numbers are below 0'],
+      [[BELOW[0], [ZERO, ZERO + SIGNS]], 'Are both -5 and -1000 at the top'],
+      [[['li t0, 5', 'li t0, -1000'], ['li t1, 1000', 'li t1, -5'], [ZERO, ZERO + SIGNS]], 'in this order'],
+      // Each sign by itself.
+      [[...BELOW, [ZERO, ZERO + '    bge t0, x0, one\n    sub t0, x0, t0\none:\n    bge t1, x0, two\n    sub t1, x0, t1\ntwo:\n']], 'only when both numbers are below 0'],
+      [[...BELOW, [ZERO, ZERO + SIGNS.replace('    bge t0, x0, signs\n', '')]], 'ask about the first number too'],
+      [[...BELOW, [ZERO, ZERO + SIGNS.replace('    bge t1, x0, signs\n', '')]], 'ask about both numbers before it changes a sign'],
+    ],
+  },
   'decisions/more-practice': {
     fault: {regs: {t0: 26, t3: 0}, status: 0, hint: 'Begin with the product'},
     right: [
@@ -1063,7 +1456,7 @@ export const ATTEMPTS = {
       [[[YOURS, DRAW.replace('remuw', 'remw')]], 'A card below 0'],
       [[[YOURS, DRAW.replace('remuw', 'remu')]], 'the upper half is full of ones'],
       [[[YOURS, DRAW.replace('mulw', 'mul').replace('addw', 'add').replace('remuw', 'remu')]], 'more than 32 bits'],
-      [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes from the product alone'],
+      [[[YOURS, DRAW.replace('    addw t0, t0, t2\n', '')]], 'comes only from the product'],
       [[[YOURS, DRAW.replace('\n    addi t3, t3, 1', '')]], 'The first card should be 1'],
       [[[YOURS, 'li t3, 20']], 'right for 26 only'],
       [[[YOURS, DRAW.replace('remuw', 'divuw')]], 'how many times 52 fits'],
@@ -1150,6 +1543,318 @@ export const ATTEMPTS = {
       [[[YOURS, 'add t1, t0, t0\n    add t1, t1, t1\n    addi t1, t1, 4']], 'right for 4 only'],
       [[[YOURS, 'add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0\n    add t1, t1, t0']], 'only if `t1` holds 0'],
       [[[YOURS, 'add t1, t0, x0']], 'how many times'],
+    ],
+  },
+  'functions/call-function': {
+    example: {regs: {t1: 27}, status: 0, lines: [4, 5, 5, 17, 18, 19, 6, 6, 17, 18, 19, 7, 10, 11, 12]},
+    tries: [{change: [['    call triple\n    call triple\n', '    call triple\n    call triple\n    call triple\n']], regs: {t1: 81}, status: 0}],
+    fault: {regs: {t1: 6, t0: 36}, status: 0, hint: 'the register where it leaves the 36'},
+    right: [[['mul t0', 'mul a0']], [['a0, a0\n    ret', 'a0, a0\n    mv a0, t0\n    ret']], OTHER_REGISTER],
+    passes: [[OTHER_REGISTER, 'an answer is in `a0`']],
+    wrong: [[[['mul t0', 'add a0']], 'added to itself'], [[['mv t1, a0', 'li t1, 36']], 'right for 6 only'], [[['mul t0', 'mul a0'], ['    call square\n', '    call square\n    call square\n']], 'One call is enough'], [[['a0, a0\n    ret', 'a0, a0']], 'has no `ret` now'], [[['mv t1, a0', 'mv t1, t2']], 'an empty register'], [[['mul t0, a0, a0', 'mul a0, a0, a0\n    call square']], 'call the same function again']],
+  },
+  'functions/keep-number': {
+    example: {regs: {t0: 10, t1: 25, t2: 115}, status: 0, lines: [4, 5, 6, 7, 7, 17, 18, 19, 8, 9, 12, 13, 14]},
+    tries: [{change: [['    add t0, a0, a0\n    add a0, a0, t0', '    add t3, a0, a0\n    add a0, a0, t3']], regs: {t1: 115, t2: 115}, status: 0}],
+    fault: {regs: {t2: 20}, status: 0, hint: 'Is `t1` a safe place then'},
+    right: [[['mv t1, a0\n    li', 'mv s1, a0\n    li'], ['t2, t1, a0', 't2, s1, a0']], [['mv t1, a0\n    li', 'mv s5, a0\n    li'], ['t2, t1, a0', 't2, a0, s5']], T3, IN_FUNCTION],
+    passes: [[T3, 'an s register is the safe place'], [IN_FUNCTION, 'an s register is the safe place']],
+    wrong: [[[['t2, t1, a0', 't2, a0, a0']], 'the 9 is lost'], [[['mv t1, a0\n    li', 'mv s1, a0\n    li']], 'Is `t1` a safe place then'], [[['t2, t1, a0', 't2, s1, a0']], 'must name the same register'], [[['t2, t1, a0', 't2, x0, x0\n    li t2, 25']], 'right for 3 and 4 only']],
+  },
+  'functions/use-stack': {
+    example: {regs: {t1: 110, s1: 100}, status: 0, lines: [4, 5, 6, 6, 15, 16, 17, 18, 19, 20, 21, 7, 10, 11, 12]},
+    tries: [{change: [['    ld s1', '    # ld s1']], regs: {t1: 15, s1: 5}, status: 0}],
+    fault: {regs: {t1: 80, s2: 16}, status: 0, hint: 'Which line should bring the 1000 back'},
+    right: [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(sp)\n']], [['8(sp)', '0(sp)'], ['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], NO_S, TYPED, CUBE_FULL, CUBE_LW, CUBE_COPY],
+    passes: [[NO_S, 'nothing has to be stored'], [TYPED, 'because you typed it'], [CUBE_FULL, 'does not give them back'], [CUBE_LW, 'only 4 of the 8 bytes'], [CUBE_COPY, 'calls no other function']],
+    wrong: [[[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 0(sp)\n']], 'another place than the one'], [[['sp, 16\n    ret', 'sp, 16\n    ld s2, 8(sp)\n    ret']], 'before the line that adds 16'], [[['mul a0, s2, a0', 'ld s2, 8(sp)\n    mul a0, s2, a0']], 'comes too early'], [[['a0, s2, a0\n', 'a0, s2, a0\n    ld s2, 8(s2)\n']], 'broke off'], [[['add t1, a0, s2', 'li t1, 1064']], 'for the numbers in this program only']],
+  },
+  'functions/nested-call': {
+    example: {regs: {t1: 20}, status: 0, lines: [4, 5, 5, 14, 15, 16, 16, 23, 24, 17, 17, 23, 24, 18, 19, 20, 6, 9, 10, 11]},
+    tries: [{change: [['    call double\n    call double\n', '    call double\n    call double\n    call double\n']], regs: {t1: 40}, status: 0}],
+    fault: {crash: true, hint: 'back to the wrong place again and again'},
+    right: [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n']], [['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n'], ['ld ra, 0', 'ld ra, 8']], EVEN_FULL, EVEN_ROOM, EVEN_T, EVEN_S],
+    passes: [[EVEN_FULL, 'does not give them back'], [EVEN_ROOM, 'without taking room'], [EVEN_T, 'only happens to leave this one alone'], [EVEN_S, 'does not put the old number back']],
+    wrong: [[[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 0(sp)\n    call double\n'], ['    ld ra, 0(sp)\n', '']], 'has to come from the stack'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n    ld ra, 0(sp)\n', '    sd ra, 0(sp)\n    ld ra, 0(sp)\n    call double\n    addi a0, a0, 2\n']], 'loaded too early'], [[['    call double\n    sd ra, 0(sp)\n', '    sd ra, 8(sp)\n    call double\n']], 'read the same place'], [[['    call double\n    sd', '    sd']], 'not doubled'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    call double\n']], 'should also add 2'], [[['    call double\n    sd ra, 0(sp)\n    addi a0, a0, 2\n', '    sd ra, 0(sp)\n    addi a0, a0, 2\n    call double\n']], 'before the number was doubled'], [[['    call double\n    sd', '    li a0, 12\n    sd']], 'right for 6 only']],
+  },
+  'functions/self-call': {
+    example: {regs: {t1: 6}, status: 0, lines: [4, 5, 5, ...[1, 2, 3].flatMap(() => [14, 15, 16, 17, 18, 19, 19]), 14, 25, ...[1, 2, 3].flatMap(() => [20, 21, 22, 23, 25]), 6, 9, 10, 11]},
+    tries: [{change: [['li a0, 3', 'li a0, 5']], regs: {t1: 15}, status: 0}],
+    fault: {regs: {t1: 1}, status: 0, hint: 'in the same register `t2`'},
+    right: [[STORE, ['    mul a0', '    ld t2, 8(sp)\n    mul a0']], [['    mv t2, a0\n', '    sd s1, 8(sp)\n    mv s1, a0\n'], ['a0, a0, t2\n', 'a0, a0, s1\n    ld s1, 8(sp)\n']]],
+    wrong: [[[STORE], 'nothing brings the number back'], [[['    mv t2, a0\n', '    sd a0, 0(sp)\n'], ['    mul a0', '    ld t2, 0(sp)\n    mul a0']], 'the number needs the other 8'], [[['    mv t2, a0\n    addi a0, a0, -1\n', '    addi a0, a0, -1\n    sd a0, 8(sp)\n'], ['    mul a0', '    ld t2, 8(sp)\n    mul a0']], 'multiplied by 0'], [[['mv t1, a0', 'li t1, 120']], 'right for 5 only']],
+  },
+  'functions/task': {
+    fault: {hint: 'still empty', status: 0},
+    right: [[[YOURS, AVERAGE]], [[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '    ld t3, 0(sp)\n').replace('beq a1', 'beq t3').replace('a0, a0, a1', 'a0, a0, t3')]], [[YOURS, '    beq a1, x0, none\n    addi sp, sp, -16\n    sd ra, 0(sp)\n    sd s1, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 0(sp)\n    ld s1, 8(sp)\n    addi sp, sp, 16\n    ret\nnone:\n    li a0, 0'.trim()]], KEEPS_S, LIST_FULL, LIST_ROOM, LIST_T],
+    passes: [[KEEPS_S, 'does not put the old number back'], [LIST_FULL, 'does not give them back'], [LIST_ROOM, 'without taking room'], [LIST_T, 'only happens to leave this one alone']],
+    wrong: [
+      [[[YOURS, 'call total']], 'never gets back to the main program'], [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n    div a0, a0, a1\nempty:', '')]], 'These are the two sums'], [[[YOURS, AVERAGE.replace('    ld a1, 0(sp)\n', '').replace('    beq a1, x0, empty\n', '')]], 'counted `a1` down to 0'],
+      [[[YOURS, AVERAGE.replace('    beq a1, x0, empty\n', '')]], 'a list with no numbers'], [[[YOURS, AVERAGE.replace('    ld ra, 8(sp)\n', '')]], 'it has to load again before its `ret`'], [[[YOURS, 'addi sp, sp, -16\n    sd ra, 8(sp)\n    mv s1, a1\n    call total\n    div a0, a0, s1\n    ld ra, 8(sp)\n    addi sp, sp, 16']], 'the first one is lost'],
+      [[[YOURS, AVERAGE.replace('call total', 'call sum')]], 'has the name `total`'], [[[YOURS, AVERAGE.replace('ld ra, 8(sp)', 'ld ra, 0(sp)')]], 'read the place that its store wrote to'], [[['mv s2, a0', 'li s1, 6\n    li s2, -2']], 'for these two lists only'],
+    ],
+  },
+  'functions/more-practice': {
+    fault: {crash: true, hint: 'only 1 byte further on'},
+    right: [[['add t2, t2, t0', 'slli t1, t0, 3\n    add t2, t2, t1']], [['add t2, t2, t0', 'li t3, 8\n    mul t3, t0, t3\n    add t2, t2, t3']], [['add t2, t2, t0', 'slli t0, t0, 3\n    add t2, t2, t0']]],
+    wrong: [[[['add t2, t2, t0', 'slli t1, t0, 2\n    add t2, t2, t1']], 'does not make 8 bytes'], [[['    add t2, t2, t0\n', '']], 'called `double` and not'], [[['ld t2, 0', 'ld t2, 16'], ['    add t2, t2, t0\n', '']], 'one place too far'], [[['ld t2, 0', 'ld t2, 8'], ['    add t2, t2, t0\n', '']], 'the same function as before'], [[['mv t1, a0', 'li t1, 49'], ['    add t2, t2, t0\n', '']], 'right for these numbers only']],
+  },
+  'functions/ninth-value': {
+    fault: {regs: {t1: 160}, status: 0, hint: 'adds the 80 two times'},
+    right: [[['mv t0, a7', 'ld t0, 0(sp)']], [['mv t0, a7\n    add a0, a7, t0', 'ld a0, 0(sp)\n    add a0, a0, a7']]],
+    wrong: [[[['mv t0, a7\n    ', '']], 'Only the 80 is in the sum'], [[['mv t0, a7', 'ld t0, 8(sp)']], 'reads another place'], [[['mv t0, a7', 'li t0, 90']], 'right for 80 and 90 only'], [[['mv t0, a7', 'ld t0, 0(t0)']], 'broke off'], [[['mv t0, a7', 'ld t0, sp']], 'round brackets']],
+  },
+  'working-with-c/compiler-output': {
+    example: {regs: {t1: -2147483648}, status: 0},
+    tries: [{change: [['li a0, 2147483647', 'li a0, 5']], regs: {t1: 6}, status: 0}],
+    fault: {regs: {t1: 705032704}, status: 0, hint: 'lost its upper bits'},
+    right: [[['addw a0', 'add a0']], [['addw a0, a0, a1', 'add a0, a1, a0']], [['addw a0, a0, a1', 'add t0, a0, a1\n    mv a0, t0']]],
+    wrong: [[[['mv t1, a0', 'li t1, 5000000000']], 'right for these two numbers only'], [[['addw a0, a0, a1', 'addw a0, a1, a0']], 'lost its upper bits', 'adds all 64 bits']],
+  },
+  'working-with-c/struct-layout': {
+    example: {regs: {t1: 0}, status: 0},
+    tries: [{change: [['    .byte 3\n', '    .byte 3\n    .zero 7\n']], regs: {t1: 500}, status: 0}],
+    fault: {regs: {t1: 0}, status: 0, hint: 'At which distance does the main program store'},
+    right: [[['sd t0, 4(a0)', 'sd t0, 8(a0)']], [['li t0, 1250\n    sd t0, 4(a0)', 'li t0, 1250\n    addi t3, a0, 8\n    sd t0, 0(t3)']], STRUCT_EDIT],
+    passes: [[STRUCT_EDIT, 'leave `get_value` as it was']],
+    wrong: [[[['mv t1, a0', 'li t1, 1250']], 'the answer did not follow'], [[['sd t0, 4(a0)', 'sd t0, 0(a0)']], 'At which distance', 'An `int` has 4 bytes'], [[['sd t0, 4(a0)', 'sw t0, 8(a0)']], 'the answer did not follow']],
+  },
+  'working-with-c/called-from-c': {
+    example: {regs: {t1: 20}, status: 0},
+    tries: [{change: [['    slli s0, a0, 1\n    mv a0, s0', '    slli t0, a0, 1\n    mv a0, t0']], regs: {t1: 15}, status: 0}],
+    fault: {regs: {t1: 18}, status: 0, hint: 'Which line of `square` changes `s0`'},
+    right: [[['    mv s0, a0\n    mul a0, s0, s0', '    mv t0, a0\n    mul a0, t0, t0']], [['    mv s0, a0\n    mul a0, s0, s0', '    mul a0, a0, a0']], SQUARE_KEEPS, SQUARES_EDIT],
+    passes: [[SQUARE_KEEPS, 'A t register would do the same work'], [SQUARES_EDIT, 'mend `square` instead']],
+    wrong: [[[['mv t1, a0', 'li t1, 25']], 'right for 3 and 4 only'], [[['    mv s0, a0\n    mul a0, s0, s0', '    mv s1, a0\n    mul a0, s1, s1']], 'changes an s register']],
+  },
+  'working-with-c/task': {
+    fault: {hint: 'still empty', status: 0},
+    right: [[[YOURS, COUNT_ABOVE]], [[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'blt a2, t1, more\n    j skip\nmore:')]], [[YOURS, COUNT_ABOVE.replace('    li t0, 0', '    li t0, 0\n    mv t2, a0').replace('ld t1, 0(a0)', 'ld t1, 0(t2)').replace('addi a0, a0, 8', 'addi t2, t2, 8')]]],
+    wrong: [
+      [[[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'blt t1, a2, skip')]], 'equal to the limit'],
+      [[[YOURS, COUNT_ABOVE.replace(/t0/g, 's1')]], 'changes an s register'],
+      [[[YOURS, COUNT_ABOVE.replace('    li t0, 0\n', '')]], 'Go through the list with a loop'],
+      [[[YOURS, COUNT_ABOVE.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[YOURS, COUNT_ABOVE.replace('bge a2, t1, skip', 'bge t1, a2, skip')]], 'smaller than the limit'],
+      [[['mv t1, a0', 'li t1, 21']], 'for these two lists only'],
+    ],
+  },
+  'working-with-c/more-practice': {
+    fault: {regs: {t1: 0}, status: 0, hint: 'names the number `x` first'},
+    right: [[['    li a0, 10\n    li a1, 20\n    li a2, 15', '    li a0, 15\n    li a1, 10\n    li a2, 20']], [['li a0, 10', 'li a0, 15'], ['li a2, 15', 'li a2, 10'], ['    li a1, 20\n    li a2, 10', '    li a2, 20\n    li a1, 10']]],
+    wrong: [[[['li a2, 15', 'li a2, 20'], ['li a1, 20', 'li a1, 15']], 'names the number `x` first'], [[['mv t1, a0', 'li t1, 1']], 'for these numbers only']],
+  },
+  // Chapter 10: programs of several files (src/files.mjs).
+  'whole-programs/program-parts': {
+    example: {regs: {t2: 8}, status: 0},
+    tries: [{change: [['#file numbers.s\n.data\n', '#file numbers.s\n']], status: 0}],
+    fault: {status: 0, hint: 'which part the label `extra` belongs to'},
+    right: [[['#file more.s\n', '#file more.s\n.data\n']], [['.globl extra\nextra:', '.data\n.globl extra\nextra:']]],
+    passes: [[PARTS_MAIN, 'should still load the second number']],
+    wrong: [
+      [[['.dword 30', '.dword 31']], 'which part the label `extra` belongs to', 'Put a line `.data` at the top'],
+      [[['#file more.s\n', '#file more.s\n.data\n'], ['ld t2, 8(t1)', 'ld t2, 0(t1)']], 'has to be in a data part'],
+      [[['#file more.s\n', '#file more.s\n.data\n'], ['ld t2, 8(t1)', 'li t2, 30']], 'has to be in a data part'],
+    ],
+  },
+  'whole-programs/missing-name': {
+    example: {build: 'link'},
+    tries: [{change: [['.text\ntriple:', '.text\n.globl triple\ntriple:']], regs: {t1: 18}, status: 0}],
+    fault: {build: true, hint: 'read its name letter by letter'},
+    right: [[['.globl hlaf', '.globl half']], [['.globl hlaf\nhalf:', '.globl hlaf\n.globl half\nhalf:']]],
+    wrong: [
+      [[['li a0, 40', 'li a0, 41']], 'read its name letter by letter'],
+      [[['.globl hlaf\n', '']], 'needs a line `.globl` with the name of its label'],
+      [[['.globl hlaf', '.globl halff']], 'needs a line `.globl` with the name of its label'],
+      [[['.globl hlaf', '.globl half'], ['call half', 'call halff']], 'calls `halff`'],
+      [[['.globl hlaf', '.globl half'], ['srai a0, a0, 1', 'li a0, 20']], 'right for 40 only'],
+    ],
+  },
+  'whole-programs/fill-call': {
+    example: {regs: {t1: 49}, status: 0},
+    tries: [{change: [['    mv t1, a0\n', '    mv t1, a0\n    li t5, 0\n']], regs: {t1: 49}, status: 0}],
+    fault: {regs: {t2: 81}, status: 0, hint: 'Step into the call'},
+    right: [[['\n# An old try\ncube:\n    mul a0, a0, a0\n    ret\n', '\n']], [['# An old try\ncube:', '# An old try\nold_cube:']], ],
+    passes: [[CALL_INLINE, 'should still call the function']],
+    wrong: [
+      [[['.globl cube\ncube:\n    mul t0', '.globl cube\n    mul t0']], 'Step into the call', 'Delete that old try'],
+      [[['# An old try\ncube:', '# An old try'], ['.globl cube\ncube:\n    mul t0', '.globl cube\n    mul t0']], 'Now no file gives the name'],
+      [[['mv t2, a0', 'li t2, 729']], 'Step into the call and see where it goes'],
+    ],
+  },
+  'whole-programs/fill-address': {
+    example: {regs: {t0: 69896, t1: 42, t2: 69896}, status: 0},
+    tries: [{change: [['_start:\n    la t0', '_start:\n    li t5, 0\n    la t0']], regs: {t1: 42}, status: 0}],
+    fault: {regs: {t1: 250}, status: 0, hint: 'typed address'},
+    right: [[['    li t0, 69888', '    la t0, limit']], [['    # The address of limit\n    li t0, 69888', '    la t0, limit']]],
+    wrong: [
+      [[['    li t0, 69888', '    la t0, limit'], ['ld t1, 0(t0)', 'li t1, 250']], 'right for this limit only'],
+      [[['li t0, 69888', 'li t0, 69896']], 'should hold the address of `limit` wherever the program is'],
+    ],
+  },
+  'whole-programs/finished-file': {
+    example: {regs: {t1: 9}, crash: true},
+    tries: [{change: [['#file total.s\n', '#file total.s\n.data\n']], regs: {t2: 9}, status: 0}],
+    fault: {crash: true, hint: 'Look at the part that the label `uses` is in'},
+    right: [[['    ret\n.text\n', '    ret\n.data\n']], [['.text\n.globl uses', '.data\n.globl uses']]],
+    wrong: [
+      [[['addi t1, t1, 1', 'addi t1, t1, 2']], 'Look at the part that the label `uses` is in', 'Name the part `.data` there'],
+      [[['    ret\n.text\n', '    ret\n']], 'still breaks a rule'],
+      [[['    ret\n.text\n', '    ret\n.data\n'], ['    ld t2, 0(t0)', '    li t2, 2']], 'starts at 0 only'],
+    ],
+  },
+  'whole-programs/linker-script': {
+    example: {regs: {t0: 196608, t1: 3}, status: 0},
+    tries: [{change: [['. = 0x30000;', '. = 0x24000;']], regs: {t0: 147456, t1: 3}, status: 0}],
+    fault: {build: true, hint: 'two parts overlap'},
+    right: [[['  . = 0x20000;\n  .data', '  . = 0x28000;\n  .data']], [['  . = 0x20000;\n  .data', '  . = 0x20000 + 0x8000;\n  .data']]],
+    wrong: [
+      [[['.dword 12', '.dword 13']], 'two parts overlap'],
+      [[['  . = 0x20000;\n  .data', '  . = 0x30000;\n  .data']], 'is at another address'],
+      [[['  . = 0x20000;\n  .data', '  . = 0x28000\n  .data']], 'cannot be read now'],
+    ],
+  },
+  'whole-programs/task': {
+    fault: {build: true, hint: 'no file gives the name `spread`'},
+    right: [[[SPREAD_GIVEN, SPREAD]], [[SPREAD_GIVEN, SPREAD.replace('    sub a0, t0, t1', '    sub t0, t0, t1\n    mv a0, t0')]]],
+    wrong: [
+      [[[SPREAD_GIVEN, SPREAD.replace('.globl spread\n', '')]], 'no file gives the name `spread`'],
+      [[[SPREAD_GIVEN, SPREAD.replace('sub a0, t0, t1', 'sub a0, t1, t0')]], 'not the other way round'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    ld t0, 0(a0)\n    mv t1, t0', '    li t0, 0\n    li t1, 0')]], 'took 0 away'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[SPREAD_GIVEN, SPREAD.replace('    mv t1, t0\n', '    mv t1, t0\n    li t0, 0\n')]], 'all below 0'],
+      [[[SPREAD_GIVEN, SPREAD.replace('next:\n', '    addi a1, a1, -1\nnext:\n')]], 'all `a1` numbers'],
+      [[[SPREAD_GIVEN, SPREAD.replace('beq a1, x0, done', 'beq a1, x0, dne')]], 'jumps to `dne`'],
+    ],
+  },
+  'whole-programs/more-practice': {
+    fault: {build: true, hint: 'needs the name `limit`'},
+    right: [[['.data\nlimit:', '.data\n.globl limit\nlimit:'], ['.text\nclip:', '.text\n.globl clip\nclip:']]],
+    wrong: [
+      [[['.data\nlimit:', '.data\n.globl limit\nlimit:']], 'needs the name `clip`'],
+      [[['.data\nlimit:', '.data\n.globl limit\nlimit:'], ['.text\nclip:', '.text\n.globl clip\nclip:'], ['    blt a0, a1, keep\n    mv a0, a1\nkeep:\n', '    li a0, 60\n']], 'for these numbers only'],
+    ],
+  },
+  'projects/statistics-in-files/sum': {
+    fault: {build: true, hint: 'no file gives the name `sum`'},
+    right: [[[STATS_YOURS, STATS_SUM]], [[STATS_YOURS, STATS_SUM.replace('    li t0, 0\n', '    mv t2, a0\n    li t0, 0\n').replace('ld t1, 0(a0)', 'ld t1, 0(t2)').replace('addi a0, a0, 8', 'addi t2, t2, 8')]]],
+    wrong: [
+      [[[STATS_YOURS, STATS_SUM.replace('.globl sum\n', '')]], 'no file gives the name `sum`'],
+      [[[STATS_YOURS, STATS_SUM.replace('    addi a1, a1, -1\n', '')]], 'broke off'],
+      [[[STATS_YOURS, STATS_SUM.replace('    beq a1, x0, sum_done\n', '    beq a1, x0, sum_done\n    li a1, 4\n')]], 'does its loop stop after'],
+    ],
+  },
+  'pipelines/five-stages': {
+    example: {regs: {t0: 1, t2: 3, t4: 5}, status: 0, model: {instructions: 5, cycles: 9, waits: 0, lost: 0}},
+    tries: [{change: [['    li t4, 5\n', '    li t4, 5\n    li t5, 6\n']], regs: {t4: 5}, status: 0, model: {cycles: 10}}],
+    fault: {regs: {t0: 10}, status: 0, hint: 'Each instruction adds a cycle'},
+    right: [
+      [['    addi t0, t0, 0\n', ''], ['    mv t0, t0\n', '']],
+      [['    addi t0, t0, 3\n    addi t0, t0, 0\n    addi t0, t0, 2\n    mv t0, t0\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    addi t0, t0, 8\n']],
+      [['    addi t0, t0, 0\n', ''], ['    mv t0, t0\n    addi t0, t0, 2\n', '    addi t0, t0, 2\n'], ['    addi t0, t0, 2\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    addi t0, t0, 5\n']],
+    ],
+    wrong: [
+      [[['    addi t0, t0, 0\n', '']], 'Which one copies'],
+      [[['    mv t0, t0\n', '']], 'Which one adds 0'],
+      [[['    addi t0, t0, 0\n', ''], ['    addi t0, t0, 1\n', '']], 'does not end with 10'],
+      [[['    li t0, 2\n    addi t0, t0, 3\n    addi t0, t0, 0\n    addi t0, t0, 2\n    mv t0, t0\n    addi t0, t0, 2\n    addi t0, t0, 1\n', '    li t0, 10\n']], 'when `t0` starts with 2 only'],
+    ],
+  },
+  'pipelines/pass-on': {
+    example: {regs: {t0: 7, t1: 14, t2: 21}, status: 0, model: {instructions: 3, cycles: 7, waits: 0}},
+    tries: [{change: [['    add t2, t1, t0\n', '    add t2, t1, t0\n    add t3, t2, t2\n']], regs: {t2: 21, t3: 42}, status: 0, model: {cycles: 8, waits: 0}}],
+    fault: {regs: {t1: 10, t2: 15}, status: 0, hint: 'Each `nop` takes a cycle'},
+    right: [
+      [['    nop\n    nop\n    add t1', '    add t1'], ['    nop\n    nop\n    add t2', '    add t2']],
+      [['    li t0, 5\n    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n', '    li t0, 5\n    add t1, t0, t0\n']],
+    ],
+    wrong: [
+      [[['    nop\n    nop\n    add t1', '    nop\n    add t1'], ['    nop\n    nop\n    add t2', '    add t2']], 'One `nop` is still there'],
+      [[['    nop\n    nop\n    add t1', '    add t1']], 'Each `nop` takes a cycle'],
+      [[['    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n    add t2, t1, t0\n', '    add t2, t1, t0\n']], 'The sums have changed'],
+      [[['    nop\n    nop\n    add t1, t0, t0\n    nop\n    nop\n    add t2, t1, t0\n', '    li t1, 10\n    li t2, 15\n']], 'when `t0` holds 5 only'],
+    ],
+  },
+  'pipelines/wait-load': {
+    example: {regs: {t0: 40, t1: 80}, status: 0, model: {instructions: 4, cycles: 9, waits: 1}},
+    tries: [{change: [['    ld t0, 0(t2)\n', '    ld t0, 0(t2)\n    li t3, 1\n']], regs: {t1: 80, t3: 1}, status: 0, model: {cycles: 9, waits: 0}}],
+    fault: {regs: {t3: 70}, status: 0, hint: 'Can the second load come before the first'},
+    right: [
+      [['    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t1, 8(t2)\n    add t3, t3, t0\n']],
+      [['    li t3, 0\n    ld t0, 0(t2)\n    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t0, 0(t2)\n    ld t1, 8(t2)\n    li t3, 0\n    add t3, t3, t0\n']],
+      [['    li t3, 0\n    ld t0, 0(t2)\n    add t3, t3, t0\n    ld t1, 8(t2)\n    add t3, t3, t1\n', '    ld t0, 0(t2)\n    ld t1, 8(t2)\n    add t3, t0, t1\n']],
+    ],
+    wrong: [
+      [[['    li t3, 0\n    ld t0, 0(t2)\n', '    ld t0, 0(t2)\n    li t3, 0\n']], 'One `add` still waits'],
+      [[['    add t3, t3, t0\n    ld t1, 8(t2)\n', '    ld t1, 8(t2)\n']], 'The sum in `t3` is not right'],
+      [[['    ld t1, 8(t2)\n    add t3, t3, t1\n', '    li t1, 30\n    add t3, t3, t1\n']], 'did not follow'],
+    ],
+  },
+  'pipelines/jump-cost': {
+    example: {regs: {t0: 0, t1: 8}, status: 0, model: {instructions: 14, cycles: 24, jumps: 3, lost: 6}},
+    tries: [{change: [['li t0, 4', 'li t0, 8']], regs: {t1: 16}, status: 0, model: {lost: 14}}],
+    fault: {regs: {t1: 40}, status: 0, hint: 'Each jump back loses 2 cycles'},
+    right: [
+      [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n', '    add t1, t1, t2\n    add t1, t1, t2\n']],
+      [['li t0, 8', 'li t0, 8'], ['    add t1, t1, t2\n    addi t0, t0, -1\n', '    add t1, t1, t2\n    add t1, t1, t2\n    addi t0, t0, -2\n']],
+      [['    add t1, t1, t2\n', '    slli t3, t2, 1\n    add t1, t1, t3\n'], ['li t0, 8', 'li t0, 4']],
+    ],
+    wrong: [
+      [[['li t0, 8', 'li t0, 4']], 'adds `t2` only once'],
+      [[['    add t1, t1, t2\n', '    add t1, t1, t2\n    add t1, t1, t2\n']], 'still runs 8 rounds'],
+      [[['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n', '    addi t1, t1, 10\n']], 'did not follow'],
+      [[['li t0, 8', 'li t0, 7']], 'How many rounds does the loop make'],
+    ],
+  },
+  'pipelines/task': {
+    fault: {regs: {t2: 22}, status: 0, hint: 'still waits in every round'},
+    right: [
+      [['    add t2, t2, t3\n    addi t0, t0, 8\n', '    addi t0, t0, 8\n    add t2, t2, t3\n']],
+      [['    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n', '    addi t0, t0, 8\n    addi t1, t1, -1\n    add t2, t2, t3\n']],
+      [['    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n', '    ld t3, 0(t0)\n    addi t1, t1, -1\n    add t2, t2, t3\n    addi t0, t0, 8\n'], ['    addi t1, t1, -1\n    bne', '    bne']],
+    ],
+    wrong: [
+      [[['    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n', '    addi t0, t0, 8\n    ld t3, 0(t0)\n    add t2, t2, t3\n']], 'misses the first number'],
+      [[['    li t2, 0\n', '    li t2, 0\n    nop\n']], 'still waits in every round'],
+      [[['    la t0, list\n    li t1, 4\n    li t2, 0\nloop:\n    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n', '    li t2, 22\n']], 'right for this list only'],
+    ],
+  },
+  'pipelines/more-practice': {
+    fault: {regs: {t2: 31}, status: 0, hint: 'the branch jumps back twice'},
+    right: [
+      [['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n    addi t1, t1, -1\n', '    ld t3, 0(t0)\n    ld t4, 8(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n    add t2, t2, t4\n    addi t1, t1, -2\n']],
+      [['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    add t2, t2, t3\n    ld t3, 8(t0)\n    add t2, t2, t3\n    addi t0, t0, 16\n'], ['addi t1, t1, -1', 'addi t1, t1, -2']],
+    ],
+    wrong: [
+      [[['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    ld t4, 8(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n    add t2, t2, t4\n']], 'still goes down by 1'],
+      [[['    ld t3, 0(t0)\n    addi t0, t0, 8\n    add t2, t2, t3\n', '    ld t3, 0(t0)\n    addi t0, t0, 16\n    add t2, t2, t3\n'], ['addi t1, t1, -1', 'addi t1, t1, -2']], 'The sum is not right'],
+    ],
+  },
+  'projects/statistics-in-files/largest': {
+    fault: {regs: {s1: 22}, status: 0, hint: 'Labels in one program need names that differ'},
+    right: [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN + STATS_END]]],
+    wrong: [
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replace('.globl largest\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replaceAll('largest_next', 'sum_next') + STATS_END]], 'have the same name'],
+      [[[CALLED_SUM, CALLED_SUM + CALL_OF('largest', 's2')], [STATS_END, LARGEST_FN.replace('    ld t0, 0(a0)\n', '    li t0, 0\n') + STATS_END]], 'numbers below 0'],
+    ],
+  },
+  'projects/statistics-in-files/numbers-file': {
+    fault: {regs: {s1: 22, s2: 12}, status: 0, hint: 'went through 4 numbers'},
+    right: [[['.globl list\nlist:', '.globl list\nlist:'], ['count:\n', '.globl count\ncount:\n'], ...COUNTING]],
+    wrong: [
+      [[...COUNTING], 'needs a line `.globl` too'],
+      [[['count:\n', '.globl count\ncount:\n'], COUNTING[0]], 'went through 4 numbers'],
+      [[['count:\n', '.globl count\ncount:\n'], [CALL_OF('sum', 's1'), '    la a1, count\n    la a0, list\n    call sum\n    mv s1, a0\n'], COUNTING[1]], 'load the count into `a1`'],
+    ],
+  },
+  'projects/statistics-in-files/mean': {
+    fault: {regs: {s1: 22, s2: 12}, status: 0, hint: 'store both on the stack'},
+    right: [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN + STATS_END]]],
+    wrong: [
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('.globl mean\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '') + STATS_END]], 'holds the sum'],
+      [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '    li a1, 4\n    div a0, a0, a1\n') + STATS_END]], 'not by a typed number'],
     ],
   },
 };

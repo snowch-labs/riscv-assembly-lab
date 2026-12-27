@@ -7,15 +7,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE} from '../content/course.mjs';
+import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
+import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
 import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
-import {buildHelp, endHelp} from '../src/messages.mjs';
+import {buildHelp, endHelp, filesHelp} from '../src/messages.mjs';
+import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
+import {cycles, record, summary as counted} from '../src/model.mjs';
 
 const folder = process.env.RISCV_RELEASE;
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 
@@ -47,32 +50,44 @@ async function stepped(engine) {
   }
 }
 
+// What the model processor counts for the program that was built last, as the page does it.
+async function modelled(engine, build, source) {
+  const {ran, next, cut} = await record((name, data = {}) => engine[name](data), build, source);
+  return counted(cycles(ran, next), cut);
+}
+
 async function check(engine, fix, source) {
-  const build = await engine.build({source});
-  if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? buildHelp(source, build).text,
+  const build = await engine.build(program(source)), files = split(source);
+  if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
-  const results = await engine.trials(trials(fix));
-  return {...verdict(fix, source, results), first: results[0]};
+  const results = await engine.trials(trials(fix)), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source) : undefined;
+  return {...verdict(fix, source, results, model), first: results[0], model};
 }
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
   const engine = await open(folder);
-  for (const unit of units) {
+  // RISCV_ONLY=word runs only the pages whose key holds that word, to check a chapter quickly.
+  for (const unit of units.filter(({key}) => !process.env.RISCV_ONLY || key.includes(process.env.RISCV_ONLY))) {
     const known = ATTEMPTS[unit.key];
     assert.ok(known, `${unit.key} has no attempts`);
     if (unit.program) {
       const examples = [{name: 'as given', change: [], ...known.example}, ...known.tries.map(item => ({name: `Try it: ${label(item.change)}`, ...item}))];
       for (const item of examples) await t.test(`${unit.key} example, ${item.name}`, async () => {
-        const build = await engine.build({source: apply(unit.program, item.change)});
+        const build = await engine.build(program(apply(unit.program, item.change)));
+        // A lesson may ask whether its program builds at all. Then the example names the stage that stops.
+        if (item.build) { assert.equal(build.stage, item.build, build.out); note(unit.key, 'example', item.name, `does not build: ${build.messages[0]?.text}`); return; }
         assert.ok(build.ok, build.out);
         assert.deepEqual(build.messages, [], 'no warnings');
         const ran = await engine.run({});
         matches(ran, item);
         const {lines, state} = await stepped(engine);
+        const model = item.model ? await modelled(engine, build, apply(unit.program, item.change)) : undefined;
         matches(state, item);
         if (item.lines) assert.deepEqual(lines, item.lines);
         if (item.first) assert.equal(lines[0], item.first);
         if (item.never) assert.ok(!lines.includes(item.never));
+        // A lesson about the model processor: what the model counts for this program.
+        if (item.model) assert.deepEqual(Object.fromEntries(Object.keys(item.model).map(name => [name, model[name]])), item.model);
         note(unit.key, 'example', item.name, `${summary(ran)} | lines stepped ${lines.join(' ')}`);
       });
     }
@@ -83,7 +98,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       assert.equal(result.phase === 'crash', Boolean(fault.crash));
       if (result.first) matches(result.first, fault);
       if (fault.help) {
-        await engine.build({source: unit.fix.program});
+        await engine.build(program(unit.fix.program));
         const {text} = endHelp(await engine.run({}));
         assert.ok(text.includes(fault.help), text);
       }
@@ -122,6 +137,8 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       const result = await check(engine, unit.fix, apply(unit.fix.program, change));
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
+      // In a project the general text speaks of the first run. When that run is right, the text would be false.
+      if (unit.fix.whole && result.phase === 'again') assert.notEqual(result.text, unit.fix.general);
       // The same kind of mistake again gets the plainer words, where the hint has them.
       const told = new Set();
       assert.equal(advice(told, result), result.text);
@@ -131,5 +148,11 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
   }
+  for (const call of CALLS) await t.test(`Manuals: ${call.id} does what its entry says`, async () => {
+    const build = await engine.build({source: trial(call)});
+    assert.ok(build.ok, build.out);
+    assert.deepEqual(build.messages, [], 'no warnings');
+    matches(await engine.run({}), {regs: call.gives, out: call.out ?? '', status: 0});
+  });
   if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);
 });

@@ -21,7 +21,8 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
 
 export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
-const code = source => source.replace(/#.*/g, '');
+// The line `#file NAME` above each file of a program stays, so that a hint can name a file.
+const code = source => source.split('\n').map(line => line.startsWith('#file ') ? line : line.replace(/#.*/, '')).join('\n');
 // A register that should hold the changed number at the end may get it from another one, so
 // the page also changes the number wherever it is first seen. If the number should move
 // somewhere else, only its own register counts: two numbers typed the other way round
@@ -66,7 +67,7 @@ const USUAL = {
 };
 
 function hint(fix, phase, facts) {
-  const {source = '', message = '', out = '', result, wrong = [], fails = []} = facts;
+  const {source = '', message = '', out = '', result, wrong = [], fails = [], model} = facts;
   const found = (fix.hints ?? []).find(item => item.phase === phase
     && (!item.message || new RegExp(item.message).test(message))
     && (!item.source || new RegExp(item.source).test(code(source)))
@@ -74,7 +75,8 @@ function hint(fix, phase, facts) {
     && Object.entries(item.regs ?? {}).every(([name, value]) => result?.regs && signed(result.regs[REGISTER[name]]) === BigInt(value))
     && Object.entries(item.holds ?? {}).every(([name, numbers]) => same(result?.memory?.[Object.keys(fix.expect.memory).indexOf(name)], numbers))
     && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
-    && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join()));
+    && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join())
+    && Object.entries(item.model ?? {}).every(([name, value]) => model?.[name] === value));
   return found;
 }
 
@@ -93,9 +95,14 @@ export function advice(told, {text, more}) {
   return text;
 }
 
+// What the model processor (model.mjs) counted, against `expect.model`: {cycles: {atMost: 20}} and the like.
+// The names that are over their limit.
+export const overModel = (expect, model) => Object.entries(expect ?? {}).filter(([name, {atMost}]) => !(model?.[name] <= atMost)).map(([name]) => name);
+
 // Returns {pass, phase, text}. `usual` is true when the text is not the lesson's own. `more` is the plainer
 // text of a hint that has two. `output` is what Output should show, when the text is about that in general.
-export function verdict(fix, source, results) {
+// `model` is what the model processor counted for the first run, for a program whose goal names cycles.
+export function verdict(fix, source, results, model) {
   const [first, start, ...rest] = results;
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, result: first, ...facts});
@@ -103,6 +110,8 @@ export function verdict(fix, source, results) {
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
+  // What a project does not allow: the instruction that the learner builds there.
+  if (fix.without && new RegExp(fix.without.source, 'm').test(code(source))) return {pass: false, phase: 'without', text: fix.without.text};
   if (first.end.steps || first.end.timeout) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');
@@ -120,6 +129,9 @@ export function verdict(fix, source, results) {
     if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect, fix.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
+  // Only a program that is right can be too slow.
+  const over = overModel(fix.expect.model, model);
+  if (over.length) return fail('model', {wrong: over, model});
   // Some right answers need another word than `pass`.
   return {pass: true, phase: 'pass', text: hint(fix, 'pass', {source})?.text ?? fix.pass};
 }

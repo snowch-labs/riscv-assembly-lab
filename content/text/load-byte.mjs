@@ -24,7 +24,8 @@ export default {
   program: program('light', '90, 200', `    la t0, light
     lb t1, 0(t0)
     lb t2, 1(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   memory: {light: 'bytes'},
   whole: true,
@@ -46,7 +47,8 @@ export default {
     ],
     none: {head: 'The register `t2` holds -56, as in B.', text: 'The leftmost bit of the byte 200 is 1. An `lb` copies that bit to the other 56 bits of the register, and then the number is below 0.'},
   },
-  run: 'Choose Step three times. Compare `t1` and `t2` with the two numbers in the Memory table.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step three times. Compare `t1` and `t2` with the two numbers in the Memory table.',
   why: [
     'Memory holds 8 bits, and nothing in memory says if those bits mean 200 or -56. The load decides. An `lb` reads the byte as a signed number, from -128 to 127.',
     'The 90 came through as it is, because its leftmost bit is 0. Then zeros fill the rest of the register, and the number stays the same.',

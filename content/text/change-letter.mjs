@@ -18,13 +18,14 @@ export default {
   title: 'Change one letter',
   objective: 'Store one byte and keep the bytes beside it.',
   intro: [
-    'To change a text, a program stores a letter in memory. The instruction `sb` is short for store byte. The register stands first, as in an `sd` too.',
+    'To change a text, a program stores a letter in memory. The instruction `sb` is short for store byte. The register with the letter stands first, and the address stands second.',
     'On line 9 the S has a single quotation mark on each side. The assembler puts the number of that letter there, 83.',
   ],
   program: program('Hand', `    la t0, word
     li t1, 'S'
     sb t1, 0(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: {word: 'letters'},
   whole: true,
@@ -46,13 +47,14 @@ export default {
     ],
     none: {head: 'Memory holds the word Sand, as in B.', text: 'The 83 takes the place of the 72, and the other bytes stay as they are.'},
   },
-  run: 'Choose Step three times. Which rows of the Memory table change after line 10?',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step three times. Which rows of the Memory table change after line 10?',
   why: [
-    'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and leaves the rest of the register out.',
+    'Only the first row changed. An `sb` takes the rightmost 8 bits of the register and ignores the other 56 bits.',
     'With an `sd` in line 10, 8 bytes would change: the 83 goes to the first, and zeros go to the other seven. The word has only 5 bytes, so the store would also reach what stands after the word.',
   ],
   tries: ['Change the 0 in line 10 to 3. Which word stands in memory then? Decide first, then run the program.'],
-  takeaway: 'An `sb` changes one byte. Use a store that is as wide as the thing you want to change.',
+  takeaway: 'An `sb` changes one byte. Use a store that is as wide as the value you want to change.',
   fix: {
     goal: ['The program should turn the word cost into the word coat, so the third letter should change. At the end memory should hold coat. But the last letter is gone too.'],
     program: program('cost', `    la t1, word

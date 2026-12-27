@@ -4,6 +4,8 @@ A lesson is data, with no page layout. The programs, the text and the checks are
 here. `course.mjs` lists the lessons in order. `system.mjs` holds the service
 numbers and the last lines that every program shares. `playground.mjs` holds the
 blank program and the challenges of the playground page. A challenge is a `fix` with a title.
+`manuals.mjs` holds the instructions that the Manuals button shows, each with a small example. A lesson that uses a
+new instruction needs an entry there, or the tests stop. The lessons' programs decide where an entry shows.
 
 ## How to plan a chapter
 
@@ -36,7 +38,7 @@ The build also writes `course.json`, the number of chapters that the
 - To move, split or rename a chapter that is not written, change its line. A chapter's number is its
   place in the list.
 - To make a part optional, give it `optional: true`. The main course ends before the first optional
-  part, and the home page says so.
+  part, and the home page puts the optional parts last, under Optional.
 
 ## How to write a lesson
 
@@ -48,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -105,13 +107,27 @@ to get one. The second command shows the pages on your own computer.
 A chapter ends with a task, where the learner writes the calculation, and an optional
 page with more practice.
 
+## How to write a project
+
+A project stands at the end of a part, in a row of its own. It is optional, and it does not count in the
+course's progress. `projects/multiply.mjs` is the model. It is one program that the learner builds in four or five steps.
+`course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`.
+
+- Each step has a `goal`, a `help` list and an `outline`, which open when the learner asks, and the checks of a `fix`.
+- `answer` is the whole program after the step, and the next step begins with it. `why` is one sentence.
+- `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say.
+- A step uses only what its part and the parts before have taught.
+- `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
+  at a time, and read the hint that each program gets. It must be true.
+
 ## Fields
 
 | Field | What it holds |
 | --- | --- |
 | `id` | The lesson's name. It is in the page's address, and the learner's saved work goes by it, so it never changes. No number in it |
 | `title`, `objective` | The heading, and the line in the chapter's list |
-| `intro`, `note` | What the learner reads before the question. At most two short things in all. The rest belongs in `why` |
+| `intro`, `note` | What the learner reads before the question. At most two short things in all. The rest belongs in `why`. One small still picture from `content/pictures.mjs` may stand with them, when the question speaks of parts that the learner cannot see in the code |
+| `focus` | The lines that the lesson is about, marked until the program has run or changed. Every lesson of Chapter 1 has them, because its programs have lines that a later lesson explains. After Chapter 1 there are none |
 | `program` | The example |
 | `action` | `run` or `step`: the main thing to do in this lesson |
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
@@ -119,10 +135,11 @@ page with more practice.
 | `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
 | `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
+| `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran |
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
-| `run`, `why`, `tries`, `takeaway` | The rest of the steps |
-| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, and `registers` if they are not those of the example |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, with `until: 'crash'` when it broke off, or with `until: 'build'` when the build stops. In a program of several files `file` names the file of `line` |
+| `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
+| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
@@ -168,6 +185,7 @@ and stops at the first that is not right:
 | `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
 | `start` | It is right only when the registers hold 0 before it starts | |
 | `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
+| `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps` and `lost`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
 
 Every kind can also name `source`, a pattern for the program without its comments, and `regs`
 once the program has ended. `endless`, `crash`, `status` and `start` have words of their own
@@ -184,3 +202,13 @@ whole program. A test runs every answer. An answer uses only instructions that t
 earlier one has shown or named, and a test checks that too.
 
 When no `output` hint fits, the page shows `general` and under it the block that Output should show.
+
+## Programs of several files
+
+A program, an answer or a step of a project may be made of several files. Each file starts
+with a line `#file NAME`, such as `#file main.s`. The name ends in `.s`, or in `.ld` for one
+linker script. The page shows one tab for each file, and the build joins them with the
+runtime's `files`. The lines `#file` are comments, so a hint's `source` sees them and can name
+a file, as in `#file more\.s\s+\.globl`. A lesson with `inspect: 'names'`, `'relocations'`,
+`'parts'` or `'segments'` shows what the build listed of each file. Chapter 10 is the model.
+

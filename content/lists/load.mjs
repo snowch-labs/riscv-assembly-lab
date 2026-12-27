@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {MEMORY} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (name, value, lines) => asm`
@@ -18,12 +19,14 @@ export default {
   title: 'Load a number from memory',
   objective: 'Get a number that is not in a register.',
   intro: [
-    'A processor has only a few registers, so programs keep most numbers in memory. Memory is a long row of numbered places. The number of a place is called its address.',
+    'The processor has only 32 registers, so programs keep most numbers in memory. Memory is a long row of numbered places. The number of a place is called its address.',
+    MEMORY,
     'Lines 1 to 3 put the number 250 in memory, and the name `price` marks its place. Two instructions are new. The name `la` is short for load address, and `ld` is short for load doubleword. A doubleword has 64 bits, as many as a register.',
   ],
   program: program('price', 250, `    la t0, price
     ld t1, 0(t0)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   memory: true,
   whole: true,
@@ -46,7 +49,8 @@ export default {
     ],
     none: {head: 'The register `t0` holds an address, as in B.', text: 'Line 8 finds out where the place `price` is. The 250 stays in memory until line 9 loads the number.'},
   },
-  run: 'Choose Step once. Compare `t0` with the address in the Memory table. Then choose Step again, and see what `t1` holds.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step once. Compare `t0` with the address in the Memory table. Then choose Step again, and see what `t1` holds.',
   why: [
     'After line 8 the number in `t0` was the address in the Memory table. So the table names `t0` in its last column. A register that holds an address points to that place.',
     'Line 9 went to that place and copied the 250 to the register `t1` as well. The brackets mean: use the number in `t0` as an address. The 0 is a distance, so line 9 loads from exactly that address.',

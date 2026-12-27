@@ -2,6 +2,7 @@
 // One lesson, or one program to write: the guess, what happened, the program to mend,
 // and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
+import {mountChapterEnd} from './shell/chapter-end.mjs';
 import {available, mountRunner} from './machine.mjs';
 import {advice, buildHint, trials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
@@ -9,13 +10,19 @@ import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
+import {where} from './files.mjs';
+import {cycles, record as recordRun, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, hex, whole, memory, instructions} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, inspect, focus, model} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
+// The last page of a chapter asks what was unclear and, once every part is done, for a star.
+const end = article.dataset.parts ? mountChapterEnd({appId: 'riscv-assembly-lab', repository: 'https://github.com/snowch-labs/riscv-assembly-lab',
+  chapter: document.querySelector('#place a').textContent, after: article,
+  finished: () => article.dataset.parts.split(' ').every(part => read(part).done === true)}) : null;
 // The learner's work in a stored record. Its other fields are the place among the steps.
 function workIn(stored) {
   const work = {example: undefined, fix: undefined, choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false};
@@ -27,6 +34,8 @@ function workIn(stored) {
 const record = {...FIRST, ...workIn(saved)};
 // The work as it was stored when this page last saw it.
 let known = workIn(saved);
+// Whether this page's work is in the browser's storage.
+let stored = Object.keys(saved).length > 0;
 
 const same = (a, b) => a.trimEnd() === b.trimEnd();
 const work = mode => record.mode === mode ? code.value : record[mode] ?? given[mode];
@@ -36,6 +45,8 @@ const asGiven = () => !fixing() && same(code.value, given.example);
 const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || record.misses > 0 || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
 let steps = null, bench = null;
+// Whether the program came to its end by Step, and not by Run.
+let through = false;
 // Takes in what another tab has stored since. Where both changed the same thing, this page's change stays.
 function join() {
   const theirs = workIn(read(id)), {mode} = record;
@@ -57,7 +68,7 @@ function save(told = false) {
   const news = join();
   if (!worthKeeping() && !Object.keys(read(id)).length) return;
   const kept = write(id, {...record, ...steps?.record()}), note = $('storage');
-  if (kept) known = workIn(read(id));
+  if (kept) { known = workIn(read(id)); stored = true; }
   if (news) { draw(); steps?.render(); }
   note.classList.toggle('is-problem', !kept);
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';
@@ -67,12 +78,16 @@ const say = text => { if (isLesson) $('announce').textContent = text; };
 
 function draw() {
   answer.draw(fixing() ? fix : null, record);
+  // Reset can bring back the bar over the program. The line in work keeps its place on the screen.
+  const working = document.activeElement === code, top = working && code.getBoundingClientRect().top;
   $('reset').hidden = same(code.value, given[record.mode]);
+  if (working) scrollBy({top: code.getBoundingClientRect().top - top, behavior: 'instant'});
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
   $('done').hidden = !record.done;
+  end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
   $('run').hidden = Boolean(stepOnly) && !fixing();
-  $('to-playground').href = address($('to-playground'), id, code.value);
+  $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
   const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;
@@ -85,7 +100,8 @@ function answered(words) {
   record.answered = true;
   steps.answered(words);
   save(); draw();
-  say(steps.current === 'why' ? $('guess-feedback').textContent : 'The answer is in step 3.');
+  say(steps.current === 'run' ? $('guess-feedback').textContent : !record.choice ? 'The answer is in step 2.' :
+    `Your guess was ${$('guess-feedback').classList.contains('is-wrong') ? 'not ' : ''}right. Step 2 says why.`);
 }
 // The example or the program to mend comes into the editor, with its last results.
 function bring(mode) {
@@ -98,11 +114,11 @@ function bring(mode) {
 const button = (words, more, act) => {
   const node = document.createElement('button'), line = document.createElement('p');
   node.type = 'button';
-  node.className = 'quiet';
+  node.className = 'lesson-quiet';
   node.textContent = words;
   if (more) node.append(Object.assign(document.createElement('span'), {className: 'visually-hidden', textContent: more}));
   node.addEventListener('click', act);
-  line.className = 'again';
+  line.className = 'lesson-again';
   line.append(node);
   return node;
 };
@@ -113,6 +129,7 @@ function askAgain() {
   bench.load(given.example);
   draw();
   steps.ask();
+  $('announce').textContent = '';
   save();
   $('choices').querySelector('input').focus();
 }
@@ -152,33 +169,54 @@ function startAgain() {
   steps?.reserve();
 }
 let redo, wait, answer;
+// A lesson about the model processor goes through a program that ended as it should once more, one
+// instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
+async function modelled(result, ask) {
+  if (!model || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
+  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: cycles(ran, next), cut, ending};
+  bench.model(found);
+  return found;
+}
 const told = new Set();                  // the hints that this page has given
 
 function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, memory, instructions, on: {
+  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, focus, fix, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
-    start() { $('fix-feedback').hidden = redo.parentNode.hidden = true; },
-    edited() { save(true); draw(); steps?.render(); },
+    start() {
+      through = false;
+      const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };
+      if (steps) steps.hold(clear); else clear();
+    },
+    // The first change adds a line under the program. Beside the steps, the page makes room for it.
+    edited() { save(true); draw(); steps?.render(); steps?.reserve(0, true); },
     // Where the other hints are, and in view: the program and its marked line are below it.
     buildFailed(source, reply, help) {
-      if (!fixing()) return false;
-      feedback($('fix-feedback'), false, lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
+      if (!fixing()) {
+        // A lesson can ask whether the program builds at all.
+        if (asGiven() && question?.until === 'build') answered(reply.stage === 'link' ? 'The files could not be joined' : 'The program did not build');
+        return false;
+      }
+      feedback($('fix-feedback'), false, help.file && help.line ? `Look at ${where(help.line, help.file)}.` : lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
       $('fix-feedback').hidden = false;
       miss(source);
       return true;
     },
-    stepped({ran, line, live}) {
-      // A line can take more than one step. The answer comes when all of it has run.
-      const last = typeof question.until === 'number' ? question.until : question.line;
-      if (live && asGiven() && !['end', 'crash'].includes(question.until) && (!last || (ran === last && line !== ran))) answered(`Line ${ran} has run`);
+    stepped({ran, line, live, ranFile, file}) {
+      if (!isLesson) return;
+      // A line can take more than one step. The answer comes when all of it has run. In a program of
+      // several files the question names its file.
+      const last = typeof question.until === 'number' ? question.until : question.line, there = !question.file || ranFile === question.file;
+      if (live && asGiven() && !['end', 'crash', 'build'].includes(question.until) && (!last || (there && ran === last && (line !== ran || file !== ranFile)))) answered(`${where(ran, question.file).replace('l', 'L')} has run`);
     },
     async ended(result, ask) {
+      through = result.ran !== undefined;
+      const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
-        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
+        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model, found.cut));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;
@@ -213,6 +251,9 @@ function mount() {
     draw();
     steps?.changed();
   });
+  // Back can show this page as it was. If its stored work was cleared since then, the page starts as
+  // new. Where the browser keeps no work, the page stays as it is.
+  addEventListener('pageshow', event => { if (event.persisted && stored && !Object.keys(read(id)).length) location.reload(); });
 
   bench.load(record[record.mode] ?? given[record.mode], record.mode);
   draw();
@@ -231,9 +272,10 @@ function mount() {
     announce: $('announce'), redo, fix: {faulty: given.fix}, answer: right, answerText: right,
   };
   const lesson = {
-    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step',
+    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step', stepIn,
     get output() { return bench.result; },
     get busy() { return bench.busy; },
+    get through() { return through; },
     get mode() { return record.mode; },
     get example() { return work('example'); },
     get fix() { return fixing() ? code.value : record.fix ?? null; },

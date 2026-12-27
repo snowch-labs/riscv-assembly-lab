@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {WALK} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 // A load that does not read the number at the address in the register.
@@ -11,6 +12,7 @@ export default {
   intro: [
     'A longer list needs a loop. One register holds an address, and in every round the program adds 8 to that address. Then the same `ld` loads the next number each time.',
     'In this program `t0` holds the address. The register `t1` counts how many numbers are left, and `t2` holds the total. Lines 12 to 16 are the loop.',
+    WALK,
   ],
   program: asm`
 .data
@@ -30,7 +32,8 @@ loop:
     addi t1, t1, -1
     bne t1, x0, loop
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2', 't3'],
   memory: true,
   whole: true,
@@ -53,7 +56,8 @@ ${ENDING}`,
     ],
     none: {head: 'The register points to the place straight after the 2, as in C.', text: 'The last round loads the 2 with line 12. Then line 14 still runs and moves the address on once more.'},
   },
-  run: 'Choose Step until line 12 is next. Then choose Next round until the program ends. Watch where `t0` points in the Memory table.',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step until line 12 is next. Then choose Next round until the program ends. Watch where `t0` points in the Memory table.',
   why: [
     'In each round `t0` pointed one row lower in the Memory table. At the end no row named `t0` any more, because the address was one place too far.',
     'That is no fault here. The address may stand after the list as long as nothing loads from there. The count in `t1` ended the loop in time.',

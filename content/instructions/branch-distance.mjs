@@ -19,7 +19,8 @@ _start:
     li t1, 2
 done:
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1'],
   instructions: 'distance',
   question: {
@@ -40,7 +41,8 @@ ${ENDING}`,
     ],
     none: {head: 'The branch says that `done` is 12 bytes further on, as in B.', text: 'From the branch to `done` there are three instructions of 4 bytes each.'},
   },
-  run: 'Choose Step two times. In the table the branch has a dot and a number in place of the label. The dot means the address of the branch itself.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step two times. In the table the branch has a dot and a number in place of the label. The dot means the address of the branch itself.',
   why: [
     'The branch jumped, and the program counter went up by 12 and not by 4. A branch that goes back holds a number below 0.',
     'So the number of the branch stays the same, wherever the program is in memory.',

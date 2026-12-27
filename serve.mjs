@@ -17,12 +17,11 @@ const COURSE = '/riscv-assembly-lab/', RUNTIME = '/runtime-riscv/', origin = `ht
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-')), own = {};
 if (release) {
   const trial = rehearsal(release);
-  build(site, trial);
-  trial.done();
   // The one thing that differs from the published site: the runtime is on this computer.
-  own[COURSE + 'runtime.json'] = {runtimes: [{...trial.pin.runtimes[0], runtime_url: `${origin}${RUNTIME}${trial.version}/`}]};
+  await build(site, {...trial, pin: {runtimes: [{...trial.pin.runtimes[0], runtime_url: `${origin}${RUNTIME}${trial.version}/`}]}});
+  trial.done();
   own[RUNTIME + 'status.json'] = {versions: {[trial.version]: {state: 'hosted'}}};
-} else build(site);
+} else await build(site);
 process.on('exit', () => fs.rmSync(site, {recursive: true, force: true}));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
 

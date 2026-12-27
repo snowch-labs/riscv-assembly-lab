@@ -18,7 +18,7 @@ _start:
     li t0, 0x2a
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
   registers: ['t0'],
   question: {
     line: 5,
@@ -38,7 +38,7 @@ ${ENDING}`,
     ],
     none: {head: 'The number is 42.', text: 'The 2 counts sixteens, so it is worth 32. The `a` is worth 10. Together the two digits are worth 42.'},
   },
-  run: 'Choose Step once, so that line 5 runs. The page then shows the number in decimal and in hexadecimal.',
+  run: 'Choose Run. The page then shows the number in decimal and in hexadecimal.',
   why: [
     'Now `t0` holds one number. The page shows that number as 42 and as 0x2a. The register does not know which way you wrote the number.',
     'A register holds 64 bits. A bit is a 0 or a 1. One hexadecimal digit stands for exactly four bits: 2 is 0010 and `a` is 1010. So hexadecimal is a short way to write bits, and that is why programs use it.',

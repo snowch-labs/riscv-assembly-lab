@@ -3,6 +3,7 @@
 // lessons and their numbers all come from this list. To move a lesson, move it here.
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
+import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -58,6 +59,43 @@ import branchDistance from './instructions/branch-distance.mjs';
 import readInstruction from './instructions/task.mjs';
 import countBranches from './instructions/practice.mjs';
 import branchPieces from './instructions/second.mjs';
+import upperPart from './large-numbers/upper-part.mjs';
+import lowerPart from './large-numbers/lower-part.mjs';
+import takeAway from './large-numbers/take-away.mjs';
+import inMemory from './large-numbers/in-memory.mjs';
+import nearProgram from './large-numbers/near-program.mjs';
+import splitNumber from './large-numbers/task.mjs';
+import surprise from './large-numbers/practice.mjs';
+import callFunction from './functions/call-function.mjs';
+import keepNumber from './functions/keep-number.mjs';
+import useStack from './functions/use-stack.mjs';
+import nestedCall from './functions/nested-call.mjs';
+import selfCall from './functions/self-call.mjs';
+import averageList from './functions/task.mjs';
+import chooseFunction from './functions/practice.mjs';
+import ninthValue from './functions/second.mjs';
+import multiplyProject from './projects/multiply.mjs';
+import processorProject from './projects/processor.mjs';
+import compilerOutput from './working-with-c/compiler-output.mjs';
+import structLayout from './working-with-c/struct-layout.mjs';
+import calledFromC from './working-with-c/called-from-c.mjs';
+import functionForC from './working-with-c/task.mjs';
+import threeValues from './working-with-c/practice.mjs';
+import programParts from './whole-programs/program-parts.mjs';
+import missingName from './whole-programs/missing-name.mjs';
+import fillCall from './whole-programs/fill-call.mjs';
+import fillAddress from './whole-programs/fill-address.mjs';
+import finishedFile from './whole-programs/finished-file.mjs';
+import linkerScript from './whole-programs/linker-script.mjs';
+import joinFiles from './whole-programs/task.mjs';
+import twoNames from './whole-programs/practice.mjs';
+import statisticsProject from './projects/statistics.mjs';
+import fiveStages from './pipelines/five-stages.mjs';
+import passOn from './pipelines/pass-on.mjs';
+import waitLoad from './pipelines/wait-load.mjs';
+import jumpCost from './pipelines/jump-cost.mjs';
+import fasterLoop from './pipelines/task.mjs';
+import twoPerRound from './pipelines/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -65,21 +103,14 @@ const course = {
   mark: 'RV',
   repository: 'https://github.com/snowch-labs/riscv-assembly-lab',
   heading: 'Learn RISC-V assembly',
-  lead: 'Write very small programs and watch what each line does inside the processor. Assembly is the language closest to the one a processor runs. RISC-V is a design for processors that anyone may use.',
+  // The page says once what the course is for: here, with what a learner can do at the end.
+  lead: 'Assembly is the language closest to the one a processor runs, and RISC-V is a design for processors that anyone may use. Here you write small programs, watch what each line does, and learn to read, write and mend RISC-V programs on real Linux.',
   facts: ['For people who have written a little code in any language', 'Nothing to install', 'No sign-up'],
-  goal: {
-    text: 'After the main course you can read, write and mend small RISC-V programs on real Linux, and say what each line does to the machine. You will be able to:',
-    list: [
-      'read a 20-line program that you have not seen before',
-      'write a short program for a task',
-      'find a fault by running one instruction at a time',
-      'explain the assembly that comes out of a small C function',
-    ],
-    // The home page adds which chapters of the main course are still planned.
-    end: 'The main course ends with a project.',
-  },
   playground,
+  how: HOW,
   plan: PLAN,
+  // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
+  projects: [multiplyProject, processorProject, statisticsProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
@@ -136,6 +167,52 @@ const course = {
     task: readInstruction,
     practice: countBranches,
     second: branchPieces,
+  }, {
+    number: 7,
+    folder: 'large-numbers',
+    title: 'Large numbers and addresses',
+    summary: 'Build a number that is too large for one instruction, and find data by its distance from the instruction.',
+    lead: 'Some numbers do not fit in one instruction. Here you build such numbers from two parts, and see how a program finds its data wherever the program is in memory.',
+    lessons: [upperPart, lowerPart, takeAway, inMemory, nearProgram],
+    task: splitNumber,
+    practice: surprise,
+  }, {
+    number: 8,
+    folder: 'functions',
+    title: 'Functions',
+    summary: 'Call a function with values, and return to the right place.',
+    lead: 'A function does one job and has a name, so a program can use it again and again. Here you write functions that work together and never lose each other\'s numbers.',
+    lessons: [callFunction, keepNumber, useStack, nestedCall, selfCall],
+    task: averageList,
+    practice: chooseFunction,
+    second: ninthValue,
+  }, {
+    number: 9,
+    folder: 'working-with-c',
+    title: 'Working with C',
+    summary: 'Let C and assembly call each other, and explain what a C compiler writes.',
+    lead: 'Most programs are written in a language such as C, and a compiler turns them into assembly. Here you read what a C compiler wrote, and make your own assembly fit with it.',
+    lessons: [compilerOutput, structLayout, calledFromC],
+    task: functionForC,
+    practice: threeValues,
+  }, {
+    number: 10,
+    folder: 'whole-programs',
+    title: 'From files to a program',
+    summary: 'Join several files into one program, fix a missing name, and finish a project.',
+    lead: 'A real program is kept in several files. Here you see how the files become one program, mend files that cannot be joined, and finish the main course with a program of your own.',
+    lessons: [programParts, missingName, fillCall, fillAddress, finishedFile, linkerScript],
+    task: joinFiles,
+    practice: twoNames,
+  }, {
+    number: 11,
+    folder: 'pipelines',
+    title: 'Inside the processor',
+    summary: 'Follow an instruction through the processor, and see why the next instruction sometimes waits.',
+    lead: 'A processor works on several instructions at once, each in another stage. Here you watch a model of a simple processor, count its cycles, and change programs so that fewer instructions wait.',
+    lessons: [fiveStages, passOn, waitLoad, jumpCost],
+    task: fasterLoop,
+    practice: twoPerRound,
   }],
 };
 
@@ -144,7 +221,10 @@ const course = {
 // Programs and patterns are left as they are. So a lesson's name is the only one of its
 // kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
-export function numbered({chapters, playground, ...rest}) {
+// A project is one program in steps. Each step is a program to write, as a chapter task is: it has a `fix`.
+const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, ...fix}) =>
+  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
+export function numbered({chapters, projects = [], playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
@@ -159,6 +239,8 @@ export function numbered({chapters, playground, ...rest}) {
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
-  return {...rest, playground: fill({...playground, challenges: playground.challenges.map(item => ({...item, key: item.id}))}), chapters: fill(chapters)};
+  return {...rest, projects: fill(projects.map(projectPage)), playground: fill({...playground, challenges: playground.challenges.map(item => ({...item, key: item.id}))}), chapters: fill(chapters)};
 }
 export const COURSE = numbered(course);
+// The steps of every project. Each is a program to write, with a check.
+export const PROJECT_STEPS = COURSE.projects.flatMap(project => project.steps);

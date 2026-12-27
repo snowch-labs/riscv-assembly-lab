@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {PLACES} from '../pictures.mjs';
 import {asm, ENDING} from '../system.mjs';
 
 const program = (name, values, lines) => asm`
@@ -19,6 +20,7 @@ export default {
   objective: 'Work out the address of any number in a list.',
   intro: [
     'Sometimes a program needs only one number of a list, and a register says which one. The first number is at place 0, the next one at place 1, and so on. So in this lesson a place is a position in the list, counted from 0, and not an address.',
+    PLACES,
     'The number before the brackets cannot be a register. So this program works out the address. Line 10 turns the place into a distance in bytes, line 11 adds the distance to the address of the list, and line 12 loads.',
   ],
   program: program('list', '5, 9, 4, 7', `    la t0, list
@@ -26,7 +28,8 @@ export default {
     slli t2, t1, 3
     add t2, t0, t2
     ld t3, 0(t2)`),
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2', 't3'],
   memory: true,
   whole: true,
@@ -48,7 +51,8 @@ export default {
     ],
     none: {head: 'Line 12 loads the 4, as in B.', text: 'The first number is at place 0, because its distance from the start is 0. So the 9 is at place 1 and the 4 is at place 2.'},
   },
-  run: 'Choose Step five times. Look at `t2` after line 10 and again after line 11. What does `t2` hold each time?',
+  run: 'Choose Run. The page then shows the registers and the memory at the end.',
+  follow: 'Choose Step five times. Look at `t2` after line 10 and again after line 11. What does `t2` hold each time?',
   why: [
     'A shift to the left by one bit makes a number twice as large. So a shift by 3 bits makes a number 8 times as large, and line 10 turned the place 2 into 16. That is the distance in bytes.',
     'Line 11 added the distance to the address of the list, and then `t2` pointed to the 4. The register `t0` still holds the address of the list, ready for another place.',

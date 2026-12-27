@@ -6,7 +6,7 @@ export default {
   title: 'See what a short form stands for',
   objective: 'Find out which instructions the processor really has.',
   intro: [
-    'You know words such as `mv` and `li` by now. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
+    'The word `mv` copies one register to another, and `li` puts a number in a register. But a processor can stay simple only if it has few instructions. Does the processor have an instruction for each of these words?',
     'When you run the program, a table shows which instructions the assembler makes out of such words. The new word `neg` is short for negate, and changes the sign of a number.',
   ],
   program: asm`
@@ -20,7 +20,8 @@ _start:
     li t1, 9
 done:
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   instructions: true,
   question: {
@@ -41,11 +42,12 @@ ${ENDING}`,
     ],
     none: {head: 'The processor gets an `addi` that adds 0, as in B.', text: 'The `addi` adds 0 to `t0` and that gives the same number.'},
   },
-  run: 'Choose Step two times. Each time the page names the next line in your words. Compare these words with the marked row of the table.',
+  run: 'Choose Run. The page then shows the registers, and a table with the number of each instruction.',
+  follow: 'Choose Step until the program ends. Each time the page names the next line in your words. Compare these words with the marked row of the table.',
   why: [
     'Words such as `mv` are short forms. The assembler replaces each short form with an instruction that the processor has.',
     {table: {head: ['You write', 'The processor gets'], rows: [['a `li` with a small number', 'an `addi` that adds to `x0`'], ['`mv`', 'an `addi` that adds 0'], ['`neg`', 'a `sub` that starts from `x0`'], ['`j`', 'a `jal` with `x0` for the way back']]}},
-    'The register `x0` makes these short forms possible. This register always holds 0, and a number that a program puts there is lost. So `x0` is a good place for what nobody needs, such as the way back of a `j` instruction.',
+    'The register `x0` makes these short forms possible. This register always holds 0, and a number that a program puts there is lost. So `x0` is a good place for a number that the program does not need, such as the way back of a `j` instruction.',
   ],
   tries: ['Change `neg` in line 6 to `not` and look at the table again. Which instruction does the processor get now?'],
   takeaway: 'A short form is an ordinary instruction, often with `x0` or a 0 in one place.',

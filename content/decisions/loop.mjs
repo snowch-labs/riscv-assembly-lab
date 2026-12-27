@@ -25,7 +25,8 @@ loop:
 
 done:
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   question: {
     line: 9,
@@ -46,7 +47,8 @@ ${ENDING}`,
     ],
     none: {head: 'The total is 6.', text: 'The loop adds 1, 2 and 3. The branch leaves the loop when `t1` holds 4, because 3 is less than 4.'},
   },
-  run: 'Choose Next round. Then choose Step until line 9 is next again. After that, choose Next round until the program ends. Look at `t1` and `t2` each time.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Next round. Then choose Step until line 9 is next again. After that, choose Next round until the program ends. Look at `t1` and `t2` each time.',
   why: [
     'Line 9 ran four times. The table below shows your rounds again, and it also says what line 9 did each time:',
     {table: {head: ['Round', '`t1`', '`t2`', 'Line 9'], rows: [['1', '1', '0', 'goes on'], ['2', '2', '1', 'goes on'], ['3', '3', '3', 'goes on'], ['4', '4', '6', 'leaves the loop']]}},

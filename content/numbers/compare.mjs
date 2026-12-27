@@ -7,8 +7,8 @@ export default {
   objective: 'Choose how a comparison reads the bits.',
   hex: true,
   intro: [
-    'In lesson {carry} you compared two numbers with `sltu` which reads both numbers as unsigned.',
-    'The name `slt` is short for set if less than. An `slt` asks the same question, but it reads both numbers as signed. For `slt` a number is negative when its leftmost bit is 1.',
+    'The instruction `sltu` compares two numbers and reads both as unsigned. An unsigned number is never negative.',
+    'The name `slt` is short for set if less than. An `slt` asks the same question, but it reads both numbers as signed. A signed number can be negative. For `slt` a number is negative when its leftmost bit is 1.',
   ],
   program: asm`
 .text
@@ -22,7 +22,9 @@ _start:
     slt t2, t0, t1
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
+  whole: true,
   registers: ['t0', 't1', 't2'],
   question: {
     line: 9,
@@ -38,10 +40,11 @@ ${ENDING}`,
     ],
     none: {head: 'Yes, the number in `t0` is less than 5.', text: 'The leftmost bit is 1, and `slt` reads signed numbers. So the number in `t0` is negative, and no signed number is lower.'},
   },
-  run: 'Choose Step until line 9 has run. Line 5 takes two steps, because its number is long. How does the page write the number in `t0` in decimal?',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step. Each time, one line runs. How does the page write the number in `t0` in decimal?',
   why: [
     'The bits in `t0` have two meanings. Read as signed, the bits are the lowest number there is. Read as unsigned, the same bits are 9223372036854775808, a very large number. Line 9 chose the signed meaning.',
-    'An `add` is the same for signed and unsigned numbers, as you saw in lesson {wrap}. A comparison is not. So there are two instructions that compare, and you have to choose one.',
+    'An `add` gives the same bits for signed and unsigned numbers. A comparison can give two different answers. So there are two instructions that compare, and you have to choose one.',
   ],
   tries: ['Change `slt` to `sltu` on line 9 and step through the program again. The bits stay the same. What is in `t2` now?'],
   takeaway: 'The bits do not say if a number is signed. Your choice of instruction does.',

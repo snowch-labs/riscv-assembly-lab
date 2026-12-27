@@ -1,16 +1,17 @@
+import {address, arrived, join} from '../src/programs.mjs';
 // SPDX-License-Identifier: MIT
 // The rules for lesson text that a machine can check. It needs no runtime.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COURSE, numbered} from '../content/course.mjs';
+import {COURSE, PROJECT_STEPS, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
-const SKIP = new Set(['program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
+const SKIP = new Set(['svg', 'program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
   if (typeof item === 'string') yield [where, item];
   else if (Array.isArray(item)) for (const [i, part] of item.entries()) yield* texts(part, `${where}[${i}]`);
@@ -62,7 +63,12 @@ test('every lesson has all its parts', () => {
     const {question, fix} = lesson, where = lesson.key;
     for (const part of ['title', 'objective', 'intro', 'program', 'action', 'question', 'run', 'why', 'tries', 'takeaway', 'fix']) assert.ok(lesson[part]?.length ?? lesson[part], `${where}: ${part}`);
     assert.ok(['run', 'step'].includes(lesson.action));
-    assert.ok(lesson.intro.length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
+    // Until lesson 1.7 a program has lines that a later lesson explains. The lesson marks its own.
+    assert.equal(Boolean(lesson.focus?.length), lesson.number.startsWith('1.'), `${where}: focus`);
+    for (const {program, focus} of [lesson, lesson.fix]) for (const line of focus ?? []) assert.ok(program.split('\n')[line - 1]?.trim(), `${where}: line ${line} is empty`);
+    // The mark goes when the program runs or changes, and the text above the program stays.
+    assert.doesNotMatch(JSON.stringify(lesson.intro), /marked line/, `${where}: the text speaks of a mark that goes`);
+    assert.ok(lesson.intro.filter(item => !item.picture).length + Boolean(lesson.note) <= 2, `${where}: more than two short things to read before the question`);
     assert.ok(lesson.output || lesson.registers.length, `${where}: nothing to watch`);
     assert.ok(lesson.registers.length <= 4, `${where}: more registers than fit in a row on a phone`);
     assert.equal(question.choices.filter(choice => choice.right).length, 1, where);
@@ -77,7 +83,8 @@ test('every lesson has all its parts', () => {
     for (const choice of question.choices) assert.equal(Boolean(choice.mistake), !choice.right, `${where}: ${choice.value}`);
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
-    assert.equal(lesson.program.split('\n').length <= 21, true);
+    // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -114,7 +121,7 @@ test('every program to mend has an answer to show, with one sentence on why', ()
     assert.equal(fix.solution.why.match(/[.!?](\s|$)/g).length, 1, `${key}: ${fix.solution.why}`);
     const {lead, code} = answerTo(fix);
     for (const line of code.split('\n')) assert.ok(line.length <= 33, `${key}: ${line}`);
-    assert.equal(/Other programs can pass too/.test(lead), /# (Your code|Write your program) here/.test(fix.program), key);
+    assert.equal(/Other programs can pass too/.test(lead), Boolean(fix.whole) || /# (Your code|Write your program) here/.test(fix.program), key);
   }
 });
 
@@ -129,6 +136,8 @@ test('an answer uses only instructions that the learner has met', () => {
   for (const chapter of COURSE.chapters) {
     for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
     for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
+    // A project needs only what its part and the parts before have shown.
+    for (const project of COURSE.projects) if (COURSE.plan[project.part].chapters.at(-1).folder === chapter.folder) for (const step of project.steps) check(step, met);
     // The challenges need only Chapter 1.
     if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
   }
@@ -179,4 +188,50 @@ test('no two lessons have the same name, and each chapter has a task of its own'
   const [one, two] = make(chapter(1, 'add'), chapter(2, 'loop'));
   assert.deepEqual([one.task.key, two.task.key, two.task.intro[0]], ['chapter-1/task', 'chapter-2/task', 'See lesson 1.1.']);
   assert.deepEqual(units.filter(unit => unit.fix).map(unit => unit.key).sort(), Object.keys(ATTEMPTS).sort(), 'every program to mend has its attempts, and none is left over');
+});
+
+test('programs from a file join the learner\'s own programs in the playground, and none is lost', () => {
+  const program = (id, name, source, more) => ({id, name, source, ...more}), text = (programs, done = [], open = null) => JSON.stringify({open, programs, done});
+  const here = text([program('a', 'Mine', '1'), program('b', 'Count', '2', {challenge: 'count'})], ['count'], 'a');
+  const inFile = text([program('a', 'Mine', '9'), program('x', 'Other', '1'), program('y', 'Count', '3', {challenge: 'count'}), program('z', 5, '4')], ['count', 'sum'], 'y');
+  const joined = JSON.parse(join(here, inFile));
+  assert.deepEqual(joined.programs.map(({name, source}) => [name, source]), [['Mine', '1'], ['Count', '2'], ['Mine (2)', '9'], ['Count (2)', '3']]);
+  assert.equal(new Set(joined.programs.map(({id}) => id)).size, 4);
+  assert.deepEqual(joined.programs.map(({challenge}) => challenge), [undefined, 'count', undefined, undefined]);
+  assert.deepEqual([joined.open, joined.done], ['a', ['count', 'sum']]);
+  assert.equal(JSON.parse(join('{"programs":[null,{"id":"a"}]}', inFile)).programs.length, 5);
+  // The same file a second time changes nothing, and neither does a damaged one.
+  assert.equal(join(JSON.stringify(joined), inFile), JSON.stringify(joined));
+  for (const bad of ['', '{', '{}', 'null']) assert.equal(join(here, bad), here);
+});
+
+test('Manuals: every entry is whole, and knows each instruction that the course uses', async () => {
+  const {CALLS, REFERENCE, lines, trial} = await import('../content/manuals.mjs'), {callReference} = await import('../src/shell/manuals.mjs');
+  callReference(REFERENCE);
+  const flat = text => text.replace(/^ +/gm, '');
+  for (const call of CALLS) {
+    const {id, what, note = '', example, find} = call;
+    assert.ok(find.test(example), `${id}: the example shows it`);
+    if (id !== 'ecall') assert.ok(flat(trial(call)).includes(flat(example)), `${id}: the program that the tests run holds the example`);
+    for (const text of [what, note]) assert.ok(text.split(/(?<=[.:])\s/).every(line => line.split(' ').length <= 20), `${id}: ${text}`);
+  }
+  const known = new Set(CALLS.map(({id}) => id));
+  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges])
+    for (const [, word] of `${unit.program ?? ''}\n${unit.fix.program}\n${solved(unit.fix)}`.matchAll(/^\s*(?:\w+:[ \t]*)?(\.?[a-z][a-z0-9.]*)(?=\s|$)/gm))
+      assert.ok(known.has(word), `${unit.key ?? unit.id}: ${word} is not in content/manuals.mjs`);
+  // Every lesson lists what its own program uses.
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) assert.deepEqual(REFERENCE.lessons[unit.key], CALLS.filter(({find}) => find.test(lines(unit))).map(({id}) => id), unit.key);
+});
+
+test('a program goes to the playground with the part of the lesson that it stands in', () => {
+  const link = {getAttribute: () => '../../playground/'}, source = 'li t0, 1 # 50% & "mine"\n', way = fixing => arrived('#' + address(link, 'first-programs/add', source, fixing).split('#')[1]);
+  assert.deepEqual(way(false), {from: 'first-programs/add', source});
+  assert.deepEqual(way(true), {from: 'first-programs/add', source, part: 'fix'});
+  assert.equal(arrived(''), null);
+});
+
+test('the words about a run name the table of instructions only where the page has it', () => {
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) {
+    if (/number of each instruction/.test(unit.run ?? '')) assert.ok(unit.instructions, unit.id);
+  }
 });

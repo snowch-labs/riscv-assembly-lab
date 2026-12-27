@@ -21,7 +21,8 @@ _start:
     addi t0, t0, 1
 
 ${ENDING}`,
-  action: 'step',
+  action: 'run',
+  stepIn: 'why',
   registers: ['t0'],
   question: {
     line: 8,
@@ -41,10 +42,11 @@ ${ENDING}`,
     ],
     none: {head: 'The answer is 0.', text: 'The whole answer needs 65 bits: a 1 and then 64 zeros. The processor keeps the lowest 64 bits, and they are all 0.'},
   },
-  run: 'Choose Step until line 8 has run. The page writes the largest number as -1 because the bits are the same.',
+  run: 'Choose Run. The page then shows what each register holds.',
+  follow: 'Choose Step two times. The page writes the largest number as -1 because the bits are the same. What does line 8 change?',
   why: [
     'The count wrapped round. A count that wraps round goes past its end and begins again at 0, as a clock does at midnight.',
-    'In lesson {negative} the same 64 ones meant -1. With that meaning the sum is -1 + 1 and 0 is simply right. The processor adds in the same way for both meanings.',
+    'The same 64 ones mean -1 when you read them as a signed number. With that meaning the sum is -1 + 1 and 0 is simply right. The processor adds in the same way for both meanings.',
     'Wrapping round is useful. A counter that never stops will wrap one day. When you subtract an earlier reading from a later one, the answer is still the time between the two readings. The answer is right as long as the counter has not gone all the way round. The name `sub` is short for subtract. A `sub` takes the last register from the one before it, so `sub` with 9 and then 4 gives 5.',
   ],
   tries: ['Change the 1 at the end of line 8 to 3 and step through the program again. What is left now?'],
