@@ -7,7 +7,7 @@ export default {
   objective: 'Count the wrong guesses of a processor that remembers what each branch did.',
   intro: [
     'Real processors do not guess "does not jump" every time. They remember what each branch did, and guess that it does the same again.',
-    'From here on, the model processor keeps a count from 0 to 3 for each branch. It adds 1 when the branch jumps, and takes 1 off when it does not. At 2 or 3 it guesses "jumps". After two jumps in a row the count is 3, so one surprise does not change the guess. A branch that it has never met starts at 2 when it goes back, as a loop does, and at 1 otherwise.',
+    'From here on, the model processor keeps a count from 0 to 3 for each branch. It adds 1 when the branch jumps, and takes 1 off when it does not. At 2 or 3 it guesses "jumps". At 3, one surprise does not change the guess. A branch that it has never met starts at 2 when it goes back, as a loop does, and at 1 otherwise.',
   ],
   program: asm`
 .text

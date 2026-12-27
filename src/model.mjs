@@ -15,8 +15,8 @@
 // The guess (Chapter 12 changes it, `rules.guess`):
 //   'not', the default: every branch and jump is guessed not to jump;
 //   'counter': the processor keeps a count from 0 to 3 for each branch and `jal`. It guesses "jumps" at 2
-//   or 3, adds 1 when the branch jumped and takes 1 off when it did not. After two jumps in a row the count
-//   is 3, and one surprise does not change the guess. From 2 or 1, one surprise does. A branch it has not met yet starts at 2 when it goes back, as a loop
+//   or 3, adds 1 when the branch jumped and takes 1 off when it did not. At 3, one surprise does not change
+//   the guess. From 2 or 1, one surprise does. A branch it has not met yet starts at 2 when it goes back, as a loop
 //   does, and at 1 when it goes forward. A `jalr` is guessed not to jump, as with 'not'.
 // The last lines that end the program are not counted.
 
