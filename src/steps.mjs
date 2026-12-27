@@ -248,7 +248,7 @@ export function mountSteps(lesson, {bring, moved}) {
     root.classList.toggle('is-onward', current === 'fix' ? finished : toFollow ? false : current !== 'run' || marked || changedRun());
     // Step: a program to mend is for Run and check, whatever the example is for.
     root.classList.toggle('is-checking', lesson.mode === 'fix');
-    how.hidden = finished && !form.fixFeedback.hidden;
+    if (how) how.hidden = finished && !form.fixFeedback.hidden;
     last.firstChild.classList.toggle('primary', marked && !toFollow);
     onward.hidden = !marked;
     again.lastChild.classList.toggle('primary', changedRun());

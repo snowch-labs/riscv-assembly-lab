@@ -55,7 +55,7 @@ ${ENDING}`,
   run: 'Choose Run. Then compare the number of rounds in `t1` with the 8 bytes of the room.',
   why: [
     'The loop stored 3824 zeros, and only 8 of them belong in the room. The other 3816 went over whatever came after the room, and nothing said so.',
-    'Linux gives memory in pieces of 4096 bytes. The piece that holds the room ends before the address 73728, which is 18 times 4096. The store to that address failed, and Linux stopped the program.',
+    'Linux gives memory in pieces of 4096 bytes. The store to the first address after the piece with the room failed, and Linux stopped the program.',
     'So a program that breaks off is lucky, because somebody notices. A loop that goes too far by a few bytes ends well and leaves wrong numbers behind.',
   ],
   tries: ['Change the 1 in line 12 to 8. How many rounds does the loop make now? Decide first, then run the program.'],
