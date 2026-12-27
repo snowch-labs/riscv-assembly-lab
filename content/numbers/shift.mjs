@@ -47,7 +47,7 @@ ${ENDING}`,
   why: [
     'The pattern began with ffff and now it begins with 3fff. The digit 3 is 0011. The two zeros came in from the left.',
     'For a signed number there is `srai` and it fills the empty places with copies of the leftmost bit. So a negative number stays negative, and -8 gives -2. The name `srai` is short for shift right arithmetic, and arithmetic means that the sign of the number stays.',
-    'The `i` at the end of both names stands for immediate, because the number of places stands in the line. To the left there is only `slli` which is short for shift left logical. Each place makes a number twice as large.',
+    'In `srli` and `srai` the last letter stands for immediate, because the number of places stands in the line. To the left there is only `slli` which is short for shift left logical. Each place makes a number twice as large.',
   ],
   tries: ['Change -8 to 8 and step through the program again. Then change `srli` to `slli` and look at what four times 8 is.'],
   takeaway: 'Use `srli` for unsigned numbers and `srai` for signed numbers.',

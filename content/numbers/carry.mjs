@@ -8,7 +8,7 @@ export default {
   hex: true,
   intro: [
     'When a sum goes past the largest number, the count starts again at 0 and the processor says nothing. A program that has to know when a sum wrapped must find out for itself.',
-    'The name `sltu` is short for set if less than, unsigned. An `sltu` compares two unsigned numbers. If its second register holds less than its third, its first register gets 1. If not, its first register gets 0.',
+    'The name `sltu` is short for set if less than, unsigned. An `sltu` compares two unsigned numbers. If its second register holds less than its third, `sltu` sets its first register to 1. If not, it sets its first register to 0.',
   ],
   program: asm`
 .text
