@@ -1860,6 +1860,7 @@ export const ATTEMPTS = {
       [['    andi t0, t0, 1\n    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    andi t0, t0, 1\n    add t4, t0, t4\n']],
     ],
     wrong: [
+      [[['    li t6, 6\n', '    li t6, 5\n'], ['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t0\n']], 'Does the loop look at all 6 numbers?'],
       [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    bne t0, x0, odd\n    j skip\nodd:\n    addi t4, t4, 1\nskip:\n']], 'is guessed wrong again and again', 'Add `t0` to the count'],
       [[['    beq t0, x0, skip\n', '']], 'every number was counted'],
       [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t6\n']], 'What does the count need'],
@@ -1886,6 +1887,8 @@ export const ATTEMPTS = {
       [['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']],
     ],
     wrong: [
+      [[['    la t0, list\n', '    la t1, list\n'], ['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']], 'still start at `list`'],
+      [[['    addi t0, t0, 8\n', '    addi t0, t0, 7\n'], ['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']], 'Does each round load a whole number'],
       [[['    beq t3, x0, skip\n', '']], 'every number was counted'],
       [[['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, t3, x0\n    add t2, t2, t3\n']], 'Which register can stand second', 'So `x0` stands second'],
     ],

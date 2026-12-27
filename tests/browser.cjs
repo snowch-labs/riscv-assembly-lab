@@ -1018,6 +1018,29 @@ const layout = () => {
         await context.close();
       }
     });
+    await check('Chapter 12: the Model panel names each branch by its line, marks its wrong guesses, fits at every width, and the keyboard runs it', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('guessing/data-branch/');
+          // After the first run the page keeps the step open.
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await page.focus('[data-run]');
+          await page.keyboard.press('Enter');
+          await settled(page);
+          await page.locator('[data-model] td.is-wrong').first().waitFor({timeout: 120000});
+          const rows = page.locator('[data-model] tr:has(th[scope=row])');
+          assert.deepEqual(await rows.locator('.model-line').allInnerTexts(), ['Line 9', 'Line 14'], `lines at ${width}`);
+          assert.equal(await rows.nth(0).locator('td.is-wrong').count(), 6, `wrong guesses at ${width}`);
+          assert.match(await page.locator('[data-model]').innerText(), /Real processors also remember/);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        await context.close();
+      }
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
