@@ -46,6 +46,8 @@ export function feedback(node, right, head, text, output) {
     node.append(block);
   }
   node.classList.toggle('is-wrong', !right);
+  // A result that stands under the code of several files, beside Run, comes into view after the learner's own check.
+  requestAnimationFrame(() => { if (!node.hidden && node.previousElementSibling?.matches('.file-note') && navigator.userActivation?.hasBeenActive) node.scrollIntoView({block: 'nearest', behavior: 'instant'}); });
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.
 export function fitBox(box, name) {
@@ -127,11 +129,24 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   if (bar?.classList.contains('bar')) bar.prepend(tabs); else ui.code.closest('.editor').before(tabs);
   // Above the tabs, Reset keeps its row while it is hidden, so the editor does not move when it appears.
   const reset = bar?.querySelector('.reset-button');
+  // On a task or project page that stands in two columns, the result of a check on several files goes under
+  // the code, as in a lesson, with the link to the answer under it. On a narrow screen it stays in its place.
+  const wide = matchMedia('(min-width: 48rem)'), result = document.querySelector('[data-fix-feedback]');
+  const home = result && !result.closest('[data-step]') ? {parent: result.parentNode, next: result.nextElementSibling} : null;
+  function placeResult() {
+    if (!home) return;
+    const answer = result.nextElementSibling?.matches('[data-answer]') ? result.nextElementSibling : null;
+    if (files && wide.matches) { if (result.previousElementSibling !== note) note.after(result, ...answer ? [answer] : []); }
+    else if (result.parentNode !== home.parent) { home.parent.insertBefore(result, home.next); if (answer) result.after(answer); }
+  }
+  wide.addEventListener('change', placeResult);
+  setTimeout(placeResult);
   ui.code.closest('.editor').after(note);
   const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
   function drawTabs() {
     tabs.hidden = note.hidden = !files;
     reset?.classList.toggle('file-reset', Boolean(files));
+    placeResult();
     const panel = ui.code.closest('.editor');
     if (!files) { tabs.replaceChildren(); panel.removeAttribute('role'); panel.removeAttribute('aria-labelledby'); return; }
     const focused = tabs.contains(document.activeElement);
