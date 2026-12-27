@@ -52,7 +52,7 @@ export function feedback(node, right, head, text, output) {
   // A result that stands under the code of several files, beside Run, comes into view after the learner's own
   // check, with what belongs to it, such as the link to the answer.
   requestAnimationFrame(() => {
-    if (node.hidden || !node.previousElementSibling?.matches('.file-note') || !navigator.userActivation?.hasBeenActive) return;
+    if (node.hidden || !node.previousElementSibling?.matches('.file-foot') || !navigator.userActivation?.hasBeenActive) return;
     node.scrollIntoView({block: 'nearest', behavior: 'instant'});
     // The rest of the group comes into view only when all of it fits: an open answer can be taller than the window.
     const last = withResult(node).filter(part => part.checkVisibility() && part.getBoundingClientRect().height).at(-1);
@@ -130,14 +130,16 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // "line 4", or "line 4 of `main.s`" in a program of several files.
   const lineIn = (line, file) => where(line, files && file);
   const Line = (line, file) => lineIn(line, file).replace('l', 'L');
-  const tabs = element('div', 'file-tabs'), note = element('p', 'small file-note');
+  const tabs = element('div', 'file-tabs'), note = element('p', 'small file-note'), foot = element('div', 'file-foot');
+  foot.append(note);
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', 'Files');
-  tabs.hidden = note.hidden = true;
+  tabs.hidden = foot.hidden = true;
   // The tabs stand in the bar above the editor, where the name of a single file would be.
   const bar = ui.code.closest('.editor').previousElementSibling;
   if (bar?.classList.contains('bar')) bar.prepend(tabs); else ui.code.closest('.editor').before(tabs);
-  // Above the tabs, Reset keeps its row while it is hidden, so the editor does not move when it appears.
+  // With several files, Reset stands under the editor beside the note, so the tabs stand right under the text
+  // above, and the editor does not move when Reset appears.
   const reset = bar?.querySelector('.reset-button');
   // On a task or project page that stands in two columns, the result of a check on several files goes under
   // the code, as in a lesson. What belongs to it goes along: the link to the answer, Try again and the way
@@ -148,18 +150,19 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   function placeResult() {
     if (!mark) return;
     const group = withResult(result), under = files && wide.matches;
-    if (under && result.previousElementSibling !== note) note.after(...group);
+    if (under && result.previousElementSibling !== foot) foot.after(...group);
     else if (!under && result.previousSibling !== mark) mark.after(...group);
   }
   wide.addEventListener('change', placeResult);
   setTimeout(placeResult);
-  ui.code.closest('.editor').after(note);
+  ui.code.closest('.editor').after(foot);
   const COUNT = ['', 'One file makes', 'Two files make', 'Three files make', 'Four files make', 'Five files make', 'Six files make'];
   function drawTabs() {
-    tabs.hidden = note.hidden = !files;
-    reset?.classList.toggle('file-reset', Boolean(files));
+    tabs.hidden = foot.hidden = !files;
+    if (reset) (files ? foot : bar).append(reset);
     placeResult();
     const panel = ui.code.closest('.editor');
+    panel.classList.toggle('file-panel', Boolean(files));
     if (!files) { tabs.replaceChildren(); panel.removeAttribute('role'); panel.removeAttribute('aria-labelledby'); return; }
     const focused = tabs.contains(document.activeElement);
     tabs.replaceChildren(...files.map(({name}, i) => {
