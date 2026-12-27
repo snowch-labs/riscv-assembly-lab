@@ -1146,6 +1146,8 @@ const layout = () => {
           assert.equal(await link.isVisible(), false);
           await write(page, given.replace(mark, line)); await press(page, 'run');
         }
+        // With several files the result stands under the code, and the link to the answer comes into view with it.
+        if (/^#file /.test(given)) assert.ok(await inView(page, '[data-answer] button'), 'the link to the answer is in view');
         await link.click();
         // A page whose program needs mending shows the lines that change, and any other page a whole program.
         assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);

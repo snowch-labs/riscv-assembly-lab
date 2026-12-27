@@ -35,6 +35,8 @@ export function rich(node, text) {
     return code;
   }));
 }
+// The result of a check and the parts that stand under it: the link to the answer, Try again, the next step.
+const withResult = node => { const parts = [node]; for (let next = node.nextElementSibling; next?.matches('[data-answer], p.lesson-again, .project-next'); next = next.nextElementSibling) parts.push(next); return parts; };
 // Whether an answer was right, as a heading and its text. What Output should show stands under them, as it is.
 export function feedback(node, right, head, text, output) {
   const strong = document.createElement('strong'), words = document.createElement('span');
@@ -46,8 +48,13 @@ export function feedback(node, right, head, text, output) {
     node.append(block);
   }
   node.classList.toggle('is-wrong', !right);
-  // A result that stands under the code of several files, beside Run, comes into view after the learner's own check.
-  requestAnimationFrame(() => { if (!node.hidden && node.previousElementSibling?.matches('.file-note') && navigator.userActivation?.hasBeenActive) node.scrollIntoView({block: 'nearest', behavior: 'instant'}); });
+  // A result that stands under the code of several files, beside Run, comes into view after the learner's own
+  // check, with what belongs to it, such as the link to the answer.
+  requestAnimationFrame(() => {
+    if (node.hidden || !node.previousElementSibling?.matches('.file-note') || !navigator.userActivation?.hasBeenActive) return;
+    node.scrollIntoView({block: 'nearest', behavior: 'instant'});
+    withResult(node).filter(part => part.checkVisibility() && part.getBoundingClientRect().height).at(-1)?.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  });
 }
 // A box with a table in it is a stop for the keyboard only when it scrolls.
 export function fitBox(box, name) {
@@ -130,14 +137,16 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // Above the tabs, Reset keeps its row while it is hidden, so the editor does not move when it appears.
   const reset = bar?.querySelector('.reset-button');
   // On a task or project page that stands in two columns, the result of a check on several files goes under
-  // the code, as in a lesson, with the link to the answer under it. On a narrow screen it stays in its place.
+  // the code, as in a lesson. What belongs to it goes along: the link to the answer, Try again and the way
+  // to the next step. A mark keeps the place where they stand on a narrow screen.
   const wide = matchMedia('(min-width: 48rem)'), result = document.querySelector('[data-fix-feedback]');
-  const home = result && !result.closest('[data-step]') ? {parent: result.parentNode, next: result.nextElementSibling} : null;
+  const mark = result && !result.closest('[data-step]') ? document.createComment('result') : null;
+  mark && result.before(mark);
   function placeResult() {
-    if (!home) return;
-    const answer = result.nextElementSibling?.matches('[data-answer]') ? result.nextElementSibling : null;
-    if (files && wide.matches) { if (result.previousElementSibling !== note) note.after(result, ...answer ? [answer] : []); }
-    else if (result.parentNode !== home.parent) { home.parent.insertBefore(result, home.next); if (answer) result.after(answer); }
+    if (!mark) return;
+    const group = withResult(result), under = files && wide.matches;
+    if (under && result.previousElementSibling !== note) note.after(...group);
+    else if (!under && result.previousSibling !== mark) mark.after(...group);
   }
   wide.addEventListener('change', placeResult);
   setTimeout(placeResult);
