@@ -120,5 +120,7 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .model th[scope=row]{padding-inline:.35rem}
 .model td.is-wait{position:relative;outline:1.5px dashed var(--muted);outline-offset:-3px}
 .model tr.is-thrown>*{color:var(--muted);text-decoration:line-through}
-.model-sum{margin:.4rem 0}
+.model-sum,.model-rule{margin:.4rem 0}
+/* Chapter 12: a wrong guess has a box round it. The hidden words need the cell to hold them in place. */
+.model td.is-wrong{position:relative;outline:2px solid var(--accent);outline-offset:-3px;font-weight:700}
 .model-key{margin:.3rem 0 0}

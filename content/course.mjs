@@ -96,6 +96,11 @@ import waitLoad from './pipelines/wait-load.mjs';
 import jumpCost from './pipelines/jump-cost.mjs';
 import fasterLoop from './pipelines/task.mjs';
 import twoPerRound from './pipelines/practice.mjs';
+import guessBack from './guessing/guess-back.mjs';
+import remember from './guessing/remember.mjs';
+import dataBranch from './guessing/data-branch.mjs';
+import countWithoutGuessing from './guessing/task.mjs';
+import notZero from './guessing/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -213,6 +218,15 @@ const course = {
     lessons: [fiveStages, passOn, waitLoad, jumpCost],
     task: fasterLoop,
     practice: twoPerRound,
+  }, {
+    number: 12,
+    folder: 'guessing',
+    title: 'Guessing the next instruction',
+    summary: 'Predict when a processor guesses a branch correctly, and what a wrong guess costs.',
+    lead: 'A processor guesses where each branch goes before it knows. Here you count how often a model processor guesses wrong, and change programs so that it is wrong less often.',
+    lessons: [guessBack, remember, dataBranch],
+    task: countWithoutGuessing,
+    practice: notZero,
   }],
 };
 

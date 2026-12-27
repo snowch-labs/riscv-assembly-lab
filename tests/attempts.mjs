@@ -1819,6 +1819,77 @@ export const ATTEMPTS = {
       [[['    la t0, list\n    li t1, 4\n    li t2, 0\nloop:\n    ld t3, 0(t0)\n    add t2, t2, t3\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n', '    li t2, 22\n']], 'right for this list only'],
     ],
   },
+  'guessing/guess-back': {
+    example: {regs: {t0: 0, t1: 20}, status: 0, model: {instructions: 32, cycles: 38, wrongGuesses: 1, lost: 2}},
+    tries: [{change: [['li t0, 10', 'li t0, 3']], regs: {t1: 6}, status: 0, model: {wrongGuesses: 1}}],
+    fault: {regs: {t1: 60}, status: 0, hint: 'The inner branch is guessed wrong each time'},
+    right: [
+      [['li t0, 6', 'li t0, 2'], ['li t3, 2', 'li t3, 6']],
+      [['li t0, 6', 'li t0, 1'], ['li t3, 2', 'li t3, 12']],
+      [['outer:\n    li t3, 2\n', '    li t3, 12\n'], ['    addi t0, t0, -1\n    bne t0, x0, outer\n', '']],
+    ],
+    wrong: [
+      [[['li t0, 6', 'li t0, 3'], ['li t3, 2', 'li t3, 4']], 'The inner branch is guessed wrong each time', 'Let the inner loop run more rounds'],
+      [[['li t3, 2', 'li t3, 6']], 'Multiply the rounds'],
+      [[['li t0, 6', 'li t0, 2']], 'Multiply the rounds'],
+      [[['li t0, 6', 'li t0, 2'], ['li t3, 2', 'li t3, 6'], ['    add t1, t1, t2\n', '    addi t1, t1, 5\n']], 'did not follow'],
+    ],
+  },
+  'guessing/remember': {
+    example: {regs: {t0: 0, t1: 12, t2: 0}, status: 0, model: {instructions: 47, cycles: 59, wrongGuesses: 4, lost: 8}},
+    tries: [{change: [['li t2, 4', 'li t2, 1']], regs: {t1: 3}, status: 0, model: {wrongGuesses: 2}}],
+    fault: {regs: {t1: 44}, status: 0, hint: 'jumps in one round and not in the next'},
+    right: [
+      [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n    andi t3, t0, 1\n    beq t3, x0, skip\n    add t1, t1, t4\nskip:\n', '    add t1, t1, t2\n    add t1, t1, t2\n    add t1, t1, t4\n']],
+      [['    beq t3, x0, skip\n    add t1, t1, t4\nskip:\n', '    mul t3, t3, t4\n    add t1, t1, t3\n']],
+      [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n    andi t3, t0, 1\n    beq t3, x0, skip\n', '    add t1, t1, t2\n    add t1, t1, t2\n    beq t4, x0, skip\n']],
+    ],
+    wrong: [
+      [[['andi t3, t0, 1', 'andi t3, t0, 2']], 'jumps in one round and not in the next', 'Let each round do exactly that'],
+      [[['li t0, 8', 'li t0, 4']], 'Count how often your loop adds'],
+      [[['    beq t3, x0, skip\n', '']], 'Count how often your loop adds'],
+      [[['    add t1, t1, t2\n', '    addi t1, t1, 5\n']], 'did not follow'],
+    ],
+  },
+  'guessing/data-branch': {
+    example: {regs: {t0: 0, t1: 0, t2: 4}, status: 0, model: {wrongGuesses: 7, lost: 14}},
+    tries: [{change: [['0xa5', '0x0f']], regs: {t2: 4}, status: 0, model: {wrongGuesses: 4}}],
+    fault: {regs: {t4: 3}, status: 0, hint: 'is guessed wrong again and again'},
+    right: [
+      [['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t0\n']],
+      [['    andi t0, t0, 1\n    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    andi t0, t0, 1\n    add t4, t0, t4\n']],
+    ],
+    wrong: [
+      [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    bne t0, x0, odd\n    j skip\nodd:\n    addi t4, t4, 1\nskip:\n']], 'is guessed wrong again and again', 'Add `t0` to the count'],
+      [[['    beq t0, x0, skip\n', '']], 'every number was counted'],
+      [[['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '    add t4, t4, t6\n']], 'What does the count need'],
+      [[['    li t4, 0\n', '    li t4, 3\n'], ['    beq t0, x0, skip\n    addi t4, t4, 1\nskip:\n', '']], 'right for this list only'],
+    ],
+  },
+  'guessing/task': {
+    fault: {regs: {t2: 4}, status: 0, hint: 'a branch inside the loop is still guessed wrong'},
+    right: [
+      [['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n']],
+      [['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t5, t4, t3\n    add t2, t2, t5\n']],
+    ],
+    wrong: [
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    blt t4, t3, big\n    j small\nbig:\n    addi t2, t2, 1\nsmall:\n']], 'a branch inside the loop is still guessed wrong', 'Let an `slt` put 1 or 0'],
+      [[['    bge t4, t3, small\n', '']], 'every number was counted'],
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t3, t4\n    add t2, t2, t3\n']], 'Which register should come second', 'So the limit in `t4` comes second'],
+      [[['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n'], ['    ld t3, 0(t0)\n', '    ld t3, 0(t0)\n    li t4, 5\n']], 'Compare each number with `t4` itself'],
+      [[['    li t2, 0\nloop:\n    ld t3, 0(t0)\n    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop\n', '    li t2, 4\n']], 'right for this list only'],
+    ],
+  },
+  'guessing/not-zero': {
+    fault: {regs: {t2: 4}, status: 0, hint: 'still guessed wrong'},
+    right: [
+      [['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']],
+    ],
+    wrong: [
+      [[['    beq t3, x0, skip\n', '']], 'every number was counted'],
+      [[['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, t3, x0\n    add t2, t2, t3\n']], 'Which register can stand second', 'So `x0` stands second'],
+    ],
+  },
   'pipelines/more-practice': {
     fault: {regs: {t2: 31}, status: 0, hint: 'the branch jumps back twice'},
     right: [
