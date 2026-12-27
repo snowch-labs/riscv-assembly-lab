@@ -26,6 +26,8 @@ export default {
   // This lesson teaches the last lines, so Step goes through them too.
   ending: true,
   action: 'run',
+  // Run shows all that the question needs. Step stands in step 3 or nowhere.
+  noStep: true,
   output: true,
   registers: ['t2', 'a0', 'a7'],
   status: true,

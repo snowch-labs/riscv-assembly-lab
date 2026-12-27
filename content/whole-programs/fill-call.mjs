@@ -24,6 +24,8 @@ square:
     ret
 `,
   action: 'run',
+  // Run shows all that the question needs. Step stands in step 3 or nowhere.
+  noStep: true,
   registers: ['a0', 't1'],
   instructions: 'distance',
   inspect: 'relocations',

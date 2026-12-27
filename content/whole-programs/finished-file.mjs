@@ -24,6 +24,8 @@ total:
     .dword 0
 `,
   action: 'run',
+  // Run shows all that the question needs. Step stands in step 3 or nowhere.
+  noStep: true,
   registers: ['t0', 't1', 't2'],
   status: true,
   inspect: 'segments',

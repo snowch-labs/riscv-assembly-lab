@@ -23,6 +23,8 @@ _start:
 
 ${ENDING}`,
   action: 'run',
+  // Run shows all that the question needs. Step stands in step 3 or nowhere.
+  noStep: true,
   model: true,
   registers: ['t0', 't2', 't4'],
   question: {
