@@ -34,7 +34,7 @@ export function sentences({instructions: count, cycles, waits, jumps, lost, wron
 // What is recorded and what is modelled, for the panel and a test.
 export const notes = (ending, rule = 'never') => [...rule === 'never'
   ? ['Recorded: the instructions in black, which ran in this order.', 'Modelled: the cycles, and the grey rows after a jump. They come from a model of a simple processor, not from the machine that ran the program.']
-  : ['Recorded: the branches, and where each one went every time it ran.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.'],
+  : ['Recorded: the branches, and where each one went every time it ran.', 'Modelled: the guesses and the cycles. They come from a model of a simple processor, not from the machine that ran the program.', 'Real processors remember more, such as the pattern of the last branches, so they guess some branches better than this model.'],
   ...ending ? ['The last three lines, which end the program, are not counted.'] : []].join(' ');
 
 function make(name, className = '', text = '') {
@@ -46,13 +46,13 @@ function make(name, className = '', text = '') {
 
 // `found` is {model, cut} from model.mjs, and `code` the runtime's list of the program's instructions.
 export function drawModel(part, {model, cut, ending}, code) {
-  const title = make('h3', '', 'On the model processor'), words = new Map(instructions(code).map(({address, text}) => [address, text]));
+  const title = make('h3', '', 'On the model processor'), listed = instructions(code), words = new Map(listed.map(({address, text}) => [address, text])), lines = new Map(listed.map(({address, line}) => [address, line]));
   title.id = 'model-title';
   const note = make('p', 'small', notes(ending, model.rule));
   const sum = make('p', 'model-sum');
   sum.append(make('strong', '', sentences(model, cut)[0]), ' ', sentences(model, cut).slice(1).join(' '));
   const parts = [title, note, ...RULES[model.rule] ? [make('p', 'model-rule', RULES[model.rule])] : [], sum];
-  if (RULES[model.rule]) parts.push(...guesses(model, words, title.id));
+  if (RULES[model.rule]) parts.push(...guesses(model, words, title.id, lines));
   else if (model.rows.length && model.rows.length <= ROWS) {
     const table = make('table'), box = make('div', 'rounds-box'), head = make('tr');
     table.setAttribute('aria-labelledby', title.id);
@@ -81,7 +81,7 @@ export function drawModel(part, {model, cut, ending}, code) {
 
 // A row for each branch, in the order of the program, its count of wrong guesses next to its name, so that a phone shows it
 // without a scroll, and a column for each time it ran: J when it jumped, N when it did not. A wrong guess has a box round it.
-function guesses({branches}, words, labelledBy) {
+function guesses({branches}, words, labelledBy, lines) {
   if (!branches.length) return [make('p', 'small', 'No branch ran, so the model guessed nothing.')];
   const each = new Map();
   for (const branch of branches) each.set(branch.address, [...each.get(branch.address) ?? [], branch]);
@@ -91,7 +91,10 @@ function guesses({branches}, words, labelledBy) {
   head.append(cell('th', 'Branch'), cell('th', 'Wrong'), ...Array.from({length: most}, (_, i) => cell('th', String(i + 1))));
   table.append(head);
   for (const address of order) {
-    const runs = each.get(address), line = make('tr'), name = make('th', '', words.get(address) ?? '\u2013');
+    // The lessons name a branch by its line, so the row says it too.
+    const runs = each.get(address), line = make('tr'), name = make('th'), at = lines.get(address);
+    if (at) name.append(make('span', 'model-line', `Line ${at}`), ' ');
+    name.append(words.get(address) ?? '\u2013');
     name.scope = 'row';
     line.append(name, make('td', '', String(runs.filter(run => run.guess !== run.jumped).length)), ...Array.from({length: most}, (_, i) => {
       const run = runs[i];
