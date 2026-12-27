@@ -76,7 +76,9 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
     // The check stops for any page that lacks a part of it, also for one with no Run button.
     for (const name of ['first-programs/stepping', 'first-programs/task', 'first-programs/more-practice', 'first-programs/on-linux', 'playground']) {
       const file = path.join(site, name, 'index.html'), whole = fs.readFileSync(file, 'utf8');
-      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', '<a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a>']) {
+      // The link may carry more classes than source-link, as the link in a step row does.
+      const link = whole.match(/<a class="source-link[^"]*" href="#source-and-licences" data-source-link>Source and licences<\/a>/)?.[0] ?? '<a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a>';
+      for (const part of [trial.block, 'Use trusted code only. ', 'Keep secrets out of the guest', link]) {
         if (part.startsWith('<a ') && !/ data-run[ >]/.test(whole)) continue;
         assert.equal(whole.split(part).length, 2, `${name}: ${part.slice(0, 40)}`);
         fs.writeFileSync(file, whole.replace(part, ''));
@@ -84,7 +86,7 @@ test('with a release pinned, the pages pass the runtime release contract', {skip
       }
       if (/ data-run[ >]/.test(whole)) {
         // Without the link no other name, tag or place of Run gets the page past the check.
-        const bare = whole.replace('<a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a>', '');
+        const bare = whole.replace(link, '');
         for (const run of [/( data-run[^>]*>)[^<]+/, / data-run(?=[ >])/, /<button([^>]* data-run[^>]*>[^<]*)<\/button>/]) {
           const changed = bare.replace(run, (all, one) => all.startsWith('<') ? `<a href="#"${one}</a>` : one ? one + 'Try it' : ' data-run hidden');
           assert.notEqual(changed, bare);
