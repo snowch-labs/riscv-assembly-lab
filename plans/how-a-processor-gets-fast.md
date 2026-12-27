@@ -134,7 +134,8 @@ and no lesson uses it.
 
 **The counter.** 2 bits for each branch, from 0 to 3. A jump counts up and no jump counts down. From 2 up it
 guesses "jumps". A branch that has not run yet starts at 2 if it goes back and 1 if it goes forward
-(decision 3). A `jalr` is always guessed "does not jump", because its address is not in its number.
+(decision 3). So one wrong guess changes the guess of a new branch, but not of a branch that has gone the
+same way twice. A `jalr` is always guessed "does not jump", because its address is not in its number.
 
 **The rules apply to every branch and to `j`.** A guess that "jumps" and is wrong throws away the two
 instructions at the label, not the two after the branch. `tests/model.test.mjs` checks every number above
@@ -147,7 +148,8 @@ than 21 lines. The list of odd numbers moved to its program to fix.
 
 **The Model panel in Chapter 12.** In place of the grid of cycles it shows the rule in one sentence, the
 sums, and a table: a row for each branch, a column for each time it ran, J or N in each cell, and a box
-round each wrong guess (with hidden words for screen readers), and the count of wrong guesses at the end.
+round each wrong guess (with hidden words for screen readers). The count of wrong guesses stands next to the
+branch's name, so that a phone shows it without a scroll.
 
 **The check.** `expect.model` can name `wrongGuesses`, such as `{wrongGuesses: {atMost: 1}}`.
 

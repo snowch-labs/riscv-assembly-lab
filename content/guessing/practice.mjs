@@ -53,6 +53,6 @@ ${ENDING}`,
     general: 'An `sltu` with `x0` second gives 1 for every number but 0. Add that to the count, in place of the branch and the `addi` after it.',
     solution: {change: [['    beq t3, x0, skip\n    addi t2, t2, 1\nskip:\n', '    sltu t3, x0, t3\n    add t2, t2, t3\n']],
       why: 'The `sltu` gives 1 for every number above 0, so adding its answer counts the numbers that are not 0 with no branch.'},
-    pass: 'The count is right, and only the end of the loop is guessed wrong on the model processor. The page also tried other numbers and another length.',
+    pass: 'The count is right, and at most 1 guess is wrong on the model processor. The page also tried other numbers and another length.',
   },
 };

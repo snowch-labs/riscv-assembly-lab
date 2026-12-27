@@ -255,3 +255,20 @@ test('lesson 12.3: the bits of 0xa5, and of 0x0f', () => {
   // "Backwards" guesses that a branch forward does not jump: wrong once for each 1.
   assert.equal(low(0xa5).filter(Boolean).length, 4);
 });
+
+test('lesson 12.3, the program to fix: 6 wrong guesses, and 1 without the branch', () => {
+  const nums = [4, 11, 6, 13, 9, 2];
+  const odd = ['li t5, 0', 'li t6, 6', 'li t4, 0', 'loop:', 'ld t0, 0(t5)', 'andi t0, t0, 1', 'beq t0, x0, skip', 'addi t4, t4, 1', 'skip:', 'addi t5, t5, 8', 'addi t6, t6, -1', 'bne t6, x0, loop'];
+  const added = odd.filter(line => !['beq t0, x0, skip', 'skip:'].includes(line)).map(line => line === 'addi t4, t4, 1' ? 'add t4, t4, t0' : line);
+  assert.equal(interpret(odd, nums).regs.t4, 3);
+  assert.equal(interpret(added, nums).regs.t4, 3);
+  assert.equal(guessed(odd, 'counter', nums).wrongGuesses, 6);
+  assert.equal(guessed(added, 'counter', nums).wrongGuesses, 1);
+});
+
+test('every page of the model names a rule that the model has', async () => {
+  const {COURSE} = await import('../content/course.mjs');
+  const pages = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second]).filter(page => page?.model);
+  assert.ok(pages.length >= 11);
+  for (const page of pages) assert.ok(page.model === true || GUESSES[page.model.guess], page.id);
+});

@@ -59,6 +59,6 @@ ${ENDING}`,
     general: 'A number is above the limit when the limit is less than the number. An `slt` gives 1 for that and 0 if not, and the loop can add it to the count with no branch.',
     solution: {change: [['    bge t4, t3, small\n    addi t2, t2, 1\nsmall:\n', '    slt t3, t4, t3\n    add t2, t2, t3\n']],
       why: 'The `slt` gives 1 for a number above the limit and 0 for the others, so adding its answer counts with no branch.'},
-    pass: 'The count is right, and only the end of the loop is guessed wrong on the model processor. The page also tried other numbers, another limit and another length.',
+    pass: 'The count is right, and at most 1 guess is wrong on the model processor. The page also tried other numbers, another limit and another length.',
   },
 };

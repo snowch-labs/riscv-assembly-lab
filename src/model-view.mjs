@@ -15,7 +15,7 @@ export const COLUMNS = 40;
 export const RULES = {
   backwards: 'The model guesses that a branch back to an earlier line jumps, and that a branch forward does not.',
   last: 'The model guesses that each branch does what it did the last time.',
-  counter: 'The model keeps a count for each branch, and changes its guess only after two wrong guesses in a row.',
+  counter: 'The model keeps a count from 0 to 3 for each branch. A jump counts up and no jump counts down, and from 2 up the model guesses that the branch jumps.',
 };
 
 // The sentences above the grid, also for a test.
@@ -79,8 +79,8 @@ export function drawModel(part, {model, cut, ending}, code) {
   part.hidden = false;
 }
 
-// A row for each branch, in the order of the program, and a column for each time it ran: J when it jumped, N
-// when it did not. A wrong guess has a box round it. The last column counts the wrong guesses.
+// A row for each branch, in the order of the program, its count of wrong guesses next to its name, so that a phone shows it
+// without a scroll, and a column for each time it ran: J when it jumped, N when it did not. A wrong guess has a box round it.
 function guesses({branches}, words, labelledBy) {
   if (!branches.length) return [make('p', 'small', 'No branch ran, so the model guessed nothing.')];
   const each = new Map();
@@ -88,18 +88,18 @@ function guesses({branches}, words, labelledBy) {
   const order = [...each.keys()].sort((a, b) => a - b), most = Math.min(COLUMNS, Math.max(...[...each.values()].map(list => list.length)));
   const table = make('table'), box = make('div', 'rounds-box'), head = make('tr'), cell = (name, text) => { const node = make(name, '', text); if (name === 'th') node.scope = 'col'; return node; };
   table.setAttribute('aria-labelledby', labelledBy);
-  head.append(cell('th', 'Branch'), ...Array.from({length: most}, (_, i) => cell('th', String(i + 1))), cell('th', 'Wrong'));
+  head.append(cell('th', 'Branch'), cell('th', 'Wrong'), ...Array.from({length: most}, (_, i) => cell('th', String(i + 1))));
   table.append(head);
   for (const address of order) {
     const runs = each.get(address), line = make('tr'), name = make('th', '', words.get(address) ?? '\u2013');
     name.scope = 'row';
-    line.append(name, ...Array.from({length: most}, (_, i) => {
+    line.append(name, make('td', '', String(runs.filter(run => run.guess !== run.jumped).length)), ...Array.from({length: most}, (_, i) => {
       const run = runs[i];
       if (!run) return make('td');
       const wrong = run.guess !== run.jumped, node = make('td', wrong ? 'is-wrong' : '', run.jumped ? 'J' : 'N');
       if (wrong) node.append(make('span', 'visually-hidden', ', wrong guess'));
       return node;
-    }), make('td', 'model-count', String(runs.filter(run => run.guess !== run.jumped).length)));
+    }));
     table.append(line);
   }
   box.append(table);

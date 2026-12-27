@@ -86,6 +86,6 @@ ${ENDING}`,
     general: 'The model is wrong once each time a loop ends, and the inner loop ends 6 times. Let the inner loop run more rounds, and the outer loop fewer.',
     solution: {change: [['li t0, 6', 'li t0, 2'], ['li t3, 2', 'li t3, 6']],
       why: 'The inner loop now ends only twice, so its branch is guessed wrong twice, and the outer branch once.'},
-    pass: 'Only 3 guesses are wrong now on the model processor, and not 7. The page also put another number in `t2` and the sum followed.',
+    pass: 'At most 3 guesses are wrong now on the model processor, and not 7. The page also put another number in `t2` and the sum followed.',
   },
 };

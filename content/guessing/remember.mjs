@@ -7,7 +7,7 @@ export default {
   objective: 'Say how often a branch is guessed wrong when the processor counts what the branch did before.',
   intro: [
     'This model processor keeps a count from 0 to 3 for each branch. Each jump counts up and each time the branch does not jump counts down, but never past 0 or 3. At 2 or more it guesses that the branch jumps.',
-    'So one wrong guess does not change the guess, and two wrong guesses in a row do. A branch that has not run yet starts at 2 if it goes back, and at 1 if it goes forward.',
+    'So once a branch has gone the same way twice, one wrong guess does not change the guess. A branch that has not run yet starts at 2 if it goes back, and at 1 if it goes forward.',
   ],
   program: asm`
 .text
@@ -31,7 +31,7 @@ ${ENDING}`,
   question: {
     line: 11,
     until: 'end',
-    text: 'The inner loop runs 4 rounds, and the outer loop runs it 3 times. How often is the branch on line 11 guessed wrong?',
+    text: 'The inner loop runs 4 rounds, and the outer loop runs it 3 times. How often does the model processor guess the branch on line 11 wrong?',
     choices: [
       {value: 'A', label: '5 times',
         mistake: 'One wrong guess changes the guess',
@@ -54,7 +54,7 @@ ${ENDING}`,
     'The branch on line 13 ends the outer loop. It was wrong once, at its end.',
   ],
   tries: ['Change the 4 on line 7 to 1, so that the inner branch never jumps. How often is it guessed wrong now? Decide first, then run the program.'],
-  takeaway: 'A count for each branch changes its guess only after two wrong guesses in a row. So the end of a loop does not make the processor forget the loop.',
+  takeaway: 'Once a branch has gone the same way twice, a count for each branch does not change its guess after one wrong guess. So the end of a loop does not make the processor forget the loop.',
   fix: {
     goal: ['This loop runs 8 rounds. It adds `t2` to `t1` in every round. In every other round, it adds `t4` as well. The branch that decides jumps in one round and not in the next, and on the model processor 9 guesses are wrong.', {list: [
       'The sum in `t1` should still be right',
@@ -88,12 +88,12 @@ ${ENDING}`,
       {phase: 'endless', text: 'The program does not end. Does `t0` still go down to 0, one step in each round?'},
       {phase: 'registers', text: 'The loop should add `t2` to the sum 8 times, and `t4` 4 times. Count how often your loop adds each register.'},
       {phase: 'again', text: 'The sum is right for these numbers only. The page put other numbers in the registers `t2` and `t4` and your sum did not follow. Let the loop add the registers.'},
-      {phase: 'model', text: 'Look at the table. The branch after the `andi` jumps in one round and not in the next, so the count is wrong every time. What if one round did the work of two?',
+      {phase: 'model', text: 'Look at the table. The branch after the `andi` is guessed wrong again and again. What if one round did the work of two, so that no branch has to choose?',
         more: 'In two rounds the loop adds `t2` twice and `t4` once. Let each round do exactly that, and let the loop run half as many rounds. Then no branch has to choose.'},
     ],
-    general: 'The branch after the `andi` changes its way in every round, so the count guesses wrong every time. Let each round do the work of two rounds, and the branch is not needed.',
+    general: 'The branch after the `andi` changes its way in every round, so the count guesses it wrong again and again. Let each round do the work of two rounds, and the branch is not needed.',
     solution: {change: [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n    andi t3, t0, 1\n    beq t3, x0, skip\n    add t1, t1, t4\nskip:\n', '    add t1, t1, t2\n    add t1, t1, t2\n    add t1, t1, t4\n']],
       why: 'Each of 4 rounds adds `t2` twice and `t4` once, so no branch has to choose, and only the end of the loop is guessed wrong.'},
-    pass: 'Only the end of the loop is guessed wrong now on the model processor. The page also put other numbers in `t2` and `t4` and the sum followed.',
+    pass: 'At most 1 guess is wrong now on the model processor, and not 9. The page also put other numbers in `t2` and `t4` and the sum followed.',
   },
 };

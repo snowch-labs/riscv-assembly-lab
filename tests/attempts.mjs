@@ -1838,14 +1838,14 @@ export const ATTEMPTS = {
   'guessing/remember': {
     example: {regs: {t0: 0, t1: 12, t2: 0}, status: 0, model: {instructions: 47, cycles: 59, wrongGuesses: 4, lost: 8}},
     tries: [{change: [['li t2, 4', 'li t2, 1']], regs: {t1: 3}, status: 0, model: {wrongGuesses: 2}}],
-    fault: {regs: {t1: 44}, status: 0, hint: 'jumps in one round and not in the next'},
+    fault: {regs: {t1: 44}, status: 0, hint: 'is guessed wrong again and again. What if one round'},
     right: [
       [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n    andi t3, t0, 1\n    beq t3, x0, skip\n    add t1, t1, t4\nskip:\n', '    add t1, t1, t2\n    add t1, t1, t2\n    add t1, t1, t4\n']],
       [['    beq t3, x0, skip\n    add t1, t1, t4\nskip:\n', '    mul t3, t3, t4\n    add t1, t1, t3\n']],
       [['li t0, 8', 'li t0, 4'], ['    add t1, t1, t2\n    andi t3, t0, 1\n    beq t3, x0, skip\n', '    add t1, t1, t2\n    add t1, t1, t2\n    beq t4, x0, skip\n']],
     ],
     wrong: [
-      [[['andi t3, t0, 1', 'andi t3, t0, 2']], 'jumps in one round and not in the next', 'Let each round do exactly that'],
+      [[['andi t3, t0, 1', 'andi t3, t0, 2']], 'is guessed wrong again and again. What if one round', 'Let each round do exactly that'],
       [[['li t0, 8', 'li t0, 4']], 'Count how often your loop adds'],
       [[['    beq t3, x0, skip\n', '']], 'Count how often your loop adds'],
       [[['    add t1, t1, t2\n', '    addi t1, t1, 5\n']], 'did not follow'],

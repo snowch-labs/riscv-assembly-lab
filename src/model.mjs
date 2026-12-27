@@ -53,7 +53,8 @@ export const GUESSES = {
     return {guess: (what, address) => what.by !== null && (done.get(address) ?? back(what)), learn(what, address, jumped) { done.set(address, jumped); }};
   },
   // A counter of 2 bits for each branch, from 0 to 3. From 2 up it guesses "jumps". Each jump counts up,
-  // each time it does not jump counts down, so the guess changes only after two wrong guesses in a row.
+  // each time it does not jump counts down. Once a branch has gone the same way twice, one wrong guess does not
+  // change the guess.
   // A branch that has not run yet starts next to the middle, on the side that the rule "backwards" gives.
   counter: () => {
     const counts = new Map(), count = (what, address) => counts.get(address) ?? (back(what) ? 2 : 1);
