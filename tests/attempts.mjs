@@ -2388,7 +2388,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['e64', 'e32']], 'so each number has 4 bytes now', 'Each number needs 2 bytes'],
       [[['e64', 'e8']], 'all that `a0` asks for'],
-      [[['e64', 'e16'], ['li a0, 12', 'li a0, 8']], 'with 3 in `a0` it should hold 3'],
+      [[['e64', 'e16'], ['li a0, 12', 'li a0, 8']], 'Put the 12 back'],
       [[['    vsetvli t0, a0, e64', '    li t0, 8']], 'with 3 in `a0` it should hold 3'],
       [[['li a0, 12', 'li a0, 13']], 'still asks for numbers of 8 bytes', 'Each number needs 2 bytes'],
       [[['li a0, 12', 'li a0, 13'], ['e64', 'e16']], 'Put the 12 back'],
