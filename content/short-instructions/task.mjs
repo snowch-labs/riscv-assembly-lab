@@ -34,7 +34,7 @@ count:
 
 ${ENDING}`,
     // The small processor has no Zbb, but the processor of the page has it since runtime-riscv rc.5.
-    without: {source: String.raw`^\s*(?:\w+:\s*)?(?:(?:cpop|cpopw|clz|clzw|ctz|ctzw)\b(?!\s*:)|\.insn\b)|\.text\b(?:(?!\.data\b|\.section\b)[\s\S])*^\s*(?:\w+:\s*)?\.(?:word|4byte|long|half|2byte|short|byte)\b`, text: 'The small processor has no Zbb, so the program cannot use `cpop` or another instruction of that group. Nor can it hide one in a number. Keep the loop, and make it smaller.'},
+    without: {source: String.raw`^\s*(?:\w+:\s*)?(?:(?:cpop|cpopw|clz|clzw|ctz|ctzw)\b(?!\s*:)|\.insn\b)|\.text\b(?:(?!\.data\b|\.section\b)[\s\S])*^\s*(?:\w+:\s*)?\.(?:word|4byte|long|half|2byte|short|byte|dword|8byte|quad|ascii|asciz|string)\b`, text: 'The small processor has no Zbb, so the program cannot use `cpop` or another instruction of that group. Nor can it hide one in a number. Keep the loop, and make it smaller.'},
     expect: {t1: 5, size: {atMost: 34}},
     again: [
       {name: 'eight', set: {number: [255]}, expect: {t1: 8}},

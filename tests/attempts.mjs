@@ -2146,6 +2146,7 @@ export const ATTEMPTS = {
       [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .insn 0x60229313']], 'Nor can it hide one in a number'],
       [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .word 0x60229313']], 'Nor can it hide one in a number'],
       [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .half 0x9313, 0x6022']], 'Nor can it hide one in a number'],
+      [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .dword 0x0000001360229313']], 'Nor can it hide one in a number'],
       [[['ld t0, 0(a0)', 'ld t0, 0(t1)']], 'Does the `ld` still load'],
     ],
   },
