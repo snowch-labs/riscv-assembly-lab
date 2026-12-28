@@ -427,7 +427,8 @@ const layout = () => {
         await is(page, 'run', unit.stepIn ? 'Next: see how it happened' : 'Next: what happened');
         await rest(page);
         // Where the registers, a table and the result fill a phone, the whole result is in view and Next comes right after it.
-        const full = width < 768 && await page.evaluate(() => { const at = name => document.querySelector(name).getBoundingClientRect(); return at('.lesson-run .controls').top <= 9 && at('[data-step=run] [data-next=why]').top - at('[data-guess-feedback]').bottom < 90; });
+        // On a wide screen what the run shows stands in step 2, so there its card is what starts the screen.
+        const full = await page.evaluate(wide => { const at = name => document.querySelector(name).getBoundingClientRect(); return at(wide ? '[data-step=run] .step-results' : '.lesson-run .controls').top <= 9 && at('[data-step=run] [data-next=why]').top - at('[data-guess-feedback]').bottom < 90; }, width >= 768);
         assert.ok(full || await inView(page, '[data-step=run] [data-next=why]'), 'Next is in view after the run');
         assert.equal(await page.locator('[data-announce]').textContent(), await page.locator('[data-guess-feedback]').textContent());
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(wrong.head)));
@@ -556,7 +557,7 @@ const layout = () => {
           const moved = Math.abs(!selector || gone ? title : button);
           found.push({where: `${unit.key}: ${what}`, what, title: Math.round(title), button: selector && !gone ? Math.round(button) : null, scrolled: Math.round(scrolled), moved});
         };
-        const button = unit.noStep ? '[data-run]' : '[data-step-button]', ended = async () => /ended|ran past|stopped|broke off|system/.test(await page.locator('.lesson-run').innerText()) && !/Next is line/.test(await text(page, 'status'));
+        const button = unit.noStep ? '[data-run]' : '[data-step-button]', ended = async () => /ended|ran past|stopped|broke off|system/.test(await page.locator('.run-results').innerText()) && !/Next is line/.test(await text(page, 'status'));
         await go(`${unit.key}/`); await other.goto(`${live}${unit.key}/`); await other.waitForSelector('article[data-ready]');
         // Step 1, a guess and another guess.
         for (const {value} of unit.question.choices.slice(0, 2)) await stays('a guess', `.lesson-choice:has([value="${value}"])`);
@@ -715,8 +716,8 @@ const layout = () => {
       await write(page, given.program.replace('    # End', 'again:\n    j again\n    # End'));
       await page.click('[data-run]'); await page.waitForSelector('[data-stop]:visible');
       await page.click('[data-stop]'); await settled(page);
-      assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program/);
-      assert.ok(!(await page.locator('.lesson-run').innerText()).includes('Look at'), 'a stop is not a fault to look for');
+      assert.match(await page.locator('.run-results').innerText(), /You stopped the program/);
+      assert.ok(!(await page.locator('.run-results').innerText()).includes('Look at'), 'a stop is not a fault to look for');
       await openStep(page, 'why');
       assert.equal((await results(page))[1], 'Did not finish');
       await openStep(page, 'run');
@@ -1437,14 +1438,14 @@ const layout = () => {
       await page.waitForFunction(() => /Getting ready|Running/.test(document.querySelector('[data-status]').textContent));
       await page.locator('[data-stop]').click({timeout: 60000});
       await settled(page);
-      assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program\./);
+      assert.match(await page.locator('.run-results').innerText(), /You stopped the program\./);
       // Stop at the very start of a run, when the program may not be there yet.
       for (let i = 0; i < 12; i++) {
         await page.click('[data-run]');
         await page.waitForTimeout(i * 5);
         await page.evaluate(() => document.querySelector('[data-stop]').click());
         await settled(page);
-        assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program\./, `stop ${i}`);
+        assert.match(await page.locator('.run-results').innerText(), /You stopped the program\./, `stop ${i}`);
       }
       await context.close();
     });
@@ -1708,7 +1709,7 @@ const layout = () => {
       await page.waitForFunction(() => window.running && !document.querySelector('[data-stop]').hidden);
       await page.click('[data-stop]');
       await settled(page);
-      assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program\./);
+      assert.match(await page.locator('.run-results').innerText(), /You stopped the program\./);
       assert.equal(await page.evaluate(() => window.lost), 2);
       await context.close();
     });
@@ -1734,7 +1735,7 @@ const layout = () => {
       await go('first-programs/stepping/');
       await openStep(page, 'run');
       const sent = () => page.evaluate(() => window.sent.splice(0).filter(name => name === 'build' || name === 'run' || name === 'step'));
-      const stopped = async () => { await settled(page); assert.match(await page.locator('.lesson-run').innerText(), /You stopped the program\./); };
+      const stopped = async () => { await settled(page); assert.match(await page.locator('.run-results').innerText(), /You stopped the program\./); };
       // Run in step 2 answers the question. Then Step stands in step 3.
       await press(page, 'run'); await rest(page);
       for (const button of ['[data-run]', '[data-step-button]']) {
@@ -1755,7 +1756,7 @@ const layout = () => {
       await openStep(page, 'run');
       await page.click('[data-run]'); await settled(page);
       assert.deepEqual(await sent(), ['run']);
-      assert.doesNotMatch(await page.locator('.lesson-run').innerText(), /You stopped the program\./);
+      assert.doesNotMatch(await page.locator('.run-results').innerText(), /You stopped the program\./);
       await context.close();
     });
     await check('the last page of each chapter asks what was unclear, and for a star once every part is done', async () => {
