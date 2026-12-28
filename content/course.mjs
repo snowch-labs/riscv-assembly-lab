@@ -107,6 +107,11 @@ import remember from './guessing/remember.mjs';
 import dataBranch from './guessing/data-branch.mjs';
 import countWithoutGuessing from './guessing/task.mjs';
 import notZero from './guessing/practice.mjs';
+import zeroRegister from './first-programs/zero-register.mjs';
+import shiftPlaces from './numbers/shift-places.mjs';
+import signedUnsigned from './decisions/signed-unsigned.mjs';
+import loopInLoop from './lists/loop-in-loop.mjs';
+import halfWords from './text/half-words.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -131,6 +136,7 @@ const course = {
     lessons: [first, stepping, add, total, large, start, end],
     task,
     practice,
+    second: zeroRegister,
     extra: linux,
   }, {
     number: 2,
@@ -141,6 +147,7 @@ const course = {
     lessons: [hexadecimal, negative, wrap, carry, words, testBit, flipBit, shift, compare, overflow],
     task: anyBit,
     practice: day,
+    second: shiftPlaces,
   }, {
     number: 3,
     folder: 'decisions',
@@ -150,6 +157,7 @@ const course = {
     lessons: [branch, loop, jump, multiply, divide],
     task: digits,
     practice: card,
+    second: signedUnsigned,
   }, {
     number: 4,
     folder: 'lists',
@@ -159,6 +167,7 @@ const course = {
     lessons: [load, store, nextNumber, walk, place],
     task: largest,
     practice: reverse,
+    second: loopInLoop,
   }, {
     number: 5,
     folder: 'text',
@@ -168,6 +177,7 @@ const course = {
     lessons: [loadByte, byteOrder, parts, textEnd, changeLetter, room, pastEnd],
     task: copyText,
     practice: capitals,
+    second: halfWords,
   }, {
     number: 6,
     folder: 'instructions',

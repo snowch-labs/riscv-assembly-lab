@@ -138,7 +138,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
 | `hex` | The page also writes each register in hexadecimal |
 | `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
-| `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
+| `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `halves` shows numbers of 2 bytes, `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
 | `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
 | `model` | The page also shows the Model panel: the cycles of the instructions that ran, on the model processor of `src/model.mjs`. Only for the part "How a processor gets fast". The page steps through the program again after it ended, to record what ran. `true` is the processor of Chapter 11, which guesses that a branch does not jump, and the panel shows a grid of cycles. `{guess: 'backwards'}` or `{guess: 'counter'}` names another rule for the guess (`GUESSES` in `src/model.mjs`), and the panel shows each branch and its guesses in place of the grid. `{cache: true}` adds the cache of Chapter 13 (`CACHE`), or `{cache: {ways: 2}}` with 2 places in each set, and keeps the counter for the guess. The panel then shows the memory that the loads used, 32 bytes in a row, with a hit or a miss for each load, and the cache at the end |
 | `stepIn`, `follow` | With `stepIn: 'why'` Step stands in step 3, and `follow` says there what to watch. Every lesson has them |
@@ -174,7 +174,7 @@ so an address that was typed fails. An `expect` can also have `memory`, such as
 `memory: {coins: [45]}` for what should be at `coins` when the program ends. Each `expect` of `again`
 then has it too. The phase of a hint for wrong numbers there is `memory`, and `holds: {coins: [40]}`
 in a hint fits when these numbers are there. In all three, a list of numbers has 8 bytes for each. Write
-`{words: [8, 130]}` for numbers of 4 bytes, `{bytes: [200, 15]}` for single bytes, and a text such as `'Rain'` for its
+`{words: [8, 130]}` for numbers of 4 bytes, `{halves: [9, -4]}` for numbers of 2 bytes, `{bytes: [200, 15]}` for single bytes, and a text such as `'Rain'` for its
 letters with a 0 at the end. What stands after a shorter text does not count.
 
 ## The kinds of hint

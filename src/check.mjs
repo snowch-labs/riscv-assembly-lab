@@ -30,9 +30,9 @@ const code = source => source.split('\n').map(line => line.startsWith('#file ') 
 const copies = again => Boolean(again.register) && String(again.expect[again.register]) === String(again.to);
 
 // What a lesson says about memory, as bytes: a list of numbers has 8 bytes for each, {words: [...]} has 4,
-// {bytes: [...]} has 1, and a text has a byte for each letter and a 0 at the end.
+// {halves: [...]} has 2, {bytes: [...]} has 1, and a text has a byte for each letter and a 0 at the end.
 const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(what + '\0') : what.bytes ? new Uint8Array(what.bytes) :
-  new Uint8Array((what.words ? new Int32Array(what.words) : new BigInt64Array(what.map(BigInt))).buffer);
+  new Uint8Array((what.words ? new Int32Array(what.words) : what.halves ? new Int16Array(what.halves) : new BigInt64Array(what.map(BigInt))).buffer);
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
