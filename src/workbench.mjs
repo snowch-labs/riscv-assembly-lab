@@ -127,7 +127,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   function showVectors(state, before) {
     if (!ui.vectors) return;
     drawVectors(ui.vectors, shownVectors(), state, before);
-    if (state?.vregs !== undefined) lastVectors = state.vregs ? {vregs: state.vregs, vl: state.vl, vtype: state.vtype} : lastVectors;
+    // A state before the first vector instruction has none, and the next step compares with nothing.
+    lastVectors = state?.vregs ? {vregs: state.vregs, vl: state.vl, vtype: state.vtype} : null;
     fitRounds();
   }
   const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors].filter(Boolean);

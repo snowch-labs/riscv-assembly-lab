@@ -2,7 +2,7 @@
 
 Part 5, optional. Chapter 16, folder `vectors`. The last chapter of "More kinds of instructions".
 
-**Status.** The owner agreed on 2026-12-28 (tracker issue 115): the chapter runs on the real emulator, in runtime-riscv v0.1.0-rc.5, which adds vectors and Zbb (runtime-riscv PR #23). A model in the page was planned first; the owner chose real emulation, with a model only as a last resort. Nothing of the chapter is built yet.
+**Status.** The owner agreed on 2026-12-28 (tracker issue 115): the chapter runs on the real emulator, in runtime-riscv v0.1.0-rc.5, which adds vectors and Zbb (runtime-riscv PR #23). A model in the page was planned first; the owner chose real emulation, with a model only as a last resort. The chapter is built on `course/vectors`. "Changes while building" at the end says where it differs from this plan.
 
 **At the end of the chapter the learner can** add many numbers with one instruction, for a list of any
 length, and the same program works on a processor with longer vectors.
@@ -84,3 +84,23 @@ and `vmv.x.s` to start the sum at 0 and to read it back, explained on the page.
   `vredsum.vs`, `vmv.s.x`, `vmv.x.s`. Their examples run on the runtime, as every entry does.
 - `tests/attempts.mjs`, `tests/browser.cjs`: attempts for each page, and a browser check of the panel at
   390, 820 and 1280 px.
+
+## Changes while building
+
+Each was found by running the programs on rc.5.
+
+- **16.5, the program to fix** moves the address on by 8 bytes, as if every round did 2 numbers of 4 bytes. The
+  plan said 16 bytes, but 16 bytes are right for `e32` on this processor, so that program had no fault to see.
+  With 8 bytes the rounds overlap: some numbers are doubled twice, the last ones not at all.
+- **16.4 and 16.5 refuse a typed step** (`without`, as projects have it). With one vector length, a loop that takes
+  2 from the count, or moves on by 16 bytes, gives right results here. It would go wrong on longer vectors, which
+  the page cannot run. The words point to the register that `vsetvli` filled.
+- **16.3, the program to fix** uses `v4` to `v6`, so that the example's `vadd.vv` line does not mend it.
+- **The task uses numbers of 4 bytes** (`e32`, so 4 pairs in each round). With numbers of 8 bytes the vector loop
+  ran nearly as many instructions as a loop of one pair. Now the answer runs 34 instructions for 7 numbers, a loop
+  of one pair at least 61, and the goal allows 45. One of the other numbers is negative, so that numbers of
+  8 bytes over pairs of 4 fail honestly.
+- **Manuals** also has `vle32.v` and `vse32.v`, for 16.5 and the task. The entry `.option` is shared with Chapter 15.
+- **A fault at a vector instruction** (signal 4) gets its own words: Linux discards the vector registers at an
+  `ecall`, or the processor does not have the instruction.
+
