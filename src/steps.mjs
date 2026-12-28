@@ -86,6 +86,15 @@ export function mountSteps(lesson, {bring, moved}) {
     return line;
   };
   const slot = () => make('div', 'step-slot');
+  // Step: what a run shows: its words, the registers, the tables and Output. On a wide screen the buttons stay beside
+  // the program, and these come into the open step, under what it asks the learner to do. Then the program and
+  // a long table can both be in view.
+  const results = make('div', 'run-results'), outcome = make('div', 'step-results');
+  const machine = run.querySelector('.needs-runtime');
+  results.append(...[...machine.children].filter(node => !node.matches('.controls')));
+  machine.append(results);
+  // Step: where each step shows what a run did, on a wide screen.
+  const shown = {run: outcome.cloneNode(), why: outcome.cloneNode(), fix: outcome.cloneNode(), trying: outcome.cloneNode()};
   const fold = name => {
     const box = make('details', 'step-more');
     box.append(make('summary', '', name));
@@ -125,7 +134,7 @@ export function mountSteps(lesson, {bring, moved}) {
   if (lesson.stepIn) onward.firstChild.textContent = 'Next: see how it happened';
   // The result of the guess stands below Output, as soon as the program has run.
   const verdictLine = form.feedback.nextElementSibling;
-  row('run').body.append(again, form.feedback, verdictLine, onward, listing);
+  row('run').body.append(shown.run, again, form.feedback, verdictLine, onward, listing);
   // Step: the learner follows the line that runs next, so the code starts open.
   listing.open = lesson.follow;
   const why = row('why').body, trial = why.querySelector('.lesson-try');
@@ -135,13 +144,14 @@ export function mountSteps(lesson, {bring, moved}) {
   // Step: where the learner follows the program here, its lines, the buttons and the registers stand together.
   const following = why.querySelector('[data-follow]');
   form.explain.before(...following ? [following] : [], ...slots.why.run ? [slots.why.run] : [], slots.why.code);
+  (slots.why.run ?? slots.why.code).before(shown.why);
   const last = next('fix');
   form.explain.after(last);
   // Trying a change needs the code and Build and run, so they come along.
   const trying = {code: slot(), run: slot()};
   if (trial) {
     trial.open = false;
-    trial.append(trying.code, trying.run);
+    trial.append(trying.code, trying.run, shown.trying);
   }
   const example = fold('Show the example again');
   const source = make('pre', 'plain', lesson.code.defaultValue.trimEnd());
@@ -155,7 +165,7 @@ export function mountSteps(lesson, {bring, moved}) {
   // Below the program, Run and Output: the result comes last, where the learner looks after a run.
   const how = form.section.querySelector('.step-how'), end = make('div');
   end.append(form.fixFeedback, form.helped, form.redo.parentNode, form.donebar);
-  row('fix').body.append(example, slots.fix.code, slots.fix.run, end);
+  row('fix').body.append(example, slots.fix.code, slots.fix.run, shown.fix, end);
   const notice = make('p', 'small step-notice'), wait = make('p', 'small step-wait');
   // The fix that passed. While it is in the editor, the next lesson is the main button.
   let passed = null;
@@ -190,6 +200,11 @@ export function mountSteps(lesson, {bring, moved}) {
     put(here.code, code);
     // Where the open step has no use for it, Build and run waits in its own.
     put(here.run ?? slots.run.run, run);
+    // Step: before the guess has its answer, what a run shows stays under the buttons. So it does while a build of
+    // the other program holds the editor: Try a change is hidden then, and the status of that run must show.
+    const box = wide.matches && answered && current !== 'read' && !waiting() ? current === 'why' && trial?.open ? shown.trying : shown[current] : machine;
+    put(box, results);
+    for (const place of Object.values(shown)) place.hidden = !place.contains(results);
   }
 
   // Once the program has run, the choices say which one is the answer and which one
@@ -317,8 +332,9 @@ export function mountSteps(lesson, {bring, moved}) {
     const ended = wasBusy && !lesson.busy, came = ended && lesson.mode !== program();
     if (ended) kept.remove();
     // What the last run left goes away first. A left side that gets shorter meanwhile would slide.
-    if (ended) run.style.minHeight = '';
-    else if (!wasBusy && lesson.busy) run.style.minHeight = run.offsetHeight + 'px';
+    // Step: what a run shows may stand in a step, so it keeps its height too.
+    if (ended) run.style.minHeight = results.style.minHeight = '';
+    else if (!wasBusy && lesson.busy) [run.style.minHeight, results.style.minHeight] = [run.offsetHeight + 'px', results.offsetHeight + 'px'];
     if (!wasBusy && lesson.busy) notice.remove();
     wasBusy = lesson.busy;
     // A build that failed needs the code beside its messages.
@@ -339,24 +355,28 @@ export function mountSteps(lesson, {bring, moved}) {
   }
 
   // On a wide screen that is not tall the left side scrolls inside itself. Build
-  // and run stays in view with as much of Output as there is room for. Step 2
-  // makes that room when it opens, so little moves when the program ends.
+  // and run stays in view, with as much of Output as there is room for while Output
+  // stands there. Step 2 makes that room when it opens, so little moves when the program ends.
   function showOutput(room = false) {
     if (!wide.matches) return;
     const frame = bench.getBoundingClientRect();
     const top = run.querySelector('.controls').getBoundingClientRect().top - frame.top - 8;
-    const over = lesson.output.getBoundingClientRect().bottom - frame.bottom + 8;
+    // Step: what a run shows may stand in the open step. Then only the buttons need to be in view here.
+    const last = bench.contains(results) ? lesson.output : run.querySelector('.controls');
+    const over = last.getBoundingClientRect().bottom - frame.bottom + 8;
     bench.scrollTop += top < 0 ? top : Math.max(0, room ? top : Math.min(over, top));
   }
 
   // Step: on a phone, how a program ended can take more room than step 2 made when it opened.
+  // Step: on a wide screen, what the run showed stands in step 2 too, and its top stays in view.
   function showNext() {
-    if (wide.matches || current !== 'run' || onward.hidden) return;
+    const beside = wide.matches && shown.run.contains(results);
+    if (wide.matches && !beside || current !== 'run' || onward.hidden) return;
     const over = onward.getBoundingClientRect().bottom - height() + 8;
     if (over <= 0) return;
     // Run stays in view, unless a long table would then push the result of the guess below the screen.
     const result = form.feedback.hidden ? 0 : form.feedback.getBoundingClientRect().bottom - height() + 8;
-    glide(Math.max(Math.min(over, run.querySelector('.controls').getBoundingClientRect().top - 8), result));
+    glide(Math.max(Math.min(over, (beside ? shown.run : run.querySelector('.controls')).getBoundingClientRect().top - 8), result));
   }
 
   // Only as tall as it takes to keep the page from sliding when a step gets
@@ -472,7 +492,8 @@ export function mountSteps(lesson, {bring, moved}) {
     render();
     offerReset();
     bench.scrollTop = 0;
-    if (id === 'run' && !lesson.live) showOutput(true);
+    // Step: room for Output on the left only while Output stands there.
+    if (id === 'run' && !lesson.live) showOutput(bench.contains(results));
     if (push) history.pushState({step: id}, '', '#' + step.button.id);
     // The button that was tapped is gone. The title of the step is the next
     // thing to read, for a keyboard and for a screen reader. No phone keyboard opens.
