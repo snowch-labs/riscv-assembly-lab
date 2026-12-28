@@ -29,6 +29,7 @@ ${ENDING}`,
     expect: {t2: 2, t3: -2},
     again: [
       {name: 'other', register: 't0', from: -2, to: -7, expect: {t2: 7, t3: -7}},
+      {name: 'positive', register: 't0', from: -2, to: 5, expect: {t2: -5, t3: 4}},
       {name: 'small', register: 't1', from: -1, to: 10, expect: {t2: -20, t3: -1}},
     ],
     hints: [

@@ -174,7 +174,7 @@ so an address that was typed fails. An `expect` can also have `memory`, such as
 `memory: {coins: [45]}` for what should be at `coins` when the program ends. Each `expect` of `again`
 then has it too. The phase of a hint for wrong numbers there is `memory`, and `holds: {coins: [40]}`
 in a hint fits when these numbers are there. In all three, a list of numbers has 8 bytes for each. Write
-`{words: [8, 130]}` for numbers of 4 bytes, `{bytes: [200, 15]}` for single bytes, and a text such as `'Rain'` for its
+`{words: [8, 130]}` for numbers of 4 bytes, `{halves: [9, -4]}` for numbers of 2 bytes, `{bytes: [200, 15]}` for single bytes, and a text such as `'Rain'` for its
 letters with a 0 at the end. What stands after a shorter text does not count.
 
 ## The kinds of hint
