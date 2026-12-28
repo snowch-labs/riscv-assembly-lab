@@ -52,9 +52,9 @@ fahrenheit:
       {name: 'factor', set: {factor: {doubles: [2]}, base: {doubles: [0.5]}}, expect: {memory: {out: {doubles: [0.5, 74.5, 200.5, -79.5], within: 1e-9}}}},
     ],
     hints: [
-      {phase: 'crash', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
-      {phase: 'endless', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
-      {phase: 'memory', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
+      {phase: 'crash', source: String.raw`fahrenheit:(?![\s\S]*\bsd\s+s\d+\s*,\s*-?\d*\(sp\))[\s\S]*\n\s*(?!sd\b|ld\b)[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
+      {phase: 'endless', source: String.raw`fahrenheit:(?![\s\S]*\bsd\s+s\d+\s*,\s*-?\d*\(sp\))[\s\S]*\n\s*(?!sd\b|ld\b)[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
+      {phase: 'memory', source: String.raw`fahrenheit:(?![\s\S]*\bsd\s+s\d+\s*,\s*-?\d*\(sp\))[\s\S]*\n\s*(?!sd\b|ld\b)[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
       {phase: 'crash', source: String.raw`fahrenheit:(?![\s\S]*\bret\b)`, text: 'The program broke off. Does `fahrenheit` still end with its `ret` line?'},
       {phase: 'crash', text: 'The program broke off at a load or a store. Does the register in brackets hold an address that `la` put there? The function may use `t0` for that, but not the s registers.'},
       {phase: 'endless', text: 'The program does not end. The loop counts down `s2` so `fahrenheit` should leave the s registers alone.'},

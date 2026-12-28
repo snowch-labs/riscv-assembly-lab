@@ -2196,6 +2196,7 @@ export const ATTEMPTS = {
       [['fcvt.l.d a1, fa0', 'fcvt.w.d a1, fa0, rtz']],
     ],
     wrong: [
+      [[['fcvt.l.d a1, fa0', 'fcvt.d.l a1, fa0']], 'To go the other way, use `fcvt.l.d` instead'],
       [[['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0 rtz']], 'needs a comma before it'],
       [[['fld fa0, 0(t0)', 'fld fa0, 0(t0), rtz']], 'A load takes no word for rounding'],
       [[['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0, rup']], 'holds 8, because', 'Add a comma and `rtz`'],

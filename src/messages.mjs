@@ -93,6 +93,13 @@ function kinds(op, parts) {
     const at = names.find((name, i) => inBrackets[i] && name in REGISTER && isFloat(name));
     return at && `The register in brackets holds an address, so it has to be a register for whole numbers, and \`${at}\` is one for fractions.`;
   }
+  // A conversion goes one way: the register it writes comes first.
+  const [into, from] = {'fcvt.l.d': ['whole', 'fraction'], 'fcvt.w.d': ['whole', 'fraction'], 'fcvt.d.l': ['fraction', 'whole'], 'fcvt.d.w': ['fraction', 'whole']}[op] ?? [];
+  if (into && names.slice(0, 2).every(name => name in REGISTER) && (isFloat(names[0]) !== (into === 'fraction') || isFloat(names[1]) !== (from === 'fraction'))) {
+    const back = {'fcvt.l.d': 'fcvt.d.l', 'fcvt.w.d': 'fcvt.d.w', 'fcvt.d.l': 'fcvt.l.d', 'fcvt.d.w': 'fcvt.w.d'}[op];
+    return into === 'whole' ? `The instruction \`${op}\` turns a number with a fraction into a whole number, so its first register is one for whole numbers. To go the other way, use \`${back}\` instead.`
+      : `The instruction \`${op}\` turns a whole number into a number with a fraction, so its first register is one for fractions. To go the other way, use \`${back}\` instead.`;
+  }
   if (FLOAT_MATH.test(op)) {
     const name = names.find(name => name in REGISTER && !isFloat(name));
     return name && own(name, 'works on registers for fractions');
