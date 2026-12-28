@@ -1055,6 +1055,7 @@ export const ATTEMPTS = {
       [[['    li t1, 3\nrows:\n', 'rows:\n    li t1, 3\n'], ['sd t2, 0(t5)', 'sw t2, 0(t5)']], 'right for these numbers only'],
       [[['blt x0, t1, next', 'bne t1, x0, next']], 'Does each loop stop'],
       [[['    li t4, 3\n    li t1, 3\n', '    li t4, 1\n    li t1, 9\n']], 'All 9 numbers went into one sum'],
+      [[['    li t1, 3\nrows:\n', 'rows:\n    li t1, 3\n'], ['    addi t5, t5, 8\n', '']], 'Step through one row'],
     ],
   },
   'text/half-words': {
