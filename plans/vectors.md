@@ -99,7 +99,7 @@ Each was found by running the programs on rc.5.
 - **16.1, the program to fix** asks for 8 places with 12 in `a0`, so the learner works out that each number needs
   2 bytes (`e16`). The plan's 4 places with `e32` were in step 3 already, so copying them mended it.
 - **16.4 and 16.5 have 21 lines**, one more than the usual 20: the label of the list stands on its `.dword` line, and
-  no blank line stands before the ending. The owner was asked whether the chapter may have 21.
+  no blank line stands before the ending. The owner said yes to 21 lines on 2026-12-28.
 - **16.3, the program to fix** uses `v4` to `v6`, so that the example's `vadd.vv` line does not mend it.
 - **The task uses numbers of 4 bytes** (`e32`, so 4 pairs in each round). With numbers of 8 bytes the vector loop
   ran nearly as many instructions as a loop of one pair. Now the answer runs 34 instructions for 7 numbers, a loop
