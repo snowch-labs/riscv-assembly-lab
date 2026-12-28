@@ -52,7 +52,7 @@ ${ENDING}`,
     'A `jal` keeps the way back, and the way back is the address of the `jal` and 4 more. Then `jr` puts that address in the program counter.',
   ],
   tries: ['Change the 5 on line 4 to 0. How much larger is the next address after the branch now? Decide first, then run the program.'],
-  takeaway: 'The program counter holds the address of the instruction. This address goes up by 4, or a jump changes the address.',
+  takeaway: 'The program counter holds the address of the instruction. This address goes up by the length of the instruction, 4 bytes in this chapter, or a jump changes the address.',
   fix: {
     // The second paragraph speaks of the table, which the playground does not have.
     along: 1,

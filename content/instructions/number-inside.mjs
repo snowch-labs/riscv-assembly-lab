@@ -59,7 +59,7 @@ export default {
     'The distance in an `ld` or an `lw` stands at the same place, so it has the same limits.',
   ],
   tries: ['Change the number on line 4 to 0x7ff28313. Which number does this `addi` add? Decide first, then run the program.'],
-  takeaway: 'An `addi` has 12 bits for its number, so the number goes from -2048 to 2047.',
+  takeaway: 'An `addi` of 4 bytes has 12 bits for its number, so the number goes from -2048 to 2047.',
   fix: {
     goal: ['Which number does the `addi` on line 3 add? The answer is -12, so `t3` should hold -12 at the end. Instead `t3` holds 4084.'],
     program: program('addi t3, t1, -12', '0xff430e13', `    la t1, code

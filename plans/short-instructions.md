@@ -30,14 +30,14 @@ Zbb. For 182 (10110110 in bits) it gives `cpop` 5, `clz` 56 and `ctz` 1. With `-
 with an illegal instruction, as the page's processor does. The assembler for these runs is binutils 2.42, the
 same version as the runtime's.
 
-## How the bit-counting lesson stays honest
+## Zbb on runtime-riscv v0.1.0-rc.5
 
-The page's processor cannot run `cpop`, and the course guide forbids output made from stored text. So
-lesson 15.3 asks only what really happens here: the build works, and the run stops at `cpop`. What a
-processor with Zbb gives comes after the run, in the step that explains, under a heading "Recorded on
-a processor with Zbb", with the tool, its version and its option. The Manuals entry for `cpop` says the same.
-A new test runs the recorded program in QEMU when QEMU is installed, and compares the numbers with the page.
-The program to fix, the task and the practice all run on the page's processor.
+The first build of 15.3 showed results recorded on QEMU, because rc.4 stops at `cpop`. On 2026-12-28 the owner
+decided that rc.5 adds Zbb to the emulator, so that 15.3 runs `cpop` for real. The notes of rc.5 say: the
+processor has Zbb (`clz`, `ctz`, `cpop`, `min`, `max`, the rotations, `andn`, `orn`, `xnor`, `sext.b`, `sext.h`,
+`zext.h`, `orc.b`, `rev8`), and the assembler still builds for `rv64g`, so a program asks for the group with
+`.option arch, +zbb`. QEMU agrees with the new instructions in every register. The recorded table, its QEMU test
+and the `recorded` mark in the Manuals are gone. Chapter 15 merges only with rc.5 pinned.
 
 ## What the page and `src/check.mjs` need
 
@@ -52,8 +52,8 @@ The program to fix, the task and the practice all run on the page's processor.
 4. **`src/messages.mjs`:** plain words for "extension `zbb' required" ("The assembler knows `cpop`, but it
    belongs to the group Zbb, and no line lets the assembler use that group"), and for `c.li` and the like
    without `.option rvc`.
-5. **Manuals:** `.option`, `cpop` (marked as recorded, its test expects the stop) and `zext.h`.
-6. **Tests:** `tests/attempts.mjs` for each page; the Manuals test knows recorded entries; the QEMU test.
+5. **Manuals:** `.option`, `cpop` and `ctz`.
+6. **Tests:** `tests/attempts.mjs` for each page.
 
 ## Three lessons, not two
 
@@ -69,12 +69,12 @@ Each has the four steps (guess, Run, Step, fix). Programs are at most 33 charact
 |---|---|---|---|---|
 | 15.1 | Instructions of 2 bytes (`two-bytes`) | With `.option rvc` many lines become instructions of 2 bytes, and the next instruction starts 2 bytes further on. The two lowest bits tell the processor the length: 11 for 4 bytes | After `addi t0, t0, 1` (Run to line 6), how much larger is the next address? **2**, 4 (every instruction takes 4 bytes) or "the program breaks off" (the processor reads 4 bytes at a time) | The jump of Chapter 6 that skips `t1` lines, now with short `addi` lines: `slli t1, t1, 2` must become a shift by 1. At most 34 bytes, so that removing line 1 does not count |
 | 15.2 | Which lines fit (`fit-short`) | A short instruction has room for less. For the instructions of the chapter: a number from −32 to 31, the result in the register that it reads, and for some instructions only s0, s1 and a0 to a5. It also says that Chapter 6 read instructions of 4 bytes, so its takeaways about where the registers and the number stand hold for those | Which of `li t0, 5`, `addi t0, t0, 1`, `addi t1, t0, 1` stays 4 bytes? **The third**. `li` (a short form of Chapter 6 cannot be short) and "none, the line at the top makes every line short" are the beliefs | A loop counts down in `t3` and the program takes 24 bytes. Make it 22 or less: `bne t3, x0` stays long, so the count goes to `a1` |
-| 15.3 | One instruction counts bits (`count-bits`) | Groups of extra instructions have names. Zbb counts bits with `cpop`. A line lets the assembler use a group, but only a processor that has the group runs it | What happens at `cpop t1, t0`? `t1` holds 5 (the assembler took it, so it runs), the build stops (the assembler knows only what the processor has), **the program breaks off** | `zext.h` keeps the lower 16 bits, and the line for Zbb makes it an instruction that stops the run. Take the line out: the assembler writes two shifts. `t1` should hold 65534 for −2. The "Try a change" changes the number, not line 1, so it does not solve the fix |
+| 15.3 | One instruction counts bits (`count-bits`) | Groups of extra instructions have names. With Zbb, `cpop` counts the bits that are 1 in all 64 bits of a register, and the program asks for the group with a line | What does `t1` hold after `cpop` of 182? **5**, 8 (the bits up to the highest 1) or 3 (the bits that are 0) | A byte of doors, 235 (11101011), is loaded with `lb`, so its upper 56 bits copy the leftmost 1 and `cpop` gives 62. With `lbu` it gives 6. Lesson 5.1 taught both loads |
 
 15.1 says in one sentence that every program before this chapter had only instructions of 4 bytes, because
-the page's assembler makes short ones only when the program asks. So the sentences of Chapter 6 ("an
-instruction is a number of 32 bits", "the address goes up by 4") stay true for those programs, and Chapter 6
-does not change.
+the page's assembler makes short ones only when the program asks. Chapter 6's four takeaways about the 32 bits, the step of 4, the 5 bits of a register and the 12 bits of an `addi`
+now say that they are about instructions of 4 bytes, so that they stay true for the whole course (the owner left
+this to what is best for the learner, 2026-12-28).
 
 15.1 explains: the table names a short instruction with `c.` in front, for compressed. 15.2 explains
 `c.bnez`, which the table shows for `bne a1, x0`. 15.3 says that the processor of the page has the groups

@@ -62,7 +62,7 @@ export default {
     'With 5 bits you can count from 0 to 31, and that is enough for every register. The other bits of the number say that this is an `add` instruction.',
   ],
   tries: ['Change the number on line 4 to 0x00628fb3. In which register does the sum go now? Decide first, then run the program.'],
-  takeaway: 'An instruction names a register with 5 bits, always at the same place.',
+  takeaway: 'An instruction of 4 bytes names a register with 5 bits, always at the same place.',
   fix: {
     goal: ['Which is the second register that the `add` reads? On line 3 the second register is `t1` and its number is 6. So `t2` should hold 6 at the end, but `t2` holds 5.'],
     program: program('add t3, t0, t1', '0x00628e33', `    la t1, code

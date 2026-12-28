@@ -155,9 +155,6 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
     const build = await engine.build({source: trial(call)});
     assert.ok(build.ok, build.out);
     assert.deepEqual(build.messages, [], 'no warnings');
-    // A recorded entry is about a group that the processor of the page does not have: the run stops at it.
-    // tests/recorded.test.mjs checks its numbers on QEMU.
-    if (call.recorded) { assert.equal((await engine.run({})).end.signal, 4); return; }
     matches(await engine.run({}), {regs: call.gives, out: call.out ?? '', status: 0});
   });
   if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);

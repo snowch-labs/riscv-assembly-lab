@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: MIT
-import {asm, ENDING} from '../system.mjs';
+import {asm, ENDING, EXIT} from '../system.mjs';
 
-// The results under "Recorded on a processor with Zbb" come from QEMU 8.2.2. tests/recorded.test.mjs runs
-// the same program there again when QEMU is installed.
+// The last three lines, as given. A hint that blames another line is true only while they stand.
+const ENDS = String.raw`\bli\s+a0\s*,\s*0\s+li\s+a7\s*,\s*${EXIT}\s+ecall\s*$`;
+
+// Zbb needs runtime-riscv v0.1.0-rc.5 or later. The assembler of the runtime still builds for rv64g, so
+// each program asks for the group with a line of its own.
 export default {
   id: 'count-bits',
   title: 'One instruction counts bits',
-  objective: 'Say whether a processor can run an instruction such as `cpop` from a group of extra instructions.',
+  objective: 'Count the bits that are 1 with one instruction from a group of extra instructions.',
   intro: [
-    'Besides its base instructions, a RISC-V processor may have groups of extra ones. Each group has a name. The group Zbb has instructions for bits. One of them is `cpop` for count population, and it counts the bits that are 1.',
-    'Line 1 lets the assembler use the group Zbb. The number 182 is 10110110 in bits, so it has five bits that are 1.',
+    'Besides its base instructions, a RISC-V processor may have groups of extra ones. Each group has a name. The group Zbb has instructions for bits, and line 1 lets the assembler use it.',
+    'The `cpop` on line 6 is short for count population. It counts the bits of a register that are 1. The number 182 is 10110110 in bits.',
   ],
   program: asm`
 .option arch, +zbb
@@ -26,69 +29,68 @@ ${ENDING}`,
   instructions: true,
   question: {
     line: 6,
-    until: 'crash',
-    text: 'What happens when the processor of this page comes to the `cpop` on line 6?',
+    text: 'What does `t1` hold when the `cpop` on line 6 has run?',
     choices: [
-      {value: 'A', label: 'The register `t1` holds 5',
-        mistake: 'The assembler took the line, so every processor can run it',
-        head: 'You chose A, but the program breaks off at line 6.',
-        text: 'The assembler made the instruction, because line 1 allowed it. But the processor of this page does not have the group Zbb.'},
-      {value: 'B', label: 'The build stops at line 6',
-        mistake: 'The assembler knows only the instructions of the processor that runs the program',
-        head: 'You chose B, but the build works and the program breaks off at line 6.',
-        text: 'The assembler cannot know which processor runs the program. Line 1 allowed Zbb, so it made the instruction. This processor does not have it.'},
-      {value: 'C', label: 'The program breaks off at line 6', right: true,
-        head: 'You chose C. Your guess is right.',
-        text: 'The assembler made the instruction, because line 1 allowed it. But the processor of this page does not have the group Zbb.'},
+      {value: 'A', label: '5', right: true,
+        head: 'You chose A. Your guess is right.',
+        text: 'Five of the bits of 182 are 1, and `cpop` counts them in one instruction.'},
+      {value: 'B', label: '8',
+        mistake: 'It counts the bits up to the highest 1, as the length of the number',
+        head: 'You chose B, but `t1` holds 5.',
+        text: 'The number 182 has 8 bits up to its highest 1, but three of them are 0. The `cpop` counts only the bits that are 1.'},
+      {value: 'C', label: '3',
+        mistake: 'It counts the bits that are 0',
+        head: 'You chose C, but `t1` holds 5.',
+        text: 'Three of the 8 bits are 0. The `cpop` counts the bits that are 1, and five of them are.'},
     ],
-    none: {head: 'The program breaks off at line 6, as in C.', text: 'The assembler made the instruction, because line 1 allowed it. But the processor of this page does not have the group Zbb.'},
+    none: {head: 'The register `t1` holds 5, as in A.', text: 'Five of the bits of 182 are 1, and `cpop` counts them in one instruction.'},
   },
-  run: 'Choose Run. The page then shows where the program stopped, and the number of each instruction.',
-  follow: 'Choose Step twice. The second step comes to the `cpop` and the system stops the program there.',
+  run: 'Choose Run. The page then shows the registers, and the number of each instruction.',
+  follow: 'Choose Step twice, and watch `t1` when the `cpop` runs.',
   why: [
-    'The processor of this page has the groups that the name rv64gc lists. It stands for RISC-V with registers of 64 bits, g for the usual groups and c for the short instructions of lesson {two-bytes}. Zbb is not among them.',
-    'Line 1 only tells the assembler which groups it may use. Only the processor that runs the program decides which groups are there. Without line 1 the assembler refuses `cpop` at once.',
-    'A short form, as in chapter 6, can change with the groups. Without Zbb the assembler writes some short forms as instructions that every processor has.',
-    {head: 'Recorded on a processor with Zbb'},
-    'The program QEMU 8.2.2 can act as a processor with Zbb. It ran this program with the command below, and wrote the registers after each instruction to a file. The numbers in the table were recorded there, and not on this page.',
-    {code: 'qemu-riscv64 -cpu rv64,zbb=true \\\n  -one-insn-per-tb -d cpu -D log ./program'},
-    {table: {head: ['Instruction', 'Counts', 'In t1 for 182'], rows: [
-      ['`cpop`', 'the bits that are 1', '5'],
-      ['`clz`', 'the 0 bits at the left end, for count leading zeros', '56'],
-      ['`ctz`', 'the 0 bits at the right end, for count trailing zeros', '1'],
-    ]}},
-    'The rows of `clz` and `ctz` come from the same program, with that instruction on line 6.',
-    'Without Zbb, a program counts the bits with a loop, one bit in each round.',
+    'The `cpop` counts the bits that are 1 in all 64 bits of the register. Here the upper 56 bits of `t0` are 0, so only the 8 bits of 182 count.',
+    'Without Zbb a program counts the bits with a loop, one bit in each round. The processor of this page has the groups that the name rv64gc lists, and Zbb as well.',
+    {head: 'The line for the group'},
+    'Line 1 lets the assembler use the group Zbb. Without it the assembler refuses `cpop` because it builds for rv64g, the base and its usual groups.',
+    'A processor without Zbb would stop at line 6. So a program asks for a group only when every processor that runs it has the group.',
   ],
-  tries: ['Change 182 on line 5 to 255. What happens at line 6 now? Decide first, then run the program.'],
-  takeaway: 'A processor runs only the groups of instructions that it has, whatever the assembler made.',
+  tries: [
+    'Delete line 1 and run the program again. What does the assembler say about line 6?',
+    'Change `cpop` on line 6 to `ctz` for count trailing zeros, which counts the 0 bits at the right end. What does `t1` hold now? Decide first, then run the program.',
+  ],
+  takeaway: 'With the group Zbb, `cpop` counts the bits that are 1 in all 64 bits of a register.',
   fix: {
-    goal: ['The short form `zext.h` for zero-extend half keeps the lower 16 bits of a register and makes the other bits 0. So `t1` should end with 65534, the lower 16 bits of −2.', 'Instead the program breaks off on the processor of this page, which has no Zbb.'],
+    goal: ['Each bit of the byte at `doors` stands for a door, and a 1 means that the door is open. So `t1` should count the open doors: 6 for 235. Instead it holds 62.'],
     program: asm`
 .option arch, +zbb
+.data
+doors: .byte 235
 .text
 .globl _start
 _start:
-    li t0, -2
-    zext.h t1, t0
+    la a0, doors
+    lb a1, 0(a0)
+    cpop t1, a1
 
 ${ENDING}`,
-    registers: ['t0', 't1'],
-    expect: {t1: 65534},
+    registers: ['a1', 't1'],
+    expect: {t1: 6},
     again: [
-      {name: 'large', register: 't0', from: -2, to: 74565, expect: {t1: 9029}},
-      {name: 'small', register: 't0', from: -2, to: 7, expect: {t1: 7}},
+      {name: 'four', set: {doors: {bytes: [15]}}, expect: {t1: 4}},
+      {name: 'last', set: {doors: {bytes: [128]}}, expect: {t1: 1}},
+      {name: 'none', set: {doors: {bytes: [0]}}, expect: {t1: 0}},
     ],
     hints: [
-      {phase: 'crash', source: String.raw`\.option\s+arch\b.*\+zbb\b[\s\S]*\bzext\.h\b`, text: 'The program broke off at `zext.h` because the table shows one instruction of the group Zbb for it. Which line lets the assembler use that group?',
-        more: 'Delete the line with `.option` at the top. Then the assembler writes two shifts for `zext.h` that this processor has.'},
-      {phase: 'crash', source: String.raw`\.option\s+arch\b.*\+zbb\b[\s\S]*\b(?:zext\.h|sext\.[bh]|cpop|clz|ctz|andn|orn|xnor|min|max|minu|maxu|rol|ror|rori|rev8|orc\.b)\b`, text: 'The program broke off at an instruction of the group Zbb, which this processor does not have. The table of instructions shows which one.'},
-      {phase: 'registers', text: 'The program runs now, but `t1` should end with 65534. That is −2 with all bits but the lower 16 made 0.'},
-      {phase: 'again', text: 'The answer is right for −2 only. The page put other numbers in `t0` and `t1` did not follow. Let the program keep the lower 16 bits of `t0` each time.'},
+      {phase: 'build', message: "extension `zbb' required", text: 'The line with `.option` at the top lets the assembler use the group Zbb. Without it the assembler refuses `cpop` at once.'},
+      {phase: 'registers', source: String.raw`\blb\s+a1\b`, regs: {t1: 62}, text: 'The count has 56 too many. The `cpop` counts all 64 bits of the register. Look at the register after the load: which load fills the upper bits with copies of the leftmost bit?',
+        more: 'Load the byte with `lbu` in place of `lb` and the upper 56 bits become 0.'},
+      {phase: 'crash', source: ENDS, text: 'The program broke off. Does the load still read from the address that `la` put in a register?'},
+      {phase: 'registers', text: 'The register `t1` should end with 6, the bits of 235 that are 1. Only the 8 bits of the byte may count, so the upper 56 bits of `a1` have to be 0.'},
+      {phase: 'again', text: 'The count is right for 235 only. The page put other bytes at `doors` and `t1` did not follow. Let `cpop` count the byte that the program loads.'},
     ],
-    general: 'The line for Zbb at the top lets the assembler make `zext.h` an instruction of that group. Without the line the assembler writes two shifts that this processor has.',
-    solution: {change: [['.option arch, +zbb\n', '']],
-      why: 'Without the line for Zbb, the assembler writes `zext.h` as two shifts, which this processor has.'},
-    pass: 'The program runs on a processor without Zbb now. The page also tried two other numbers in `t0` at the start.',
+    general: 'The `cpop` counts all 64 bits of the register. Only the 8 bits of the byte should count, so the load has to fill the other bits with 0.',
+    solution: {change: [['lb a1, 0(a0)', 'lbu a1, 0(a0)']],
+      why: 'An `lbu` fills the upper 56 bits with 0, so `cpop` counts only the bits of the byte.'},
+    pass: 'The program counts only the 8 bits of the byte now. The page also tried other bytes at `doors` such as 15, 128 and 0.',
   },
 };
