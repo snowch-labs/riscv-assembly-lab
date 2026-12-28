@@ -19,7 +19,7 @@ import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {REGISTER, isFloat, valueOf, withFloats} from './check.mjs';
 import {fractionBits} from './fractions.mjs';
 import {follow, jumpsBack} from './loops.mjs';
-import {instructions} from './instructions.mjs';
+import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
@@ -319,6 +319,8 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     }));
     box.append(table);
     ui.list.replaceChildren(title, box);
+    // A page about the size of a program also says how many bytes the instructions take.
+    if (form === 'size') ui.list.append(element('p', 'small', `The instructions take ${size(code)} bytes.`));
     ui.list.hidden = false;
     fitRounds();
   }

@@ -120,6 +120,11 @@ import shiftPlaces from './numbers/shift-places.mjs';
 import signedUnsigned from './decisions/signed-unsigned.mjs';
 import loopInLoop from './lists/loop-in-loop.mjs';
 import halfWords from './text/half-words.mjs';
+import twoBytes from './short-instructions/two-bytes.mjs';
+import fitShort from './short-instructions/fit-short.mjs';
+import countBits from './short-instructions/count-bits.mjs';
+import smallerLoop from './short-instructions/task.mjs';
+import mixedJump from './short-instructions/practice.mjs';
 import playground from './playground.mjs';
 
 const course = {
@@ -270,6 +275,15 @@ const course = {
     task: thermometer,
     practice: fractionBits,
     second: roundedFlag,
+  }, {
+    number: 15,
+    folder: 'short-instructions',
+    title: 'Short and special instructions',
+    summary: 'Mix short and long instructions, and count bits with one instruction.',
+    lead: 'A processor may have more than the instructions of 4 bytes that you know. Here you make programs smaller with instructions of 2 bytes, and meet a group of instructions that work on bits.',
+    lessons: [twoBytes, fitShort, countBits],
+    task: smallerLoop,
+    practice: mixedJump,
   }],
 };
 

@@ -84,11 +84,12 @@ const USUAL = {
   endless: 'The program did not end. Its last three lines should end the program. Put those three lines back as they were, and look for a line that sends the program round for ever.',
   crash: 'The program did not end as it should. Its last three lines end the program. Put those three lines back as they were.',
   status: 'The last three lines end the program, and one of those lines has changed. Put all three lines back as they were.',
+  size: 'The program is right, but its instructions take more bytes than the goal allows. The table of instructions shows how many bytes each line takes.',
   start: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.',
 };
 
 function hint(fix, phase, facts) {
-  const {source = '', message = '', out = '', result, wrong = [], fails = [], model} = facts;
+  const {source = '', message = '', out = '', result, wrong = [], fails = [], model, size} = facts;
   const found = (fix.hints ?? []).find(item => item.phase === phase
     && (!item.message || new RegExp(item.message).test(message))
     && (!item.source || new RegExp(item.source).test(code(source)))
@@ -97,7 +98,8 @@ function hint(fix, phase, facts) {
     && Object.entries(item.holds ?? {}).every(([name, numbers]) => same(result?.memory?.[Object.keys(fix.expect.memory).indexOf(name)], numbers))
     && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
     && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join())
-    && Object.entries(item.model ?? {}).every(([name, value]) => model?.[name] === value));
+    && Object.entries(item.model ?? {}).every(([name, value]) => model?.[name] === value)
+    && (item.size === undefined || item.size === size));
   return found;
 }
 
@@ -120,10 +122,14 @@ export function advice(told, {text, more}) {
 // The names that are over their limit.
 export const overModel = (expect, model) => Object.entries(expect ?? {}).filter(([name, {atMost}]) => !(model?.[name] <= atMost)).map(([name]) => name);
 
+// The bytes that the instructions take (instructions.mjs), against `expect.size`: {atMost: 34}. True when too many.
+export const overSize = (expect, size) => expect !== undefined && !(size <= expect.atMost);
+
 // Returns {pass, phase, text}. `usual` is true when the text is not the lesson's own. `more` is the plainer
 // text of a hint that has two. `output` is what Output should show, when the text is about that in general.
 // `model` is what the model processor counted for the first run, for a program whose goal names cycles.
-export function verdict(fix, source, results, model) {
+// `size` is the bytes that the instructions of the build take, for a program whose goal names its size.
+export function verdict(fix, source, results, model, size) {
   const [first, start, ...rest] = results;
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, result: first, ...facts});
@@ -150,6 +156,8 @@ export function verdict(fix, source, results, model) {
     if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect, fix.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
+  // Only a program that is right can be too large.
+  if (overSize(fix.expect.size, size)) return fail('size', {size});
   // Only a program that is right can be too slow.
   const over = overModel(fix.expect.model, model);
   if (over.length) return fail('model', {wrong: over, model});

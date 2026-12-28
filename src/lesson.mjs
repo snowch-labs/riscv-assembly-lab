@@ -12,6 +12,7 @@ import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 import {where} from './files.mjs';
 import {modelOf, record as recordRun, summary} from './model.mjs';
+import {size} from './instructions.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -223,7 +224,7 @@ function mount() {
       const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
-        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model, found.cut));
+        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;

@@ -4,6 +4,8 @@
 // those lists cannot go out of date.
 // `set`, `data` and `rest` make a whole program around the example. `gives` is what the registers hold after it. The
 // tests run each one on the real runtime.
+// `recorded` marks an instruction that the processor of the page does not have: its run stops there, and `gives` was
+// recorded on QEMU, which tests/recorded.test.mjs runs again.
 import {COURSE} from './course.mjs';
 import {ENDING, EXIT, WRITE} from './system.mjs';
 import {solved} from '../src/answer.mjs';
@@ -13,7 +15,7 @@ const NUMBER = ISA + 'rv32.html#1-1-4-1-integer-register-immediate-instructions'
 const NUMBER64 = ISA + 'rv64.html#3-1-2-1-integer-register-immediate-instructions', REGISTERS64 = ISA + 'rv64.html#3-1-2-2-integer-register-register-operations';
 const BRANCH = ISA + 'rv32.html#1-1-5-2-conditional-branches', JUMP = ISA + 'rv32.html#1-1-5-1-unconditional-jumps', MEMORY = ISA + 'rv32.html#ldst', MEMORY64 = ISA + 'rv64.html#3-1-3-load-and-store-instructions';
 const SINGLE = ISA + 'f-st-ext.html', DOUBLE = ISA + 'd-st-ext.html';
-const MULTIPLY = ISA + 'm-st-ext.html#mult-ops', DIVIDE = ISA + 'm-st-ext.html#11-1-2-division-operations', LINES = ASM + '#pseudo-ops';
+const ZBB = ISA + 'b-st-ext.html#', MULTIPLY = ISA + 'm-st-ext.html#mult-ops', DIVIDE = ISA + 'm-st-ext.html#11-1-2-division-operations', LINES = ASM + '#pseudo-ops';
 
 const FILL = 'Put a number in a register', ADD = 'Add and subtract', MUL = 'Multiply and divide', BITS = 'Work on the bits', COMPARE = 'Compare two numbers', GO = 'Branch and jump', LOAD = 'Read from memory', STORE = 'Write to memory', SYSTEM = 'Ask Linux', FILE = 'Lines for the assembler', FRACTION = 'Numbers with a fraction';
 const skipped = name => ({rest: `li t2, 1\n${name}:`, gives: {t2: 0}});
@@ -50,6 +52,8 @@ const entries = [
   {id: 'or', group: BITS, name: 'or result, a, b', what: 'Makes a bit 1 where one of the numbers has a 1, or both.', example: 'or t2, t0, t1', note: '1100 and 1010 give 1110.', set: 'li t0, 0b1100\nli t1, 0b1010', gives: {t2: 0b1110}, docs: REGISTERS, words: 'join set'},
   {id: 'ori', group: BITS, name: 'ori result, a, number', what: 'Short for or immediate. Works like or, with a number from −2048 to 2047 that is written in the line.', example: 'ori t1, t0, 1', note: 'It turns the last bit on. With 6 in t0, the register t1 gets 7.', set: 'li t0, 6', gives: {t1: 7}, docs: NUMBER, words: 'set turn on'},
   {id: 'xor', group: BITS, name: 'xor result, a, b', what: 'Short for exclusive or. Makes a bit 1 where the two numbers differ.', example: 'xor t2, t0, t1', note: '1100 and 1010 give 0110.', set: 'li t0, 0b1100\nli t1, 0b1010', gives: {t2: 0b0110}, docs: REGISTERS, words: 'flip differ'},
+  {id: 'cpop', group: BITS, name: 'cpop result, a', what: 'Short for count population. Counts the bits of a that are 1. It belongs to the group Zbb.', example: 'cpop t1, t0', note: 'The processor of this page does not have Zbb, so it stops at this line. For 182 a processor with Zbb gives 5, as recorded with QEMU 8.2.2.', whole: '.option arch, +zbb\n.text\n.globl _start\n_start:\n    li t0, 182\n    cpop t1, t0', recorded: true, gives: {t1: 5}, docs: ZBB + 'insns-cpop', words: 'count bits ones Zbb'},
+  {id: 'zext.h', group: BITS, name: 'zext.h result, a', what: 'Short for zero-extend half. Keeps the lower 16 bits of a, and makes the other bits 0.', example: 'zext.h t1, t0', note: 'Without the group Zbb the assembler writes it as two shifts.', set: 'li t0, -2', gives: {t1: 65534}, docs: ASM + '#a-listing-of-standard-risc-v-pseudoinstructions', words: '16 half lower Zbb'},
   {id: 'xori', group: BITS, name: 'xori result, a, number', what: 'Short for exclusive or immediate. Works like xor, with a number from −2048 to 2047 that is written in the line.', example: 'xori t1, t0, 1', note: 'It flips the last bit. With 7 in t0, the register t1 gets 6.', set: 'li t0, 7', gives: {t1: 6}, docs: NUMBER, words: 'flip'},
   {id: 'not', group: BITS, name: 'not result, a', what: 'Flips every bit.', example: 'not t1, t0', note: 'With 7 in t0, the register t1 gets −8.', set: 'li t0, 7', gives: {t1: -8}, docs: NUMBER, words: 'invert'},
   {id: 'slli', group: BITS, name: 'slli result, a, places', what: 'Short for shift left logical immediate. Moves the bits left and fills with 0.', example: 'slli t1, t0, 3', note: 'Three places left is 8 times the number. With 5 in t0, the register t1 gets 40.', set: 'li t0, 5', gives: {t1: 40}, docs: NUMBER64, words: 'multiply times'},
@@ -107,6 +111,7 @@ const entries = [
   {id: 'write', group: SYSTEM, name: `li a7, ${WRITE}`, find: RegExp(`^\\s*li a7, ${WRITE}\\b`, 'm'), what: 'Chooses the service write, which shows a text. The ecall then asks Linux for it.', example: `li a0, 1\nla a1, text\nli a2, 3\nli a7, ${WRITE}\necall`, note: 'The 1 in a0 is the output. The address is in a1, and the number of bytes is in a2.', data: 'text: .ascii "Hi\\n"', out: 'Hi\n', manual: 'Linux', docs: LINUX + 'write.2.html', words: 'print show output system call'},
   {id: 'exit', group: SYSTEM, name: `li a7, ${EXIT}`, find: RegExp(`^\\s*li a7, ${EXIT}\\b`, 'm'), what: 'Chooses the service exit, which ends the program. The ecall then asks Linux for it.', example: `li a0, 0\nli a7, ${EXIT}\necall`, note: 'The number in a0 is the exit status. A 0 means that all went well.', manual: 'Linux', docs: LINUX + '_exit.2.html', words: 'stop status system call'},
 
+  {id: '.option', group: FILE, name: '.option rvc', what: 'Lets the assembler make instructions of 2 bytes where they fit.', example: '.option rvc', note: 'The line .option arch, +zbb lets it use the group Zbb in the same way.', whole: '.option rvc\n.text\n.globl _start\n_start:\n    li t0, 5', gives: {t0: 5}, docs: ASM + '#option', words: 'compressed short group Zbb'},
   {id: '.text', group: FILE, name: '.text', what: 'The lines below it are the program’s instructions.', example: '.text\n.globl _start\n_start:', docs: LINES, words: 'section code'},
   {id: '.globl', group: FILE, name: '.globl name', what: 'Short for global. Makes the name known outside this file, so that the other files of the program can use it.', example: '.globl _start', note: 'The program starts at the name _start. The tools that build it look for that name.', docs: LINES, words: 'start linker files'},
   {id: '.data', group: FILE, name: '.data', what: 'The lines below it are data that the program can change.', example: '.data\nprice: .dword 25', whole: '.data\nprice: .dword 25\n.text\n.globl _start\n_start:\n    la t1, price\n    ld t0, 0(t1)', gives: {t0: 25}, docs: LINES, words: 'section memory'},
