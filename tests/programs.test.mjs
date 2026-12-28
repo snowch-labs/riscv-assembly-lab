@@ -97,8 +97,11 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
     await t.test(`${unit.key} program to mend, as given`, async () => {
       const {fault} = known, result = await check(engine, unit.fix, unit.fix.program, unit.model);
       assert.equal(result.pass, false);
-      assert.equal(result.phase === 'build', Boolean(fault.build));
-      assert.equal(result.phase === 'crash', Boolean(fault.crash));
+      if (fault.phase) assert.equal(result.phase, fault.phase);
+      else {
+        assert.equal(result.phase === 'build', Boolean(fault.build));
+        assert.equal(result.phase === 'crash', Boolean(fault.crash));
+      }
       if (result.first) matches(result.first, fault);
       if (fault.help) {
         await engine.build(program(unit.fix.program));

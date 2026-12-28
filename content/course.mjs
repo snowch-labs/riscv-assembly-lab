@@ -12,6 +12,14 @@ import fractionCall from './fractions/fraction-call.mjs';
 import thermometer from './fractions/task.mjs';
 import fractionBits from './fractions/practice.mjs';
 import roundedFlag from './fractions/second.mjs';
+import howMany from './vectors/how-many.mjs';
+import vectorLoad from './vectors/vector-load.mjs';
+import vectorAdd from './vectors/vector-add.mjs';
+import anyLength from './vectors/any-length.mjs';
+import useVl from './vectors/use-vl.mjs';
+import addLists from './vectors/task.mjs';
+import priceRise from './vectors/practice.mjs';
+import vectorTotal from './vectors/second.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -284,6 +292,16 @@ const course = {
     lessons: [twoBytes, fitShort, countBits],
     task: smallerLoop,
     practice: mixedJump,
+  }, {
+    number: 16,
+    folder: 'vectors',
+    title: 'Vectors',
+    summary: 'Add many numbers with one instruction, for a list of any length.',
+    lead: 'A vector register holds several numbers side by side, and one instruction works on all of them. Here you load, add and store many numbers at once, for a list of any length.',
+    lessons: [howMany, vectorLoad, vectorAdd, anyLength, useVl],
+    task: addLists,
+    practice: priceRise,
+    second: vectorTotal,
   }],
 };
 

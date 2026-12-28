@@ -44,6 +44,8 @@ export function buildHelp(source, build) {
   // A number that stands for an instruction. The assembler's own words are about its length.
   if (op === '.insn') return {line, text: /^value conflicts/.test(first.text) ? 'This number cannot be an instruction of 4 bytes. After `.insn` write 0x and then all eight digits, and compare each digit.' :
     'After `.insn` the assembler needs one number: 0x and then eight digits, with no space between them.'};
+  // A vector instruction in a program that does not say that it uses them.
+  if (/^unrecognized opcode.*extension `v'/.test(first.text)) return {line, text: 'The assembler takes a vector instruction only after a line that turns them on. Put the line `.option arch, +v` back at the top of the program.'};
   // The assembler knows the instruction, but it belongs to a group that no line of the program allows.
   const group = /^unrecognized opcode .*extension `([\w.]+)'/.exec(first.text)?.[1];
   if (group === 'c') return {line, text: `The assembler knows \`${op}\` as an instruction of 2 bytes. It makes those only after a line \`.option rvc\` at the top of the program.`};
@@ -53,6 +55,8 @@ export function buildHelp(source, build) {
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
   }
   if (/improper shift amount/i.test(first.text)) return {line, text: `A shift moves the bits by 0 to ${/w$/.test(op) ? 31 : 63} places. Change the number after \`${op}\` on this line.`};
+  // A vector load or store takes its address in round brackets, with no number before them.
+  if (/^illegal operands/.test(first.text) && /^v[ls]e\d+\.v$/i.test(op)) return {line, text: `After \`${op}\` the assembler needs a vector register, a comma, and then a register in round brackets. No number stands before the brackets.`};
   if (/^illegal operands|requires absolute expression/.test(first.text)) return {line, text: operands(op.toLowerCase(), code, rows)};
   if (/already defined/.test(first.text)) return {line, text: 'The program has the label on this line twice. A label can mark only one place.'};
   if (/unknown pseudo-op/.test(first.text)) return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling.`};
@@ -114,6 +118,9 @@ function operands(op, code, rows) {
   const shape = MOVES.includes(op) ? ['register', 'place'] : SHAPE[op];
   // A space or a comma between single quotation marks is a number, and not a part of the line.
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').replace(/'[ ,]'/g, "'x'").split(',').map(part => part.trim());
+  // A vector register in an instruction for whole numbers.
+  const vector = parts.map(part => part.replace(/^.*\(\s*|\s*\)$/g, '')).find(name => /^v(?:[12]?\d|3[01])$/.test(name));
+  if (vector && !op.startsWith('v')) return `The instruction \`${op}\` works on registers for whole numbers, and \`${vector}\` is a vector register. An instruction for vector registers starts with a v.`;
   // A register for fractions where one for whole numbers belongs, or the other way round.
   const mixed = kinds(op, parts);
   if (mixed) return mixed;
@@ -162,7 +169,8 @@ function operands(op, code, rows) {
 export const PAST = 'The processor went on past the last line. What the processor runs now is not part of your program.';
 
 // How a program ended, when it did not end well: {line, text}, or null when it did.
-export function endHelp({end, crash}) {
+// `source` is the program, so that a fault at a vector instruction can say more.
+export function endHelp({end, crash}, source = '') {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
@@ -173,6 +181,8 @@ export function endHelp({end, crash}) {
   const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction';
   if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped the program.`};
   if (end.signal === 5) return {line, text: `${here} asks for a debugger, and there is none here, so the program ended.`};
+  const op = /^\s*(?:[\w.$]+:\s*)?([a-z][\w.]*)/.exec(plain(source.split('\n')[line - 1] ?? ''))?.[1] ?? '';
+  if (end.signal === 4 && /^v/.test(op) && op !== 'vsetvli') return {line, text: 'This vector instruction could not run, so the system stopped the program. Linux discards the vector registers at each `ecall`, so a `vsetvli` must run again after one. Or this processor does not have the instruction.'};
   if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
 }
