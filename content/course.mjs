@@ -4,6 +4,14 @@
 //
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
+import fractionRegister from './fractions/fraction-register.mjs';
+import nearestFraction from './fractions/nearest-fraction.mjs';
+import roundedSum from './fractions/rounded-sum.mjs';
+import wholeNumbers from './fractions/whole-numbers.mjs';
+import fractionCall from './fractions/fraction-call.mjs';
+import thermometer from './fractions/task.mjs';
+import fractionBits from './fractions/practice.mjs';
+import roundedFlag from './fractions/second.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -252,6 +260,16 @@ const course = {
     lessons: [neighbours, rowsColumns, sameLines, twoPlaces],
     task: sumTable,
     practice: roomBetween,
+  }, {
+    number: 14,
+    folder: 'fractions',
+    title: 'Numbers with a fraction',
+    summary: 'Store a number with a fraction, calculate, and see where the result is rounded.',
+    lead: 'A processor has registers of their own for numbers with a fraction. Here you store such numbers, calculate with them, and see where a result is rounded.',
+    lessons: [fractionRegister, nearestFraction, roundedSum, wholeNumbers, fractionCall],
+    task: thermometer,
+    practice: fractionBits,
+    second: roundedFlag,
   }],
 };
 

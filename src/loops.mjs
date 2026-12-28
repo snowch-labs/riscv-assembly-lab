@@ -46,7 +46,7 @@ export function loopsOf(code) {
       const used = parts.map(at => texts.get(at)).join('\n');
       loops.push({first, holds: inside, line: code.find(({address}) => address === first).line,
         // The registers that it names. A call may use any of them.
-        uses: /^jalr? (?!zero)/m.test(used) ? null : new Set(used.match(/\b(?:[ast]\d+|ra|sp|gp|tp)\b/g))});
+        uses: /^jalr? (?!zero)/m.test(used) ? null : new Set(used.match(/\b(?:f?[ast]\d+|ra|sp|gp|tp)\b/g))});
       find(new Set(parts.filter(at => at !== first)));
     }
   };

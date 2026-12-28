@@ -88,7 +88,7 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions'].includes(chapter.folder) ? 26 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -135,10 +135,10 @@ test('every program to mend has an answer to show, with one sentence on why', ()
 });
 
 test('an answer uses only instructions that the learner has met', () => {
-  const ops = source => [...source.matchAll(/^\s+([a-z]\w*)\s/gm)].map(found => found[1]);
+  const ops = source => [...source.matchAll(/^\s+([a-z][\w.]*)\s/gm)].map(found => found[1]);
   // What a page shows before its answer: the programs, and instructions named in the text.
   // Hints do not count: not every learner sees them. More practice is optional, so later pages do not count on it.
-  const shown = unit => [...ops([unit.program ?? '', unit.fix?.program ?? ''].join('\n')), ...[...texts({...unit, fix: {...unit.fix, solution: 0, pass: 0, hints: 0}}, '')].flatMap(([, text]) => [...text.matchAll(/`([a-z]\w*)`/g)].map(found => found[1]))];
+  const shown = unit => [...ops([unit.program ?? '', unit.fix?.program ?? ''].join('\n')), ...[...texts({...unit, fix: {...unit.fix, solution: 0, pass: 0, hints: 0}}, '')].flatMap(([, text]) => [...text.matchAll(/`([a-z][\w.]*)`/g)].map(found => found[1]))];
   const met = new Set(), check = (unit, known) => {
     for (const op of ops(solved(unit.fix))) assert.ok(known.has(op), `${unit.key}: ${op} is new`);
   };

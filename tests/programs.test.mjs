@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
 import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
-import {REGISTER, advice, buildHint, signed, trials, verdict} from '../src/check.mjs';
+import {REGISTER, advice, buildHint, signed, trials, valueOf, verdict, withFloats} from '../src/check.mjs';
 import {buildHelp, endHelp, filesHelp} from '../src/messages.mjs';
 import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
@@ -35,6 +35,8 @@ const summary = result => `${registers(result)} | out ${JSON.stringify(result.ou
 
 function matches(result, expected) {
   for (const [name, value] of Object.entries(expected.regs ?? {})) assert.equal(signed(result.regs[REGISTER[name]]), BigInt(value), name);
+  // A register for fractions, as the page writes it.
+  for (const [name, value] of Object.entries(expected.floats ?? {})) assert.equal(valueOf(withFloats(result).regs, name), value, name);
   assert.equal(Boolean(result.end.signal), Boolean(expected.crash), JSON.stringify(result.end));
   if (expected.out !== undefined) assert.equal(result.out, expected.out);
   if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});

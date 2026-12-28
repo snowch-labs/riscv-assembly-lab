@@ -14,10 +14,24 @@
 // Where the changed register must also end with the new number, a second run changes
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
+import {fraction} from './fractions.mjs';
+
 export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 7, s0: 8, s1: 9,
   ...Object.fromEntries(Array.from({length: 8}, (_, n) => ['a' + n, 10 + n])),
   ...Object.fromEntries(Array.from({length: 10}, (_, n) => ['s' + (n + 2), 18 + n])),
-  t3: 28, t4: 29, t5: 30, t6: 31, ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['x' + n, n]))};
+  t3: 28, t4: 29, t5: 30, t6: 31, ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['x' + n, n])),
+  // The registers for fractions come after the 32 others, as in withFloats().
+  ...Object.fromEntries(Array.from({length: 8}, (_, n) => ['ft' + n, 32 + n])), fs0: 40, fs1: 41,
+  ...Object.fromEntries(Array.from({length: 8}, (_, n) => ['fa' + n, 42 + n])),
+  ...Object.fromEntries(Array.from({length: 10}, (_, n) => ['fs' + (n + 2), 50 + n])),
+  ...Object.fromEntries(Array.from({length: 4}, (_, n) => ['ft' + (n + 8), 60 + n])),
+  ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['f' + n, 32 + n]))};
+// Whether a name is a register for fractions.
+export const isFloat = name => REGISTER[name] >= 32;
+// A state of the runtime with the registers for fractions after the others, so that REGISTER finds them.
+export const withFloats = state => state?.regs?.length === 32 && state.fregs ? {...state, regs: [...state.regs, ...state.fregs]} : state;
+// What a register holds, as the page writes it.
+export const valueOf = (regs, name) => isFloat(name) ? fraction(regs[REGISTER[name]] ?? 0n) : String(signed(regs[REGISTER[name]] ?? 0n));
 
 export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
@@ -31,8 +45,11 @@ const copies = again => Boolean(again.register) && String(again.expect[again.reg
 
 // What a lesson says about memory, as bytes: a list of numbers has 8 bytes for each, {words: [...]} has 4,
 // {halves: [...]} has 2, {bytes: [...]} has 1, and a text has a byte for each letter and a 0 at the end.
+// Numbers with a fraction are {doubles: [...]} of 8 bytes each, or {floats: [...]} of 4, and with `within` a number
+// that is that near counts as the same, so that another right order of the same calculation passes.
 const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(what + '\0') : what.bytes ? new Uint8Array(what.bytes) :
-  new Uint8Array((what.words ? new Int32Array(what.words) : what.halves ? new Int16Array(what.halves) : new BigInt64Array(what.map(BigInt))).buffer);
+  new Uint8Array((what.words ? new Int32Array(what.words) : what.halves ? new Int16Array(what.halves) : what.doubles ? new Float64Array(what.doubles)
+    : what.floats ? new Float32Array(what.floats) : new BigInt64Array(what.map(BigInt))).buffer);
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
@@ -54,7 +71,11 @@ const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in R
 // The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
 // in which trials() asked, which is the order of `all`.
 // What stands after a short text does not count.
-const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && should.every((byte, i) => byte === item.bytes[i]); };
+const near = (item, what) => {
+  const size = what.doubles ? 8 : 4, list = what.doubles ?? what.floats, view = new DataView(item.bytes.buffer, item.bytes.byteOffset, item.bytes.length);
+  return list.every((number, i) => Math.abs((size === 8 ? view.getFloat64(i * 8, true) : view.getFloat32(i * 4, true)) - number) <= what.within);
+};
+const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && (what.within !== undefined ? near(item, what) : should.every((byte, i) => byte === item.bytes[i])); };
 const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
 const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
   && (expect.out === undefined || shown(result.out) === expect.out);
