@@ -2,10 +2,10 @@
   "runtimes": [
     {
       "repository": "snowch-labs/runtime-riscv",
-      "tag": "runtime-riscv-v0.1.0-rc.4",
-      "commit": "f4b5a23226e8a7cd8fba809c9950f1b5c489ea33",
-      "inventory_sha256": "815c90a5bea2fb3d0c2ee904fbde5e54dfb3122f0ac3b31c799081870b67e358",
-      "runtime_url": "https://snowch-labs.github.io/runtime-riscv/v0.1.0-rc.4/"
+      "tag": "runtime-riscv-v0.1.0-rc.5",
+      "commit": "4cc189b3465b48e27abc5d9962b0e04d99d8e6e7",
+      "inventory_sha256": "040f2556be0168a3405b0772429b6a94e119e9411e4c570b13f1a54951851109",
+      "runtime_url": "https://snowch-labs.github.io/runtime-riscv/v0.1.0-rc.5/"
     }
   ]
 }
