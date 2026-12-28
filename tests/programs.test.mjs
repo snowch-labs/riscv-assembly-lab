@@ -16,6 +16,7 @@ import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 import {modelOf, record, summary as counted} from '../src/model.mjs';
+import {size} from '../src/instructions.mjs';
 
 const folder = process.env.RISCV_RELEASE;
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
@@ -63,7 +64,7 @@ async function check(engine, fix, source, rules) {
   if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
   const results = await engine.trials(trials(fix)), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source, rules) : undefined;
-  return {...verdict(fix, source, results, model), first: results[0], model};
+  return {...verdict(fix, source, results, model, size(build.code)), first: results[0], model, size: size(build.code)};
 }
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {

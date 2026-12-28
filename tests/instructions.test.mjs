@@ -3,7 +3,8 @@
 // With RISCV_RELEASE the instructions come from the real runtime.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {instructions} from '../src/instructions.mjs';
+import {instructions, size} from '../src/instructions.mjs';
+import {buildHelp} from '../src/messages.mjs';
 import {open} from './runtime.mjs';
 
 const short = rows => rows.map(({address, number, text}) => [address, number, text]);
@@ -27,6 +28,24 @@ test('data has only its number, and an instruction of 2 bytes has four digits', 
   assert.deepEqual(short(instructions([at(4, 0x628e, '.insn 2,0x628e'), at(6, 0, '.word 0x0'), at(10, 0x73, 'ecall')])), [[4, '0x628e', 'only a number'], [6, '0x00000000', 'only a number'], [10, '0x00000073', 'ecall']]);
 });
 
+test('a short instruction in the last row has four digits, and the filling after the last one is no row', () => {
+  // As rc.4 lists a program with .option rvc: the last 2 bytes are the linker's filling, with the line of ecall.
+  const code = [at(65712, 0x4295, 'c.li t0,5', 5), at(65714, 0x0285, 'c.addi t0,1', 6), at(65716, 0x73, 'ecall', 12), at(65720, 0x0001, 'c.addi zero,0', 12)];
+  assert.deepEqual(short(instructions(code)), [[65712, '0x4295', 'c.li t0, 5'], [65714, '0x0285', 'c.addi t0, 1'], [65716, '0x00000073', 'ecall']]);
+  assert.equal(size(code), 8);
+  // A function of 2 bytes at the end, as `c.jr ra`, still has four digits.
+  assert.deepEqual(short(instructions([at(4, 0x73, 'ecall', 1), at(8, 0x8082, 'c.jr ra', 3)])), [[4, '0x00000073', 'ecall'], [8, '0x8082', 'c.jr ra']]);
+  assert.equal(size([at(4, 0x73, 'ecall', 1), at(8, 0x8082, 'c.jr ra', 3)]), 6);
+  // Data after the last instruction keeps its 4 bytes.
+  assert.deepEqual(short(instructions([at(4, 0x73, 'ecall', 1), at(8, 0, '.word 0x0', 2)])), [[4, '0x00000073', 'ecall'], [8, '0x00000000', 'only a number']]);
+});
+
+test('the words for an instruction of a group that no line allows', () => {
+  const said = (line, op) => buildHelp(`.text\n${line}\n`, {stage: 'assemble', messages: [{line: 2, kind: 'error', text: `unrecognized opcode \`${line.trim()}', ${op}`}], out: ''}).text;
+  assert.equal(said('    cpop t1, t0', "extension `zbb' required"), 'The assembler knows `cpop` but it belongs to the group Zbb, and no line above it lets the assembler use that group.');
+  assert.match(said('    c.li t0, 5', "extension `c' or `zca' required"), /^The assembler knows `c\.li` as an instruction of 2 bytes\./);
+});
+
 test('the list of a real program', {skip: !process.env.RISCV_RELEASE && 'needs RISCV_RELEASE'}, async () => {
   const engine = await open(process.env.RISCV_RELEASE);
   try {
@@ -38,5 +57,10 @@ test('the list of a real program', {skip: !process.env.RISCV_RELEASE && 'needs R
     const rows = instructions(reply.code);
     assert.ok(rows.every(({address}, i) => address === rows[0].address + 4 * i));
     assert.equal(rows[7].line, 12);
+    // With .option rvc: rows of four digits, and no row for the filling after ecall.
+    const short = await engine.build({source: '.option rvc\n.text\n.globl _start\n_start:\n    li t0, 5\n    addi t0, t0, 1\n    add t1, t0, t0\n    li a0, 0\n    li a7, 93\n    ecall\n'});
+    assert.equal(short.ok, true);
+    assert.deepEqual(instructions(short.code).map(({number}) => number.length), [6, 6, 10, 6, 10, 10]);
+    assert.equal(size(short.code), 18);
   } finally { await engine.close?.(); }
 });

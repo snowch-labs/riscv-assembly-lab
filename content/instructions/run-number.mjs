@@ -49,7 +49,7 @@ ${ENDING}`,
     'The number on line 8 also says that `t0` and `t1` are the registers to add.',
   ],
   tries: ['Put the line below in place of line 8. Is the number in the table the same? Decide first, then run the program.', {code: '    add t2, t0, t1'}],
-  takeaway: 'An instruction is a number of 32 bits. The words are for people.',
+  takeaway: 'An instruction is a number, of 32 bits in the programs of this chapter. The words are for people.',
   fix: {
     goal: ['This program should take 8 from 50, so `t2` should hold 42 at the end. Instead `t2` holds 58.', 'Here are an addition and a subtraction that put the answer in `t3` instead. Only one digit is different.', {table: {head: ['Instruction', 'Number'], rows: [['`add`', '0x00628e33'], ['`sub`', '0x40628e33']]}}],
     program: asm`

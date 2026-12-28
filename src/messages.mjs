@@ -44,6 +44,10 @@ export function buildHelp(source, build) {
   // A number that stands for an instruction. The assembler's own words are about its length.
   if (op === '.insn') return {line, text: /^value conflicts/.test(first.text) ? 'This number cannot be an instruction of 4 bytes. After `.insn` write 0x and then all eight digits, and compare each digit.' :
     'After `.insn` the assembler needs one number: 0x and then eight digits, with no space between them.'};
+  // The assembler knows the instruction, but it belongs to a group that no line of the program allows.
+  const group = /^unrecognized opcode .*extension `([\w.]+)'/.exec(first.text)?.[1];
+  if (group === 'c') return {line, text: `The assembler knows \`${op}\` as an instruction of 2 bytes. It makes those only after a line \`.option rvc\` at the top of the program.`};
+  if (group) return {line, text: `The assembler knows \`${op}\` but it belongs to the group ${group[0].toUpperCase() + group.slice(1)}, and no line above it lets the assembler use that group.`};
   if (/^unrecognized opcode/.test(first.text)) {
     if (/^[_a-z]\w*$/i.test(op) && code.trim() === op && rows.some(row => new RegExp(`\\.globl\\s+${op}\\b`).test(row))) return {line, text: 'A label ends with a colon. Put a colon after the name on this line.'};
     return {line, text: `The assembler does not know \`${op}\` on this line. Check the spelling, and put a space after the name of the instruction.`};
