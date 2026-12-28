@@ -1168,6 +1168,10 @@ const layout = () => {
       await go('vectors/any-length/');
       await openStep(page, 'fix'); await press(page, 'run');
       assert.match(await page.locator('[data-vectors] .vector-line').innerText(), /^The program broke off, so the vector registers were not kept\./);
+      // The task as given ends well, with no vector instruction at all.
+      await go('vectors/task/');
+      await press(page, 'run');
+      assert.equal(await page.locator('[data-vectors] .vector-line').innerText(), 'No vector instruction ran.');
       await context.close();
     });
     await check('on paper every step is open', async () => {

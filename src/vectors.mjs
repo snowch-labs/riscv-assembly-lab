@@ -50,7 +50,8 @@ export function drawVectors(box, names, state, before) {
   title.id = 'vectors-title';
   const parts = [title, line];
   // A run that broke off keeps no vector registers. Step shows them up to the line that broke off.
-  if (!state.vregs) line.append(state.live ? 'No vector instruction has run yet.' : 'The program broke off, so the vector registers were not kept. Step shows them up to that line.');
+  if (!state.vregs) line.append(state.live ? 'No vector instruction has run yet.' : state.end?.signal ? 'The program broke off, so the vector registers were not kept. Step shows them up to that line.'
+    : state.end?.status !== undefined ? 'No vector instruction ran.' : 'The program was stopped, so the vector registers were not kept.');
   else if (!bytes) line.replaceChildren(...node('span', '', 'The vector registers are not set up. A `vsetvli` sets them up again.').childNodes);
   else line.replaceChildren(...node('span', '', `\`vl\` is ${state.vl}, so ${state.vl === 1 ? '1 place is' : `${state.vl} places are`} in use. Each number has ${bytes} bytes.`).childNodes);
   if (count) {
