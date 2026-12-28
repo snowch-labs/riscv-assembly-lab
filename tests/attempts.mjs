@@ -2126,6 +2126,7 @@ export const ATTEMPTS = {
     right: [
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, count']],
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['count:\n    andi t2, t0, 1', 'cpop:\n    andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, cpop']],
+      [['.data\n', '.option rvc\n.data\nspare: .word 7\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, count']],
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a0, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a0, 1'], ['srli t0, t0, 1', 'srli a0, a0, 1'], ['bne t0, x0, count', 'bne a0, x0, count']],
       [['.data\n', '.option arch, +c\n.data\n'], ['ld t0, 0(a0)', 'ld s1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, s1, 1'], ['srli t0, t0, 1', 'srli s1, s1, 1'], ['bne t0, x0, count', 'bne s1, x0, count']],
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', 'count:\n    beq a1, x0, done\n    andi t2, a1, 1\n    add t1, t1, t2\n    srli a1, a1, 1\n    j count\ndone:']],
@@ -2143,6 +2144,8 @@ export const ATTEMPTS = {
       [[['.data\n', '.option arch, +zbb\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    cpop t1, t0']], 'The small processor has no Zbb'],
       [[['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    cpop t1, t0']], 'The small processor has no Zbb'],
       [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .insn 0x60229313']], 'Nor can it hide one in a number'],
+      [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .word 0x60229313']], 'Nor can it hide one in a number'],
+      [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .half 0x9313, 0x6022']], 'Nor can it hide one in a number'],
       [[['ld t0, 0(a0)', 'ld t0, 0(t1)']], 'Does the `ld` still load'],
     ],
   },
