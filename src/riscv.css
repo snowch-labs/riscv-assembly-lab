@@ -132,3 +132,7 @@ html:not(.can-run) .play-run{grid-column:1/-1}}
 .model .is-miss{outline:2px solid var(--accent);outline-offset:-1px;font-weight:700}
 .model .is-miss+span,.model .is-hit+span{margin-left:.25em}
 .model .cache-lines td{text-align:left}
+/* On a wide screen what a run shows stands in the open step, in a card under what the step asks (issue 74). */
+.step-results[hidden]{display:none}
+.is-wide .step-results{border:1px solid var(--soft);border-radius:var(--round);background:var(--paper);padding:.8rem 1rem;margin:.6rem 0 1rem}
+.step-results .run-results>:first-child{margin-top:0}

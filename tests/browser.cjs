@@ -1015,6 +1015,30 @@ const layout = () => {
         await context.close();
       }
     });
+    // Issue 74: on a wide screen a long program pushed the table of memory, of instructions or of the model below the
+    // left side. What a run shows now stands in the open step, under what the step asks, beside the program.
+    for (const [width, tall] of [[1280, 800], [820, 1180]]) await check(`wide at ${width} px: after Run and a Step the table starts in view, beside the program`, async () => {
+      const {page, context, go} = await open(live);
+      await page.setViewportSize({width, height: tall});
+      for (const unit of units.filter(unit => unit.kind === 'lesson' && (unit.memory || unit.instructions || unit.model))) {
+        await go(`${unit.key}/`);
+        if (await page.locator('[data-step=read] .lesson-choices').isVisible()) await page.click('text=Skip the guess');
+        await rest(page);
+        if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+        await page.click(unit.stepOnly ? '[data-step-button]' : '[data-run]');
+        await settled(page);
+        await next(page, 'why');
+        if (unit.stepIn && !unit.noStep) { await page.click('.steps-bench [data-step-button]'); await settled(page); await rest(page); }
+        const where = await page.evaluate(() => {
+          const table = [...document.querySelectorAll('.rounds:not([hidden])')].find(node => node.getBoundingClientRect().height), code = document.querySelector('.editor').getBoundingClientRect();
+          return {inStep: Boolean(table?.closest('[data-step=why] .step-results')), top: table?.getBoundingClientRect().top, code: code.top};
+        });
+        assert.ok(where.inStep, `${unit.number}: the table stands in step 3`);
+        assert.ok(where.top >= -1 && where.top <= tall - 80, `${unit.number}: the table starts at ${where.top}`);
+        assert.ok(where.code >= -1 && where.code <= tall - 200, `${unit.number}: the program starts at ${where.code}`);
+      }
+      await context.close();
+    });
     await check('Chapter 12: the Model panel names each branch by its line, marks its wrong guesses, fits at every width, and the keyboard runs it', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, go} = await open(live, {colorScheme});
