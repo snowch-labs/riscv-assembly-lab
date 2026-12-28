@@ -7,6 +7,7 @@
 //            that a lesson shows not building
 //   tries    each "Try it", as a change to the example, and what it does
 //   fault    what the program to mend does before it is mended
+//            `phase` names the kind of hint when it is not the one for how the program ran
 //   right    changes to that program that must pass
 //   passes   [a change in `right`, some words of its own text], when it is not the usual one
 //   wrong    [change, some words of the hint they must get, some words of the plainer hint
@@ -15,6 +16,14 @@
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
+
+// Chapter 16: the task's loop, and its inside with vectors. `vec` changes one part of that inside.
+const OLD = '    # One pair in each round\n    lw t4, 0(t1)\n    lw t5, 0(t2)\n    add t4, t4, t5\n    sw t4, 0(t3)\n    addi t1, t1, 4\n    addi t2, t2, 4\n    addi t3, t3, 4\n    addi a0, a0, -1\n';
+const vec = ({e = 'e32', load = 'vle32.v', store = 'vse32.v', shift = 2, sub = '    sub a0, a0, t6\n'} = {}) => `    vsetvli t6, a0, ${e}\n    ${load} v1, (t1)\n    ${load} v2, (t2)\n    vadd.vv v3, v1, v2\n    ${store} v3, (t3)\n    slli t4, t6, ${shift}\n    add t1, t1, t4\n    add t2, t2, t4\n    add t3, t3, t4\n${sub}`;
+const VEC = vec();
+const USE_VL_LONG = [['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['vle32.v', 'vle64.v'], ['vse32.v', 'vse64.v']];
+const TOTAL_NONE = [['    vmv.s.x v2, x0\n', '']];
+const TOTAL_EARLY = [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']];
 
 // Chapter 10 and the project of Part 3: parts of their programs that an attempt changes.
 // Chapter 14: right answers that get words of their own.
@@ -2365,6 +2374,181 @@ export const ATTEMPTS = {
       [[['    frflags a1', '    fsflags x0\n    frflags a1']], 'holds 0, but 1 divided by 3'],
       [[['    la t0, nums', '    fsflags x0\n    la t0, nums']], 'still says 1', 'Put a line with'],
       [[['    andi a1, a1, 1\n', '    li a1, 1\n']], 'still says 1', 'Put a line with'],
+    ],
+  },
+  // Chapter 16. The task's loop, and its inside written with vectors.
+  'vectors/how-many': {
+    example: {regs: {t0: 2}, status: 0},
+    tries: [{change: [['li a0, 5', 'li a0, 1']], regs: {t0: 1}, status: 0}],
+    fault: {regs: {t0: 2}, status: 0, hint: 'still asks for numbers of 8 bytes'},
+    right: [
+      [['e64', 'e16']],
+      [['    vsetvli t0, a0, e64', '    vsetvli t1, a0, e16\n    mv t0, t1']],
+    ],
+    wrong: [
+      [[['e64', 'e32']], 'so each number has 4 bytes now', 'Each number needs 2 bytes'],
+      [[['e64', 'e8']], 'all that `a0` asks for'],
+      [[['e64', 'e16'], ['li a0, 12', 'li a0, 8']], 'Put the 12 back'],
+      [[['    vsetvli t0, a0, e64', '    li t0, 8']], 'with 3 in `a0` it should hold 3'],
+      [[['li a0, 12', 'li a0, 13']], 'still asks for numbers of 8 bytes', 'Each number needs 2 bytes'],
+      [[['li a0, 12', 'li a0, 13'], ['e64', 'e16']], 'Put the 12 back'],
+      [[['e64', 'e32'], ['li a0, 12', 'li a0, 3']], 'Put the 12 back'],
+      [[['vsetvli t0, a0, e64', 'vsetvli t0, a0, 32']], 'did not take the size'],
+      [[['vsetvli t0, a0, e64', 'vsetvli t0, a0 e16']], 'Put a comma between them'],
+      [[['vsetvli t0, a0, e64', 'vsetvli t0, a0']], 'Put a comma between them'],
+      [[['vsetvli t0, a0, e64', 'vsetvli t0, a0, e64, m4']], 'leaves groups out'],
+      [[['.option arch, +v  # use vectors\n', ''], ['e64', 'e16']], 'Put the line `.option arch, +v` back'],
+      [[['e64', 'e16'], ['vsetvli t0, a0', 'vsetvli t1, a0']], 'still put its answer in `t0`'],
+      [[['li a0, 12', 'li t1, 12']], 'does `a0` hold 12 by then'],
+    ],
+  },
+  'vectors/vector-load': {
+    example: {regs: {t0: 2}, status: 0},
+    tries: [{change: [['li a0, 3', 'li a0, 1']], regs: {t0: 1}, status: 0}],
+    fault: {status: 0, hint: 'holds the first two numbers'},
+    right: [
+      [['    vle64.v v1, (t1)', '    addi t1, t1, 16\n    vle64.v v1, (t1)']],
+      [['la t1, nums', 'la t1, nums+16']],
+      [['    la t1, nums', '    la t1, nums\n    addi t1, t1, 16']],
+    ],
+    wrong: [
+      [[['    vle64.v v1, (t1)', '    addi t1, t1, 8\n    vle64.v v1, (t1)']], 'moved on by one number only', 'Add their bytes to `t1`'],
+      [[['    vle64.v v1, (t1)', '    addi t1, t1, 2\n    vle64.v v1, (t1)']], 'Each number has 8 bytes'],
+      [[['    vle64.v v1, (t1)', '    addi t1, t1, 24\n    vle64.v v1, (t1)']], 'one too many'],
+      [[['li a0, 2', 'li a0, 1'], ['    vle64.v v1, (t1)', '    addi t1, t1, 16\n    vle64.v v1, (t1)']], 'Only the 6 reached'],
+      [[['    la t2, two', '    addi t1, t1, 16\n    la t2, two']], 'holds the first two numbers', 'Add their bytes to `t1`'],
+      [[['vle64.v v1, (t1)', 'vle64.v v1, 16(t1)']], 'with no number before them'],
+      [[['vle64.v v1, (t1)', 'vle64.v v1, t1']], 'a register in round brackets'],
+      [[['la t1, nums', 'la t1, two']], 'Does the load start inside the list'],
+      [[['vse64.v v1, (t2)', 'vse64.v v1, (t1)']], 'at the address of `two` here'],
+      [[['    vle64.v v1, (t1)', '    addi t1, t1, 16\n    vle64.v v2, (t1)']], 'Does the store write the register that was loaded'],
+      [[['vle64.v v1, (t1)', 'vle64.v v1, (t0)']], 'broke off at a vector load or store'],
+      [[['    .dword 0, 0\n', '    .dword 6, 5\n'], ['    vse64.v v1, (t2)\n', '']], 'right for these numbers only'],
+    ],
+  },
+  'vectors/vector-add': {
+    example: {regs: {t0: 2}, status: 0},
+    tries: [{change: [['    .dword 10, 20', '    .dword 10, -20']], regs: {t0: 2}, status: 0}],
+    fault: {status: 0, hint: 'Each total is twice a price'},
+    right: [
+      [['vadd.vv v6, v4, v4', 'vadd.vv v6, v4, v5']],
+      [['vadd.vv v6, v4, v4', 'vadd.vv v6, v5, v4']],
+      [['vadd.vv v6, v4, v4', 'vadd.vv v4, v4, v5'], ['vse64.v v6, (t1)', 'vse64.v v4, (t1)']],
+    ],
+    wrong: [
+      [[['vadd.vv v6, v4, v4', 'vadd.vv v6, v4, v6']], 'The totals are the prices alone'],
+      [[['vadd.vv v6, v4, v4', 'vadd.vv v6, v5, v5']], 'Each total is twice a tax'],
+      [[['vadd.vv v6, v4, v4', 'vadd.vv v4, v4, v5']], 'still holds 0'],
+      [[['vadd.vv v6, v4, v4', 'vadd.vv v6, v4, t1']], 'takes three vector registers'],
+      [[['vadd.vv v6, v4, v4', 'add v6, v4, v5']], 'is a vector register'],
+      [[['vadd.vv v6, v4, v4', 'vadd v6, v4, v5']], 'does not know `vadd`'],
+      [[['vse64.v v6, (t1)', 'vse64.v v4, (t1)']], 'The totals are the prices alone'],
+      [[['    vadd.vv v6, v4, v4\n', ''], ['vse64.v v6, (t1)', 'vse64.v v5, (t1)']], 'The totals are the taxes alone'],
+      [[['vadd.vv v6, v4, v4', 'vadd.vv v6, v4, v5'], ['li a0, 2', 'li a0, 1']], 'Only the first total is right'],
+      [[['    .dword 0, 0\n', '    .dword 48, 30\n'], ['    vse64.v v6, (t1)\n', '']], 'right for these numbers only'],
+      [[['vse64.v v6, (t1)', 'vse64.v v6, (t1)']], 'Each total is twice a price', 'make the last register the one'],
+    ],
+  },
+  'vectors/any-length': {
+    example: {regs: {t0: 1}, status: 0},
+    tries: [{change: [['.dword 1, 2, 3, 4, 5', '.dword 1, 2, 3, 4, 5, 6'], ['li a0, 5', 'li a0, 6']], regs: {t0: 2}, status: 0}],
+    fault: {phase: 'without', crash: true, hint: 'takes a typed number from the count'},
+    right: [
+      [['addi a1, a1, -2', 'sub a1, a1, t0']],
+      [['    addi a1, a1, -2\n    bne a1, x0, loop', '    sub a1, a1, t0\n    bgt a1, x0, loop']],
+      [['    vsetvli t0, a1, e64', '    vsetvli t0, a1, e64\n    sub a1, a1, t0'], ['    addi a1, a1, -2\n', '']],
+    ],
+    wrong: [
+      [[['addi a1, a1, -2', 'addi a1, a1, -1']], 'takes a typed number from the count'],
+      [[['    addi a1, a1, -2\n    bne a1, x0, loop', '    addi a1, a1, -2\n    bgt a1, x0, loop']], 'takes a typed number from the count'],
+      [[['addi a1, a1, -2', 'sub a1, a1, t3']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
+      [[['addi a1, a1, -2', 'sub a1, t0, a1']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
+      [[['    addi a1, a1, -2\n', '']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
+      [[['    addi a1, a1, -2\n    bne a1, x0, loop', '    sub a1, a1, t0']], 'Only the first two numbers reached'],
+      [[['slli t3, t0, 3', 'slli t3, t0, 2'], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'is not a copy of the list'],
+      [[['    add t2, t2, t3\n', ''], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'is not a copy of the list'],
+      [[['vsetvli t0, a1, e64', 'vsetvli t0, a1, e32'], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'asks for numbers of fewer than 8 bytes'],
+      [[['    .dword 0, 0, 0, 0, 0\n', '    .dword 3, 1, 4, 1, 5\n'], ['    vse64.v v1, (t2)\n', ''], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'right for these numbers only'],
+    ],
+  },
+  'vectors/use-vl': {
+    example: {regs: {t0: 1}, status: 0},
+    tries: [{change: [['li a0, 5', 'li a0, 3']], regs: {t0: 3}, status: 0}],
+    fault: {status: 0, hint: 'moves `t1` on by a typed number of bytes'},
+    right: [
+      [['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4']],
+      [['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t4, t1']],
+      [['    addi t1, t1, 8  # 2 numbers', '    add t4, t3, t3\n    add t4, t4, t4\n    add t1, t1, t4']],
+      USE_VL_LONG,
+    ],
+    passes: [[USE_VL_LONG, 'read and wrote past the list']],
+    wrong: [
+      [[['    addi t1, t1, 8  # 2 numbers', '    addi t1, t1, 16']], 'moves `t1` on by a typed number of bytes'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 3\n    add t1, t1, t4']], 'The first four numbers are doubled', 'A shift left by 2 places'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 1\n    add t1, t1, t4']], 'doubled twice, or not at all', 'A shift left by 2 places'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    add t1, t1, t3']], 'doubled twice, or not at all', 'A shift left by 2 places'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, a2, 2\n    add t1, t1, t4']], 'doubled twice, or not at all', 'A shift left by 2 places'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t3, t3, 2\n    add t1, t1, t3']], 'changed `t3` itself'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['e32', 'e64']], 'spilled into the next number'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['li a2, 7', 'li a2, 8']], 'right for a list of 7 only'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['    sub a2, a2, t3\n', '    addi a2, a2, -4\n']], 'start at the list, and stay inside it'],
+    ],
+  },
+  'vectors/task': {
+    fault: {status: 0, hint: 'ran more than 45 instructions'},
+    right: [
+      [[OLD, VEC]],
+      [[OLD, VEC], ['    beq a0, x0, done\n', '']],
+      [[OLD, VEC.replace('v3', 'v4').replace('v3', 'v4')]],
+    ],
+    wrong: [
+      [[[OLD, vec({e: 'e64', load: 'vle64.v', store: 'vse64.v', shift: 3})]], 'the vector instructions work on numbers of 8'],
+      [[[OLD, vec({e: 'e64'})]], 'the vector instructions work on numbers of 8'],
+      [[[OLD, vec({shift: 3})]], 'The first four sums are right'],
+      [[[OLD, vec({sub: '    addi a0, a0, -4\n'})]], 'takes a typed number from the count'],
+      [[[OLD, VEC.replace('    add t3, t3, t4\n', '')]], 'the sum of the two numbers at the same place'],
+      [[[OLD, '    li t6, 1\n' + VEC.replace('vsetvli t6, a0', 'vsetvli t6, t6')]], 'ran more than 45 instructions'],
+      [[[OLD, VEC.replace('vadd.vv v3, v1, v2', 'vadd.vv v3, v1, v1')]], 'Each sum is twice a number of `first`'],
+      [[[OLD, VEC.replace('vse32.v v3', 'vse32.v v1')]], 'holds the numbers of `first`'],
+      [[[OLD, vec({load: 'vle64.v', store: 'vse64.v', shift: 3})]], 'but the loads and stores are for 8 bytes'],
+      [[['    la t0, count\n    ld a0, 0(t0)', '    li a0, 7'], [OLD, VEC]], 'put 3 and 0 in `count`'],
+      [[[OLD, VEC], ['    .word 0, 0, 0, 0, 0, 0, 0\n.text', '    .word 9, 7, 11, 10, 9, 12, 12\n.text'], ['    vse32.v v3, (t3)\n', '']], 'right for these numbers only'],
+    ],
+  },
+  'vectors/price-rise': {
+    fault: {status: 0, hint: 'The prices did not change'},
+    right: [
+      [['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n']],
+      [['    # Add the rise here\n', '    vadd.vx v2, v1, t2\n'], ['vse64.v v1, (t1)', 'vse64.v v2, (t1)']],
+    ],
+    wrong: [
+      [[['    # Add the rise here\n', '    vadd.vv v1, v1, t2\n']], 'use `vadd.vx` instead'],
+      [[['    # Add the rise here\n', '    vadd.vx v1, t2, v1\n']], 'and last a register for whole numbers'],
+      [[['    # Add the rise here\n', '    vadd.vx v2, v1, t2\n']], 'The prices did not change'],
+      [[['    vle64.v v1, (t1)\n    # Add the rise here\n', '    vadd.vx v1, v1, t2\n    vle64.v v1, (t1)\n']], 'between the load and the store'],
+      [[['    # Add the rise here\n', '    vadd.vi v1, v1, 3\n']], 'right for a rise of 3 only'],
+      [[['    # Add the rise here\n', '    vadd.vx v1, v1, t3\n']], 'add the rise in `t2`'],
+      [[['    # Add the rise here\n', '    add v1, v1, t2\n']], 'is a vector register'],
+      [[['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n'], ['sub a0, a0, t3', 'addi a0, a0, -2']], 'Does the count in `a0` reach exactly 0'],
+      [[['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n'], ['li t2, 3', 'li t2, 4']], 'The rise is 3'],
+    ],
+  },
+  'vectors/vector-total': {
+    fault: {regs: {a1: 16}, status: 0, hint: 'starts the total again'},
+    right: [
+      [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']],
+      [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    li t5, 1\n    vsetvli t5, t5, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']],
+      TOTAL_EARLY,
+      TOTAL_NONE,
+    ],
+    passes: [[TOTAL_EARLY, 'runs before any `vsetvli`'], [TOTAL_NONE, 'happened to hold 0 at the start']],
+    wrong: [
+      [[['vredsum.vs v2, v1, v2', 'vredsum.vs v2, v1, v1']], 'should hold the total of the whole list'],
+      [[['vmv.x.s a1, v2', 'vmv.x.s a1, v1']], 'reads place 0 of `v1`'],
+      [[['    vmv.x.s a1, v2\n', '']], 'still after the loop'],
+      [[['vredsum.vs v2, v1, v2', 'vredsum.vs v2, v2, v1']], 'starts the total again', 'Put 0 in `v2` once'],
+      [[['    vmv.s.x v2, x0\n', ''], ['    vmv.x.s a1, v2\n', '    vmv.x.s a1, v2\n    li a1, 70\n']], 'right for this list only'],
+      [[['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n'], ['sub a0, a0, t3', 'addi a0, a0, -2']], 'Does the count in `a0` reach exactly 0'],
     ],
   },
 };

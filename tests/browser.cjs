@@ -1121,6 +1121,59 @@ const layout = () => {
       }
       await context.close();
     });
+    await check('Chapter 16: the panel Vector registers shows each place, marks the unused ones and what a step changed, and fits at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('vectors/vector-add/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          const panel = page.locator('[data-vectors]');
+          assert.match(await panel.locator('.vector-line').innerText(), /^vl is 2, so 2 places are in use\. Each number has 8 bytes\.$/, `at ${width}`);
+          assert.deepEqual(await panel.locator('tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.textContent))),
+            [['Register', '0', '1'], ['v1', '1', '2'], ['v2', '10', '20'], ['v3', '11', '22']], `at ${width}`);
+          // On a wide screen what a run shows stands in the open step, beside the program.
+          if (width >= 820) assert.ok(await panel.evaluate(node => node.closest('[data-step]')?.dataset.step !== 'read'), `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+          // The last round uses one place, and the other says that it is unused.
+          await go('vectors/any-length/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          assert.deepEqual(await panel.locator('tr:last-child td').allInnerTexts(), ['10', 'unused'], `at ${width}`);
+          assert.ok((await page.evaluate(layout)).wide <= 0, `any-length at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      // Step in step 3 names the places that a vector instruction filled, and marks them in the panel.
+      const {page, context, go} = await open(live);
+      await go('vectors/vector-load/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      for (let i = 0; i < 2; i++) await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 11 ran\. Now t0 holds 2\. Now vl is 2\. Next is line 12/);
+      await press(page, 'step-button');
+      assert.equal(await page.locator('[data-vectors] .is-changed').count(), 0);
+      await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 13 ran\. Now v1 holds 4 and 9\. Next is line 14/);
+      assert.deepEqual(await page.locator('[data-vectors] td.is-changed').allInnerTexts(), ['4\nwas 0', '9\nwas 0']);
+      // Before any vector instruction the panel says so.
+      await go('vectors/how-many/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      await press(page, 'step-button');
+      assert.equal(await page.locator('[data-vectors] .vector-line').innerText(), 'No vector instruction has run yet.');
+      // A run that broke off after several rounds keeps no vector registers, and the panel does not pretend that none ran.
+      await go('vectors/any-length/');
+      await openStep(page, 'fix'); await press(page, 'run');
+      assert.match(await page.locator('[data-vectors] .vector-line').innerText(), /^The program broke off, so the vector registers were not kept\./);
+      // The task as given ends well, with no vector instruction at all.
+      await go('vectors/task/');
+      await press(page, 'run');
+      assert.equal(await page.locator('[data-vectors] .vector-line').innerText(), 'No vector instruction ran.');
+      await context.close();
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');

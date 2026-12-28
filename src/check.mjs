@@ -85,6 +85,7 @@ const USUAL = {
   crash: 'The program did not end as it should. Its last three lines end the program. Put those three lines back as they were.',
   status: 'The last three lines end the program, and one of those lines has changed. Put all three lines back as they were.',
   size: 'The program is right, but its instructions take more bytes than the goal allows. The table of instructions shows how many bytes each line takes.',
+  steps: 'The program is right, but it runs more instructions than the goal allows. Let one instruction do the work of several.',
   start: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.',
 };
 
@@ -161,6 +162,8 @@ export function verdict(fix, source, results, model, size) {
   // Only a program that is right can be too slow.
   const over = overModel(fix.expect.model, model);
   if (over.length) return fail('model', {wrong: over, model});
+  // A goal on the number of instructions that ran, for the numbers as given: {steps: {atMost: 40}}.
+  if (fix.expect.steps && !(first.steps <= fix.expect.steps.atMost)) return fail('steps');
   // Some right answers need another word than `pass`.
   return {pass: true, phase: 'pass', text: hint(fix, 'pass', {source})?.text ?? fix.pass};
 }
