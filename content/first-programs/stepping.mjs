@@ -66,7 +66,7 @@ export default {
   fix: {
     goal: ['One line of this program reads the wrong register. The program should:', {list: [
       'put 10 in `t0`',
-      'put 20 in `t1` whatever `t0` holds',
+      'put 20 in `t1` no matter what `t0` holds',
       'add 5 to `t1` and put the answer in `t2`',
     ]}],
     program: program(10, 't0, 20', 5),
