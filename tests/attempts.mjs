@@ -22,6 +22,7 @@ const OLD = '    # One pair in each round\n    lw t4, 0(t1)\n    lw t5, 0(t2)\n 
 const vec = ({e = 'e32', load = 'vle32.v', store = 'vse32.v', shift = 2, sub = '    sub a0, a0, t6\n'} = {}) => `    vsetvli t6, a0, ${e}\n    ${load} v1, (t1)\n    ${load} v2, (t2)\n    vadd.vv v3, v1, v2\n    ${store} v3, (t3)\n    slli t4, t6, ${shift}\n    add t1, t1, t4\n    add t2, t2, t4\n    add t3, t3, t4\n${sub}`;
 const VEC = vec();
 const USE_VL_LONG = [['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['vle32.v', 'vle64.v'], ['vse32.v', 'vse64.v']];
+const TOTAL_NONE = [['    vmv.s.x v2, x0\n', '']];
 const TOTAL_EARLY = [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']];
 
 // Chapter 10 and the project of Part 3: parts of their programs that an attempt changes.
@@ -2417,9 +2418,9 @@ export const ATTEMPTS = {
       [[['    la t2, two', '    addi t1, t1, 16\n    la t2, two']], 'holds the first two numbers', 'Add their bytes to `t1`'],
       [[['vle64.v v1, (t1)', 'vle64.v v1, 16(t1)']], 'with no number before them'],
       [[['vle64.v v1, (t1)', 'vle64.v v1, t1']], 'with no number before them'],
-      [[['la t1, nums', 'la t1, two']], 'Is the register in its brackets'],
-      [[['vse64.v v1, (t2)', 'vse64.v v1, (t1)']], 'Is the register in its brackets'],
-      [[['    vle64.v v1, (t1)', '    addi t1, t1, 16\n    vle64.v v2, (t1)']], 'store the numbers that were loaded'],
+      [[['la t1, nums', 'la t1, two']], 'Does the load start inside the list'],
+      [[['vse64.v v1, (t2)', 'vse64.v v1, (t1)']], 'at the address of `two` here'],
+      [[['    vle64.v v1, (t1)', '    addi t1, t1, 16\n    vle64.v v2, (t1)']], 'Does the store write the register that was loaded'],
       [[['vle64.v v1, (t1)', 'vle64.v v1, (t0)']], 'broke off at a vector load or store'],
       [[['    .dword 0, 0\n', '    .dword 6, 5\n'], ['    vse64.v v1, (t2)\n', '']], 'right for these numbers only'],
     ],
@@ -2462,7 +2463,7 @@ export const ATTEMPTS = {
       [[['addi a1, a1, -2', 'sub a1, a1, t3']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
       [[['addi a1, a1, -2', 'sub a1, t0, a1']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
       [[['    addi a1, a1, -2\n', '']], 'Does the count in `a1` reach exactly 0', 'Take `t0` away from `a1`'],
-      [[['    addi a1, a1, -2\n    bne a1, x0, loop', '    sub a1, a1, t0']], 'Only the first round was copied'],
+      [[['    addi a1, a1, -2\n    bne a1, x0, loop', '    sub a1, a1, t0']], 'Only the first two numbers reached'],
       [[['slli t3, t0, 3', 'slli t3, t0, 2'], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'is not a copy of the list'],
       [[['    add t2, t2, t3\n', ''], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'is not a copy of the list'],
       [[['vsetvli t0, a1, e64', 'vsetvli t0, a1, e32'], ['addi a1, a1, -2', 'sub a1, a1, t0']], 'asks for numbers of fewer than 8 bytes'],
@@ -2489,7 +2490,7 @@ export const ATTEMPTS = {
       [[['    addi t1, t1, 8  # 2 numbers', '    slli t3, t3, 2\n    add t1, t1, t3']], 'changed `t3` itself'],
       [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['e32', 'e64']], 'spilled into the next number'],
       [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['li a2, 7', 'li a2, 8']], 'right for a list of 7 only'],
-      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['    sub a2, a2, t3\n', '    addi a2, a2, -4\n']], 'stay inside the list'],
+      [[['    addi t1, t1, 8  # 2 numbers', '    slli t4, t3, 2\n    add t1, t1, t4'], ['    sub a2, a2, t3\n', '    addi a2, a2, -4\n']], 'start at the list, and stay inside it'],
     ],
   },
   'vectors/task': {
@@ -2528,6 +2529,7 @@ export const ATTEMPTS = {
       [[['    # Add the rise here\n', '    vadd.vx v1, v1, t3\n']], 'add the rise in `t2`'],
       [[['    # Add the rise here\n', '    add v1, v1, t2\n']], 'is a vector register'],
       [[['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n'], ['sub a0, a0, t3', 'addi a0, a0, -2']], 'Does the count in `a0` reach exactly 0'],
+      [[['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n'], ['li t2, 3', 'li t2, 4']], 'The rise is 3'],
     ],
   },
   'vectors/vector-total': {
@@ -2536,8 +2538,9 @@ export const ATTEMPTS = {
       [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']],
       [['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    li t5, 1\n    vsetvli t5, t5, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n']],
       TOTAL_EARLY,
+      TOTAL_NONE,
     ],
-    passes: [[TOTAL_EARLY, 'happened to hold 0']],
+    passes: [[TOTAL_EARLY, 'runs before any `vsetvli`'], [TOTAL_NONE, 'happened to hold 0 at the start']],
     wrong: [
       [[['vredsum.vs v2, v1, v2', 'vredsum.vs v2, v1, v1']], 'should hold the total of the whole list'],
       [[['vmv.x.s a1, v2', 'vmv.x.s a1, v1']], 'reads place 0 of `v1`'],
