@@ -146,7 +146,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step. A lesson whose Run shows all that the question needs, and whose reason needs no stepping, has `noStep` and no `stepIn`. `stepOnly` is only for a page without a guess |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, with `until: 'crash'` when it broke off, or with `until: 'build'` when the build stops. In a program of several files `file` names the file of `line` |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
-| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |
+| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, `along`: how many parts of the goal go to the playground, if not all, and `without`: a pattern for a line that the program may not use, and what to say, as in a project |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.

@@ -33,6 +33,8 @@ count:
     bne t0, x0, count
 
 ${ENDING}`,
+    // The small processor has no Zbb, but the processor of the page has it since runtime-riscv rc.5.
+    without: {source: String.raw`^\s*(?:\w+:\s*)?(?:cpop|cpopw|clz|clzw|ctz|ctzw)\b`, text: 'The small processor has no Zbb, so the program cannot use `cpop` or another instruction of that group. Keep the loop, and make it smaller.'},
     expect: {t1: 5, size: {atMost: 34}},
     again: [
       {name: 'eight', set: {number: [255]}, expect: {t1: 8}},
@@ -41,7 +43,6 @@ ${ENDING}`,
     ],
     hints: [
       {phase: 'endless', text: 'The loop never ends. Does the branch compare the register that `srli` moves to the right?'},
-      {phase: 'crash', source: String.raw`\bcpop\b`, text: 'The program broke off at `cpop` because the processor of this page has no Zbb, as the small processor. Keep the loop, and make it smaller.'},
       {phase: 'crash', source: ENDS, text: 'The program broke off. Does the `ld` still load from the address that `la` put in a register?'},
       {phase: 'registers', text: 'The register `t1` should still end with 5, the bits that are 1 in 182. Each round should add the lowest bit and move the next bit there, in the same register.'},
       {phase: 'start', text: 'Nearly. The count in `t1` has to start at 0. The program works only if `t1` held 0 before.'},
