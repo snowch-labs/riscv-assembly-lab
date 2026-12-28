@@ -12,7 +12,9 @@ export function digits(number, size) {
   if (!Number.isFinite(number)) return Number.isNaN(number) ? 'NaN' : number > 0 ? 'Infinity' : '-Infinity';
   if (Object.is(number, -0)) return '-0';
   const text = number.toPrecision(size === 4 ? 9 : 17);
-  return text.includes('.') ? text.replace(/\.?0+(?=e|$)/, '') : text;
+  // Zeros at the end of the digits go, and never those of the exponent after e.
+  const [digits, exponent] = text.split('e');
+  return (digits.includes('.') ? digits.replace(/\.?0+$/, '') : digits) + (exponent ? 'e' + exponent : '');
 }
 export const fromBits = (bits, size) => {
   if (size === 4) { view.setUint32(0, Number(BigInt.asUintN(32, bits))); return view.getFloat32(0); }

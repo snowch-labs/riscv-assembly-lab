@@ -10,6 +10,7 @@ export default {
   registers: ['a0', 'fa0', 'ft0', 'ft1'],
   memory: {celsius: 'numbers', factor: 'doubles', base: 'doubles', out: 'doubles'},
   fix: {
+    without: {source: String.raw`^(?<![\s\S])(?![\s\S]*\bcall\s+fahrenheit\s*\n\s*fsd\s+fa0\s*,\s*0\(s1\))`, text: 'Write only the function `fahrenheit` itself. The program should call it and then store `fa0` as it did at first, so the answer has to come back in `fa0` here.'},
     goal: ['Write the function `fahrenheit` for this program. It gets whole degrees Celsius in `a0` and gives back degrees Fahrenheit, with the fraction, in `fa0` here.', {list: [
       'Fahrenheit is Celsius times `factor` plus `base` in memory. Here they are 1.8 and 32',
       'The program stores each answer at `out` in memory. So it should hold 32, 98.6, 212 and -40',
@@ -51,11 +52,12 @@ fahrenheit:
       {name: 'factor', set: {factor: {doubles: [2]}, base: {doubles: [0.5]}}, expect: {memory: {out: {doubles: [0.5, 74.5, 200.5, -79.5], within: 1e-9}}}},
     ],
     hints: [
-      {phase: 'build', message: 'illegal operands', text: 'An instruction for fractions names registers for fractions, such as `ft1` here. The others name registers for whole numbers, such as `t1` here. Look at each register on the lines you changed.'},
+      {phase: 'crash', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
+      {phase: 'endless', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
+      {phase: 'memory', source: String.raw`fahrenheit:[\s\S]*\n\s*[a-z.]+\s+s\d+\s*,`, text: 'The function writes to an s register, and the loop uses `s0` to `s2` to find each number. A function may change the t and ft registers, but it must leave the s registers as it found them.'},
       {phase: 'crash', source: String.raw`fahrenheit:(?![\s\S]*\bret\b)`, text: 'The program broke off. Does `fahrenheit` still end with its `ret` line?'},
       {phase: 'crash', text: 'The program broke off at a load or a store. Does the register in brackets hold an address that `la` put there? The function may use `t0` for that, but not the s registers.'},
       {phase: 'endless', text: 'The program does not end. The loop counts down `s2` so `fahrenheit` should leave the s registers alone.'},
-      {phase: 'memory', source: String.raw`^(?![\s\S]*\bcall\s+fahrenheit\b[\s\S]*\bfsd\s+fa0\s*,\s*0\(s1\))`, text: 'The program should call `fahrenheit` and then store `fa0` as it did at first. Write only the function itself.'},
       {phase: 'memory', holds: {out: {doubles: [32, 98.6, 212, -40], within: 1e-4}}, text: 'The answers are near, but not exact: 37 should give 98.600000000000009. Somewhere the calculation uses 4 bytes. Load with `fld` and use the instructions that end in .d all the way.'},
       {phase: 'memory', holds: {out: {doubles: [0, 37, 100, -40]}}, text: 'The memory at `out` holds the degrees Celsius, unchanged. Multiply them by `factor` and add `base` before the function gives its answer back.'},
       {phase: 'memory', holds: {out: {doubles: [0, 66.6, 180, -72], within: 1e-9}}, text: 'Each answer lacks the 32 of `base` in memory. Add it after the product.'},

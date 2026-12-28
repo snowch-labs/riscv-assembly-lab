@@ -22,7 +22,9 @@ const letter = number => number === 32 ? 'space' : number === 10 ? 'new line' : 
 // The labels of a built program that name numbers in memory, as requests for their bytes. `kinds`
 // has the kind for some names, or is `true` when the lesson has numbers of 8 bytes only.
 export const places = (labels, kinds = true) => labels.filter(({section}) => section !== '.text')
-  .map(({name, address, size}) => ({label: name, address, size, kind: kinds[name] ?? (kinds === true || size >= 8 ? 'numbers' : 'bytes')}))
+  // The kind `fractions` reads a name of 8 bytes as `doubles` and one of 4 as `floats`, so that a lesson where the learner
+  // changes `.float` to `.double` shows the number either way.
+  .map(({name, address, size}) => ({label: name, address, size, kind: kinds[name] === 'fractions' ? (size >= 8 ? 'doubles' : 'floats') : kinds[name] ?? (kinds === true || size >= 8 ? 'numbers' : 'bytes')}))
   .filter(({kind, size}) => kind && size >= KIND[kind].size).slice(0, PLACES)
   .map(({size, ...place}) => ({...place, length: Math.min(size, MOST * KIND[place.kind].size)}));
 

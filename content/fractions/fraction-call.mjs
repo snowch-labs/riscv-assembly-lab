@@ -86,16 +86,15 @@ pay:
     ret
 `,
     registers: ['a0', 'fa0', 'ft0', 'ft1'],
+    without: {source: String.raw`^(?<![\s\S])(?![\s\S]*\bcall\s+pay\s*\n\s*la\s+t0\s*,\s*total\s*\n\s*fsd\s+fa0\s*,\s*0\(t0\))`, text: 'Change only the function `pay` itself. The program should call it and then store `fa0` as it did at first, so the answer has to come back in `fa0` here.'},
     expect: {memory: {total: {doubles: [100]}}},
     again: [
       {name: 'hours', register: 'a0', from: 8, to: 5, expect: {memory: {total: {doubles: [62.5]}}}},
       {name: 'rate', set: {rate: {doubles: [9.75]}}, expect: {memory: {total: {doubles: [78]}}}},
     ],
     hints: [
-      {phase: 'build', message: 'illegal operands', text: 'An instruction for fractions names registers for fractions, such as `ft1` here. The others name registers for whole numbers, such as `t1` here. Look at each register on the lines you changed.'},
       {phase: 'crash', source: String.raw`pay:(?![\s\S]*\bret\b)`, text: 'The program broke off. Does `pay` still end with its `ret` line so that the call comes back?'},
 {phase: 'crash', text: 'The program broke off at a load or a store. Does the register in brackets still hold the address that `la` put there?'},
-      {phase: 'memory', source: String.raw`^(?![\s\S]*\bcall\s+pay\b[\s\S]*\bfsd\s+fa0\s*,\s*0\(t0\))`, text: 'The program should call `pay` and then store `fa0` as it did at first. Change only the function `pay` itself.'},
       {phase: 'memory', holds: {total: {doubles: [12.5]}}, text: 'The memory at `total` holds 12.5, the pay for one hour. The caller looks for the answer in `fa0` here. Does the function put the hours times the rate there?',
         more: 'Let the `fmul.d` put its product in `fa0` here.'},
       {phase: 'memory', holds: {total: {doubles: [8]}}, text: 'The memory at `total` holds 8, the hours. The function should multiply them by the rate before it gives its answer back in `fa0` here.'},
