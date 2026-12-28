@@ -226,7 +226,7 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <p class="run-status" data-status role="status">Not run yet.</p>
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 ${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
-<dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}" data-registers aria-labelledby="registers-title"></dl>
+<dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}${[...unit.registers, ...unit.fix?.registers ?? []].some(name => /^f(?:[ast]\d+|\d+)$/.test(name)) ? ' has-floats' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
 ` : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.model ? '<div class="rounds model" data-model hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>

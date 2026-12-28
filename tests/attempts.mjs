@@ -17,6 +17,8 @@
 import practice from '../content/first-programs/practice.mjs';
 
 // Chapter 10 and the project of Part 3: parts of their programs that an attempt changes.
+// Chapter 14: right answers that get words of their own.
+const FLOAT_SIX = [['.word 0x40400000', '.float 6.0']], NO_SUM = [['    fadd.d ft2, ft0, ft1\n', '']];
 const PARTS_MAIN = [['#file more.s\n', '#file more.s\n.data\n'], ['    la t1, scores\n    ld t2, 8(t1)', '    la t1, extra\n    ld t2, 0(t1)']];
 const CALL_INLINE = [['    call cube', '    mul t0, a0, a0\n    mul a0, t0, a0']];
 const SPREAD_GIVEN = '.text\nspread:\n    # Your code here\n\n';
@@ -2128,6 +2130,142 @@ export const ATTEMPTS = {
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('.globl mean\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '') + STATS_END]], 'holds the sum'],
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '    li a1, 4\n    div a0, a0, a1\n') + STATS_END]], 'not by a typed number'],
+    ],
+  },
+  'fractions/fraction-register': {
+    example: {regs: {t1: '4612811918334230528'}, floats: {ft0: '2.5'}, status: 0},
+    tries: [{change: [['.double 2.5', '.double -2.5']], regs: {t1: '-4610560118520545280'}, floats: {ft0: '-2.5'}, status: 0}],
+    fault: {status: 0, hint: 'still loads the price into'},
+    right: [
+      [['    ld t1, 0(t0)\n    add t1, t1, t1\n    sd t1, 8(t0)', '    fld ft1, 0(t0)\n    fadd.d ft1, ft1, ft1\n    fsd ft1, 8(t0)']],
+      [['    ld t1, 0(t0)\n    add t1, t1, t1\n    sd t1, 8(t0)', '    fld fa1, 0(t0)\n    fadd.d fa2, fa1, fa1\n    la t1, twice\n    fsd fa2, 0(t1)']],
+    ],
+    wrong: [
+      [[['    ld t1, 0(t0)\n    add t1, t1, t1\n    sd t1, 8(t0)', '    fld ft0, 0(t0)\n    fadd.d ft1, ft0, ft0\n    fsd ft0, 8(t0)']], 'does the `fsd` store the register with the sum'],
+      [[['ld t1, 0(t0)', 'fld ft1, 0(t0)']], 'An `sd` stores a register for whole numbers', 'Load the price with `fld`'],
+      [[['ld t1, 0(t0)', 'fld ft1, 0(t0)'], ['add t1, t1, t1', 'fadd ft1, ft1, ft1']], 'needs the size of its numbers'],
+      [[['ld t1, 0(t0)', 'fld t1, 0(t0)']], 'loads or stores a register for fractions'],
+      [[['    ld t1, 0(t0)\n    add t1, t1, t1\n    sd t1, 8(t0)', '    fld ft1, 0(t0)\n    fsd ft1, 8(t0)']], 'holds the price, and not twice'],
+      [[['    ld t1, 0(t0)\n    add t1, t1, t1\n    sd t1, 8(t0)', '    fld ft1, 0(t0)\n    fadd.d ft1, ft1, ft1\n    fsd ft1, 0(t0)']], 'still holds 0'],
+      [[['    .double 0\n', '    .double 14.5\n'], ['    sd t1, 8(t0)\n', '']], 'right for 7.25 only'],
+    ],
+  },
+  'fractions/nearest-fraction': {
+    example: {floats: {ft0: '0.100000001', ft1: '0.10000000000000001'}, status: 0},
+    tries: [{change: [['.float 0.1', '.float 0.75'], ['.double 0.1', '.double 0.75']], floats: {ft0: '0.75', ft1: '0.75'}, status: 0}],
+    fault: {status: 0, hint: 'already hold 123456.78125'},
+    right: [
+      [['    .float 123456.78', '    .double 123456.78'], ['    flw ft0, 0(t0)\n    fcvt.d.s ft1, ft0   # 8 bytes', '    fld ft1, 0(t0)']],
+      [['    .float 123456.78', '    .double 123456.78'], ['    flw ft0, 0(t0)\n    fcvt.d.s ft1, ft0   # 8 bytes\n    la t1, kept\n    fsd ft1, 0(t1)', '    fld ft0, 0(t0)\n    la t1, kept\n    fsd ft0, 0(t1)']],
+    ],
+    wrong: [
+      [[['    .float 123456.78', '    .double 123456.78'], ['flw ft0, 0(t0)', 'fld ft1, 0(t0)']], 'store the register that the `fld` loaded'],
+      [[['    .float 123456.78', '    .double 123456.78']], 'the `flw` loads only 4'],
+      [[['    .float 123456.78', '    .double 123456.78'], ['flw ft0, 0(t0)', 'fld ft0, 0(t0)']], 'reads a number of 4 bytes'],
+      [[['flw ft0, 0(t0)', 'fld ft0, 0(t0)']], 'should hold 123456.78'],
+      [[['    .double 0\n', '    .double 123456.78\n'], ['    fsd ft1, 0(t1)\n', '']], 'right for this price only'],
+    ],
+  },
+  'fractions/rounded-sum': {
+    example: {regs: {t1: 0}, floats: {ft2: '0.29999999999999999', ft3: '0.30000000000000004'}, status: 0},
+    tries: [{change: [['0.1, 0.2, 0.3', '0.1, 0.5, 0.6']], regs: {t1: 1}, status: 0}],
+    fault: {hint: 'never finds them equal'},
+    right: [
+      [['    li t2, 0\n', '    li t2, 0\n    li t3, 10\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop']],
+      [['    li t2, 0\n', '    li t2, 0\n    li t3, 10\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    blt t2, t3, loop']],
+      [['    feq.d t1, ft0, ft2\n', '    li t1, 10\n'], ['beq t1, x0, loop', 'bne t2, t1, loop']],
+    ],
+    wrong: [
+      [[['    .double 1.0', '    .double 0.9999999999999999']], 'it still waits for a sum that equals'],
+      [[['beq t1, x0, loop', 'bne t2, t3, loop']], 'Does the branch at the end of the loop stop'],
+      [[['feq.d t1, ft0, ft2', 'flt.d t1, ft0, ft2'], ['beq t1, x0, loop', 'bne t1, x0, loop']], 'The loop ran 11 times'],
+      [[['    li t2, 0\n', '    li t2, 0\n    li t3, 11\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop']], 'should end with 10'],
+      [[['    li t2, 0\n', '    li t2, 0\n    li t3, 10\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop'], ['    fsd ft0, 16(t0)\n', '']], 'still holds 0'],
+      [[['    li t2, 0\n', '    li t2, 0\n    li t3, 10\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop'], ['fadd.d ft0, ft0, ft1', 'fadd.d ft0, ft0, ft2']], 'sum of ten steps'],
+      [[['    li t2, 0\n', '    li t2, 0\n    li t3, 10\n'], ['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop'], ['    fsd ft0, 16(t0)\n', '    li t4, 0x3fefffffffffffff\n    sd t4, 16(t0)\n']], 'the page put 0.25'],
+      [[['    feq.d t1, ft0, ft2\n    beq t1, x0, loop', '    bne t2, t3, loop']], 'Does the branch at the end of the loop stop'],
+    ],
+  },
+  'fractions/whole-numbers': {
+    example: {regs: {t1: 2, t2: 4}, floats: {ft2: '2'}, status: 0},
+    tries: [{change: [['.double 2.5, 3.5', '.double 2.7, 3.5'], ['fcvt.l.d t1, ft0', 'fcvt.l.d t1, ft0, rtz']], regs: {t1: 2}, status: 0}],
+    fault: {regs: {a1: 8}, status: 0, hint: 'holds 8, because'},
+    right: [
+      [['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0, rtz']],
+      [['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0, rdn']],
+      [['fcvt.l.d a1, fa0', 'fcvt.w.d a1, fa0, rtz']],
+    ],
+    wrong: [
+      [[['fcvt.l.d a1, fa0', 'fcvt.d.l a1, fa0']], 'To go the other way, use `fcvt.l.d` instead'],
+      [[['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0 rtz']], 'needs a comma before it'],
+      [[['fld fa0, 0(t0)', 'fld fa0, 0(t0), rtz']], 'A load takes no word for rounding'],
+      [[['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0, rup']], 'holds 8, because', 'Add a comma and `rtz`'],
+      [[['fcvt.l.d a1, fa0', 'fcvt.l.d a1, fa0, rz']], 'The word after the last comma'],
+      [[['fcvt.l.d a1, fa0', 'li a1, 7']], 'right for 7.8 only'],
+      [[['fcvt.l.d a1, fa0', 'fcvt.l.d a2, fa0, rtz']], 'should hold 7'],
+    ],
+  },
+  'fractions/fraction-call': {
+    example: {regs: {a0: 0}, floats: {fa0: '10', fa1: '4'}, status: 0},
+    tries: [{change: [['.double 2.5, 4.0', '.double 2.5, 0.5']], floats: {fa0: '1.25'}, status: 0}],
+    fault: {status: 0, hint: 'holds 12.5, the pay for one hour'},
+    right: [
+      [['fmul.d ft1, ft0, fa0', 'fmul.d fa0, ft0, fa0']],
+      [['    fcvt.d.l ft0, a0\n    fmul.d ft1, ft0, fa0', '    fcvt.d.l fa1, a0\n    fmul.d fa0, fa0, fa1']],
+    ],
+    wrong: [
+      [[['fsd fa0, 0(t0)', 'fsd ft1, 0(t0)']], 'Change only the function `pay` itself'],
+      [[['fmul.d ft1, ft0, fa0', 'fmul.d fa1, ft0, fa0'], ['fsd fa0, 0(t0)', 'fsd fa1, 0(t0)']], 'Change only the function `pay` itself'],
+      [[['fmul.d ft1, ft0, fa0', 'fmul.d fa0, fa0, fa1']], 'should hold 100'],
+      [[['fmul.d ft1, ft0, fa0', 'fcvt.d.l fa0, a0']], 'holds 8, the hours'],
+      [[['fcvt.d.l ft0, a0', 'li t1, 8\n    fcvt.d.l ft0, t1'], ['fmul.d ft1, ft0, fa0', 'fmul.d fa0, ft0, fa0']], 'right for 8 hours only'],
+      [[['    ret\n', '']], 'Does `pay` still end'],
+    ],
+  },
+  'fractions/task': {
+    fault: {status: 0, hint: 'still holds only zeros'},
+    right: [
+      [['    # Your code here\n', '    fcvt.d.l ft0, a0\n    la t0, factor\n    fld ft1, 0(t0)\n    fld ft2, 8(t0)\n    fmul.d ft0, ft0, ft1\n    fadd.d fa0, ft0, ft2\n']],
+      [['    # Your code here\n', '    fcvt.d.l fa0, a0\n    la t1, factor\n    fld fa1, 0(t1)\n    fmul.d fa0, fa0, fa1\n    la t1, base\n    fld fa1, 0(t1)\n    fadd.d fa0, fa0, fa1\n']],
+    ],
+    wrong: [
+      [[['    # Your code here\n', '    fcvt.d.l ft0, a0\n    la t0, factor\n    fld ft1, 0(t0)\n    fld ft2, 8(t0)\n    fmul.d ft0, ft0, ft1\n    fadd.d ft0, ft0, ft2\n'], ['fsd fa0, 0(s1)', 'fsd ft0, 0(s1)']], 'Write only the function `fahrenheit` itself'],
+      [[['    # Your code here\n', '    fcvt.d.l ft0, a0\n    la s1, factor\n    fld ft1, 0(s1)\n    fld ft2, 8(s1)\n    fmul.d ft0, ft0, ft1\n    fadd.d fa0, ft0, ft2\n']], 'The function writes to an s register'],
+      [[['    # Your code here\n', '    fcvt.s.l ft0, a0\n    la t0, factor\n    fld ft1, 0(t0)\n    fcvt.s.d ft1, ft1\n    fmul.s ft0, ft0, ft1\n    fcvt.d.s ft0, ft0\n    fld ft2, 8(t0)\n    fadd.d fa0, ft0, ft2\n']], 'Somewhere the calculation uses 4 bytes'],
+      [[['    # Your code here\n', '    fcvt.d.l ft0, a0\n    la t0, factor\n    fld ft1, 0(t0)\n    fmul.d fa0, ft0, ft1\n']], 'lacks the 32'],
+      [[['    # Your code here\n', '    la t0, factor\n    fld ft1, 0(t0)\n    fld ft2, 8(t0)\n    fmul.d ft0, ft0, ft1\n    fadd.d fa0, ft0, ft2\n']], 'Every answer is 32'],
+      [[['    # Your code here\n', '    fcvt.d.l fa0, a0\n']], 'holds the degrees Celsius'],
+      [[['    # Your code here\n', '    fcvt.d.l ft0, a0\n    li t1, 9\n    fcvt.d.l ft1, t1\n    fmul.d ft0, ft0, ft1\n    li t1, 5\n    fcvt.d.l ft1, t1\n    fdiv.d ft0, ft0, ft1\n    li t1, 32\n    fcvt.d.l ft1, t1\n    fadd.d fa0, ft0, ft1\n']], 'Load both from memory'],
+      [[['    # Your code here\n', '    li a0, 37\n    fcvt.d.l ft0, a0\n    la t0, factor\n    fld ft1, 0(t0)\n    fld ft2, 8(t0)\n    fmul.d ft0, ft0, ft1\n    fadd.d fa0, ft0, ft2\n']], 'should be Celsius times 1.8'],
+    ],
+  },
+  'fractions/fraction-bits': {
+    fault: {status: 0, hint: 'should hold 6.0'},
+    right: [
+      [['.word 0x40400000', '.word 0x40c00000']],
+      [['.word 0x40400000', '.word 0x40C00000']],
+      FLOAT_SIX,
+    ],
+    passes: [[FLOAT_SIX, 'worked out the bits for you']],
+    wrong: [
+      [[['.word 0x40400000', '.word 0xc0400000']], 'turned negative'],
+      [[['.word 0x40400000', '.word 0x80800000']], 'Twice the bits is not twice the number', 'Adding 1 there'],
+      [[['.word 0x40400000', '.word 0x40900000']], 'became 4.5', 'Adding 1 there'],
+      [[['.word 0x40400000', '.word 0x41400000']], 'make the exponent 1 larger', 'Adding 1 there'],
+    ],
+  },
+  'fractions/rounded-flag': {
+    fault: {regs: {a1: 1}, status: 0, hint: 'still says 1'},
+    right: [
+      [['    fdiv.d fa0, ft3, ft4', '    fsflags x0\n    fdiv.d fa0, ft3, ft4']],
+      [['    fld ft3, 16(t0)', '    fsflags x0\n    fld ft3, 16(t0)']],
+      NO_SUM,
+    ],
+    passes: [[NO_SUM, 'nothing before the division sets the flag']],
+    wrong: [
+      [[['    frflags a1', '    fsflags x0\n    frflags a1']], 'holds 0, but 1 divided by 3'],
+      [[['    la t0, nums', '    fsflags x0\n    la t0, nums']], 'still says 1', 'Put a line with'],
+      [[['    andi a1, a1, 1\n', '    li a1, 1\n']], 'still says 1', 'Put a line with'],
     ],
   },
 };

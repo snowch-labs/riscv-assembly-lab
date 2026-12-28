@@ -59,3 +59,13 @@ test('the memory of a program, on the real runtime', {skip: process.env.RISCV_RE
   const {memory} = await engine.run({memory: wanted.map(({label, length}) => ({label, length}))});
   assert.deepEqual(short(rows(wanted, memory.map(item => item.bytes), null, [])).map(row => row[2]), [-4n, -4n]);
 });
+
+test('a number with a fraction shows enough digits, and its exponent whole', async () => {
+  const {digits, fraction, fractionBits} = await import('../src/fractions.mjs');
+  assert.deepEqual([0.1, 2.5, 100, -40, 12884901888, 1.25e-10, 1e21].map(number => digits(number, 8)),
+    ['0.10000000000000001', '2.5', '100', '-40', '12884901888', '1.2500000000000001e-10', '1e+21']);
+  assert.deepEqual([Math.fround(0.1), Math.fround(12884901888), Math.fround(6.98e-10)].map(number => digits(number, 4)), ['0.100000001', '1.28849019e+10', '6.97999991e-10']);
+  assert.equal(fraction(0xffffffff40400000n), '3');
+  assert.equal(fractionBits(0xffffffff40400000n), '0x40400000');
+  assert.equal(fractionBits(0x3fb999999999999an), '0x3fb999999999999a');
+});

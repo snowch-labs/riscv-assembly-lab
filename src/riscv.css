@@ -36,6 +36,9 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .registers.has-hex{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))}
 /* An address has five digits. They fit in one line, also with four registers in a row on a phone. */
 .has-addresses .register{container-type:inline-size}.has-addresses dd{font-size:clamp(.8rem,calc(100cqi/3.1),1.25rem)}.has-addresses .was{font-size:min(.78rem,calc(100cqi/4.6))}
+/* A number with a fraction has up to 19 signs, and its bits 18. Two registers in a row on a phone. */
+.registers.has-floats{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.has-floats .register{container-type:inline-size}.has-floats dd{font-size:clamp(.75rem,calc(100cqi/13),1.25rem)}.has-floats .hex{font-size:clamp(.7rem,calc(100cqi/11.5),.8rem)}
 .register.is-changed{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* The tables of a loop's rounds, of memory and of instructions. Each scrolls in its own box. */

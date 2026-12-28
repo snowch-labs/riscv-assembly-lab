@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Plain words for a program that did not build or did not end well. No page code, so
 // tests can use it. Text in `backticks` is shown as code.
-import {REGISTER} from './check.mjs';
+import {REGISTER, isFloat} from './check.mjs';
 
 const NUMBER = /^[-+]?(0x[0-9a-f]+|0b[01]+|\d+)$/i;
 // Characters that a phone keyboard or a copied document puts in place of plain ones.
@@ -78,11 +78,42 @@ const NEEDS = {
   'register register name': 'two registers and then the name of a label', 'register number': 'a register and then a number',
   'register register': 'two registers', 'register name': 'a register and then the name of a label', 'register place': 'a register, a comma, a number and then a register in round brackets', register: 'one register',
 };
+// Which kind of register each part of a line needs: a load or a store for fractions takes a register for fractions and an
+// address in a register for whole numbers, and an instruction for whole numbers takes no register for fractions.
+const FLOAT_MOVES = ['fld', 'fsd', 'flw', 'fsw'], FLOAT_MATH = /^f(?:add|sub|mul|div)\.[ds]$/;
+function kinds(op, parts) {
+  const names = parts.map(part => part.replace(/^.*\(\s*|\s*\)$/g, '')), inBrackets = parts.map(part => part.includes('('));
+  const own = (name, why) => `The instruction \`${op}\` ${why}, and \`${name}\` is ${isFloat(name) ? 'a register for fractions' : 'a register for whole numbers'}.`;
+  if (!op.startsWith('f')) {
+    const name = names.find(name => name in REGISTER && isFloat(name));
+    return name && own(name, 'works on registers for whole numbers');
+  }
+  if (FLOAT_MOVES.includes(op)) {
+    if (names[0] in REGISTER && !isFloat(names[0])) return own(names[0], 'loads or stores a register for fractions');
+    const at = names.find((name, i) => inBrackets[i] && name in REGISTER && isFloat(name));
+    return at && `The register in brackets holds an address, so it has to be a register for whole numbers, and \`${at}\` is one for fractions.`;
+  }
+  // A conversion goes one way: the register it writes comes first.
+  const [into, from] = {'fcvt.l.d': ['whole', 'fraction'], 'fcvt.w.d': ['whole', 'fraction'], 'fcvt.d.l': ['fraction', 'whole'], 'fcvt.d.w': ['fraction', 'whole']}[op] ?? [];
+  if (into && names.slice(0, 2).every(name => name in REGISTER) && (isFloat(names[0]) !== (into === 'fraction') || isFloat(names[1]) !== (from === 'fraction'))) {
+    const back = {'fcvt.l.d': 'fcvt.d.l', 'fcvt.w.d': 'fcvt.d.w', 'fcvt.d.l': 'fcvt.l.d', 'fcvt.d.w': 'fcvt.w.d'}[op];
+    return into === 'whole' ? `The instruction \`${op}\` turns a number with a fraction into a whole number, so its first register is one for whole numbers. To go the other way, use \`${back}\` instead.`
+      : `The instruction \`${op}\` turns a whole number into a number with a fraction, so its first register is one for fractions. To go the other way, use \`${back}\` instead.`;
+  }
+  if (FLOAT_MATH.test(op)) {
+    const name = names.find(name => name in REGISTER && !isFloat(name));
+    return name && own(name, 'works on registers for fractions');
+  }
+  return undefined;
+}
 function operands(op, code, rows) {
   const shape = MOVES.includes(op) ? ['register', 'place'] : SHAPE[op];
-  if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   // A space or a comma between single quotation marks is a number, and not a part of the line.
   const parts = code.replace(/^\s*(?:[\w.$]+:\s*)?\S+/, '').replace(/'[ ,]'/g, "'x'").split(',').map(part => part.trim());
+  // A register for fractions where one for whole numbers belongs, or the other way round.
+  const mixed = kinds(op, parts);
+  if (mixed) return mixed;
+  if (!shape) return `The assembler knows \`${op}\` but not what follows it. Check the registers, the numbers and the commas.`;
   const needs = `After \`${op}\` the assembler needs ${NEEDS[shape.join(' ')]}.`;
   // What is wrong with a part that should be a register.
   const noRegister = (part, lower = part.toLowerCase()) => {

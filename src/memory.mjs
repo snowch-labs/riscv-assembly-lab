@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: MIT
 // What the Memory table shows: a row for each number that the program has given a name to, or
 // that stands after one. A lesson says how to read each name: as numbers of 8 bytes, as `words`
-// of 4 bytes, as `halves` of 2 bytes, as `instructions` of 4 bytes, or as single `bytes`, `hex` bytes or `letters`, or with `false` not at all. It has no page code, so tests can use it.
+// of 4 bytes, as `halves` of 2 bytes, as `doubles` or `floats` with a fraction, as `instructions` of 4 bytes, or as single `bytes`, `hex` bytes or `letters`, or with `false` not at all. It has no page code, so tests can use it.
+import {digits} from './fractions.mjs';
+
 const PLACES = 4, MOST = 32;
 const signed = (view, at) => view.getBigInt64(at, true), one = (view, at) => view.getUint8(at);
 const KIND = {
   numbers: {size: 8, read: signed},
   words: {size: 4, read: (view, at) => view.getInt32(at, true)},
   halves: {size: 2, read: (view, at) => view.getInt16(at, true)},
+  // Numbers with a fraction, of 8 bytes (`.double`) or 4 (`.float`), as the registers show them.
+  doubles: {size: 8, read: (view, at) => digits(view.getFloat64(at, true), 8)},
+  floats: {size: 4, read: (view, at) => digits(view.getFloat32(at, true), 4)},
   bytes: {size: 1, read: one}, letters: {size: 1, read: one},
   instructions: {size: 4, read: (view, at) => `0x${view.getUint32(at, true).toString(16).padStart(8, '0')}`},
   hex: {size: 1, read: (view, at) => `0x${one(view, at).toString(16).padStart(2, '0')}`},
@@ -17,7 +22,9 @@ const letter = number => number === 32 ? 'space' : number === 10 ? 'new line' : 
 // The labels of a built program that name numbers in memory, as requests for their bytes. `kinds`
 // has the kind for some names, or is `true` when the lesson has numbers of 8 bytes only.
 export const places = (labels, kinds = true) => labels.filter(({section}) => section !== '.text')
-  .map(({name, address, size}) => ({label: name, address, size, kind: kinds[name] ?? (kinds === true || size >= 8 ? 'numbers' : 'bytes')}))
+  // The kind `fractions` reads a name of 8 bytes as `doubles` and one of 4 as `floats`, so that a lesson where the learner
+  // changes `.float` to `.double` shows the number either way.
+  .map(({name, address, size}) => ({label: name, address, size, kind: kinds[name] === 'fractions' ? (size >= 8 ? 'doubles' : 'floats') : kinds[name] ?? (kinds === true || size >= 8 ? 'numbers' : 'bytes')}))
   .filter(({kind, size}) => kind && size >= KIND[kind].size).slice(0, PLACES)
   .map(({size, ...place}) => ({...place, length: Math.min(size, MOST * KIND[place.kind].size)}));
 

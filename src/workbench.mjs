@@ -16,7 +16,8 @@
 // A program of several files (files.mjs) shows each file in a tab. The editor's `value`
 // is then the one text of all the files, so the pages read and set the program as before.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
-import {REGISTER, signed} from './check.mjs';
+import {REGISTER, isFloat, valueOf, withFloats} from './check.mjs';
+import {fractionBits} from './fractions.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {instructions} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
@@ -376,12 +377,14 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // `past`: the processor went on past the program, and what it did there is not the learner's.
   function drawRegisters(regs, changed = [], before = null, past = false) {
     if (!ui.registers) return;
-    const value = (from, name) => String(signed(from[REGISTER[name]]));
+    const value = valueOf;
     const names = watched();
     if (ui.registersBox) ui.registersBox.hidden = !names.length;
     ui.registers.replaceChildren(...names.map(name => {
       const cell = element('div', 'register' + (changed.includes(name) ? ' is-changed' : '')), dd = element('dd', '', regs ? value(regs, name) : '\u2013');
-      if (hex && regs) dd.append(element('span', 'hex', '0x' + regs[REGISTER[name]].toString(16)));
+      // A register for fractions always shows its bits too.
+      if (regs && isFloat(name)) dd.append(element('span', 'hex', fractionBits(regs[REGISTER[name]])));
+      else if (hex && regs) dd.append(element('span', 'hex', '0x' + regs[REGISTER[name]].toString(16)));
       dd.append(element('span', 'was', changed.includes(name) ? `was ${before ? value(before, name) : 0}` : name === 'x0' ? 'always 0' : ''));
       cell.append(element('dt', '', name), dd);
       return cell;
@@ -535,7 +538,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     held = null;
-    const result = await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))});
+    const result = withFloats(await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))}));
     shown = reported = true; tried.add(joined()); stale(false);
     rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
     drawRegisters(result.regs, [], null, result.crash?.past); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
@@ -573,17 +576,20 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     if (stopped) return halted();
-    if (again) rounds = follow(code, ({regs}) => watched().map(name => String(signed(regs[REGISTER[name]]))));
+    if (again) rounds = follow(code, ({regs}) => watched().map(name => valueOf(regs, name)));
     const before = again ? null : last, changed = new Set(), start = performance.now();
     rounds.mark();
     let result, begins, loop = rounds.loop, first = again, late = false, count = 0;
     // Stop only has to end this loop. The program is then still at its line, with its rounds.
     between = true;
     do {
-      result = await ask('step', {restart: first});
+      const was = first ? null : result?.regs ?? before;
+      result = withFloats(await ask('step', {restart: first}));
       // There is nowhere to type yet, so a program that reads finds the end of its input.
-      if (result.waiting) result = await ask('end');
-      if (whole) result = await lineEnd(ask, result);
+      if (result.waiting) result = withFloats(await ask('end'));
+      if (whole) result = withFloats(await lineEnd(ask, result));
+      // The runtime names only the other registers that a step changed. The page finds the ones for fractions.
+      if (result.regs?.length > 32) for (let number = 32; number < 64; number += 1) if (result.regs[number] !== (was?.[number] ?? 0n)) changed.add(number);
       if (first) { rounds.start(result); loop = rounds.loop; }
       first = false;
       begins = rounds.step(result);
@@ -614,7 +620,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (closing && !end.live) {
       const seen = names.filter(name => !row(result.ran, result.ranFile).endsWith('ecall') || watched().includes(name)), these = files ? ` of \`${result.file}\`` : '';
       finished(end);
-      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran.${made} ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
+      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran.${made} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
     } else if (result.live) {
       stepping = true; next = result.line; nextFile = result.file; paused = there;
       ui.restart.hidden = there;
@@ -625,7 +631,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
       const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
       const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
-      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${signed(result.regs[REGISTER[name]])}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
