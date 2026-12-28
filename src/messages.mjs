@@ -182,7 +182,7 @@ export function endHelp({end, crash}, source = '') {
   if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped the program.`};
   if (end.signal === 5) return {line, text: `${here} asks for a debugger, and there is none here, so the program ended.`};
   const op = /^\s*(?:[\w.$]+:\s*)?([a-z][\w.]*)/.exec(plain(source.split('\n')[line - 1] ?? ''))?.[1] ?? '';
-  if (end.signal === 4 && /^v/.test(op) && op !== 'vsetvli') return {line, text: 'This vector instruction could not run, so the system stopped the program. Linux discards the vector registers at each `ecall`, so a `vsetvli` must run again after one. Or this processor does not have the instruction.'};
+  if (end.signal === 4 && /^v/.test(op) && op !== 'vsetvli') return {line, text: 'This vector instruction could not run with the setting of the last `vsetvli`, or with none, so the system stopped the program. Does a `vsetvli` for this size of number run before it? Linux also undoes that setting at each `ecall`.'};
   if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
 }

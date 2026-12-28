@@ -90,7 +90,7 @@ ${ENDING}`,
     expect: {memory: {two: [6, 5]}},
     again: [{name: 'nums', set: {nums: [1, 2, 30, 40]}, expect: {memory: {two: [30, 40]}}}],
     hints: [
-      {phase: 'build', message: 'illegal operands `vle64\\.v', text: 'A vector load takes only a register in round brackets, with no number before them. Move the address on with an `addi` before the load.'},
+      {phase: 'build', message: 'illegal operands `vle64\\.v', source: String.raw`\bvle64\.v[^\n]*\d\s*\(`, text: 'A vector load takes only a register in round brackets, with no number before them. Move the address on with an `addi` before the load.'},
       {phase: 'crash', source: String.raw`^(?![\s\S]*\bvsetvli\b)`, text: 'The program broke off at a vector instruction. No `vsetvli` ran before it, so the vector registers are not set up yet.'},
       {phase: 'crash', source: String.raw`\bvsetvli\b[^\n]*\be(?:8|16|32)\b`, text: 'The program broke off at a vector instruction. The `vsetvli` asks for numbers of fewer than 8 bytes, but the loads and stores are for numbers of 8 bytes.'},
       {phase: 'crash', text: CRASH},

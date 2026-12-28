@@ -12,8 +12,7 @@ export default {
   program: asm`
 .option arch, +v  # use vectors
 .data
-nums:
-    .dword 1, 2, 3, 4, 5
+nums: .dword 1, 2, 3, 4, 5
 .text
 .globl _start
 _start:
@@ -28,7 +27,6 @@ loop:
     add t1, t1, t2
     sub a0, a0, t0
     bne a0, x0, loop
-
 ${ENDING}`,
   action: 'run',
   stepIn: 'why',
@@ -37,7 +35,7 @@ ${ENDING}`,
   vectors: ['v1'],
   memory: true,
   question: {
-    line: 11,
+    line: 10,
     until: 'end',
     text: 'The loop doubles 5 numbers, and each vector register holds 2 of them. How many rounds does the loop go?',
     choices: [
@@ -56,14 +54,14 @@ ${ENDING}`,
     none: {head: 'The loop goes 3 rounds.', text: 'Two rounds did 2 numbers each. In the third round `a0` held 1, so the `vsetvli` gave back 1, and the round did the last number.'},
   },
   run: 'Choose Run. Look at `nums` in the Memory table. Is every number doubled?',
-  follow: 'Choose Step until line 11 is next. Then choose Next round, and watch `t0` and the places of `v1` in each round.',
+  follow: 'Choose Step until line 10 is next. Then choose Next round, and watch `t0` and the places of `v1` in each round.',
   why: [
     'In each round the `vsetvli` asked for the numbers that were left, in `a0` here. It gave back 2, then 2, and then 1.',
-    'The `slli` on line 15 multiplies `t0` by 8, the bytes of one number. So `t1` moves on by the numbers that the round did.',
-    'The `sub` on line 17 takes those numbers away from the count. When none are left, `a0` holds 0 and the loop ends.',
+    'The `slli` on line 14 multiplies `t0` by 8, the bytes of one number. So `t1` moves on by the numbers that the round did.',
+    'The `sub` on line 16 takes those numbers away from the count. When none are left, `a0` holds 0 and the loop ends.',
     'In the last round only place 0 was in use. So the loop did not touch the memory after the list.',
   ],
-  tries: ['Put a sixth number on line 4, and change the 5 on line 8 to 6. How many rounds does the loop go now? Decide first, then run the program.'],
+  tries: ['Put a sixth number on line 3, and change the 5 on line 7 to 6. How many rounds does the loop go now? Decide first, then run the program.'],
   takeaway: 'A vector loop does `vl` numbers in each round, and takes them away from the count until none are left. So it works for a list of any length.',
   fix: {
     goal: ['This loop should copy the 5 numbers of `from` to `to` in memory. It takes 2 from the count in each round, so it runs off the end of the list.', {list: [

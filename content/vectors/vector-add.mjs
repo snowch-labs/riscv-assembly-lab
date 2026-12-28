@@ -26,7 +26,6 @@ _start:
     la t1, tens
     vle64.v v2, (t1)
     vadd.vv v3, v1, v2
-
 ${ENDING}`,
   action: 'run',
   stepIn: 'why',
@@ -57,7 +56,7 @@ ${ENDING}`,
   why: [
     'The two loads filled 2 places of `v1` and 2 places of `v2` here. Each place holds one number of 8 bytes.',
     'The `vadd.vv` on line 16 added place 0 to place 0, and place 1 to place 1. So `v3` got 11 and 22.',
-    'It is one instruction, but it made two sums. On a processor with longer vector registers the same line makes more sums at once.',
+    'It is one instruction, but it made two sums. On a processor with longer vector registers, the same line can make more sums at once when the `vsetvli` asks for more places.',
     'The .vv in its name says that both numbers come from vector registers.',
   ],
   tries: ['Change the 20 on line 6 to -20. What does place 1 of `v3` hold now? Decide first, then run the program.'],

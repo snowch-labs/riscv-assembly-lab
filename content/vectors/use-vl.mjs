@@ -12,8 +12,7 @@ export default {
   program: asm`
 .option arch, +v  # use vectors
 .data
-nums:
-    .word 1, 2, 3, 4, 5
+nums: .word 1, 2, 3, 4, 5
 .text
 .globl _start
 _start:
@@ -28,7 +27,6 @@ loop:
     add t1, t1, t2
     sub a0, a0, t0
     bne a0, x0, loop
-
 ${ENDING}`,
   action: 'run',
   stepIn: 'why',
@@ -36,16 +34,16 @@ ${ENDING}`,
   registers: ['a0', 't0', 't1'],
   vectors: ['v1'],
   memory: {nums: 'words'},
-  runTo: {line: 11},
+  runTo: {line: 10},
   question: {
-    line: 11,
-    until: 11,
-    text: 'The list holds 5 numbers of 4 bytes, and the `vsetvli` says e32. What does `t0` hold after line 11 in the first round?',
+    line: 10,
+    until: 10,
+    text: 'The list holds 5 numbers of 4 bytes, and the `vsetvli` says e32. What does `t0` hold after line 10 in the first round?',
     choices: [
-      {value: 'A', label: '2, as in the lesson before',
+      {value: 'A', label: '2',
         mistake: 'A vector register always holds 2 numbers',
         head: 'You chose A, but `t0` holds 4.',
-        text: 'The 2 of the lesson before was for numbers of 8 bytes. Numbers of 4 bytes take half the room, so 4 of them fit in 16 bytes.'},
+        text: 'A 2 is right for numbers of 8 bytes. Numbers of 4 bytes take half the room, so 4 of them fit in 16 bytes.'},
       {value: 'B', label: '4', right: true,
         head: 'You chose B. Your guess is right.',
         text: 'Numbers of 4 bytes take half the room of those before. So 4 of them fit in the 16 bytes of `v1` here.'},
@@ -56,15 +54,15 @@ ${ENDING}`,
     ],
     none: {head: 'The register `t0` holds 4.', text: 'Numbers of 4 bytes take half the room of those before. So 4 of them fit in the 16 bytes of `v1` here.'},
   },
-  run: 'Choose Run to line 11. Look at `t0` under Registers, and at the places of `v1` under Vector registers.',
-  follow: 'Choose Step until line 11 is next. Then choose Next round, and watch `t0` and `t1` in each round.',
+  run: 'Choose Run to line 10. Look at `t0` under Registers, and at the places of `v1` under Vector registers.',
+  follow: 'Choose Step until line 10 is next. Then choose Next round, and watch `t0` and `t1` in each round.',
   why: [
-    'The `vsetvli` on line 11 asked for 5 numbers of 4 bytes. Four of them fit in 16 bytes, so it gave back 4.',
-    'The `slli` on line 15 multiplies `t0` by 4, the bytes of one number. So `t1` moved on by 16 bytes in the first round.',
+    'The `vsetvli` on line 10 asked for 5 numbers of 4 bytes. Four of them fit in 16 bytes, so it gave back 4.',
+    'The `slli` on line 14 multiplies `t0` by 4, the bytes of one number. So `t1` moved on by 16 bytes in the first round.',
     'In the second round 1 number was left, and the `vsetvli` gave back 1. The loop never needed the length of a vector register.',
-    'A processor with vector registers of 32 bytes would give back 8 here. The same program would still be right, because it uses what comes back.',
+    'A processor with vector registers of 32 bytes would give back all 5 here, in one round. The same program would still be right, because it uses what comes back.',
   ],
-  tries: ['Change the 5 on line 8 to 3. How many rounds does the loop go now? Decide first, then run the program.'],
+  tries: ['Change the 5 on line 7 to 3. How many rounds does the loop go now? Decide first, then run the program.'],
   takeaway: 'A vector loop moves the address on by the number that the `vsetvli` gives back. Then it is right for vector registers of any length.',
   fix: {
     goal: ['This loop should double the 7 numbers of 4 bytes at `nums` in memory. It was written for a processor that does 2 numbers in each round, so it moves on by 8 bytes.', {list: [

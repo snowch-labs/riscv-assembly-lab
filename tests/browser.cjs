@@ -1164,6 +1164,10 @@ const layout = () => {
       await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
       await press(page, 'step-button');
       assert.equal(await page.locator('[data-vectors] .vector-line').innerText(), 'No vector instruction has run yet.');
+      // A run that broke off after several rounds keeps no vector registers, and the panel does not pretend that none ran.
+      await go('vectors/any-length/');
+      await openStep(page, 'fix'); await press(page, 'run');
+      assert.match(await page.locator('[data-vectors] .vector-line').innerText(), /^The program broke off, so the vector registers were not kept\./);
       await context.close();
     });
     await check('on paper every step is open', async () => {

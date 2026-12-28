@@ -45,11 +45,12 @@ const node = (name, className, text) => {
 export function drawVectors(box, names, state, before) {
   if (!state || !names.length) { box.hidden = true; return; }
   if (!state.vregs && !state.live && !box.hidden && box.childNodes.length) return;
-  const bytes = state.vregs ? size(state.vtype) : 0, count = bytes ? 16 / bytes : 0;
+  const bytes = state.vregs ? size(state.vtype) : 0, count = bytes ? state.vregs[0].length / bytes : 0;
   const title = node('h3', '', 'Vector registers'), line = node('p', 'small vector-line');
   title.id = 'vectors-title';
   const parts = [title, line];
-  if (!state.vregs) line.append('No vector instruction has run yet.');
+  // A run that broke off keeps no vector registers. Step shows them up to the line that broke off.
+  if (!state.vregs) line.append(state.live ? 'No vector instruction has run yet.' : 'The program broke off, so the vector registers were not kept. Step shows them up to that line.');
   else if (!bytes) line.replaceChildren(...node('span', '', 'The vector registers are not set up. A `vsetvli` sets them up again.').childNodes);
   else line.replaceChildren(...node('span', '', `\`vl\` is ${state.vl}, so ${state.vl === 1 ? '1 place is' : `${state.vl} places are`} in use. Each number has ${bytes} bytes.`).childNodes);
   if (count) {

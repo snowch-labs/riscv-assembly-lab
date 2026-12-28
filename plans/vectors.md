@@ -93,8 +93,13 @@ Each was found by running the programs on rc.5.
   plan said 16 bytes, but 16 bytes are right for `e32` on this processor, so that program had no fault to see.
   With 8 bytes the rounds overlap: some numbers are doubled twice, the last ones not at all.
 - **16.4 and 16.5 refuse a typed step** (`without`, as projects have it). With one vector length, a loop that takes
-  2 from the count, or moves on by 16 bytes, gives right results here. It would go wrong on longer vectors, which
+  2 from the count and stops with `bgt`, or moves on by 16 bytes, gives right results here. (The program as given
+  in 16.4 does break off; the refusal is for such variants.) A typed number in a register first is not refused. It would go wrong on longer vectors, which
   the page cannot run. The words point to the register that `vsetvli` filled.
+- **16.1, the program to fix** asks for 8 places with 12 in `a0`, so the learner works out that each number needs
+  2 bytes (`e16`). The plan's 4 places with `e32` were in step 3 already, so copying them mended it.
+- **16.4 and 16.5 have 21 lines**, one more than the usual 20: the label of the list stands on its `.dword` line, and
+  no blank line stands before the ending. The owner was asked whether the chapter may have 21.
 - **16.3, the program to fix** uses `v4` to `v6`, so that the example's `vadd.vv` line does not mend it.
 - **The task uses numbers of 4 bytes** (`e32`, so 4 pairs in each round). With numbers of 8 bytes the vector loop
   ran nearly as many instructions as a loop of one pair. Now the answer runs 34 instructions for 7 numbers, a loop
