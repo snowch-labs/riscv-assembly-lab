@@ -2105,8 +2105,8 @@ export const ATTEMPTS = {
     ],
   },
   'short-instructions/count-bits': {
-    example: {regs: {t0: 182, t1: 5}, status: 0, lines: [5, 6, 9, 10, 11]},
-    tries: [{change: [['.option arch, +zbb\n', '']], build: 'assemble'}, {change: [['cpop t1', 'ctz t1']], regs: {t1: 1}, status: 0}],
+    example: {regs: {t0: -1, t1: 64}, status: 0, lines: [5, 6, 9, 10, 11]},
+    tries: [{change: [['.option arch, +zbb\n', '']], build: 'assemble'}, {change: [['li t0, -1', 'li t0, 182']], regs: {t0: 182, t1: 5}, status: 0}],
     fault: {regs: {t1: 62}, status: 0, hint: 'The count has 56 too many'},
     right: [
       [['lb a1, 0(a0)', 'lbu a1, 0(a0)']], [['    cpop t1, a1', '    andi a1, a1, 255\n    cpop t1, a1']], [['    cpop t1, a1', '    zext.b a1, a1\n    cpop t1, a1']],
@@ -2125,6 +2125,7 @@ export const ATTEMPTS = {
     fault: {regs: {t1: 5}, status: 0, hint: 'Every instruction still takes 4 bytes'},
     right: [
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, count']],
+      [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['count:\n    andi t2, t0, 1', 'cpop:\n    andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, cpop']],
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a0, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a0, 1'], ['srli t0, t0, 1', 'srli a0, a0, 1'], ['bne t0, x0, count', 'bne a0, x0, count']],
       [['.data\n', '.option arch, +c\n.data\n'], ['ld t0, 0(a0)', 'ld s1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, s1, 1'], ['srli t0, t0, 1', 'srli s1, s1, 1'], ['bne t0, x0, count', 'bne s1, x0, count']],
       [['.data\n', '.option rvc\n.data\n'], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', 'count:\n    beq a1, x0, done\n    andi t2, a1, 1\n    add t1, t1, t2\n    srli a1, a1, 1\n    j count\ndone:']],
@@ -2140,6 +2141,8 @@ export const ATTEMPTS = {
       [[['.data\n', '.option rvc\n.data\n'], ['    li t1, 0\n', ''], ['ld t0, 0(a0)', 'ld a1, 0(a0)'], ['andi t2, t0, 1', 'andi t2, a1, 1'], ['srli t0, t0, 1', 'srli a1, a1, 1'], ['bne t0, x0, count', 'bne a1, x0, count']], 'has to start at 0'],
       [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    li t1, 5']], 'right for 182 only'],
       [[['.data\n', '.option arch, +zbb\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    cpop t1, t0']], 'The small processor has no Zbb'],
+      [[['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    cpop t1, t0']], 'The small processor has no Zbb'],
+      [[['.data\n', '.option rvc\n.data\n'], ['count:\n    andi t2, t0, 1\n    add t1, t1, t2\n    srli t0, t0, 1\n    bne t0, x0, count', '    .insn 0x60229313']], 'Nor can it hide one in a number'],
       [[['ld t0, 0(a0)', 'ld t0, 0(t1)']], 'Does the `ld` still load'],
     ],
   },

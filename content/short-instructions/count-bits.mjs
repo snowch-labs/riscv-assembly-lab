@@ -12,51 +12,52 @@ export default {
   objective: 'Count the bits that are 1 with one instruction from a group of extra instructions.',
   intro: [
     'Besides its base instructions, a RISC-V processor may have groups of extra ones. Each group has a name. The group Zbb has instructions for bits, and line 1 lets the assembler use it.',
-    'The `cpop` on line 6 is short for count population. It counts the bits of a register that are 1. The number 182 is 10110110 in bits.',
+    'The `cpop` on line 6 is short for count population. It counts the bits of a register that are 1.',
   ],
   program: asm`
 .option arch, +zbb
 .text
 .globl _start
 _start:
-    li t0, 182
+    li t0, -1
     cpop t1, t0
 
 ${ENDING}`,
   action: 'run',
   stepIn: 'why',
   registers: ['t0', 't1'],
+  hex: true,
   instructions: true,
   question: {
     line: 6,
-    text: 'What does `t1` hold when the `cpop` on line 6 has run?',
+    text: 'The register `t0` holds −1. What does `t1` hold when the `cpop` on line 6 has run?',
     choices: [
-      {value: 'A', label: '5', right: true,
-        head: 'You chose A. Your guess is right.',
-        text: 'Five of the bits of 182 are 1, and `cpop` counts them in one instruction.'},
-      {value: 'B', label: '8',
-        mistake: 'It counts the bits up to the highest 1, as the length of the number',
-        head: 'You chose B, but `t1` holds 5.',
-        text: 'The number 182 has 8 bits up to its highest 1, but three of them are 0. The `cpop` counts only the bits that are 1.'},
-      {value: 'C', label: '3',
-        mistake: 'It counts the bits that are 0',
-        head: 'You chose C, but `t1` holds 5.',
-        text: 'Three of the 8 bits are 0. The `cpop` counts the bits that are 1, and five of them are.'},
+      {value: 'A', label: '1',
+        mistake: 'A negative number is stored as the number with a minus sign, so −1 has one bit that is 1',
+        head: 'You chose A, but `t1` holds 64.',
+        text: 'A register keeps −1 as 64 bits that are all 1, as chapter 2 showed. The `cpop` counts all of them.'},
+      {value: 'B', label: '32',
+        mistake: 'A number has 32 bits',
+        head: 'You chose B, but `t1` holds 64.',
+        text: 'A register has 64 bits, and for −1 all of them are 1. The `cpop` counts all 64 bits of the register.'},
+      {value: 'C', label: '64', right: true,
+        head: 'You chose C. Your guess is right.',
+        text: 'A register keeps −1 as 64 bits that are all 1. The `cpop` counts all of them in one instruction.'},
     ],
-    none: {head: 'The register `t1` holds 5, as in A.', text: 'Five of the bits of 182 are 1, and `cpop` counts them in one instruction.'},
+    none: {head: 'The register `t1` holds 64, as in C.', text: 'A register keeps −1 as 64 bits that are all 1. The `cpop` counts all of them in one instruction.'},
   },
-  run: 'Choose Run. The page then shows the registers, and the number of each instruction.',
+  run: 'Choose Run. The page then shows the registers, also in hexadecimal, and the number of each instruction.',
   follow: 'Choose Step twice, and watch `t1` when the `cpop` runs.',
   why: [
-    'The `cpop` counts the bits that are 1 in all 64 bits of the register. Here the upper 56 bits of `t0` are 0, so only the 8 bits of 182 count.',
-    'Without Zbb a program counts the bits with a loop, one bit in each round. The processor of this page has the groups that the name rv64gc lists, and Zbb as well.',
+    'The `cpop` counts the bits that are 1 in all 64 bits of the register. In hexadecimal −1 is sixteen digits f, and each f is four bits that are 1.',
+    'Without Zbb a program counts the bits with a loop, one bit in each round. The processor of this page has Zbb, and the groups that the name rv64gc lists. That name stands for RISC-V with registers of 64 bits, g for the usual groups and c for the short instructions of lesson {two-bytes}.',
     {head: 'The line for the group'},
     'Line 1 lets the assembler use the group Zbb. Without it the assembler refuses `cpop` because it builds for rv64g, the base and its usual groups.',
     'A processor without Zbb would stop at line 6. So a program asks for a group only when every processor that runs it has the group.',
   ],
   tries: [
     'Delete line 1 and run the program again. What does the assembler say about line 6?',
-    'Change `cpop` on line 6 to `ctz` for count trailing zeros, which counts the 0 bits at the right end. What does `t1` hold now? Decide first, then run the program.',
+    'Change −1 on line 5 to 182, which is 10110110 in bits. What does `t1` hold now? Decide first, then run the program.',
   ],
   takeaway: 'With the group Zbb, `cpop` counts the bits that are 1 in all 64 bits of a register.',
   fix: {
