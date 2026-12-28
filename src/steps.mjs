@@ -86,14 +86,14 @@ export function mountSteps(lesson, {bring, moved}) {
     return line;
   };
   const slot = () => make('div', 'step-slot');
-  // What a run shows: its words, the registers, the tables and Output. On a wide screen the buttons stay beside
+  // Step: what a run shows: its words, the registers, the tables and Output. On a wide screen the buttons stay beside
   // the program, and these come into the open step, under what it asks the learner to do. Then the program and
   // a long table can both be in view.
   const results = make('div', 'run-results'), outcome = make('div', 'step-results');
   const machine = run.querySelector('.needs-runtime');
   results.append(...[...machine.children].filter(node => !node.matches('.controls')));
   machine.append(results);
-  // Where each step shows what a run did, on a wide screen.
+  // Step: where each step shows what a run did, on a wide screen.
   const shown = {run: outcome.cloneNode(), why: outcome.cloneNode(), fix: outcome.cloneNode(), trying: outcome.cloneNode()};
   const fold = name => {
     const box = make('details', 'step-more');
@@ -200,8 +200,9 @@ export function mountSteps(lesson, {bring, moved}) {
     put(here.code, code);
     // Where the open step has no use for it, Build and run waits in its own.
     put(here.run ?? slots.run.run, run);
-    // Before the guess has its answer, what a run shows stays under the buttons.
-    const box = wide.matches && answered && current !== 'read' ? current === 'why' && trial?.open ? shown.trying : shown[current] : machine;
+    // Step: before the guess has its answer, what a run shows stays under the buttons. So it does while a build of
+    // the other program holds the editor: Try a change is hidden then, and the status of that run must show.
+    const box = wide.matches && answered && current !== 'read' && !waiting() ? current === 'why' && trial?.open ? shown.trying : shown[current] : machine;
     put(box, results);
     for (const place of Object.values(shown)) place.hidden = !place.contains(results);
   }
@@ -331,6 +332,7 @@ export function mountSteps(lesson, {bring, moved}) {
     const ended = wasBusy && !lesson.busy, came = ended && lesson.mode !== program();
     if (ended) kept.remove();
     // What the last run left goes away first. A left side that gets shorter meanwhile would slide.
+    // Step: what a run shows may stand in a step, so it keeps its height too.
     if (ended) run.style.minHeight = results.style.minHeight = '';
     else if (!wasBusy && lesson.busy) [run.style.minHeight, results.style.minHeight] = [run.offsetHeight + 'px', results.offsetHeight + 'px'];
     if (!wasBusy && lesson.busy) notice.remove();
@@ -359,14 +361,14 @@ export function mountSteps(lesson, {bring, moved}) {
     if (!wide.matches) return;
     const frame = bench.getBoundingClientRect();
     const top = run.querySelector('.controls').getBoundingClientRect().top - frame.top - 8;
-    // What a run shows may stand in the open step. Then only the buttons need to be in view here.
+    // Step: what a run shows may stand in the open step. Then only the buttons need to be in view here.
     const last = bench.contains(results) ? lesson.output : run.querySelector('.controls');
     const over = last.getBoundingClientRect().bottom - frame.bottom + 8;
     bench.scrollTop += top < 0 ? top : Math.max(0, room ? top : Math.min(over, top));
   }
 
   // Step: on a phone, how a program ended can take more room than step 2 made when it opened.
-  // On a wide screen, what the run showed stands in step 2 too, and its top stays in view.
+  // Step: on a wide screen, what the run showed stands in step 2 too, and its top stays in view.
   function showNext() {
     const beside = wide.matches && shown.run.contains(results);
     if (wide.matches && !beside || current !== 'run' || onward.hidden) return;
@@ -490,7 +492,8 @@ export function mountSteps(lesson, {bring, moved}) {
     render();
     offerReset();
     bench.scrollTop = 0;
-    if (id === 'run' && !lesson.live) showOutput(true);
+    // Step: room for Output on the left only while Output stands there.
+    if (id === 'run' && !lesson.live) showOutput(bench.contains(results));
     if (push) history.pushState({step: id}, '', '#' + step.button.id);
     // The button that was tapped is gone. The title of the step is the next
     // thing to read, for a keyboard and for a screen reader. No phone keyboard opens.
