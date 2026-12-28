@@ -2013,6 +2013,10 @@ const layout = () => {
         assert.equal(await page.locator('.project-steps > .step').nth(i).locator('details[open]').count(), 0);
         await press(page, 'run');
         assert.ok((await hint()).includes(plainText(ATTEMPTS[step.key].fault.hint)), await hint());
+        // The vector registers and the table of instructions show only in a step that names them.
+        const shows = async name => await page.locator(`[data-${name}]`).count() > 0 && page.locator(`[data-${name}]`).isVisible();
+        assert.deepEqual([await shows('vectors'), await shows('instructions')], [Boolean(fix.vectors), Boolean(fix.instructions)], step.id);
+        if (fix.instructions === 'size') assert.match(await text(page, 'instructions'), /The instructions take \d+ bytes\./);
         assert.equal(await page.locator('[data-next-step]').isVisible(), false);
         // Three wrong programs, and then the answer.
         for (const [n, [change, words]] of wrong.slice(0, 3).entries()) {
