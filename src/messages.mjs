@@ -170,9 +170,10 @@ export const PAST = 'The processor went on past the last line. What the processo
 
 // How a program ended, when it did not end well: {line, text}, or null when it did.
 // `source` is the program, so that a fault at a vector instruction can say more.
-export function endHelp({end, crash}, source = '') {
+export function endHelp({end, crash}, source = '', machine) {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
+  if (machine === 'bare') return bareHelp(end, crash, source);
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
   // The program starts at 0x10000 and is small. Far from there, only a jump can have brought it.
@@ -185,6 +186,23 @@ export function endHelp({end, crash}, source = '') {
   if (end.signal === 4 && /^v/.test(op) && op !== 'vsetvli') return {line, text: 'This vector instruction could not run with the setting of the last `vsetvli`, or with none, so the system stopped the program. Does a `vsetvli` for this size of number run before it? Linux also undoes that setting at each `ecall`.'};
   if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
+}
+
+// How a program on the machine without Linux ended, when it did not turn the machine off. There is no
+// Linux to stop it: a fault with no handler stops the machine. `crash` has `cause` (mcause) and `value` (mtval).
+const hex = number => '0x' + BigInt(number).toString(16);
+function bareHelp(end, crash, source) {
+  if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so the page stopped it. A program here ends by turning the machine off, with its last three lines. Does it reach them?'};
+  if (end.halted) return {line: 0, text: 'The program waits for an interrupt that cannot come, so the machine would sleep for ever. The page stopped it.'};
+  if (end.reset) return {line: 0, text: 'The program reset the machine, so it would start again from the beginning. The page stopped it there.'};
+  const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction', no = 'There is no Linux here and no handler for the fault, so the machine stopped.';
+  if (crash?.cause === 1) return {line: 0, text: `The program jumped to address ${hex(crash.value)}, where there are no instructions. ${no}`};
+  if (crash?.past) return {line: 0, text: `The program ran past its last line into memory with left-over bytes, and stopped at a fault at address ${hex(crash.address)}. Does it end with the three lines that turn the machine off?`};
+  if (crash?.cause === 5) return {line, text: `${here} loads from address ${hex(crash.value)}, where there is no memory and no device. ${no}`};
+  if (crash?.cause === 7) return {line, text: `${here} stores to address ${hex(crash.value)}, where there is no memory and no device. ${no}`};
+  if (crash?.cause === 11) return {line, text: `${here} is an \`ecall\` here, but there is no Linux to answer it. ${no}`};
+  if (crash?.cause === 2) return {line, text: `${here} is an instruction that this processor cannot run. ${no}`};
+  return {line, text: `${here} caused a fault. ${no}`};
 }
 
 // The same for a program of several files (files.mjs): {line, file, text}, and `head` when the
@@ -213,6 +231,9 @@ export function filesHelp(files, build) {
       return {line: first.line, file, head: JOINED, text: `Line ${first.line} of \`${file}\` ${['call', 'tail', 'jal'].includes(op) ? 'calls' : op === 'j' || /^b/.test(op) ? 'jumps to' : 'uses'} \`${missing}\`, but no file gives that name to the others.${also}`};
     }
     if (twice && file) return {line: first.line, file, head: JOINED, text: `Two files give the name \`${twice}\` to the others. A name that files share can mark only one place in the program.`};
+    // A part that the script puts where the machine without Linux has no memory (the runtime's own words).
+    const outside = /^section (\S+) is (?:at|loaded at) (0x[0-9a-f]+): a program (?:without Linux|for the Pico 2) must/.exec(first?.text ?? '');
+    if (outside) return {line: 0, file, head: JOINED, text: `The script puts the part \`${outside[1]}\` at ${outside[2]}, where this machine has no memory. ${/Pico/.test(first.text) ? 'Its flash starts at 0x10000000, and its SRAM at 0x20000000.' : 'Its memory starts at 0x80000000.'}`};
     if (file?.endsWith('.ld')) return {line: first.line, file, head: JOINED, text: first.line ? 'The linker could not read this line of the script.' : 'The linker could not use the script. Its own words are below.'};
     if (file) return {...buildHelp(text(file), {...build, messages: [first]}), file};
     return {line: 0, file: null, head: JOINED, text: 'Each file could be read, but the parts do not fit together. The linker\u2019s own words are below.'};

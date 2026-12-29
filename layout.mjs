@@ -128,8 +128,10 @@ const lessonData = chapters => JSON.stringify(chapters.map(chapter => ({folder: 
   lessons: units(chapter).map(unit => ({key: unit.key, folder: unit.folder, name: isTask(unit) ? `Task ${unit.title}` : `${unit.number} ${unit.title}`}))}))).replace(/</g, '\\u003c');
 
 export function homePage(course) {
-  const {parts, total, open} = contents(course.plan, course.chapters), ready = course.chapters.length;
-  const next = ready < total ? ` data-planned="Chapter ${ready + 1}"` : '';
+  const {parts, open} = contents(course.plan, course.chapters);
+  // The first chapter of the plan that is not written yet. A later part can be written before it.
+  const gap = course.plan.flatMap(part => part.chapters).findIndex(({folder}) => !course.chapters.some(chapter => chapter.folder === folder));
+  const next = gap >= 0 ? ` data-planned="Chapter ${gap + 1}"` : '';
   const first = course.chapters[0], start = first.lessons[0];
   return page(course, {title: `${course.heading} · ${course.name}`, up: '', script: 'home.mjs', main: 'home-main', body: `<h1>${esc(course.heading)}</h1>
 <p class="lead">${rich(course.lead)}</p>
@@ -241,7 +243,7 @@ export function lessonPage(course, chapter, unit) {
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>${unit.runTo ? esc(unit.runTo.label ?? `Run to line ${unit.runTo.line}`) : 'Run'}</button>` :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
@@ -388,7 +390,7 @@ ${plain(part.code)}`).join('\n')}
 export function playgroundPage(course) {
   const {playground: play} = course, lessons = Object.fromEntries(course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean).map(unit => {
     const title = isTask(unit) ? `Chapter ${chapter.number} task` : unit.kind === 'lesson' ? `Lesson ${unit.number}` : `Chapter ${chapter.number} more practice`;
-    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`, ...(unit.kind !== 'lesson' && {asks: true})}];
+    return [unit.key, {title, name: title[0].toLowerCase() + title.slice(1), href: `../${chapter.folder}/${unit.folder}/`, ...(unit.kind !== 'lesson' && {asks: true}), ...(unit.machine && {machine: unit.machine})}];
   })));
   // The words that go along with a program from a task, a practice page or a lesson's last step.
   const brought = course.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(unit => unit?.fix)).map(unit => {

@@ -94,3 +94,14 @@ export const STAGES = picture(84, 'Five boxes in a row, from left to right: F fo
   ...['F', 'D', 'E', 'M', 'W'].map((letter, i) => box(4 + 63 * i, 10, 60, 36, letter)),
   ...['fetch', 'decode', 'execute', 'memory', 'write back'].map((name, i) => text('note', 34 + 63 * i, 66, name)),
   ...[0, 1, 2, 3].map(i => `<path class="pic-line" d="M${64 + 63 * i} 28H${67 + 63 * i}"/>`));
+
+// Part 7: the machine without Linux. Its devices at their addresses, and the serial port's two places.
+export const MACHINE_MAP = picture(150, 'The machine has no Linux. A column of addresses: the test device at 0x100000, the serial port at 0x10000000, and the memory from 0x80000000, where the program is. Each is at its own address.',
+  'Each device of the machine answers at an address of its own.',
+  text('head', 12, 20, 'Address', 'start'), text('head', 150, 20, 'What is there', 'start'),
+  ...[['0x100000', 'test device: off'], ['0x10000000', 'serial port: screen'], ['0x80000000', 'memory: program']].map(([at, what], i) =>
+    text('pic-name', 12, 58 + 40 * i, at, 'start') + box(150, 38 + 40 * i, 166, 30) + text('note', 158, 58 + 40 * i, what, 'start')));
+export const PORT_PLACES = picture(108, 'The serial port has two places. One byte is being sent from the place on the right to the screen. The place on the left holds the next byte, which waits. A store puts a byte in the waiting place.',
+  'While one byte goes out, the port keeps one more waiting.',
+  text('note', 60, 18, 'waiting'), text('note', 190, 18, 'being sent'), box(10, 26, 100, 36, 'e'), box(140, 26, 100, 36, 'H', true),
+  '<path class="pic-line" d="M110 44H140M240 44H272"/>', text('note', 296, 49, 'screen'), text('note', 60, 92, 'a store goes here'));

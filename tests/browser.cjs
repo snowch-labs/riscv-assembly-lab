@@ -189,10 +189,10 @@ const layout = () => {
     // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
     await store(COURSE.chapters);
     await go('');
-    const ready = COURSE.chapters.at(-1), planned = COURSE.plan.flatMap(part => part.chapters).length > ready.number;
+    const ready = COURSE.chapters.at(-1), gap = COURSE.plan.flatMap(part => part.chapters).findIndex(({folder}) => !COURSE.chapters.some(item => item.folder === folder)), planned = gap >= 0;
     const card = page.locator('[data-next]'), link = card.locator('[data-next-link]');
     assert.equal(await card.locator('[data-next-label]').innerText(), planned ? 'Every lesson so far is done' : 'Every lesson is done');
-    assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
+    assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${gap + 1} is planned` : 'Well done');
     assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
     const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
     assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === at));
@@ -1334,7 +1334,7 @@ const layout = () => {
         if (/^#file /.test(given)) assert.ok(await inView(page, '[data-answer] button'), 'the link to the answer is in view');
         await link.click();
         // A page whose program needs mending shows the lines that change, and any other page a whole program.
-        assert.match(await answer.innerText(), mark === '# End the program' ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);
+        assert.match(await answer.innerText(), !/^# (Your code|Write your program) here$/.test(mark) ? /^In the program you were given, / : /^This is one program that passes\. Other programs can pass too\.\s+(#file \S+\n)?\.(text|data)\n/);
         assert.equal(await page.locator('.answer pre').evaluate(node => node.scrollWidth > node.clientWidth), false, 'a line is cut off');
         // With the answer open, the result of a right program stays in view, though the answer is taller than the window.
         if (unit && /^#file /.test(given)) {
@@ -1345,7 +1345,11 @@ const layout = () => {
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        await three(['# Your code here', '# Write your program here', '# End the program'].find(mark => unit.fix.program.includes(mark)), unit);
+        const mark = ['# Your code here', '# Write your program here', '# End the program', '# Start code here'].find(mark => unit.fix.program.includes(mark))
+          // Else a comment of the program: any change to it is a new try, and wrong.
+          ?? unit.fix.program.match(/^[ \t]*(# \S.*)$/m)?.[1];
+        assert.ok(mark, `${unit.key} has a line for the learner to replace`);
+        await three(mark, unit);
       }
       await go('playground/');
       await page.click('[data-challenge="play.swap"] button');

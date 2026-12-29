@@ -108,7 +108,9 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], focus, fix, runTo, on = {}} = {}) {
+  // The machine that the program runs on: 'bare' without Linux, or Linux. A page may name it by a function.
+  const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'),
     status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -303,7 +305,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
       for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
       // A line for each register, so that the table is not too wide for a phone.
       for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
-      const node = line([cell(String(address)), cell(name && `\`${name}\``), holds, ...letters ? [cell(letter)] : [], points]);
+      // A long name, such as bss_start, may break after its underscore, so that a narrow table keeps every column.
+      const named = cell(name && `\`${name}\``);
+      for (const code of named.querySelectorAll('code')) code.replaceChildren(...code.textContent.split(/(?<=_)/).flatMap((part, i) => i ? [document.createElement('wbr'), part] : [part]));
+      const node = line([cell(String(address)), named, holds, ...letters ? [cell(letter)] : [], points]);
       if (was !== undefined) { holds.append(element('span', 'was', `was ${was}`)); node.className = 'is-changed'; }
       return node;
     }));
@@ -491,7 +496,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (built === joined()) return;
     built = null;
     stage('Building\u2026', 'compiling');
-    const source = joined(), reply = await ask('build', {...program(source), ...(listed.length && {inspect: true})});
+    const source = joined(), reply = await ask('build', {...program(source, onMachineOf()), ...(listed.length && {inspect: true})});
     stage('Running\u2026', 'running');
     if (reply.ok) { built = source; builds++; code = reply.code; wanted = ui.memory ? places(reply.labels, kinds) : []; held = null; failed = false; inspected = reply; return stopped ? halted() : undefined; }
     if (reply.stage === 'stopped') return halted();
@@ -543,10 +548,11 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     stepping = false; next = 0; ui.restart.hidden = true;
     ran = built;
     if (result.end.stopped || result.end.timeout) missed = here;
-    const help = endHelp(result, files ? '' : joined());
+    const help = endHelp(result, files ? '' : joined(), onMachineOf());
     drawExit(result);
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text, undefined, undefined, {file: result.crash?.file}); return; }
-    say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
+    if (onMachineOf() === 'bare') say(result.end.reset ? 'The program reset the machine.' : result.end.status ? `The program turned the machine off with the code ${result.end.status}.` : 'The program turned the machine off.');
+    else say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
   }
   // How the program ended, for the code runner. Nothing after a step that was not the last.

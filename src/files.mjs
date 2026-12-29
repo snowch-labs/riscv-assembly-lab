@@ -28,8 +28,8 @@ export function split(source) {
 }
 // The one text of several files.
 export const join = files => files.map(({name, text}) => `#file ${name}\n${text}`).join('\n');
-// What the runtime's build gets.
-export const program = source => { const files = split(source); return files ? {files} : {source}; };
+// What the runtime's build gets. machine: 'bare' for a program that runs without Linux (Part 7).
+export const program = (source, machine) => { const files = split(source); return {...(files ? {files} : {source}), ...(machine && machine !== 'linux' && {machine})}; };
 // The name of the file and the line in it, for a line of the one text. Line 0 stays 0.
 export function place(source, line) {
   const files = split(source);

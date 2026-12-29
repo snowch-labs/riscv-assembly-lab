@@ -111,7 +111,8 @@ function miss(source, challenge) {
 
 function mount() {
   answer = mountAnswer($('fix-feedback'), () => { current = {...current, shown: true}; save(); draw(); });
-  bench = mountWorkbench(root, {registers: named, on: {
+  // A program from a chapter without Linux runs on that machine here too.
+  bench = mountWorkbench(root, {registers: named, machine: () => lessons[current?.from]?.machine, on: {
     busy() { main(); if (!bench.busy) reveal(); },
     start() { settle(); main(); },
     edited() { current = {...current, source: $('code').value}; settle(); save(); draw(); },

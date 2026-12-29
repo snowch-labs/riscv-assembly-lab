@@ -14,3 +14,31 @@ export const ENDING = `    # End the program
     li a7, ${EXIT}
     ecall
 `;
+
+// The serial port and the test device of the machine without Linux (Part 7). Its devices are those of
+// QEMU's virt machine, at the same addresses.
+export const PORT = '0x10000000';
+export const POWER = '0x100000';
+// The last lines of a program without Linux: the test device turns the machine off.
+export const OFF = `    # Turn the machine off
+    li t6, ${POWER}
+    li t5, 0x5555
+    sw t5, 0(t6)
+`;
+// The hint for a fault on the machine without Linux, when no hint of the page fits better: there is
+// no Linux to end the program, so a load or store at an address with nothing there stops the machine.
+// The first two name a cause and go before a page's own hints for a fault. The last one goes after them.
+export const FAULTS = [
+  {phase: 'crash', source: String.raw`\becall\b`, text: 'An `ecall` asks Linux for something, but there is no Linux here to answer it, so the machine stops at a fault. End the program with the three lines that turn the machine off.'},
+  {phase: 'crash', source: String.raw`^(?![^]*\bsw\s+t5\s*,\s*0\s*\(\s*t6\s*\))`, text: 'The program ran past its last line into left-over bytes, and stopped at a fault there. Its last three lines turn the machine off. Put those three lines back.'},
+  {phase: 'crash', text: 'The machine stopped at a fault, and nothing handles a fault here. Choose Run to see which line, and why: an address with nothing there, or a jump to bytes that are no instructions.'},
+];
+// The linker script of the simplest program without Linux: the code where the memory starts.
+export const SCRIPT = `ENTRY(_start)
+SECTIONS
+{
+  . = 0x80000000;
+  .text : { *(.text) }
+  .data : { *(.data) }
+}
+`;
