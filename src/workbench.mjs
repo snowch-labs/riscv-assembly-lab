@@ -26,6 +26,7 @@ import {changes, places, rows} from './memory.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {PAST, buildHelp, endHelp, filesHelp} from './messages.mjs';
 import {join, program, split, where} from './files.mjs';
+import {firstStep, letter, lineStep, placeName, runTurns, setUp, waitingValue, withStores} from './threads.mjs';
 
 const PATIENCE = 3000;                    // how long Next round and Leave the loop go on, in milliseconds
 const OWN = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', ...Array.from({length: 12}, (_, n) => 's' + n)];
@@ -108,12 +109,12 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], threads: threadsOf = null, focus, fix, runTo, on = {}} = {}) {
   // The machine that the program runs on: 'bare' without Linux, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'),
-    status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    threads: part('threads'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
@@ -125,6 +126,9 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   let paused = false;
   // The vector registers, vl and vtype after the last step, for a page that shows them.
   let lastVectors = null;
+  // A program of threads (threads.mjs): what the page runs, and each thread as the last step left it.
+  const spec = () => typeof threadsOf === 'function' ? threadsOf() : threadsOf;
+  let lanes = null;
   const shownVectors = () => typeof vectors === 'function' ? vectors() : vectors;
   function showVectors(state, before) {
     if (!ui.vectors) return;
@@ -133,7 +137,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     lastVectors = state?.vregs ? {vregs: state.vregs, vl: state.vl, vtype: state.vtype} : null;
     fitRounds();
   }
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
   // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
@@ -244,6 +248,19 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     stand(node, line);
     return {node, source};
   });
+  // Each thread has a mark of its own on the line that it runs next, with its letter.
+  const laneMarks = [];
+  function drawLaneMarks(line) {
+    const at = !line && spec() ? (lanes ?? []).map(lane => lane.live && (!files || lane.file === shownFile()) ? lane.line : 0) : [];
+    while (laneMarks.length < at.length) {
+      const node = element('div', 'thread-mark');
+      node.dataset.letter = letter(laneMarks.length);
+      ui.marker.parentElement.before(node);
+      frame(node);
+      laneMarks.push(node);
+    }
+    laneMarks.forEach((node, i) => { node.hidden = !at[i]; stand(node, at[i] || 1); });
+  }
   function drawEditor() {
     const lines = text().split('\n'), last = lines.length > 1 && lines.at(-1) === '', count = lines.length - (last ? 1 : 0), here = shownFile();
     const mark = next && nextFile === here ? next : 0, line = mark || (error && errorFile === here ? error : 0);
@@ -255,13 +272,14 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     ui.marker.classList.toggle('is-error', !mark && Boolean(line));
     for (const {node, source} of looks) node.hidden = Boolean(line) || joined() !== source || tried.has(source) || Boolean(files);
     stand(ui.marker, line);
+    drawLaneMarks(line);
     drawLoopButtons();
   }
   // Next round shows for a program with a loop, and Leave the loop while it is in one. The focus
   // does not go away with them.
   function drawLoopButtons() {
     const focused = document.activeElement;
-    ui.round.hidden = !ui.step || ui.step.hidden || Boolean(files) || !jumpsBack(text());
+    ui.round.hidden = !ui.step || ui.step.hidden || Boolean(files) || Boolean(spec()) || !jumpsBack(text());
     ui.leave.hidden = ui.restart.hidden || !rounds?.loop;
     if (focused?.hidden && [ui.round, ui.leave].includes(focused)) (ui.round.hidden ? ui.step : ui.round).focus({preventScroll: true});
   }
@@ -286,13 +304,13 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   }
   // The numbers in memory, for a page that shows them. `regs` are the registers at that moment.
   // Returns the rows.
-  function drawMemory(bytes, regs) {
+  function drawMemory(bytes, regs, pointing = null) {
     const before = held;
     // Nothing comes back when the program broke off. The table of its last step stays.
     if (ui.memory && !wanted.length) ui.memory.hidden = true;
     if (!ui.memory || !bytes?.some(Boolean)) return [];
     held = bytes;
-    const all = rows(wanted, bytes, before, OWN.map(name => [name, regs[REGISTER[name]]]));
+    const all = rows(wanted, bytes, before, pointing ?? OWN.map(name => [name, regs[REGISTER[name]]]));
     const cell = (text, name = 'td') => element(name, '', text), line = cells => { const node = element('tr'); node.append(...cells); return node; };
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'Memory');
     title.id = 'memory-title';
@@ -304,7 +322,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
       // A long number may go on in a second line, so that the table is not too wide for a phone.
       for (const part of String(value).match(/.{1,10}/g)) holds.append(...holds.childNodes.length ? [element('wbr')] : [], part);
       // A line for each register, so that the table is not too wide for a phone.
-      for (const {name, at} of here) { const each = element('div', '', `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
+      for (const {name, at} of here) { const [own, who] = name.split('@'), each = element('div', '', who ? `\`${own}\` of ${who}` : `\`${name}\``); if (at !== address) each.append(element('span', 'small', ` at ${at}`)); points.append(each); }
       // A long name, such as bss_start, may break after its underscore, so that a narrow table keeps every column.
       const named = cell(name && `\`${name}\``);
       for (const code of named.querySelectorAll('code')) code.replaceChildren(...code.textContent.split(/(?<=_)/).flatMap((part, i) => i ? [document.createElement('wbr'), part] : [part]));
@@ -424,9 +442,9 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = null; ran = undefined;
+    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lanes = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads]) if (table) table.hidden = true;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
@@ -451,32 +469,32 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lanes, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lanes, ran, failed, nextFile, errorFile, faults} = back);
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
     stale(back.stale);
     // The machine has gone on to the other program, so this one cannot go on from its line.
     if (stepping && back.builds !== builds) {
-      stepping = false; next = 0; ui.restart.hidden = true;
-      say('Step starts this program again from its first line.');
+      stepping = false; next = 0; ui.restart.hidden = true; lanes = null;
+      say(spec() ? 'Step starts this program again from the first line of each thread.' : 'Step starts this program again from its first line.');
     }
     drawEditor();
   }
   function setBusy(is) {
     busy = is;
-    for (const button of [ui.run, ui.step, ui.restart, ui.round, ui.leave]) button?.setAttribute('aria-disabled', String(is));
+    for (const button of [ui.run, ...ui.steps, ui.restart, ui.round, ui.leave, ...ui.threads?.querySelectorAll('button') ?? []]) button?.setAttribute('aria-disabled', String(is));
     ui.code.readOnly = is;
     if (!is) {
       // The focus does not go away with Stop. It goes back to what was chosen before it.
       const focused = document.activeElement === ui.stop;
       ui.stop.hidden = true;
-      if (focused) [chosen, ui.run, ui.step].find(button => button?.checkVisibility())?.focus({preventScroll: true});
+      if (focused) [chosen, ui.run, ...ui.steps].find(button => button?.checkVisibility())?.focus({preventScroll: true});
     }
     on.busy?.();
   }
@@ -514,7 +532,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   let stopping, stopped = false;
   async function work(task) {
     if (busy) return;
-    chosen = [ui.step, ui.restart, ui.round, ui.leave].find(button => button === document.activeElement) ?? ui.run;
+    chosen = [...ui.steps, ui.restart, ui.round, ui.leave, ...ui.threads?.querySelectorAll('button') ?? []].find(button => button === document.activeElement) ?? ui.run;
     setBusy(true);
     stopped = false;
     // A machine that is ready at once needs no words.
@@ -680,9 +698,146 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     return outcome(end);
   });
 
-  ui.run.addEventListener('click', () => { const to = runTo?.(); if (to) step(true, to); else run(); });
-  ui.step?.addEventListener('click', () => step());
-  ui.restart.addEventListener('click', () => step(true));
+
+  // A program of threads. Each Step button runs one line of its own thread. Run runs the lines in the
+  // order that the lesson gives, and then lets the threads take turns, a line each, until the end.
+  const LANE_START = 'Step starts this program again from the first line of each thread.';
+  const nextOf = (lane, k) => !lane.live ? `${letter(k)} has ended` : `${letter(k)} is at ${lineIn(lane.line, lane.file)}`;
+  // The registers of each thread, the address that its `lr` reserved and the stores that wait. `ranBy` is the
+  // thread that ran last, and `before` each thread as it was before.
+  function drawThreads(ranBy, before) {
+    if (!ui.threads) return;
+    const names = watched(), reserving = /\blr\./.test(joined()), waits = spec()?.stores === 'wait', labels = inspected?.labels ?? [];
+    ui.threads.replaceChildren(...lanes.map((lane, k) => {
+      const box = element('section', 'thread-box' + (k === ranBy ? ' is-ran' : '')), title = element('h3', '', `Thread ${letter(k)}`), list = element('dl', 'registers' + (hex ? ' has-hex' : ''));
+      title.id = `thread-${k}-title`;
+      box.setAttribute('aria-labelledby', title.id);
+      title.append(' ', element('span', 'small thread-where', lane.live ? `next: ${lineIn(lane.line, lane.file)}` : lane.end?.status !== undefined ? 'ended' : 'stopped'));
+      const was = before?.[k]?.regs;
+      list.append(...names.map(name => {
+        const value = valueOf(lane.regs, name), old = was ? valueOf(was, name) : '0', changed = (was || k === ranBy) && value !== old;
+        const cell = element('div', 'register' + (changed ? ' is-changed' : '')), dd = element('dd', '', value);
+        if (hex) dd.append(element('span', 'hex', '0x' + lane.regs[REGISTER[name]].toString(16)));
+        dd.append(element('span', 'was', changed ? `was ${old}` : ''));
+        cell.append(element('dt', '', name), dd);
+        return cell;
+      }));
+      box.append(title, list);
+      if (reserving) box.append(element('p', 'small thread-reserved', lane.reserved === null || lane.reserved === undefined ? 'Reserves nothing' : `Reserves ${placeName(labels, lane.reserved)}`));
+      if (waits) {
+        const stores = lane.waiting ?? [], head = element('p', 'small thread-stores', stores.length ? 'Stores that wait:' : 'No store waits.'), items = element('ul', 'thread-waiting');
+        items.append(...stores.map(({address, bytes}, i) => {
+          const item = element('li', '', `${placeName(labels, address)} gets ${waitingValue(bytes)}`), button = element('button', 'lesson-quiet', 'Send to memory');
+          button.type = 'button';
+          button.append(element('span', 'visually-hidden', `: ${letter(k)}'s store to ${placeName(labels, address).replaceAll('`', '')}`));
+          button.setAttribute('aria-disabled', String(busy));
+          button.addEventListener('click', () => drain(k, i));
+          item.append(' ', button);
+          return item;
+        }));
+        box.append(head, ...stores.length ? [items] : []);
+      }
+      return box;
+    }));
+    ui.threads.hidden = false;
+    if (ui.registersBox) ui.registersBox.hidden = true;
+  }
+  // Every thread's own registers that point into memory, for the Memory table.
+  const pointing = () => (lanes ?? []).flatMap((lane, k) => lane.live ? OWN.map(name => [`${name}@${letter(k)}`, lane.regs[REGISTER[name]]]) : []);
+  // What a step or a run of threads shows. `ranBy` is the thread that ran last, `before` the threads before it.
+  async function showLanes(ask, state, {ranBy, before, words = '', there = false, bytes = null, long = false}) {
+    let closing = 0;
+    const lane = state.threads?.[ranBy];
+    if (state.live) bytes = await memory(ask);
+    // A lesson that does not teach the ending lets each thread run it at once.
+    if (state.live && lane?.live && !stopped && ending(lane.line, lane.file)) {
+      closing = lane.line;
+      // Its stores that wait reach memory when it ends.
+      if (state.threads.filter(item => item.live).length === 1) bytes = withStores(wanted, bytes, lane.waiting);
+      for (let i = 0; i < 3 && state.live && state.threads[ranBy].live && !stopped; i++) state = await ask('step', {thread: ranBy});
+      if (state.live) bytes = await memory(ask);
+    }
+    lanes = state.threads ?? lanes;
+    shown = reported = true; tried.add(joined()); stale(false);
+    drawThreads(ranBy, before);
+    const stored = changes(bytes ? drawMemory(bytes, state.regs ?? [], pointing()) : []);
+    drawOutput(state); drawInstructions(state.live ? Number(state.pc) : undefined);
+    const ends = closing ? ` Then lines ${closing} to ${closing + 2} ended thread ${letter(ranBy)}.` : '';
+    // What the line did to the registers of its thread.
+    const was = before?.[ranBy]?.regs, now = lanes[ranBy]?.regs, seen = now && words.startsWith('Thread') && !closing ? watched().filter(name => valueOf(now, name) !== (was ? valueOf(was, name) : '0')) : [];
+    const told = seen.map(name => ` Now \`${name}\` of ${letter(ranBy)} holds ${valueOf(now, name)}.`).join('');
+    if (state.live) {
+      stepping = true; paused = there; ui.restart.hidden = there;
+      drawExit(null); drawEditor();
+      say(`${words}${told}${ends}${stored ? ` ${stored.trim()}` : ''} Next: ${lanes.map(nextOf).join(', ')}.`.trim() + (there ? ` ${LANE_START}` : ''));
+    } else {
+      finished(state);
+      if (state.end?.status !== undefined) say(`${words}${ends} The last thread has ended, and so has the program.`.trim());
+    }
+    on.stepped?.({...state, there});
+    if (!state.live) await on.ended?.(words.startsWith('Thread') ? state : {...state, ran: undefined}, ask);
+    // Run of a program that has not ended: a program to fix is checked all the same. The check ran the program
+    // again, so the next Step begins again.
+    else if (long) {
+      await on.ended?.({...state, ran: undefined, end: {steps: true}}, ask);
+      paused = true; ui.restart.hidden = true;
+      say(`${ui.status.textContent} ${LANE_START}`);
+    }
+    return outcome(state);
+  }
+  // A thread starts at a label among the instructions. Without it the threads cannot start, so the page says why.
+  function noEntry() {
+    const start = setUp(spec()), labels = inspected?.labels ?? [];
+    const k = start.findIndex(({entry}, i) => i > 0 && !labels.some(({name, section}) => name === entry && section === '.text'));
+    if (k < 0) return false;
+    stepping = false; lanes = null; ui.restart.hidden = true;
+    say('The threads did not start.');
+    problem(0, `Thread ${letter(k)} starts at the label \`${start[k].entry}\`, but the program has no such label among its instructions. Put the label back, with a colon after it.`);
+    return true;
+  }
+  const stepThread = k => {
+    if (!busy && stepping && !paused && built === joined() && lanes && !lanes[k]?.live) { say(`Thread ${letter(k)} has ended. ${lanes.some(lane => lane.live) ? 'Step another thread.' : ''}`.trim()); return; }
+    return work(async (ask, stage) => {
+      const again = !stepping || paused || built !== joined();
+      paused = false;
+      const wrong = await build(ask, stage);
+      if (wrong) return wrong;
+      if (stopped) return halted();
+      if (again && noEntry()) return 'program-failed';
+      if (again) held = null;
+      const before = again ? null : lanes, state = withFloats(await lineStep(ask, code, again ? firstStep(spec(), {thread: k}) : {thread: k}));
+      const did = state.ran ? `Thread ${letter(k)} ran ${lineIn(state.ran, state.ranFile)}.` : `Thread ${letter(k)} has ended.`;
+      return showLanes(ask, state, {ranBy: k, before, words: did});
+    });
+  };
+  const drain = (k, i) => work(async ask => {
+    if (!stepping || built !== joined()) return;
+    const before = lanes, waiting = lanes[k].waiting[i], state = withFloats(await ask('step', {thread: k, drain: i}));
+    return showLanes(ask, state, {ranBy: k, before, words: `A store of thread ${letter(k)} to ${placeName(inspected?.labels ?? [], waiting.address)} reached memory.`});
+  });
+  // `to`: Run stops after the lesson's turns, where the question looks.
+  const runThreads = to => work(async (ask, stage) => {
+    paused = false;
+    const wrong = await build(ask, stage);
+    if (wrong) return wrong;
+    if (noEntry()) return 'program-failed';
+    held = null;
+    const {state, bytes, ending, count} = await runTurns(ask, code, spec(), {to: Boolean(to), read: () => memory(ask), stopped: () => stopped, most: 2000, ms: PATIENCE, labels: inspected?.labels ?? []});
+    if (stopped && state?.live) return halted();
+    const there = Boolean(to) && state.live, long = !to && state.live;
+    return showLanes(ask, withFloats(state), {ranBy: -1, before: null, there, bytes: withStores(wanted, bytes, ending), long,
+      words: there ? 'The page ran the threads in the order of this lesson, and stopped the program there.' : long ? `The threads ran ${count} lines, and the program has not ended. A thread may wait for ever.` : ''});
+  });
+  ui.run.addEventListener('click', () => { const to = runTo?.(); if (spec()) runThreads(to); else if (to) step(true, to); else run(); });
+  ui.steps.forEach((button, k) => button.addEventListener('click', () => spec() ? stepThread(k) : step()));
+  ui.restart.addEventListener('click', () => {
+    if (!spec()) { step(true); return; }
+    if (busy) return;
+    stepping = paused = false; lanes = null; ui.restart.hidden = true;
+    drawEditor(); stale(true);
+    say(LANE_START);
+    ui.steps[0]?.focus({preventScroll: true});
+  });
   ui.round.addEventListener('click', () => step(false, 'round'));
   ui.leave.addEventListener('click', () => step(false, 'leave'));
   // The machine can only stop what it is doing. A stop that comes between two requests is
@@ -692,7 +847,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     if (files) files[at].text = text();
     if (faults.size) { faults = new Set(); drawTabs(); }
     stepping = paused = false; ui.restart.hidden = ui.problem.hidden = true;
-    next = error = 0;
+    next = error = 0; lanes = null;
     if (shown) { stale(true); say('You have changed the program. Run it to see what it does now.'); }
     drawEditor();
     on.edited?.();
@@ -700,7 +855,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   onGone(() => {
     built = null; builds++;
     if (busy || !stepping) return;
-    stepping = false; next = 0; ui.restart.hidden = true;
+    stepping = false; next = 0; ui.restart.hidden = true; lanes = null;
     say('The code runner has stopped. Step starts this program again from its first line.');
     drawEditor();
     on.busy?.();

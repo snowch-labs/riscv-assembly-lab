@@ -2874,4 +2874,114 @@ export const ATTEMPTS = {
       [[[DIGITS[0], DIGITS[1].replace('    sd ra, 0(sp)\n', '')]], 'fault'],
     ],
   },
+  'threads/lost-update': {
+    example: {memory: {count: [1]}, threads: [{t1: 1}, {t1: 1}]},
+    tries: [],
+    fault: {status: 0, hint: 'Both threads count in the first number'},
+    right: [
+      [['    la t0, counts\n', '    la t0, counts\n    add t0, t0, a0\n']],
+      [['    la t0, counts\n', '    la t1, counts\n    add t0, t1, a0\n']],
+      [['    la t0, counts\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    la t0, counts\n    add t0, t0, a0\n    li t1, 1\n    amoadd.d x0, t1, (t0)\n']],
+    ],
+    wrong: [
+      [[['    ld t1, 0(t0)\n', '    ld t1, 0(t0)\n    add t0, t0, a0\n']], 'Each thread loads the first number'],
+      [[['    sd t1, 0(t0)\n', '    add t0, t0, a0\n    sd t1, 0(t0)\n']], 'Each thread loads the first number'],
+      [[['    la t0, counts\n', '    la t0, counts\n    addi t0, t0, 8\n']], 'Both threads count in the second number'],
+      [[['    la t0, counts\n', '    la t0, counts\n    add t0, t0, a0\n    add t0, t0, a0\n']], 'Thread B did not count in the second number'],
+      [[['    addi t1, t1, 1\n', '    addi t1, t1, 2\n']], 'are not 1 and 1'],
+      [[['    addi t1, t1, 1\n', '']], 'without adding 1'],
+    ],
+  },
+  'threads/retry': {
+    example: {memory: {count: [2]}, threads: [{t2: 0}, {t2: 0}]},
+    tries: [{change: [['    bne t2, x0, again', '#    bne t2, x0, again']], memory: {count: [1]}, threads: [{t2: 0}, {t2: 1}]}],
+    fault: {phase: 'endless', hint: 'A thread tries again for ever'},
+    right: [
+      [['    lr.d t1, (t0)\nagain:\n', 'again:\n    lr.d t1, (t0)\n']],
+      [['    la t0, total\n    lr.d t1, (t0)\nagain:\n', 'again:\n    la t0, total\n    lr.d t1, (t0)\n']],
+      [['    lr.d t1, (t0)\nagain:\n    addi t1, t1, 5\n    sc.d t3, t1, (t0)\n    bne t3, x0, again\n', '    li t1, 5\n    amoadd.d x0, t1, (t0)\n']],
+    ],
+    wrong: [
+      [[['    bne t3, x0, again\n', '']], 'Only one add of 5 counts'],
+      [[['    lr.d t1, (t0)\nagain:\n', 'again:\n    ld t1, 0(t0)\n'], ['    sc.d t3, t1, (t0)\n    bne t3, x0, again\n', '    sd t1, 0(t0)\n']], 'Only one add of 5 counts'],
+      [[['    lr.d t1, (t0)\nagain:\n', 'again:\n    ld t1, 0(t0)\n']], 'A thread tries again for ever', 'Put the label `again`'],
+      [[['    addi t1, t1, 5\n', '    addi t1, t1, 10\n']], 'tries again for ever', 'Put the label'],
+    ],
+  },
+  'threads/amo-add': {
+    example: {memory: {count: [2]}, threads: [{t2: 0}, {t2: 1}]},
+    tries: [{change: [['    li t1, 1\n', '    li t1, 10\n']], memory: {count: [20]}, threads: [{t2: 0}, {t2: 10}]}],
+    fault: {status: 0, hint: 'One update was lost'},
+    right: [
+      [['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', '    amoadd.d t1, a0, (t0)\n']],
+      [['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', '    amoadd.d x0, a0, (t0)\n']],
+      [['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', '    amoadd.d t1, a0, 0(t0)\n']],
+      [['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', 'again:\n    lr.d t1, (t0)\n    add t1, t1, a0\n    sc.d t2, t1, (t0)\n    bne t2, x0, again\n']],
+    ],
+    wrong: [
+      [[['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', '    li t1, 1\n    amoadd.d t2, t1, (t0)\n']], 'Each thread added 1'],
+      [[['    add t1, t1, a0\n', '    amoadd.d t1, a0, (t0)\n']], 'One update was lost'],
+      [[['    add t1, t1, a0\n', '    addi t1, t1, 42\n']], 'can still be split by the other thread'],
+      [[['    ld t1, 0(t0)\n    add t1, t1, a0\n    sd t1, 0(t0)\n', '    amoadd.d t1, a0, 8(t0)\n']], 'takes three registers'],
+      [[['    ld t1, 0(t0)\n', '    amoadd.d t1, a0, (t0)\n']], 'Is any load or store'],
+    ],
+  },
+  'threads/lock': {
+    example: {memory: {lock: [1], count: [0]}, threads: [{t2: 0, t4: 0}, {t2: 1, t4: 0}]},
+    tries: [{change: [['    amoswap.d.rl x0, x0, (t0)\n', '#    amoswap.d.rl x0, x0, (t0)\n']], memory: {lock: [1], count: [0]}, threads: [{t2: 0, t4: 0}, {t2: 1, t4: 0}]}],
+    fault: {status: 0, hint: 'One update was lost'},
+    right: [
+      [['    ld t4, 0(t3)\n    li t1, 1\n', '    li t1, 1\n'], ['    bne t2, x0, wait\n', '    bne t2, x0, wait\n    ld t4, 0(t3)\n']],
+      [['    add t4, t4, a0\n', '    ld t4, 0(t3)\n    add t4, t4, a0\n']],
+      [['    la t3, total\n    ld t4, 0(t3)\n    li t1, 1\n', '    li t1, 1\n'], ['    bne t2, x0, wait\n', '    bne t2, x0, wait\n    la t3, total\n    ld t4, 0(t3)\n']],
+    ],
+    wrong: [
+      [[['    amoswap.d.rl x0, x0, (t0)\n', '']], 'waits at the lock for ever'],
+      [[['    ld t4, 0(t3)\n    li t1, 1\n', '    li t1, 1\n'], ['    add t4, t4, a0\n', '    ld t4, 0(t3)\n    add t4, t4, a0\n'], ['    amoswap.d.rl x0, x0, (t0)\n', '']], 'waits at the lock for ever'],
+    ],
+  },
+  'threads/task': {
+    fault: {status: 0, hint: 'Updates were lost'},
+    right: [
+      [['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    li t1, 1\n    amoadd.d x0, t1, (t0)\n']],
+      [['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    li t1, 1\n    amoadd.d t2, t1, (t0)\n']],
+      [['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', 'try:\n    lr.d t1, (t0)\n    addi t1, t1, 1\n    sc.d t2, t1, (t0)\n    bne t2, x0, try\n']],
+      [['next:\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', 'next:\n    lr.d t1, (t0)\n    addi t1, t1, 1\n    sc.d t2, t1, (t0)\n    bne t2, x0, next\n']],
+      [['    la t0, visitors\n', '    la t0, visitors\n    amoadd.d x0, a0, (t0)\n    j done\n'], ['    bne a0, x0, next\n', '    bne a0, x0, next\ndone:\n']],
+    ],
+    wrong: [
+      [[['next:\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', 'next:\n    lr.d t1, (t0)\n    addi t1, t1, 1\n    sc.d t2, t1, (t0)\n']], 'Some visitors got lost'],
+      [[['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    li t1, 1\n    amoadd.d x0, t1, 8(t0)\n']], 'takes three registers'],
+      [[['next:\n    ld t1, 0(t0)\n', 'next:\n    lr.d t1, 8(t0)\n']], 'takes two registers'],
+      [[['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    amoadd.d x0, 1, (t0)\n']], 'adds a register, not a number'],
+      [[['    addi t1, t1, 1\n', '    addi t1, t1, 0\n']], 'still holds 0'],
+      [[['    addi a0, a0, -1\n', '']], 'did not end'],
+      [[['    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n', '    li t1, 1\n    amoadd.d x0, t1, (t0)\n'], ['    la t0, visitors\n', '    la t0, visitors\n    sd x0, 0(t0)\n']], 'right only when `visitors` starts at 0'],
+    ],
+  },
+  'threads/best-score': {
+    fault: {phase: 'turns', hint: 'right in one order of turns'},
+    right: [
+      [['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', '    amomax.d x0, a0, (t0)\n']],
+      [['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', '    amomax.d t1, a0, (t0)\n']],
+      [['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', 'again:\n    lr.d t1, (t0)\n    bge t1, a0, done\n    sc.d t2, a0, (t0)\n    bne t2, x0, again\n']],
+    ],
+    wrong: [
+      [[['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', '    amomax.d x0, a0, 8(t0)\n']], 'takes three registers'],
+      [[['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', '    amoswap.d.aq x0, a0, (t0)\n']], 'right for these numbers only'],
+      [[['    ld t1, 0(t0)\n    bge t1, a0, done\n    sd a0, 0(t0)\n', '    li t1, 85\n    sd t1, 0(t0)\n']], 'right for these numbers only'],
+    ],
+  },
+  'threads/give-back': {
+    fault: {phase: 'endless', hint: 'it never gave the lock back'},
+    right: [
+      [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    amoswap.d.rl x0, x0, (t0)\n']],
+      [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    amoswap.d.rl t2, x0, (t0)\n']],
+    ],
+    wrong: [
+      [[['    ld t4, 0(t3)\n', '    amoswap.d.rl x0, x0, (t0)\n    ld t4, 0(t3)\n']], 'right in one order of turns'],
+      [[['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    amoswap.d.rl x0, t1, (t0)\n']], 'puts the 1 from `t1`'],
+      [[['    add t4, t4, a0\n', '    add t4, t4, a0\n    amoswap.d.rl x0, x0, (t0)\n']], 'given back before the store'],
+    ],
+  },
 };

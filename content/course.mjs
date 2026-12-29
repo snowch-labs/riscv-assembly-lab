@@ -20,6 +20,13 @@ import useVl from './vectors/use-vl.mjs';
 import addLists from './vectors/task.mjs';
 import priceRise from './vectors/practice.mjs';
 import vectorTotal from './vectors/second.mjs';
+import lostUpdate from './threads/lost-update.mjs';
+import retry from './threads/retry.mjs';
+import amoAdd from './threads/amo-add.mjs';
+import lock from './threads/lock.mjs';
+import sharedCounter from './threads/task.mjs';
+import bestScore from './threads/practice.mjs';
+import giveBack from './threads/second.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -311,6 +318,16 @@ const course = {
     task: addLists,
     practice: priceRise,
     second: vectorTotal,
+  }, {
+    number: 17,
+    folder: 'threads',
+    title: 'Sharing memory',
+    summary: 'Let two threads change one number without losing an update.',
+    lead: 'Two threads can run one program at the same time and share its memory. Here you step two threads in the order you choose, see an update get lost, and keep it with atomic instructions and a lock.',
+    lessons: [lostUpdate, retry, amoAdd, lock],
+    task: sharedCounter,
+    practice: bestScore,
+    second: giveBack,
   }, {
     number: 21,
     folder: 'bare-metal',

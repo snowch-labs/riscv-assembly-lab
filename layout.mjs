@@ -227,7 +227,7 @@ const runCard = (unit, {order, sentence, check, extra = ''}) => `<section class=
 <div class="controls">${order}<button type="button" data-round hidden>Next round</button><button type="button" data-restart hidden>Start again</button><button type="button" data-leave hidden>Leave the loop</button><button type="button" data-stop hidden>Stop</button><a class="source-link${unit.stepIn ? ' source-row' : ''}" href="#source-and-licences" data-source-link>Source and licences</a></div>
 <p class="run-status" data-status role="status">Not run yet.</p>
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
-${extra}${unit.registers.length || unit.fix?.registers ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
+${extra}${unit.threads || unit.fix?.threads ? '<div class="threads" data-threads hidden></div>\n' : ''}${!(unit.threads || unit.fix?.threads) && (unit.registers.length || unit.fix?.registers) ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}${[...unit.registers, ...unit.fix?.registers ?? []].some(name => /^f(?:[ast]\d+|\d+)$/.test(name)) ? ' has-floats' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
 ` : ''}${unit.vectors || unit.fix?.vectors ? '<div class="rounds vectors" data-vectors hidden></div>\n' : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.model ? '<div class="rounds model" data-model hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
@@ -238,12 +238,13 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 
 export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
-  const {question, fix, key} = unit, lesson = Boolean(question);
+  const {question, fix, key} = unit, lesson = Boolean(question), threaded = Boolean(unit.threads || fix?.threads);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>${unit.runTo ? esc(unit.runTo.label ?? `Run to line ${unit.runTo.line}`) : 'Run'}</button>` :
+    threaded ? (unit.threads ?? fix.threads).start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('') :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, threads: unit.threads, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

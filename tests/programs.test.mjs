@@ -17,6 +17,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 import {modelOf, record, summary as counted} from '../src/model.mjs';
 import {size} from '../src/instructions.mjs';
+import {runTurns} from '../src/threads.mjs';
 
 const folder = process.env.RISCV_RELEASE;
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
@@ -82,6 +83,20 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         if (item.build) { assert.equal(build.stage, item.build, build.out); note(unit.key, 'example', item.name, `does not build: ${build.messages[0]?.text}`); return; }
         assert.ok(build.ok, build.out);
         assert.deepEqual(build.messages, [], 'no warnings');
+        // A lesson of threads: Run's order, as the page runs it. `threads` holds registers of each thread at the end,
+        // and `memory` the numbers of 8 bytes at labels, read before the program ended.
+        if (unit.threads) {
+          const ask = (name, data) => engine[name](data), labels = Object.keys(item.memory ?? {}).map(name => build.labels.find(label => label.name === name));
+          const read = async () => Promise.all(labels.map(async ({address, size}) => [...new BigInt64Array((await engine.read({address, length: size})).bytes.slice().buffer)].map(Number)));
+          const {state, bytes} = await runTurns(ask, build.code, unit.threads, {to: Boolean(unit.runTo), read});
+          const memory = state.live ? await read() : bytes;
+          assert.equal(Boolean(state.live), Boolean(unit.runTo), 'the program ended');
+          if (!state.live) assert.deepEqual(state.end, {status: item.status ?? 0});
+          for (const [i, regs] of (item.threads ?? []).entries()) for (const [name, value] of Object.entries(regs)) assert.equal(signed(state.threads[i].regs[REGISTER[name]]), BigInt(value), `${name} of thread ${i}`);
+          assert.deepEqual(Object.fromEntries(labels.map(({name}, i) => [name, memory[i]])), item.memory ?? {});
+          note(unit.key, 'example', item.name, `memory ${JSON.stringify(memory)}`);
+          return;
+        }
         const ran = await engine.run({});
         matches(ran, item);
         const {lines, state} = await stepped(engine);

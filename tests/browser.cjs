@@ -177,8 +177,9 @@ const layout = () => {
       const {wide, small, twice, unnamed} = await page.evaluate(layout);
       assert.deepEqual([wide, small, twice, unnamed, await page.evaluate(contrast)], [0, [], [], 0, []], `every part open at ${width}`);
     }
-    const before = page.locator('main details.home-part').nth(await page.locator('main details.home-part').count() - 2);
-    await before.locator('summary').focus();
+    // From the last thing to choose in the part before, Tab goes past the planned chapters to the last part.
+    const before = page.locator('main details.home-part').nth(await page.locator('main details.home-part').count() - 2), links = before.locator('a');
+    await (await links.count() ? links.last() : before.locator('summary')).focus();
     await page.keyboard.press('Tab');
     assert.ok(await last.locator('summary').evaluate(node => node === document.activeElement));
     // The second part, when every lesson of the first is done.
@@ -358,7 +359,7 @@ const layout = () => {
     // The program with both its buttons: in step 2, or behind Try it in a lesson that steps in step 3. Says whether the program has run on the way.
     const tryOut = async page => {
       await openStep(page, 'run');
-      if (await page.locator('[data-step-button]').isVisible()) return false;
+      if (await page.locator('[data-step-button]').first().isVisible()) return false;
       await press(page, 'run'); await next(page, 'why');
       await page.click('.lesson-try > summary'); await page.locator('[data-run]').waitFor(); await rest(page);
       return true;
@@ -436,13 +437,15 @@ const layout = () => {
         await next(page, 'why');
         if (unit.stepIn) {
           // The learner goes through the program here. Step ends with the last line that the lesson teaches.
-          await is(page, 'why', 'Step');
+          await is(page, 'why', unit.threads ? unit.threads.start.map((_, k) => `Step ${'ABCD'[k]}`).join(' + ') : 'Step');
           assert.equal(await page.locator('[data-run]').isVisible(), false);
           // A program that runs past its end, or that Linux stops, ends with what the page says about that.
-          const crash = unit.question.until === 'crash', over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended/.test(await text(page, 'status'));
+          const crash = unit.question.until === 'crash', over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program/.test(await text(page, 'status'));
+          // Threads take turns, a line each, while they run.
+          const threads = unit.threads?.start.length ?? 0;
           let i = 0;
-          do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : 'step-button'); while (++i < 200 && !await over());
-          if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$/);
+          do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : threads ? `step-button="${i % threads}"` : 'step-button'); while (++i < 200 && !await over());
+          if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$/);
         }
         await is(page, 'why', 'Next: fix a program');
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'the result stands in step 2');
@@ -483,7 +486,7 @@ const layout = () => {
         assert.equal(await page.evaluate(() => document.querySelector('[data-fix-feedback]').previousElementSibling?.matches('.file-foot') ?? false), width >= 768, 'the result stands under the code on a wide page only');
         assert.ok(await inView(page, '[data-fix-feedback]'), 'the result is in view after the check');
       }
-      assert.equal(await page.locator('[data-registers-box]').isVisible(), Boolean(unit.registers.length || unit.fix.registers));
+      assert.equal(await page.locator('[data-registers-box]').isVisible(), Boolean(!unit.threads && !unit.fix.threads && (unit.registers.length || unit.fix.registers)));
       await rest(page);
       if (unit.question) assert.ok(await inView(page, '[data-fix-feedback]'), 'what is wrong is in view');
       assert.equal(await page.locator('[data-done]').isVisible(), false);
@@ -652,7 +655,7 @@ const layout = () => {
       await page.click('.step-need button:visible'); await rest(page);
       // Step stands in step 3. Step 2 has Run, which answers the question.
       await is(page, 'run', 'Run');
-      assert.equal(await page.locator('[data-step-button]').isVisible(), false);
+      assert.equal(await page.locator('[data-step-button]').first().isVisible(), false);
       assert.equal(await page.locator('[data-step=run] [data-next=why]').isVisible(), false);
       // A look at the program to mend, and back.
       await openStep(page, 'fix');
@@ -1174,6 +1177,62 @@ const layout = () => {
       assert.equal(await page.locator('[data-vectors] .vector-line').innerText(), 'No vector instruction ran.');
       await context.close();
     });
+    await check('Chapter 17 threads: a Step button, a mark and a box for each thread, the shared memory and the reservation, at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('threads/lost-update/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          // Run's order loses an update: both threads stored 1.
+          assert.match(await text(page, 'status'), /The last thread has ended, and so has the program\./, `at ${width}`);
+          assert.deepEqual(await page.locator('.thread-box h3').allInnerTexts(), ['Thread A ended', 'Thread B ended'], `at ${width}`);
+          assert.equal(await page.locator('[data-memory] tr').nth(1).locator('td').nth(2).innerText(), '1', `at ${width}`);
+          if (width >= 820) assert.ok(await page.locator('[data-threads]').evaluate(node => node.closest('[data-step]')?.dataset.step !== 'read'), `at ${width}`);
+          await rest(page); await next(page, 'why');
+          assert.deepEqual(await page.locator('[data-step-button]:visible').allInnerTexts(), ['Step A', 'Step B'], `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      // Step A and Step B each run a line of their own thread. The editor marks each next line with its letter.
+      const {page, context, go} = await open(live);
+      await go('threads/retry/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      const marks = () => page.locator('.thread-mark:not([hidden])').evaluateAll(nodes => nodes.map(node => [node.dataset.letter, node.parentElement.textContent.split('\n').length - 1]));
+      await press(page, 'step-button="0"');
+      assert.match(await text(page, 'status'), /^Thread A ran line 7\. Now t0 of A holds \d+\. Next: A is at line 9, B is at line 7\.$/);
+      assert.deepEqual(await marks(), [['A', 9], ['B', 7]]);
+      await press(page, 'step-button="0"');
+      assert.equal(await page.locator('.thread-box').first().locator('.thread-reserved').innerText(), 'Reserves count');
+      await press(page, 'step-button="1"'); await press(page, 'step-button="1"');
+      assert.deepEqual(await page.locator('.thread-reserved').allInnerTexts(), ['Reserves count', 'Reserves count']);
+      // The store of thread A ends the reservation of thread B, so the sc.d of B stores nothing.
+      await press(page, 'step-button="0"'); await press(page, 'step-button="0"');
+      assert.deepEqual(await page.locator('.thread-reserved').allInnerTexts(), ['Reserves nothing', 'Reserves nothing']);
+      await press(page, 'step-button="1"'); await press(page, 'step-button="1"');
+      assert.match(await text(page, 'status'), /^Thread B ran line 11\. Now t2 of B holds 1\./);
+      // Start again: both threads from their first line.
+      await press(page, 'restart');
+      assert.equal(await text(page, 'status'), 'Step starts this program again from the first line of each thread.');
+      assert.deepEqual(await marks(), []);
+      // Run until B tries the lock stops where the question looks, and marks the guess.
+      await go('threads/lock/');
+      await page.click('input[value="A"]', {force: true});
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await text(page, 'status'), /stopped the program there\. Next: A is at line 14, B is at line 11\./);
+      assert.equal(await page.locator('.thread-box').nth(1).locator('.register').nth(1).locator('dd').innerText().then(value => value.split('\n')[0]), '1');
+      // The task is checked in many orders: as given, updates get lost.
+      await go('threads/task/');
+      await press(page, 'run');
+      await page.locator('[data-fix-feedback]:not([hidden])').waitFor();
+      assert.match(await text(page, 'fix-feedback'), /^Not right yet\.\s+Updates were lost/);
+      await context.close();
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
@@ -1222,7 +1281,7 @@ const layout = () => {
         await page.check(`input[value="${right.value}"]`);
         await next(page, 'run');
         await is(page, 'run', words);
-        assert.equal(await page.locator('[data-step-button]').isVisible(), false, `${key}: no Step in step 2`);
+        assert.equal(await page.locator('[data-step-button]').first().isVisible(), false, `${key}: no Step in step 2`);
         await press(page, 'run');
         assert.match(await text(page, 'status'), said, key);
         assert.ok((await text(page, 'guess-feedback')).startsWith(plainText(right.head)), key);
@@ -1314,7 +1373,7 @@ const layout = () => {
         // An answer that is only a part of the program leaves the given program to step through.
         if (unit.answer.includes('_start:')) await write(page, unit.answer);
         await press(page, 'step-button'); await press(page, 'step-button');
-        assert.match(await text(page, 'status'), /^Line \d+ ran\./, unit.key + ': ' + await text(page, 'status'));
+        assert.match(await text(page, 'status'), /^(?:Line \d+|Thread [A-D]|The first of the \d+ instructions of line \d+) ran\b/, unit.key + ': ' + await text(page, 'status'));
         assert.doesNotMatch(await page.locator('main').innerText(), /Something went wrong/, unit.key + ': ' + await text(page, 'status'));
       }
       assert.deepEqual(errors, []);
