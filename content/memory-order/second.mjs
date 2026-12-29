@@ -40,7 +40,7 @@ ${ENDING}`,
     memory: true,
     threads: {start: [{regs: {a0: 5}}, {regs: {a0: 7}}], stores: 'wait'},
     orders: [...sendEarly({index: 1, from: 9, to: 14}), ...sendEarly({thread: 1, index: 1, from: 9, to: 14})],
-    needs: [{source: String.raw`\bamo\w+\.d\.(?:aq)?rl\b|\bfence\s+[a-z]*rw[a-z]*,\s*[a-z]*w[a-z]*\b|\bfence[ \t]*$|\bfence\.tso\b`, text: 'Here the sum is right, but only because this page sends all waiting stores at any fence or atomic instruction. On a real processor the load and the store of `total` must stay before the free lock. An `amoswap.d.rl` line does that, or a fence with rw, w.'}],
+    needs: [{source: String.raw`\bamo\w+\.d\.aqrl\b|\bamo\w+\.d\.rl\b(?![\s\S]*^[ \t]*(?:s[bhwd]|(?:amo\w+|sc)\.[dw])[ \t])|\bfence\s+[a-z]*rw[a-z]*,\s*[a-z]*w[a-z]*\b|\bfence[ \t]*$|\bfence\.tso\b`, text: 'Here the sum is right, but only because this page sends all waiting stores at any fence or atomic instruction. On a real processor the load and the store of `total` must stay before the free lock. An `amoswap.d.rl` line that frees the lock does that, or a fence with rw, w.'}],
     expect: {memory: {lock: [0], total: [12]}},
     again: [{name: 'numbers', set: {total: [50]}, expect: {memory: {lock: [0], total: [62]}}}],
     hints: [

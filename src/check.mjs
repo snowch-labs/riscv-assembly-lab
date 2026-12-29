@@ -182,7 +182,7 @@ export function verdict(fix, source, results, model, size) {
   // What a model in the page cannot show, such as the fence that a real processor needs: a pattern that a right
   // program must have, and what to say when it does not.
   const missing = (fix.needs ?? []).find(rule => !new RegExp(rule.source, 'm').test(code(source)));
-  if (missing) return {pass: false, phase: 'needs', text: missing.text, more: missing.more};
+  if (missing) return {pass: false, phase: 'needs', text: missing.text};
   // Only a program that is right can be too large.
   if (overSize(fix.expect.size, size)) return fail('size', {size});
   // Only a program that is right can be too slow.

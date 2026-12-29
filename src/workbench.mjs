@@ -860,7 +860,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
   const refocus = k => requestAnimationFrame(() => { const box = ui.threads?.children[k]; (box?.querySelector('button') ?? box)?.focus?.({preventScroll: true}); });
   const drain = (k, i) => work(async ask => {
     if (paused) { say(LANE_START); return; }
-    if (!stepping || built !== joined()) return;
+    if (!stepping || built !== joined()) { say('Step to start the threads again.'); return; }
     const before = lanes, waiting = lanes[k].waiting[i], state = withFloats(await ask('step', {thread: k, drain: i}));
     const done = await showLanes(ask, state, {ranBy: k, before, words: `A store of thread ${letter(k)} to ${placeName(inspected?.labels ?? [], waiting.address)} reached memory.`});
     refocus(k);
