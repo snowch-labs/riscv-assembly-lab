@@ -124,6 +124,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 - `model` names the rules of the model processor for a step, as in a lesson, and the step shows the Model panel. Only for the project of Part 4.
 - A step may name `threads`, `orders` and `needs`, as a program to fix does ("Threads" below). The page then has a Step button and a box of registers for each thread. All steps of a project have the same threads, or none. `projects/election.mjs` is the model.
 - `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say. It may be a list of them.
+- A project for the Pico 2 (Part 7) has `machine: 'pico2'` and a `board` as a lesson has, and runs on the model of the board. A step may name `presses`, the presses of the button that Run makes, and `csrs`, as a lesson does. A register in `expect` may be `{atLeast, atMost}`, for a time that the board measured.
 - A step uses only what its part and the parts before have taught.
 - `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
   at a time, and read the hint that each program gets. It must be true.

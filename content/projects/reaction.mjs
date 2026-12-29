@@ -129,17 +129,38 @@ const EMPTY = text => [
   {phase: 'crash', source: String.raw`handler:\s*#file`, text},
 ];
 // The timer's interrupt went to the press's part: the LED never came on.
-const WRONG_WAY = ['registers', 'board'].map(phase => ({phase, board: {changes: 0}, source: String.raw`0x18\(`,
+const WRONG_WAY = ['registers', 'board'].map(phase => ({phase, board: {changes: 0, traps: {atLeast: 10}}, source: String.raw`0x18\(`,
   text: 'The LED never comes on, so the timer\u2019s interrupt went to the press\u2019s part. Does the handler test `mcause` for 0x80000007, and go to `light` only then?'}));
+// The LED never came on, and only the press came: the timer was never due.
+const NEVER = ['registers'].map(phase => ({phase, board: {changes: 0, traps: {atMost: 9}},
+  text: 'The LED never comes on, because the timer\u2019s interrupt never came. Look again at the set-up of MTIMECMP and `mie` in the main program.'}));
 // A press that is not cleared in INTR1 comes again as soon as the handler goes back.
-const AGAIN = ['registers', 'board'].map(phase => ({phase, board: {traps: {atLeast: 10}}, source: String.raw`^(?![^]*0x40028234)`,
-  text: 'The press\u2019s interrupt comes again and again, because its bit in INTR1 stays on. In the press\u2019s part, store bit 30 at INTR1, 0x40028234, to clear it.'}));
+const AGAIN = ['registers', 'board'].flatMap(phase => [
+  {phase, board: {traps: {atLeast: 10}, changes: {atLeast: 1}}, source: String.raw`^(?![^]*0x40028234[^]*\bsw\s+\w+\s*,\s*0\()`,
+    text: 'The press\u2019s interrupt comes again and again, because its bit in INTR1 stays on. In the press\u2019s part, store bit 30 at INTR1, 0x40028234, to clear it.'},
+  {phase, board: {traps: {atLeast: 10}, changes: {atLeast: 1}},
+    text: 'The press\u2019s interrupt comes again and again, so its bit in INTR1 stays on. Does the press reach its own part, and does that part clear bit 30 of INTR1?'},
+]);
 const LIGHT_HINTS = [
   {phase: 'registers', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which is OUT_SET.'},
   {phase: 'board', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which is OUT_SET.'},
 ];
+// The LED stays on after the press.
+const LED_OFF = [
+  {phase: 'board', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
+  {phase: 'board', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at OUT_CLR, 0x20 past SIO?'},
+  {phase: 'registers', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
+  {phase: 'registers', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at OUT_CLR, 0x20 past SIO?'},
+];
+// Every press counted as early, and the LED stayed on: `s0` was never set at the light.
+const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, changes: 1}, source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`,
+  text: 'Every press counted as early, and the LED stayed on after the light. The timer\u2019s part should load MTIME into `s0` when it lights the LED.'};
+// The LED never came on, though the timer came: the store at OUT_SET did not light it.
+const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which is OUT_SET.'};
 // The timer should come once only: after it, MTIMECMP holds 0xffffffff.
 const ONCE = {board: {cmplow: {atMost: 0xfffffffe}, traps: {atLeast: 2}}, text: 'The timer\u2019s interrupt comes again and again, because MTIME is still past MTIMECMP after `mret` each time. In the timer\u2019s part, store 0xffffffff at MTIMECMP, from `li` with -1 first.'};
+// The timer comes again and again in the last step, where MTIMECMP moves on: the timer's part no longer stores -1 there.
+const ONCE_MORE = ['registers', 'board'].map(phase => ({phase, ...ONCE, board: {traps: {atLeast: 10}}, source: String.raw`^(?![^]*\bli\s+(\w+)\s*,\s*-1\b[^]*\bsw\s+\1\s*,\s*0x1b8\()`}));
 
 export default {
   id: 'reaction-game',
@@ -188,11 +209,13 @@ export default {
       ...EMPTY('The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end it with `mret` as its last line.'),
       ...SET_UP('registers', {timer: true}),
       {phase: 'registers', ...ONCE},
+      ...SET_UP('board', {timer: true}),
       ...LIGHT_HINTS,
       {phase: 'board', ...ONCE},
+      LED_ON,
       {phase: 'registers', wrong: ['s0'], source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`, text: 'The register `s0` should hold the time when the LED came on, about 500000. In the handler, load it from MTIME, at 0x1b0 past SIO.'},
       {phase: 'registers', wrong: ['s0'], text: 'The register `s0` should hold the time when the LED came on, about 500000. Is MTIMECMP 500000, and does the handler load MTIME into `s0` there?'},
-      {phase: 'board', board: {traps: {atLeast: 2}}, text: 'The handler ran more than once. Store 0xffffffff at MTIMECMP in the handler, so that the timer is not due again.'},
+      {phase: 'board', board: {traps: {atLeast: 2}}, text: 'The handler ran more than once, though the timer comes once. A load or store that fails also traps to the handler. Look for a store to a wrong address in the main program.'},
       ...NO_VECTOR,
       CRASH,
     ],
@@ -229,12 +252,13 @@ export default {
       ...SET_UP('registers', {timer: true, pins: true}),
       ...SET_UP('board', {timer: true, pins: true}),
       ...LIGHT_HINTS,
+      ...NEVER,
       ...WRONG_WAY,
+      LED_ON,
+      ...BUTTON('registers'),
+      {phase: 'registers', ...ONCE}, {phase: 'board', ...ONCE},
       ...AGAIN,
-      {phase: 'board', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
-      {phase: 'board', board: {led: true, changes: 1}, text: 'The LED stays on after the press, so the press\u2019s part did not run. Does the handler test `mcause` for 0x80000007, and go to `light` only then?'},
-      {phase: 'registers', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
-      {phase: 'registers', board: {led: true, changes: 1}, text: 'The LED stays on after the press, so the press\u2019s part did not run. Does the handler test `mcause` for 0x80000007, and go to `light` only then?'},
+      ...LED_OFF,
       {phase: 'board', board: {changes: {atLeast: 3}}, text: 'The LED changed more than twice. The timer should light it once, and the press turn it off. Does each part end with `mret` as its last line? Does the timer\u2019s part still store -1 at MTIMECMP?'},
       {phase: 'registers', wrong: ['s1'], source: String.raw`\bsub\s+s1\s*,\s*s0\s*,`, text: 'The reaction in `s1` is the wrong way round. Subtract `s0` from MTIME, so that MTIME comes first in the subtraction.'},
       {phase: 'registers', wrong: ['s1'], source: String.raw`^(?![^]*\bsub\s+s1\b)`, text: 'The register `s1` should hold the reaction, about 300000. In the press\u2019s part, load MTIME and subtract `s0` from it into `s1` there.'},
@@ -275,12 +299,18 @@ export default {
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP('registers', {timer: true, pins: true}),
+      UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
+      ...NEVER,
       ...WRONG_WAY,
+      LED_ON,
+      ...LED_OFF.filter(item => item.phase === 'board' || item.source),
+      ...BUTTON('registers'),
+      {phase: 'registers', ...ONCE}, {phase: 'board', ...ONCE},
       ...AGAIN,
       {phase: 'registers', wrong: ['s3'], source: String.raw`^(?![^]*\baddi\s+s3\s*,\s*s3\s*,\s*1\b)`, text: 'The register `s3` should count the early press. Add 1 to it in the part for a press while `s0` is 0.'},
       {phase: 'registers', wrong: ['s3'], text: 'The register `s3` should hold 1, as the press at 0.2 seconds came while `s0` was 0. Test `s0` after the clear, and count only then.'},
-      {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold about 300000, from the press at 0.8 seconds. The early press should not change `s1` at all, nor turn the LED off.'},
+      {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold about 300000, from the press at 0.8 seconds. Does the fair press still subtract `s0` from MTIME, while the early one leaves it alone?'},
       {phase: 'board', board: {changes: {atMost: 1}}, text: 'The LED did not go on and off once. An early press should not change the LED, and should not stop the timer from lighting it.'},
       {phase: 'again', text: 'Your program is right with an early press. Without one, `s3` should stay 0 and `s1` should be about 300000. Does `s3` start at 0, and is a press counted only while `s0` is 0?'},
       ...BUTTON('board'),
@@ -318,8 +348,14 @@ export default {
     again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP('registers', {timer: true, pins: true}),
+      UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
+      ...NEVER,
       ...WRONG_WAY,
+      LED_ON,
+      ...ONCE_MORE,
+      ...LED_OFF.filter(item => item.phase === 'board' || item.source),
+      ...BUTTON('registers'),
       ...AGAIN,
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME and 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},

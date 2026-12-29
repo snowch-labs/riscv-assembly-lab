@@ -1,0 +1,45 @@
+# Plan: the project of Part 7, "A reaction game"
+
+Part 7, "Without an operating system" (chapters 21 to 24), optional. File `content/projects/reaction.mjs`, id
+`reaction-game`, `part: 6`. It follows the rule for projects of tracker issue 82: one program, built in four
+checked steps, with less help than a lesson, and the answer after three wrong tries. The owner said on 2026-12-28
+that a plan needs no yes, and that the work goes live after the reviews.
+
+**The story.** The LED lights half a second after the start, and the player presses the button as soon as they see
+it. The board measures the time in between, in ticks of MTIME, about microseconds. A press before the light is too
+early. Then the game plays round after round, and keeps the best time.
+
+**It uses only** what Part 7 taught, on the Pico 2 of chapters 23 and 24: the set-up of chapter 24 (`setup.s`, with
+the LED, pin 15's pad and the tick), `mtvec`, MTIMECMP, `mie`, `mstatus`, `wfi`, `mret`, `mcause`, PROC0_INTE1,
+`meiea`, INTR1, MTIME, OUT_SET and OUT_CLR, and `bgeu` from Part 1. Core 1 is not needed.
+
+## The four steps
+
+| | Step | What the learner adds | Checked |
+|---|---|---|---|
+| 1 | Light after half a second (`light`) | `mtvec`, MTIMECMP at 500000, `mie` bit 7 and `mstatus`; a handler that lights the LED, keeps MTIME in `s0` and stores -1 at MTIMECMP | The LED came on once, one trap, `s0` about 500000 |
+| 2 | Measure the press (`measure`) | Pin 15's fall as IRQ 21; `mcause` chooses the part; the press clears INTR1, puts MTIME less `s0` in `s1`, turns the LED off | A press at 0.8 s: `s1` about 300000, the LED on and off once. Also a press at 1.2 s |
+| 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press |
+| 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME and 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses |
+
+Each step's Run presses the button at the times of its check, and the panel The board shows the LED, MTIME and the
+button. Make the file for your board gives the UF2 file, so the game can be played on a Pico 2 with a button from
+pin 15 to ground. A real button may bounce, and a bounce counts as an early press: the project says nothing of that,
+as the page's model has no bounce.
+
+## What the page needed
+
+- `content/course.mjs`: a project's steps get its `machine`, and their own `presses` and `csrs`.
+- `layout.mjs`: the project's run card has the panel The board and the panel Machine registers.
+- `src/project.mjs`: the workbench gets the machine, the name of the file for the board, the presses and the CSRs.
+- `src/check.mjs`: a register in `expect` may be `{atLeast, atMost}`, as a time that the board measured is. The
+  model is exact, but the handler reads MTIME a few ticks after a press.
+
+## Hints
+
+A script broke each answer about 200 to 350 times (a line dropped, two lines swapped, an instruction, a number or a
+register changed), 1,140 programs in all, and each group of hints was read beside its programs. Hints that were
+untrue were mended: a check looks at the registers before the board, so the hints on the set-up come in both
+phases; the timer that never came, the timer's interrupt that went to the press's part, a press that is not
+cleared, a timer that comes again and again, and `s0` that was never set each have words of their own.
+`tests/attempts.mjs` keeps the main cases for each step.
