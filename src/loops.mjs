@@ -63,6 +63,7 @@ function exits(code, i) {
 const KEEP = 5;
 // Follows one run of a program, step by step. Each loop knows how many rounds have begun, and
 // what `values(state)` gave at the start of the last few. `shown` is the last loop to begin a round.
+// A step that took a trap (`state.trap`, on the machine without Linux) leaves the loop for a while, as a call does.
 export function follow(code, values) {
   const loops = loopsOf(code).sort((a, b) => a.holds.size - b.holds.size).map(loop => ({...loop, inside: false, away: false, count: 0, seen: 0, rows: []}));
   const calls = new Set(code.filter(({text}) => /^jalr? (?!zero)/.test(text)).map(({address}) => address));
@@ -93,11 +94,17 @@ export function follow(code, values) {
       for (const loop of loops) {
         if (state.live && loop.holds.has(pc)) {
           if (!loop.inside) Object.assign(loop, {inside: true, count: 0, seen: 0, rows: []});
-          loop.away = false;
-          if (pc !== loop.first) continue;
+          // Back from a trap at the instruction where it came: the same round goes on.
+          const back = loop.away && pc === loop.back;
+          loop.away = false; loop.back = null;
+          if (pc !== loop.first || back) continue;
           loop.rows = [...loop.rows, {number: ++loop.count, values: values(state)}].slice(-KEEP);
           begins = this.shown = loop;
-        } else if (state.live && loop.inside && (loop.away || calls.has(from))) loop.away = true;   // It called something, and comes back.
+        } else if (state.live && loop.inside && (loop.away || calls.has(from) || state.trap)) {
+          // It called something, or a trap took it to the handler. Either comes back, and `mret` to where the trap came.
+          if (state.trap && !loop.away) loop.back = from;
+          loop.away = true;
+        }
         else loop.inside = false;
       }
       from = pc;

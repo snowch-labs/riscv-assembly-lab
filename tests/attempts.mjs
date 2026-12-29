@@ -244,6 +244,34 @@ const FP_ROOM = 'table: .zero 16', RO_PART = '.section .rodata\nword';
 const TASK_PART = '.section .rodata\ntext', WH_DATA = [TASK_PART, '.data\ntext'];
 const WHISPER = `mv t4, t0\n    li t2, 'A'\n    li t3, 'Z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, 32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:\n    li a0, 1\n    mv a1, t4\n    sub a2, t0, t4\n    li a7, ${WRITE}\n    ecall\n    mv s1, a0`;
 const BACKWARDS = `mv t1, t0\nfind:\n    lbu t2, 0(t1)\n    beq t2, x0, back\n    addi t1, t1, 1\n    j find\nback:\n    beq t1, t0, done\n    addi t1, t1, -1\n    li a0, 1\n    mv a1, t1\n    li a2, 1\n    li a7, ${WRITE}\n    ecall\n    j back\ndone:`;
+
+// Chapter 22: the lines that mend its programs.
+const MEPC4 = '    csrr t0, mepc\n    addi t0, t0, 4\n    csrw mepc, t0\n';
+const NEXT4 = '    li t0, 0x02004000\n    ld t1, 0(t0)\n    addi t1, t1, 10\n    sd t1, 0(t0)\n';
+const ON_TIMER = ['    # Start the timer here\n', '    la t0, period\n    ld t1, 0(t0)\n    li t0, 0x02004000\n    sd t1, 0(t0)\n    li t0, 0x80\n    csrs mie, t0\n    li t0, 8\n    csrs mstatus, t0\n'];
+const TICKS = (move = '    la t0, period\n    ld t2, 0(t0)\n    li t0, 0x02004000\n    ld t1, 0(t0)\n    add t1, t1, t2\n    sd t1, 0(t0)\n') => ['    # Your handler here\n',
+  `    addi sp, sp, -24\n    sd t0, 0(sp)\n    sd t1, 8(sp)\n    sd t2, 16(sp)\n    la t0, ticks\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n${move}    ld t2, 16(sp)\n    ld t1, 8(sp)\n    ld t0, 0(sp)\n    addi sp, sp, 24\n`];
+const MEPC4T1 = MEPC4.replace(/t0/g, 't1');
+const SAVE = ['handler:\n    addi a2', 'handler:\n    addi sp, sp, -16\n    sd t2, 0(sp)\n    sd t3, 8(sp)\n    addi a2'];
+const LOAD = ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t3, 8(sp)\n    ld t2, 0(sp)\n    addi sp, sp, 16\n    mret\n'];
+// The handler of More practice: it sends the result that `sent` points to, and moves the time on.
+const BEAT = (save = ['ra', 'a0', 't0', 't1', 't2'], body = `    la t0, sent
+    ld t1, 0(t0)
+    addi t2, t1, 1
+    sd t2, 0(t0)
+    slli t1, t1, 3
+    la t0, results
+    add t0, t0, t1
+    ld a0, 0(t0)
+    call digits
+    la t0, period
+    ld t1, 0(t0)
+    li t0, 0x02004000
+    ld t2, 0(t0)
+    add t2, t2, t1
+    sd t2, 0(t0)
+`) => ['    # Your handler here\n', `    addi sp, sp, -48\n${save.map((name, i) => `    sd ${name}, ${i * 8}(sp)\n`).join('')}${body}${save.map((name, i) => `    ld ${name}, ${i * 8}(sp)\n`).reverse().join('')}    addi sp, sp, 48\n`];
+
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -3255,6 +3283,108 @@ export const ATTEMPTS = {
       [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, r\n    sd x0, 0(t0)\n']], 'needs the `.rl`'],
       [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d x0, x0, (t0)\n']], 'needs the `.rl`'],
       [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n    sd x0, 0(t0)\n']], 'needs the `.rl`'],
+    ],
+  },
+  'interrupts/read-clock': {
+    example: {regs: {t1: 0, t2: 12}, status: 0},
+    tries: [{change: [['li t3, 100', 'li t3, 400']], regs: {t1: 0, t2: 50}, status: 0}],
+    fault: {phase: 'endless', hint: 'Put the label on the load'},
+    right: [[['    ld a4, 0(a2)\ncheck:\n', 'check:\n    ld a4, 0(a2)\n']], [['check:\n    bge a4, a3, done\n', 'check:\n    ld a4, 0(a2)\n    bgeu a4, a3, done\n']],
+      [['    ld a4, 0(a2)\ncheck:\n', 'check:\n    lw a4, 0(a2)\n']]],
+    wrong: [
+      [[['    ld a4, 0(a2)\ncheck:\n', 'check:\n    ld a4, 0(a2)\n'], ['bge a4, a3, done', 'blt a4, a3, done']], 'is not 50'],
+      [[['    ld a4, 0(a2)\ncheck:\n', 'check:\n    ld a4, 0(a2)\n'], ['li a2, 0x0200bff8', 'li a2, 0x0200bff0']], 'load `mtime` again in each round'],
+      [[['    ld a4, 0(a2)\ncheck:\n', 'check:\n    lb a4, 0(a2)\n']], 'only 1 or 2 of its bytes'],
+      [[['bge a4, a3, done', 'beq a4, a3, done']], 'Put the label on the load', 'Move the label'],
+      // The block of step 3, copied as it is: it waits with other registers.
+      [[['    ld a4, 0(a2)\ncheck:\n    bge a4, a3, done\n    j check\n', 'wait:\n    ld t1, 0(t0)\n    blt t1, t2, wait\n']], 'nothing handles a fault here'],
+    ],
+  },
+  'interrupts/trap-handler': {
+    example: {endless: true},
+    tries: [{change: [['    mret\n', MEPC4 + '    mret\n']], regs: {a0: 2}, status: 0}],
+    fault: {phase: 'endless', hint: 'jumps to the handler again'},
+    right: [[['    mret\n', MEPC4T1 + '    mret\n']], [['handler:\n', 'handler:\n' + MEPC4.replace(/t0/g, 't2')]]],
+    wrong: [
+      // The three lines of step 3, as they are: they change `t0`, which the main program needs.
+      [[['    mret\n', MEPC4 + '    mret\n']], 'into `t0` as well'],
+      [[['    mret\n', MEPC4T1.replace('4', '8') + '    mret\n']], 'exactly 4'],
+      [[['    mret\n', MEPC4T1.replace('4', '2') + '    mret\n']], 'exactly 4'],
+      [[['    mret\n', '    csrr t1, mepc\n    addi t1, t1, 4\n    mret\n']], 'jumps to the handler again', 'Write it back'],
+    ],
+  },
+  'interrupts/timer-interrupt': {
+    example: {regs: {a1: '-9223372036854775801'}, status: 0},
+    tries: [{change: [['    li t0, 8\n    csrs mstatus, t0\n', '']], endless: true}],
+    fault: {phase: 'endless', hint: 'but not the one that lets any interrupt come'},
+    right: [[['    csrs mie, t0\n    csrs mstatus, t0\n', '    csrs mie, t0\n    li t0, 8\n    csrs mstatus, t0\n']], [['    la t0, handler\n', '    li t1, 8\n    csrs mstatus, t1\n    la t0, handler\n']]],
+    wrong: [
+      [[['    csrs mie, t0\n    csrs mstatus, t0\n', '    csrs mie, t0\n    li t0, 3\n    csrs mstatus, t0\n']], 'but not the one that lets any interrupt come', 'Bit 3 has the number 8'],
+      [[['    csrs mie, t0\n    csrs mstatus, t0\n', '    csrs mie, t0\n']], 'Which register holds it', 'set bit 3 of'],
+      // Bit 3 of both registers: interrupts may come, but the timer's may not.
+      [[['    li t0, 0x80\n    csrs mie, t0\n', '    li t0, 8\n    csrs mie, t0\n']], 'with 0x80 and 8'],
+      [[['    csrs mie, t0\n    csrs mstatus, t0\n', '    csrs mstatus, t0\n']], 'but not the one that lets any interrupt come', 'Bit 3 has the number 8'],
+    ],
+  },
+  'interrupts/next-tick': {
+    example: {endless: true},
+    tries: [{change: [['    mret\n', NEXT4 + '    mret\n']], regs: {a0: 3}, status: 0}],
+    fault: {phase: 'endless', hint: 'stays where it was'},
+    right: [[['    mret\n', NEXT4.replace('addi t1, t1, 10', 'add t1, t1, s0') + '    mret\n']],
+      [['    mret\n', '    li t0, 0x0200bff8\n    ld t1, 0(t0)\n    add t1, t1, s0\n    li t0, 0x02004000\n    sd t1, 0(t0)\n    mret\n']]],
+    wrong: [
+      [[['    mret\n', NEXT4 + '    mret\n']], 'add `s0` to `mtimecmp`'],
+      [[['    mret\n', NEXT4.replace('addi t1, t1, 10', 'add t1, t1, t2') + '    mret\n']], 'not 3 times the period'],
+      [[['    mret\n', NEXT4.replace('    sd t1, 0(t0)\n', '') + '    mret\n']], 'stays where it was', 'add `s0` to it'],
+    ],
+  },
+  'interrupts/save-registers': {
+    example: {regs: {t0: 0x2004000}, status: 0},
+    tries: [{change: [['li t2, 200', 'li t2, 50']], regs: {t0: 50}, status: 0}],
+    fault: {phase: 'endless', hint: 'leaves its own number in `t3`'},
+    right: [[SAVE, LOAD], [SAVE, LOAD, ['    la sp, stack_top\n', '    li sp, 0x80100000\n']], [SAVE, ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t2, 0(sp)\n    ld t3, 8(sp)\n    addi sp, sp, 16\n    mret\n']],
+      [['handler:\n    addi a2', 'handler:\n    addi sp, sp, -16\n    sd t3, 0(sp)\n    sd t2, 8(sp)\n    addi a2'], ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t3, 0(sp)\n    ld t2, 8(sp)\n    addi sp, sp, 16\n    mret\n']]],
+    wrong: [
+      [[['handler:\n    addi a2', 'handler:\n    addi sp, sp, -16\n    sd t3, 0(sp)\n    addi a2'], ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t3, 0(sp)\n    addi sp, sp, 16\n    mret\n']], 'its own number in `t2`'],
+      [[['handler:\n    addi a2', 'handler:\n    addi sp, sp, -16\n    sd t2, 8(sp)\n    addi a2'], ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t2, 8(sp)\n    addi sp, sp, 16\n    mret\n']], 'leaves its own number in `t3`'],
+      [[SAVE], 'load `t3` back'],
+      [[SAVE, ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t3, 8(sp)\n    addi sp, sp, 16\n    mret\n']], 'does not load it back'],
+      [[SAVE, LOAD, ['    la sp, stack_top\n', '']], 'no line points `sp` at the stack'],
+      // Without the stack line, but nothing stores on the stack: the hint about `sp` would be untrue.
+      [[['    la sp, stack_top\n', '']], 'leaves its own number in `t3`'],
+      [[['    la sp, stack_top\n', '    li sp, 0x80100000\n']], 'leaves its own number in `t3`'],
+      // The stack shrinks at each interrupt.
+      [[SAVE, [LOAD[0], LOAD[1].replace('    addi sp, sp, 16\n', '')]], 'not where it was at the start'],
+      // It saves before it makes room: the first line stores past the top of memory.
+      [[[SAVE[0], SAVE[1].replace('    addi sp, sp, -16\n', '')], [LOAD[0], LOAD[1].replace('    addi sp, sp, 16\n', '')]], 'move `sp` down before it stores'],
+      // The block of step 3, as it is: it saves `t0` and `t1`, which the handler does not change.
+      [[['handler:\n    addi a2', 'handler:\n    addi sp, sp, -16\n    sd t0, 0(sp)\n    sd t1, 8(sp)\n    addi a2'], ['    sd t2, 0(t3)\n    mret\n', '    sd t2, 0(t3)\n    ld t1, 8(sp)\n    ld t0, 0(sp)\n    addi sp, sp, 16\n    mret\n']], 'leaves its own number in `t3`'],
+    ],
+  },
+  'interrupts/task': {
+    fault: {phase: 'endless', hint: 'No interrupt comes'},
+    right: [[ON_TIMER, TICKS()], [ON_TIMER.map(text => text.replace(/csrs/g, 'csrw')), TICKS()], [ON_TIMER, TICKS('    la t0, period\n    ld t2, 0(t0)\n    li t0, 0x0200bff8\n    ld t1, 0(t0)\n    add t1, t1, t2\n    li t0, 0x02004000\n    sd t1, 0(t0)\n')]],
+    wrong: [
+      [[ON_TIMER.map(text => text.replace('    li t0, 8\n    csrs mstatus, t0\n', '')), TICKS()], 'No interrupt comes', 'Then set bit 3'],
+      [[ON_TIMER, TICKS('')], 'move the time on'],
+      // The handler takes room on the stack and never gives it back: Output is right, `sp` is not.
+      [[ON_TIMER, TICKS().map((text, i) => i ? text.replace('    addi sp, sp, 24\n', '') : text)], 'not where it was at the start'],
+      // The bits turned on with `csrw`: the interrupt comes, and comes again at once.
+      [[ON_TIMER.map(text => text.replace(/csrs/g, 'csrw')), TICKS('')], 'move the time on'],
+      [[ON_TIMER, TICKS('    li t0, 0x02004000\n    ld t1, 0(t0)\n    addi t1, t1, 100\n    sd t1, 0(t0)\n')], 'load the number at `period`'],
+    ],
+  },
+  'interrupts/results-on-a-beat': {
+    fault: {phase: 'endless', hint: 'never moves `mtimecmp` on'},
+    right: [[BEAT()], [BEAT(['ra', 'a0', 't0', 't1', 't2', 's0'])]],
+    wrong: [
+      [[BEAT(['a0', 't0', 't1', 't2'])], 'also needs `ra`'],
+      [[BEAT().map((text, i) => i ? text.replace('    addi sp, sp, 48\n', '') : text)], 'not where it was at the start'],
+      [[BEAT(undefined, BEAT()[1].split('    sd t2, 32(sp)\n')[1].split('    ld t2, 32(sp)')[0].replace('    slli t1, t1, 3\n', '    li t1, 0\n'))], 'the sum three times'],
+      [[BEAT(undefined, '    la t0, sent\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n    call digits\n')], 'never moves `mtimecmp` on', 'In the handler load `period`'],
+      [[BEAT(undefined, BEAT()[1].split('    sd t2, 32(sp)\n')[1].split('    ld t2, 32(sp)')[0].replace('    la t0, period\n    ld t1, 0(t0)\n', '    li t1, 60\n'))], 'another period'],
+      [[BEAT(undefined, BEAT()[1].split('    sd t2, 32(sp)\n')[1].split('    ld t2, 32(sp)')[0].replace('    call digits\n', ''))], 'Output is empty'],
+      [[['    # Your handler here\n', '    sd ra, 0(sp)\n']], 'move `sp` down before it stores'],
     ],
   },
 };

@@ -5,7 +5,7 @@
 // `set`, `data` and `rest` make a whole program around the example. `gives` is what the registers hold after it. The
 // tests run each one on the real runtime.
 import {COURSE} from './course.mjs';
-import {ENDING, EXIT, WRITE} from './system.mjs';
+import {ENDING, EXIT, OFF, WRITE} from './system.mjs';
 import {solved} from '../src/answer.mjs';
 
 const ISA = 'https://docs.riscv.org/reference/isa/v20260120/unpriv/', ASM = 'https://github.com/riscv-non-isa/riscv-asm-manual/blob/main/src/asm-manual.adoc', LINUX = 'https://man7.org/linux/man-pages/man2/';
@@ -17,6 +17,8 @@ const ZBB = ISA + 'b-st-ext.html#', MULTIPLY = ISA + 'm-st-ext.html#mult-ops', D
 
 const FILL = 'Put a number in a register', ADD = 'Add and subtract', MUL = 'Multiply and divide', BITS = 'Work on the bits', COMPARE = 'Compare two numbers', GO = 'Branch and jump', LOAD = 'Read from memory', STORE = 'Write to memory', SYSTEM = 'Ask Linux', FILE = 'Lines for the assembler', FRACTION = 'Numbers with a fraction', VECTOR = 'Vectors';
 const ATOMIC = ISA + 'a-st-ext.html', SHARED = 'Share memory with other threads';
+// Machine mode, for the machine without Linux (Part 7). Its examples run there, and end with OFF.
+const PRIV = 'https://docs.riscv.org/reference/isa/v20260120/priv/machine.html', CSR = ISA + 'zicsr.html#csrinsts', MACHINE = 'Without Linux';
 const VECTORS = ISA + 'v-st-ext.html', SETUP = VECTORS + '#30-1-6-1-vtype-encoding', VMEMORY = VECTORS + '#30-1-7-4-vector-unit-stride-instructions';
 const skipped = name => ({rest: `li t2, 1\n${name}:`, gives: {t2: 0}});
 const entries = [
@@ -126,10 +128,13 @@ const entries = [
   {id: 'fence', group: SHARED, name: 'fence before, after', what: 'Keeps an order: no load or store of the kinds after it goes before those of the kinds before it.', example: 'fence w, w', note: 'With w, w the stores before it reach memory before the stores after it. With r, r it keeps two loads in order.', data: 'x: .dword 0', set: 'la t0, x\nli t1, 5\nsd t1, 0(t0)', rest: 'ld t2, 0(t0)', gives: {t2: 5}, docs: ISA + 'rv32.html#fence', words: 'order memory barrier store buffer'},
 
   {id: 'ecall', group: SYSTEM, name: 'ecall', what: 'Short for environment call. Asks Linux to do something for the program.', example: 'ecall', note: 'The number in a7 says what to do. The registers from a0 on hold the details.', docs: ISA + 'rv32.html#ecall-ebreak', words: 'system call service'},
-  {id: 'csrr', group: SYSTEM, name: 'csrr register, control', what: 'Short for control and status register read. Copies a control register into an ordinary register.', example: 'csrr t0, fcsr', note: 'A program on Linux may read only the control registers of user mode. One for supervisor mode, such as sstatus, ends the program.', set: 'li t0, 9', gives: {t0: 0}, docs: ISA + 'zicsr.html#csrinsts', words: 'control register supervisor user mode csr'},
-  {id: 'csrw', group: SYSTEM, name: 'csrw control, register', what: 'Short for control and status register write. Copies an ordinary register into a control register.', example: 'csrw fcsr, t0', note: 'On Linux, only Linux may change the registers of supervisor mode, such as sscratch. In a program csrw sscratch, t0 ends the program.', set: 'li t0, 1', rest: 'csrr t1, fcsr', gives: {t1: 1}, docs: ISA + 'zicsr.html#csrinsts', words: 'control register supervisor user mode csr'},
+  {id: 'csrr', group: SYSTEM, name: 'csrr register, control', what: 'Short for control and status register read. Copies a control register into an ordinary register.', example: 'csrr t0, fcsr', note: 'A program on Linux may read only the control registers of user mode. One for supervisor mode, such as sstatus, ends the program. Without Linux, a program reads those of machine mode, such as mepc.', set: 'li t0, 9', gives: {t0: 0}, docs: ISA + 'zicsr.html#csrinsts', words: 'control register supervisor user machine mode csr mepc mcause read'},
+  {id: 'csrw', group: SYSTEM, name: 'csrw control, register', what: 'Short for control and status register write. Copies an ordinary register into a control register.', example: 'csrw fcsr, t0', note: 'On Linux, only Linux may change the registers of supervisor mode, such as sscratch. In a program csrw sscratch, t0 ends the program. Without Linux, a program changes the registers of machine mode, such as mtvec.', set: 'li t0, 1', rest: 'csrr t1, fcsr', gives: {t1: 1}, docs: ISA + 'zicsr.html#csrinsts', words: 'control register supervisor user machine mode csr mtvec mepc write'},
   {id: 'write', group: SYSTEM, name: `li a7, ${WRITE}`, find: RegExp(`^\\s*li a7, ${WRITE}\\b`, 'm'), what: 'Chooses the service write, which shows a text. The ecall then asks Linux for it.', example: `li a0, 1\nla a1, text\nli a2, 3\nli a7, ${WRITE}\necall`, note: 'The 1 in a0 is the output. The address is in a1, and the number of bytes is in a2.', data: 'text: .ascii "Hi\\n"', out: 'Hi\n', manual: 'Linux', docs: LINUX + 'write.2.html', words: 'print show output system call'},
   {id: 'exit', group: SYSTEM, name: `li a7, ${EXIT}`, find: RegExp(`^\\s*li a7, ${EXIT}\\b`, 'm'), what: 'Chooses the service exit, which ends the program. The ecall then asks Linux for it.', example: `li a0, 0\nli a7, ${EXIT}\necall`, note: 'The number in a0 is the exit status. A 0 means that all went well.', manual: 'Linux', docs: LINUX + '_exit.2.html', words: 'stop status system call'},
+
+  {id: 'csrs', group: MACHINE, machine: 'bare', name: 'csrs control, register', what: 'Short for control and status register set. Sets the bits of a control register that are 1 in the other register.', example: 'csrs mscratch, t1', note: 'The other bits stay as they were. So csrs mie with 0x80 turns on only bit 7.', set: 'li t1, 4\ncsrw mscratch, t1\nli t1, 1', rest: 'csrr t0, mscratch', gives: {t0: 5}, manual: 'RISC-V', docs: CSR, words: 'machine mode bits mie mstatus interrupt on'},
+  {id: 'mret', group: MACHINE, machine: 'bare', name: 'mret', what: 'Short for machine return. Goes back from a handler to the address in mepc.', example: 'mret', note: 'It also lets interrupts come again, as they could before the trap.', manual: 'RISC-V', docs: PRIV + '#otherpriv', words: 'return handler trap interrupt'},
 
   {id: '.option', group: FILE, name: '.option rvc', what: 'Lets the assembler make instructions of 2 bytes where they fit.', example: '.option rvc', note: 'The line .option arch, +zbb lets it use the group Zbb, and .option arch, +v the vector instructions.', whole: '.option rvc\n.text\n.globl _start\n_start:\n    li t0, 5', gives: {t0: 5}, docs: ASM + '#option', words: 'compressed short group Zbb vector'},
   {id: '.text', group: FILE, name: '.text', what: 'The lines below it are the program’s instructions.', example: '.text\n.globl _start\n_start:', docs: LINES, words: 'section code'},
@@ -152,7 +157,9 @@ const entries = [
 ];
 const indent = lines => lines.split('\n').filter(Boolean).map(line => /^\w+:$/.test(line) ? line : `    ${line}`).join('\n') + '\n';
 // The whole program around an example, for the tests.
-export const trial = ({example, data = '', set = '', before = '', rest = '', whole, group, id}) => whole ? `${whole}\n${ENDING}`
+// A program for the machine without Linux turns it off at the end. Its `mret` would go to address 0, so it does not run.
+export const trial = ({example, data = '', set = '', before = '', rest = '', whole, group, id, machine}) => machine ? `.text\n.globl _start\n_start:\n${indent(set)}${id === 'mret' ? '' : indent(example)}${indent(rest)}${OFF}`
+  : whole ? `${whole}\n${ENDING}`
   : (group === VECTOR ? '.option arch, +v\n' : '') + (data ? `.data\n${data}\n` : '') + (id === '.equ' ? `${example}\n` : '') + (id === '.text' || id === '.globl' ? '.text\n.globl _start\n_start:\n' : `.text\n.globl _start\n_start:\n${indent(set)}${indent(before)}${group === FILE && id !== '.insn' ? '' : id === 'ecall' || id === 'exit' ? '' : indent(example)}${indent(rest)}`) + ENDING;
 
 export const CALLS = entries.map(entry => ({manual: entry.docs.startsWith(ISA) ? 'RISC-V' : 'Assembler', find: RegExp(`^\\s*(?:\\w+:\\s*)?${entry.id.replace('.', '\\.')}(?=\\s|$)`, 'm'), ...entry}));

@@ -445,8 +445,16 @@ const layout = () => {
           // Threads take turns, a line each, while they run.
           const threads = unit.threads?.start.length ?? 0;
           let i = 0;
-          do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : threads ? `step-button="${i % threads}"` : 'step-button'); while (++i < 200 && !await over());
-          if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$/);
+          // An example that never ends, as a handler's can be: Step goes on, and the page never says that it ended.
+          if (unit.endless) {
+            do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : 'step-button'); while (++i < 40);
+            assert.equal(await over(), false, 'an endless example does not end');
+            assert.equal(await page.locator('[data-problem]').isVisible(), false, 'an endless example meets no problem');
+            assert.match(await text(page, 'status'), /\S/);
+          } else {
+            do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : threads ? `step-button="${i % threads}"` : 'step-button'); while (++i < 200 && !await over());
+            if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$/);
+          }
         }
         await is(page, 'why', 'Next: fix a program');
         assert.equal(await page.locator('[data-guess-feedback]').isVisible(), false, 'the result stands in step 2');
@@ -1301,6 +1309,54 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    await check('Chapter 22: the panel Machine registers says what each value means, marks what a trap changed, and fits at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('interrupts/timer-interrupt/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          const panel = page.locator('[data-csrs]');
+          assert.deepEqual(await panel.locator('tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / ')))),
+            [['Register', 'Value'], ['mtime', '2 / ticks since the start'], ['mtimecmp', '2 / the interrupt comes at this time'], ['mip', 'bit 7 on / on while the timer\u2019s interrupt waits'], ['mcause', 'top bit and 7 / the timer\u2019s interrupt']], `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      // Run stops after the handler's mret, and the panel names the lines that mtvec and mepc point to.
+      const {page, context, go} = await open(live);
+      await go('interrupts/trap-handler/');
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await text(page, 'status'), /^Line 14 of main\.s ran, and the page stopped the program there\..* Next is line 7 of main\.s: ecall$/);
+      assert.deepEqual(await page.locator('[data-csrs] td').allInnerTexts(), ['0x80000028\nthe handler, at line 14 of main.s', '0x80000010\ngo back to line 7 of main.s', '11\nan ecall']);
+      // Step in step 3: the ecall is a trap, and the panel marks what it changed.
+      await rest(page); await next(page, 'why');
+      for (let i = 0; i < 5; i++) await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 7 of main\.s ran\. Its ecall is a trap: the processor kept the line\u2019s address in mepc and went to the handler\. Next is line 14 of main\.s: mret$/);
+      assert.deepEqual(await page.locator('[data-csrs] td.is-changed').allInnerTexts(), ['0x80000010\nwas 0\ngo back to line 7 of main.s', '11\nwas 0\nan ecall']);
+      // An interrupt runs no instruction: the step says that it came before a line.
+      await go('interrupts/timer-interrupt/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      let said = '';
+      for (let i = 0; i < 120 && !said.startsWith('The timer'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      assert.match(said, /^The timer\u2019s interrupt came before line 14 of main\.s could run\. The processor kept that line\u2019s address in mepc and went to the handler\. Next is line 16 of main\.s: csrr a1, mcause$/);
+      // Run stops at the second interrupt, where the handler is next and not the loop.
+      await go('interrupts/next-tick/');
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await text(page, 'status'), /^The timer\u2019s interrupt came before line 15 of main\.s could run\. The processor kept that line\u2019s address in mepc and went to the handler\. The page stopped the program there\. Step starts this program again from its first line\. Next is line 21 of main\.s: addi a0, a0, 1$/);
+      // An interrupt does not end the loop: Leave the loop goes on until the loop itself ends.
+      await go('interrupts/save-registers/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      for (let i = 0; i < 14; i++) await press(page, 'step-button');
+      await press(page, 'leave');
+      assert.match(await text(page, 'status'), /^The loop has ended\. Next is line 18 of main\.s: li t6, 0x100000$/);
+      assert.match(await page.locator('[data-registers]').innerText(), /0x2004000/);
+      await context.close();
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
@@ -1472,7 +1528,7 @@ const layout = () => {
       };
       for (const unit of units.filter(unit => unit.kind !== 'lesson')) {
         await go(`${unit.key}/`);
-        const mark = ['# Your code here', '# Write your program here', '# End the program', '# Start code here'].find(mark => unit.fix.program.includes(mark))
+        const mark = ['# Your code here', '# Write your program here', '# End the program', '# Start code here', '# Start the timer here', '# Your handler here'].find(mark => unit.fix.program.includes(mark))
           // Else a comment of the program: any change to it is a new try, and wrong.
           ?? unit.fix.program.match(/^[ \t]*(# \S.*)$/m)?.[1];
         assert.ok(mark, `${unit.key} has a line for the learner to replace`);

@@ -88,7 +88,7 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'vectors' ? 22 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'vectors' ? 22 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -226,7 +226,7 @@ test('Manuals: every entry is whole, and knows each instruction that the course 
   for (const call of CALLS) {
     const {id, what, note = '', example, find} = call;
     assert.ok(find.test(example), `${id}: the example shows it`);
-    if (id !== 'ecall') assert.ok(flat(trial(call)).includes(flat(example)), `${id}: the program that the tests run holds the example`);
+    if (id !== 'ecall' && id !== 'mret') assert.ok(flat(trial(call)).includes(flat(example)), `${id}: the program that the tests run holds the example`);
     for (const text of [what, note]) assert.ok(text.split(/(?<=[.:])\s/).every(line => line.split(' ').length <= 20), `${id}: ${text}`);
   }
   const known = new Set(CALLS.map(({id}) => id));
