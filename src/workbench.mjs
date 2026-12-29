@@ -20,6 +20,7 @@ import {REGISTER, isFloat, valueOf, withFloats} from './check.mjs';
 import {fractionBits} from './fractions.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {drawVectors, vectorWords} from './vectors.mjs';
+import {drawTraps} from './traps.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
@@ -109,12 +110,12 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], threads: threadsOf = null, focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
   // The machine that the program runs on: 'bare' without Linux, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'),
-    threads: part('threads'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    threads: part('threads'), traps: part('traps'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
@@ -137,7 +138,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     lastVectors = state?.vregs ? {vregs: state.vregs, vl: state.vl, vtype: state.vtype} : null;
     fitRounds();
   }
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads, ui.traps].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
   // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
@@ -401,7 +402,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     fitRounds();
   }
   const fitRounds = () => { for (const box of ui.inspect?.querySelectorAll('.rounds-box') ?? []) fitBox(box, box.previousElementSibling.textContent);
-    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors, ui.traps]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -444,7 +445,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   function clear() {
     next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lanes = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads, ui.traps]) if (table) table.hidden = true;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
@@ -583,7 +584,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     const result = withFloats(await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))}));
     shown = reported = true; tried.add(joined()); stale(false);
     rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
-    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -624,8 +625,11 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     result.ran === to.line && (!to.file || result.ranFile === to.file) && (result.line !== to.line || result.file !== result.ranFile);
   // One line, or with `far` as many as it takes until a round begins or the loop is left. With `far` as
   // {line} or {steps}, as many as it takes to get there (runTo).
-  const step = (restart = false, far = '') => work(async (ask, stage) => {
+  const step = (restart = false, far = '') => work(async (asked, stage) => {
     const to = typeof far === 'object' ? far : null;
+    // The traps of every instruction that this Step runs, for the panel Traps.
+    const trapped = [];
+    const ask = async (name, data) => { const reply = await asked(name, data); if (name === 'step' || name === 'end') trapped.push(...reply?.traps ?? []); return reply; };
     const again = restart || !stepping || paused || built !== joined();
     paused = false;
     const wrong = await build(ask, stage);
@@ -667,6 +671,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; showVectors(result, vectorsBefore); }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
+    if (showTraps) drawTraps(ui.traps, trapped, end);
     const words = far && !to && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
     // Run stopped where the question looks.
     const there = Boolean(to && result.live && result.ran && !stopped && reached(to, result, count));

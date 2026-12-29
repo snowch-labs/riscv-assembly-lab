@@ -184,6 +184,8 @@ export function endHelp({end, crash}, source = '', machine) {
   if (end.signal === 5) return {line, text: `${here} asks for a debugger, and there is none here, so the program ended.`};
   const op = /^\s*(?:[\w.$]+:\s*)?([a-z][\w.]*)/.exec(plain(source.split('\n')[line - 1] ?? ''))?.[1] ?? '';
   if (end.signal === 4 && /^v/.test(op) && op !== 'vsetvli') return {line, text: 'This vector instruction could not run with the setting of the last `vsetvli`, or with none, so the system stopped the program. Does a `vsetvli` for this size of number run before it? Linux also undoes that setting at each `ecall`.'};
+  // A control register of supervisor mode, or a counter that Linux does not let programs read.
+  if (end.signal === 4 && /^(?:csr|rd(?:time|cycle|instret))/.test(op)) return {line, text: 'This line uses a control register that a program may not use in user mode. The processor refused it, so the system stopped the program.'};
   if (end.signal === 4) return {line, text: `${line ? 'This line is' : 'The program used'} an instruction that this processor does not have, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
 }

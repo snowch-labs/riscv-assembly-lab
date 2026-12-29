@@ -27,6 +27,13 @@ import lock from './threads/lock.mjs';
 import sharedCounter from './threads/task.mjs';
 import bestScore from './threads/practice.mjs';
 import giveBack from './threads/second.mjs';
+import systemCall from './system-calls/system-call.mjs';
+import refused from './system-calls/refused.mjs';
+import linuxOnly from './system-calls/linux-only.mjs';
+import freshPage from './system-calls/fresh-page.mjs';
+import readOnly from './system-calls/read-only.mjs';
+import whisper from './system-calls/task.mjs';
+import oneLetter from './system-calls/practice.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -328,6 +335,15 @@ const course = {
     task: sharedCounter,
     practice: bestScore,
     second: giveBack,
+  }, {
+    number: 19,
+    folder: 'system-calls',
+    title: 'How Linux runs a program',
+    summary: 'Ask Linux to do work, and see what happens when a program breaks a rule.',
+    lead: 'A program asks Linux for work with a system call, and Linux steps in when a program breaks a rule. Here you watch the processor hand itself to Linux, and see what Linux does each time.',
+    lessons: [systemCall, refused, linuxOnly, freshPage, readOnly],
+    task: whisper,
+    practice: oneLetter,
   }, {
     number: 21,
     folder: 'bare-metal',
