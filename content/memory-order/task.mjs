@@ -51,7 +51,7 @@ ${ENDING}`,
     threads: {start: [{}, {entry: 'reader'}], stores: 'wait'},
     orders: [...sendEarly({index: 0, from: 4, to: 12}), ...sendEarly({index: 2, from: 4, to: 12}), ...sendEarly({index: 1, from: 4, to: 12})],
     needs: [
-      {source: String.raw`_start:(?:(?!reader:)[\s\S])*?(?:\bfence\s+[a-z]*w[a-z]*,\s*[a-z]*w[a-z]*\b|\bfence[ \t]*$|\bfence\.tso\b|\bamo\w+\.d\.(?:aq)?rl\b[^\n]*\n(?:(?![ \t]*s[bhwd][ \t])(?![ \t]*(?:reader|done|end):)[^\n]*\n)*[ \t]*(?:reader|done|end):)`, text: 'Here the area is right, but only because this page sends all waiting stores at any fence. A real processor keeps the stores in order only with a fence with w, w before the store to `ready` here.'},
+      {source: String.raw`_start:(?:(?!reader:)[\s\S])*?(?:\bfence\s+[a-z]*w[a-z]*,\s*[a-z]*w[a-z]*\b|\bfence[ \t]*$|\bfence\.tso\b|\bamo\w+\.d\.aqrl\b|\bamo\w+\.d\.rl\b[^\n]*\n(?:(?![ \t]*(?:s[bhwd]|(?:amo\w+|sc)\.[dw])[ \t])(?![ \t]*(?:reader|done|end):)[^\n]*\n)*[ \t]*(?:reader|done|end):)`, text: 'Here the area is right, but only because this page sends all waiting stores at any fence or atomic instruction. A real processor needs a fence with w, w before the store to `ready` here.', more: 'An AMO with `.rl` that stores the 1 at `ready` itself keeps the order too.'},
       {source: String.raw`\bb(?:eq|ne|lt|ge|ltu|geu)z?\b[^\n]*\n(?:(?![ \t]*ld\b)[^\n]*\n)*?[ \t]*fence(?:[ \t]+[a-z]*r[a-z]*,[ \t]*[a-z]*r[a-z]*)?[ \t]*$`, text: 'Thread B should keep its fence with r, r right after its wait, before it loads anything more. A real processor may load in another order without it.'},
     ],
     expect: {memory: {area: [24]}},
