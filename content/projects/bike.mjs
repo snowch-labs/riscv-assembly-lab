@@ -172,7 +172,7 @@ const UNSET = String.raw`^(?:(?!\bvsetvli\b)[^])*\bv(?:le\d+|se\d+|add)\.v`;
 const UNSET_TEXT = 'A vector instruction ran before `vsetvli` had set up the vector registers. Put the line with `vsetvli` before the loads.';
 const FOUR_BYTES = 'The numbers of the lists take 4 bytes each. Ask `vsetvli` for places of 4 bytes, and load and store 4 bytes in each place.';
 const OTHER_DAYS = 'The page also put another number of days in memory, and then the sums were wrong. Load the number of days from `days` here, and do not type it.';
-const NOTHING = 'Nothing is in `turns` at the end. Step to the store, and read the vector registers and the line above them. Does the store write the sums to the address of `turns` here?';
+const NOTHING = 'Nothing is in `turns` at the end. Step to the store, and read the vector registers and the line above them. Does `vl` say that places are in use? Does the store write the sums to the address of `turns` here?';
 // The first run is right, so the general text of a step would find nothing wrong.
 const OTHERS_TRIED = 'Your program is right for these rides. The page also tried other rides and other numbers of days, and then the memory was wrong. Which line is right for these numbers only?';
 const SAME_SUMS = 'The page also put other numbers of days in memory, and the sums stayed as they were. Does `vsetvli` get the number of days that the program loaded from memory?';
@@ -252,11 +252,11 @@ export default {
     expectSteps: MOST,
     hints: [
       {phase: 'endless', text: ENDLESS},
-      {phase: 'crash', text: 'The program broke off. If it went on past the lists, the count of days left did not come to exactly 0. Take from it the number that `vsetvli` gave back.'},
+      {phase: 'crash', text: 'The program broke off. Step to the line where it stopped, and look at the address in its register. If the loop ran on past the lists, the days left did not come to exactly 0.'},
       {phase: 'memory', source: String.raw`^(?![^]*\bvse\d+\.v[^]*\n\s*(?:\w+:\s*)?(?:b[a-z]+|j)\s)`, holds: {turns: {words: [4900, 4840, 0, 4800, 0, 0, 0]}}, text: 'Only the first 4 days have their sums, because nothing makes the vector lines run again. Put a label before `vsetvli` here, and a branch back to it after the store.'},
       {phase: 'memory', holds: {turns: {words: [4900, 4840, 0, 4800, 0, 0, 0]}}, text: 'Only the first 4 days have their sums. Use the Next round button. Does the loop run a second round, and where do the three addresses stand then?'},
       {phase: 'again', fails: ['days-5'], source: String.raw`^(?![^]*\bsub\b)`, text: 'The page also tried 5 days, and the sums were wrong. Each round does as many days as `vsetvli` gives back. Take that number from the days that are left.'},
-      {phase: 'again', fails: ['days-0'], text: NO_DAYS},
+      {phase: 'again', fails: ['days-0'], text: 'The page also tried 0 days, and then `turns` was wrong. With 0 days nothing should be stored. What does your loop do when `a0` is 0 at first?'},
       {phase: 'again', fails: ['days-3'], text: OTHER_DAYS},
       {phase: 'again', text: OTHERS_TRIED},
       {phase: 'steps', text: `The sums are right, but the program runs more than ${MOST} instructions. Use the Next round button and count the rounds. Two rounds of vector instructions are enough for 7 days.`},
@@ -282,12 +282,12 @@ export default {
     ...checks({km: true}, [3, 0]),
     hints: [
       {phase: 'endless', text: 'The loop never ends. It should count `a0` down by 1 in each round and stop at 0. Is that number of days still there after the first loop?'},
-      {phase: 'crash', text: 'The program broke off. The new loop should stop when `a0` comes down to 0. Use the Next round button, and watch that register from the first round.'},
-      {phase: 'memory', source: String.raw`^(?![^]*\bfsd\b)`, text: 'Nothing is in `km` at the end, because no line stores a number with a fraction yet. Write the new loop after the first one, before the lines that end the program.'},
+      {phase: 'crash', text: 'The program broke off. Step to the line where it stopped, and look at the address in its register. If the new loop ran on past the lists, `a0` did not come down to exactly 0.'},
+      {phase: 'memory', source: String.raw`\bf[ls]w\b`, text: 'The number at `wheel` takes 8 bytes, like the numbers at `km` here. Load and store them with the instructions for 8 bytes.'},
+      {phase: 'memory', source: String.raw`^(?![^]*\bfs[dw]\b)`, text: 'Nothing is in `km` at the end, because no line stores a number with a fraction yet. Write the new loop after the first one, before the lines that end the program.'},
       {phase: 'memory', source: String.raw`^(?![^]*\bdays\b[^]*\bdays\b[^]*\bdays\b)`, holds: {km: {doubles: [0, 0, 0, 0, 0, 0, 0]}}, text: 'Nothing is in `km` at the end. Does the new loop run at all? After the first loop `a0` holds 0. Load the number of days again before this loop.'},
       {phase: 'memory', holds: {km: {doubles: [0, 0, 0, 0, 0, 0, 0]}}, text: 'Nothing is in `km` at the end. Step through one round of the new loop, and watch the registers for fractions. Does a store put each result at the address of `km` here?'},
       {phase: 'memory', holds: {km: {doubles: [4900, 4840, 0, 4800, 4995, 9900, 3300]}}, text: 'The memory at `km` holds the turns, as numbers with a fraction. Multiply each of them by the number at `wheel` before the store.'},
-      {phase: 'memory', source: String.raw`\bflw\b`, text: 'The number at `wheel` takes 8 bytes, like the numbers at `km` here. Load and store them with the instructions for 8 bytes.'},
       {phase: 'memory', source: String.raw`\bld\s+\w+\s*,\s*-?\d*\(\s*t1\s*\)`, text: 'Each sum at `turns` takes 4 bytes. An instruction that loads 8 bytes reads two sums as one number.'},
       {phase: 'again', fails: ['days-0'], text: NO_DAYS},
       {phase: 'again', fails: ['days-3'], text: 'The page also tried 3 days, and `km` was wrong. Each register that the new loop uses should get its address there, and not keep one from the first loop.'},
@@ -327,7 +327,7 @@ export default {
     general: 'The memory at `week` should hold 69 at the end, and `km` the kilometres of each day as before. Step through the last lines, and watch the registers for fractions.',
     answer: FOUR,
     why: 'The sum of the week stays a fraction until the end, and `fcvt.l.d` rounds it once, to the nearest whole number.',
-    pass: 'The week is rounded once. Each day rounded on its own would give 68, because the small parts that are cut off add up.',
+    pass: 'The week is rounded once. Rounded day by day it would come to 68, because each rounding moves a day a little, and those changes add up.',
   }, {
     id: 'fit',
     title: 'Make the program fit',
@@ -335,12 +335,13 @@ export default {
     instructions: 'size',
     goal: [
       `The bike computer has little room for its program. Make the instructions take at most ${SIZE} bytes, without a change in what the program stores.`,
-      {list: ['Let the assembler use short instructions', `With that alone the program takes 172 bytes. Choose registers so that more lines fit in 2 bytes`, 'The page tries 3 and 0 days again, and other rides']},
-      'The table under the registers shows which instructions take 2 bytes.',
+      {list: ['Let the assembler use short instructions', 'Then choose registers so that more lines fit in 2 bytes', 'The page tries 3 and 0 days again, and other rides']},
+      'The table of instructions shows which lines take 2 bytes, and how many bytes they take in all.',
     ],
     help: [
       'Lesson {two-bytes} shows the line that lets the assembler use short instructions.',
       'Lesson {fit-short} shows which lines fit. Some loads, stores and branches are short only with the registers s0, s1 and a0 to a5.',
+      'A load or a store of a fraction can be short too. Then its register is among fs0, fs1 and fa0 to fa5.',
     ],
     outline: ['the line for short instructions, at the top', 'in the table: find the lines that stay at 4 bytes', 'for a load, a store or a branch among them: change its registers to s0, s1 or a0 to a5', 'run again, and read the new size'],
     ...checks({km: true, week: true}, [3, 0]),
@@ -350,13 +351,13 @@ export default {
       {phase: 'crash', text: CRASH},
       {phase: 'size', source: String.raw`^(?![^]*\.option\s+(?:rvc|arch\s*,[^\n]*\+c))`, text: 'The program is right, but every instruction takes 4 bytes. Lesson {two-bytes} shows the line at the top that lets the assembler use instructions of 2 bytes.'},
       {phase: 'size', size: 172, text: 'The program is right and takes 172 bytes. Now find the lines that stay at 4 bytes in the table. A load, a store or a branch is short only with some registers.', more: 'Some instructions fit in 2 bytes only when all their registers are among s0, s1 and a0 to a5. Give a load, a store or a branch such registers.'},
-      {phase: 'size', text: `The program is right, but it takes more than ${SIZE} bytes. Look in the table for more lines of 4 bytes whose registers could change.`},
+      {phase: 'size', text: `The program is right, but it takes more than ${SIZE} bytes. Look in the table for more lines of 4 bytes whose registers could change.`, more: 'A load or a store of a fraction can be short too. Its register is then among fs0, fs1 and fa0 to fa5, and its address is in s0, s1 or a0 to a5.'},
       {phase: 'again', text: OTHERS_TRIED},
     ],
     general: 'The program should store the same numbers as before. Undo your last change, run again, and change one line at a time.',
     answer: FIVE,
-    why: 'With short instructions on, a load, a store or a branch takes 2 bytes when its registers are among s0, s1 and a0 to a5.',
-    pass: 'Your program fits. The vector instructions and those for fractions here still take 4 bytes each, but each does a lot of work.',
+    why: 'Short instructions take 2 bytes where their registers are among s0, s1 and a0 to a5, and a copy in `s1` saves loading the days again.',
+    pass: 'Your program fits. The vector instructions still take 4 bytes each, but each of them does the work of several.',
   }].map((step, i, all) => {
     const {expectSteps, expectSize, ...rest} = step, expect = {...step.expect, ...(expectSteps && {steps: {atMost: expectSteps}}), ...(expectSize && {size: {atMost: expectSize}})};
     return {...rest, expect, program: step.program ?? all[i - 1].answer};

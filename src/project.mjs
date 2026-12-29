@@ -77,6 +77,8 @@ function draw() {
 // The editor and the run go to the step in `record`, and only that step is open.
 function enter() {
   bodies[record.stage].append($('project-bench'));
+  // A step with registers for fractions gives each box room for 17 digits and their bits.
+  $('registers')?.classList.toggle('has-floats', steps[record.stage].registers.some(name => /^f(?:[ast]\d+|\d+)$/.test(name)));
   for (const i of steps.keys()) unfold(i, i === record.stage);
   $('fix-feedback').hidden = true;
   answer.box.hidden = true;
