@@ -341,7 +341,7 @@ export default {
     help: [
       'Lesson {two-bytes} shows the line that lets the assembler use short instructions.',
       'Lesson {fit-short} shows which lines fit. Some loads, stores and branches are short only with the registers s0, s1 and a0 to a5.',
-      'A load or a store of a fraction can be short too. Then its register is among fs0, fs1 and fa0 to fa5.',
+      'A load or a store of a fraction can be short too. Its register is then among fs0, fs1 and fa0 to fa5, and its address is in s0, s1 or a0 to a5.',
     ],
     outline: ['the line for short instructions, at the top', 'in the table: find the lines that stay at 4 bytes', 'for a load, a store or a branch among them: change its registers to s0, s1 or a0 to a5', 'run again, and read the new size'],
     ...checks({km: true, week: true}, [3, 0]),
