@@ -10,7 +10,7 @@ export default {
     'Here you put the chapter together, with what lessons {read-clock} to {save-registers} showed. The handler counts the timer\u2019s interrupts at `ticks` in memory. The main program sends each new count through the serial port.',
   ],
   action: 'run',
-  registers: ['s1', 'a0'],
+  registers: ['s1', 'a0', 'sp'],
   memory: {period: 'numbers', ticks: 'numbers', next: 'numbers'},
   csrs: ['mtime', 'mtimecmp', 'mie', 'mstatus'],
   fix: {
@@ -71,8 +71,8 @@ next:
     .dword 0
 #file link.ld
 ${STACK}`,
-    expect: {out: '123', memory: {ticks: [3], next: [400]}},
-    again: [{name: 'another period', set: {period: [150]}, expect: {out: '123', memory: {ticks: [3], next: [600]}}}],
+    expect: {out: '123', sp: 0x80100000, memory: {ticks: [3], next: [400]}},
+    again: [{name: 'another period', set: {period: [150]}, expect: {out: '123', sp: 0x80100000, memory: {ticks: [3], next: [600]}}}],
     hints: [
       ...FAULTS.slice(0, -1),
       NO_HANDLER,
@@ -80,10 +80,11 @@ ${STACK}`,
       NO_MRET,
       NO_SP,
       {phase: 'endless', source: String.raw`^(?![^]*\bcsr(?:s|w|si|wi)\s+mie\b)|^(?![^]*\bcsr(?:s|w|si|wi)\s+mstatus\b)`, text: 'No interrupt comes, so the main program waits for ever for a new count. Starting the timer needs `mtimecmp` and two bits. Bit 7 of `mie` is one of them, and bit 3 of `mstatus` the other.',
-        more: 'Before the loop `show` set bit 7 of `mie` with 0x80 there. Then set bit 3 of `mstatus` with 8, with the instruction `csrs` both times.'},
+        more: 'Before the loop `show` set bit 7 of `mie` with the number 0x80. Then set bit 3 of `mstatus` with 8, with a `csrs` line both times.'},
       {phase: 'endless', source: String.raw`^(?![^]*\bhandler:[^]*\bsd\s+\w+\s*,\s*0\s*\(\s*\w+\s*\)[^]*\bmret\b)`, text: 'The program never ends. Does the handler store anything? It should store the new count in `ticks` and a later time in `mtimecmp` at 0x02004000.'},
       {phase: 'endless', text: 'The program never ends. Do the given lines still run as they were? Does the first interrupt come at the time that `period` holds? Before it goes back, the handler should add 1 to `ticks` and move the time on.'},
       {phase: 'output', text: 'Output is not 123 yet. Do the given lines that send each count still run as they were? Does the handler add exactly 1 to `ticks` each time, and keep each register that it changes?'},
+      {phase: 'registers', wrong: ['sp'], text: 'Output is right, but `sp` is not where it was at the start. Before its last line the handler should add back to `sp` exactly what it took.'},
       {phase: 'memory', text: 'Output is right, but `next` is not 4 times the period. Does the first interrupt come at the time that `period` holds? The handler should add the period to `mtimecmp` each time. The given lines after the loop keep that time at `next` for the check.'},
       {phase: 'again', text: 'Nearly. With another period, the program went wrong. Does it load the number at `period` with an `ld` line, both to start the timer and in the handler?'},
       HANDLER_FAULT,

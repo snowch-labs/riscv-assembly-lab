@@ -3354,7 +3354,7 @@ export const ATTEMPTS = {
       [[['    la sp, stack_top\n', '']], 'leaves its own number in `t3`'],
       [[['    la sp, stack_top\n', '    li sp, 0x80100000\n']], 'leaves its own number in `t3`'],
       // The stack shrinks at each interrupt.
-      [[SAVE, [LOAD[0], LOAD[1].replace('    addi sp, sp, 16\n', '')]], 'lower at the end'],
+      [[SAVE, [LOAD[0], LOAD[1].replace('    addi sp, sp, 16\n', '')]], 'not where it was at the start'],
       // It saves before it makes room: the first line stores past the top of memory.
       [[[SAVE[0], SAVE[1].replace('    addi sp, sp, -16\n', '')], [LOAD[0], LOAD[1].replace('    addi sp, sp, 16\n', '')]], 'move `sp` down before it stores'],
       // The block of step 3, as it is: it saves `t0` and `t1`, which the handler does not change.
@@ -3367,6 +3367,8 @@ export const ATTEMPTS = {
     wrong: [
       [[ON_TIMER.map(text => text.replace('    li t0, 8\n    csrs mstatus, t0\n', '')), TICKS()], 'No interrupt comes', 'Then set bit 3'],
       [[ON_TIMER, TICKS('')], 'move the time on'],
+      // The handler takes room on the stack and never gives it back: Output is right, `sp` is not.
+      [[ON_TIMER, TICKS().map((text, i) => i ? text.replace('    addi sp, sp, 24\n', '') : text)], 'not where it was at the start'],
       // The bits turned on with `csrw`: the interrupt comes, and comes again at once.
       [[ON_TIMER.map(text => text.replace(/csrs/g, 'csrw')), TICKS('')], 'move the time on'],
       [[ON_TIMER, TICKS('    li t0, 0x02004000\n    ld t1, 0(t0)\n    addi t1, t1, 100\n    sd t1, 0(t0)\n')], 'load the number at `period`'],
@@ -3377,6 +3379,7 @@ export const ATTEMPTS = {
     right: [[BEAT()], [BEAT(['ra', 'a0', 't0', 't1', 't2', 's0'])]],
     wrong: [
       [[BEAT(['a0', 't0', 't1', 't2'])], 'also needs `ra`'],
+      [[BEAT().map((text, i) => i ? text.replace('    addi sp, sp, 48\n', '') : text)], 'not where it was at the start'],
       [[BEAT(undefined, BEAT()[1].split('    sd t2, 32(sp)\n')[1].split('    ld t2, 32(sp)')[0].replace('    slli t1, t1, 3\n', '    li t1, 0\n'))], 'the sum three times'],
       [[BEAT(undefined, '    la t0, sent\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n    call digits\n')], 'never moves `mtimecmp` on', 'In the handler load `period`'],
       [[BEAT(undefined, BEAT()[1].split('    sd t2, 32(sp)\n')[1].split('    ld t2, 32(sp)')[0].replace('    la t0, period\n    ld t1, 0(t0)\n', '    li t1, 60\n'))], 'another period'],

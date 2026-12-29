@@ -144,10 +144,10 @@ last:
     .dword 0
 #file link.ld
 ${STACK}`,
-    expect: {out: '40\n3\n12', memory: {sent: [3], last: [240]}},
+    expect: {out: '40\n3\n12', sp: 0x80100000, memory: {sent: [3], last: [240]}},
     again: [
-      {name: 'another list', set: {list: [80, 250, 7, 99, 31, 2]}, expect: {out: '469\n2\n250', memory: {sent: [3], last: [240]}}},
-      {name: 'another period', set: {period: [90]}, expect: {out: '40\n3\n12', memory: {sent: [3], last: [360]}}},
+      {name: 'another list', set: {list: [80, 250, 7, 99, 31, 2]}, expect: {out: '469\n2\n250', sp: 0x80100000, memory: {sent: [3], last: [240]}}},
+      {name: 'another period', set: {period: [90]}, expect: {out: '40\n3\n12', sp: 0x80100000, memory: {sent: [3], last: [360]}}},
     ],
     hints: [
       ...FAULTS.slice(0, -1),
@@ -162,6 +162,7 @@ ${STACK}`,
       {phase: 'output', out: '^$', source: String.raw`^(?![^]*\bhandler:[^]*\bcall\s+digits\b)`, text: 'Output is empty. At each interrupt the handler should call `digits` to send a result.'},
       {phase: 'output', out: String.raw`^40\n40\n40$`, text: 'Output shows the sum three times. The handler should send the result whose number `sent` holds. To the address of `results` add 8 times the count.'},
       {phase: 'output', text: 'Output is not right yet. Do the given lines still run as they were? Does the handler send the result whose number `sent` holds, and add exactly 1 to `sent` each time? Does it load back each register that it saved?'},
+      {phase: 'registers', wrong: ['sp'], text: 'Output is right, but `sp` is not where it was at the start. Before its last line the handler should add back to `sp` exactly what it took.'},
       {phase: 'memory', text: 'Output is right, but `last` is not 4 times the period. Does the handler add the number at `period` to `mtimecmp` each time?'},
       {phase: 'again', fails: ['another period'], text: 'Nearly. With another period the program went wrong. Does the handler load the number at `period` with an `ld` line, and not use a number that you typed?'},
       {phase: 'again', text: 'Nearly. With another list Output was wrong. Does the handler send the numbers that `results` holds? Do `stats` and `digits` still work as they were given?'},

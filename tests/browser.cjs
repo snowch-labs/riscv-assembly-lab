@@ -1319,7 +1319,7 @@ const layout = () => {
           await press(page, 'run');
           const panel = page.locator('[data-csrs]');
           assert.deepEqual(await panel.locator('tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / ')))),
-            [['Register', 'Value'], ['mtime', '2 / ticks since the start'], ['mtimecmp', '2 / the interrupt comes at this time'], ['mip', 'MTIP on / bit 7: on while the timer\u2019s interrupt waits'], ['mcause', 'top bit and 7 / the timer\u2019s interrupt']], `at ${width}`);
+            [['Register', 'Value'], ['mtime', '2 / ticks since the start'], ['mtimecmp', '2 / the interrupt comes at this time'], ['mip', 'bit 7 on / on while the timer\u2019s interrupt waits'], ['mcause', 'top bit and 7 / the timer\u2019s interrupt']], `at ${width}`);
           const {wide, small, twice, unnamed} = await page.evaluate(layout);
           assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
           assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);

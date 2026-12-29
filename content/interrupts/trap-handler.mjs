@@ -48,7 +48,7 @@ ${SCRIPT}`,
     ],
     none: {head: 'Line 7 runs next, as in B.', text: 'The trap kept the address of the `ecall` itself, and `mret` goes back to it.'},
   },
-  run: 'Choose Run to line 14. The next line is marked. The panel Machine registers shows `mtvec` and what the trap kept.',
+  run: 'Choose Run to line 14. The next line is marked. The panel Machine registers shows `mtvec` and what the trap kept. The name `mepc` is short for machine exception program counter, and `mcause` for machine cause.',
   follow: 'Choose Step from the start. Watch `mepc` and `mcause` change when line 7 runs.',
   why: [
     'Line 5 puts the handler\u2019s address in `mtvec` with a `csrw` instruction. The name `csrw` is short for control and status register write. That longer name is the manual\u2019s name for a machine register. Line 7 is a trap, so the processor goes to the handler\u2019s address.',

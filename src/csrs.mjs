@@ -16,9 +16,9 @@ const bit = (value, number) => (value >> BigInt(number)) & 1n ? 'on' : 'off';
 export function shown(name, value, where = () => '') {
   const at = where(value);
   switch (name) {
-    case 'mstatus': return {value: `MIE ${bit(value, 3)}`, means: 'bit 3: on lets interrupts come'};
-    case 'mie': return {value: `MTIE ${bit(value, 7)}`, means: 'bit 7: on lets the timer interrupt'};
-    case 'mip': return {value: `MTIP ${bit(value, 7)}`, means: 'bit 7: on while the timer\u2019s interrupt waits'};
+    case 'mstatus': return {value: `bit 3 ${bit(value, 3)}`, means: 'on lets interrupts come'};
+    case 'mie': return {value: `bit 7 ${bit(value, 7)}`, means: 'on lets the timer interrupt'};
+    case 'mip': return {value: `bit 7 ${bit(value, 7)}`, means: 'on while the timer\u2019s interrupt waits'};
     case 'mtvec': return {value: value ? hex(value) : '0', means: value ? at ? `the handler, at ${at}` : 'the handler' : 'no handler yet'};
     case 'mepc': return {value: value ? hex(value) : '0', means: value ? at ? `go back to ${at}` : 'where to go back to' : 'no trap yet'};
     case 'mcause': {

@@ -46,7 +46,7 @@ ${SCRIPT}`,
   follow: 'Choose Step, then Next round a few times. Watch the loop count down, while the timer counts up out of sight.',
   why: [
     'Line 5 loads `mtime` at the start, when it is still 0. The loop then runs 200 instructions. Line 10 loads `mtime` again, and gets 12.',
-    'Nothing in the program stored a number there. The timer counts up by itself, as the serial port changes its own line status.',
+    'Nothing in the program stored a number there. The timer is a device, and a device can change what a load reads. This one counts up by itself.',
     {head: 'How fast it counts'},
     'On a real board the timer counts at a fixed rate, such as a million ticks a second. This machine counts 1 tick for every 16 instructions, so each run gives the same numbers.',
     'QEMU\u2019s timer follows the real time instead. Its numbers there change from run to run.',

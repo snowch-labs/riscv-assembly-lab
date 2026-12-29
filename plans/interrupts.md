@@ -22,7 +22,7 @@ it fits 320 px:
 - `mtvec`, `mepc` as addresses, with the line they point to ("the handler, at line 14 of main.s", "go back to
   line 7 of main.s"), or "no handler yet" and "no trap yet" for 0;
 - `mcause` as "11, an ecall", or "top bit and 7, the timer's interrupt";
-- `mstatus` as MIE on or off (bit 3), `mie` as MTIE (bit 7), `mip` as MTIP (bit 7);
+- `mstatus` as bit 3 on or off, `mie` and `mip` as bit 7 on or off (no new names such as MIE or MTIP);
 - `mtime` and `mtimecmp` as numbers, `mtimecmp` "not set" while it holds the largest number.
 
 A value that a step changed is marked, with "was ...". A step that took a trap says so in place of "Line 9 ran":
@@ -39,7 +39,7 @@ Examples have up to 36 lines here (the timer set-up and the handler stand beside
 | 22.1 | A clock that runs by itself (`read-clock`) | `mtime` counts up by itself | Load `mtime` before and after a loop of 200 instructions: is `t2` 0, **12**, or 200? | A wait loop that loads `mtime` once, so it never ends: put the label on the load. Other registers and `bge` than step 3 shows, so copying that block fails. `a4` ends at 50, and 90 is tried |
 | 22.2 | A handler for a trap (`trap-handler`) | `mtvec` names the handler; a trap keeps its own line's address in `mepc`, and `mret` goes back there | Run to the `mret`: which line runs next, the line after the `ecall`, **the `ecall` again**, or the start? | Add 4 to `mepc` in the handler, in another register than `t0`, which the main program needs; `a0` ends at 16, another start is tried |
 | 22.3 | The timer interrupts (`timer-interrupt`) | `mtimecmp`, bit 7 of `mie` and bit 3 of `mstatus` | What does `mcause` hold in the handler: 7, **the top bit and 7**, or 11? (`mtimecmp` is 2, so about 20 Steps of the loop show the interrupt) | Bit 3 of `mstatus` is missing; the handler reads `mtime`, which must be 20, and 45 is tried |
-| 22.4 | Again and again (`next-tick`) | `mip` bit 7 stays on while `mtime` is at `mtimecmp` or past it, so the handler moves `mtimecmp` on | After the `mret`: the loop goes on, **the handler runs again at once**, or the program ends? Run stops at the second interrupt (164 instructions), where the handler is next. Step 3 says that a trap turns MIE off and `mret` turns it on | Add `s0` to `mtimecmp` in the handler; `a1` = 30 after 3 interrupts, another period and count are tried |
+| 22.4 | Again and again (`next-tick`) | `mip` bit 7 stays on while `mtime` is at `mtimecmp` or past it, so the handler moves `mtimecmp` on | After the `mret`: the loop goes on, **the handler runs again at once**, or the program ends? Run stops at the second interrupt (164 instructions), where the handler is next. Step 3 says that a trap turns bit 3 of `mstatus` off and `mret` turns it on | Add `s0` to `mtimecmp` in the handler; `a1` = 30 after 3 interrupts, another period and count are tried |
 | 22.5 | Save what the handler uses (`save-registers`) | An interrupt comes between any two instructions, so a handler saves what it changes | The handler leaves an address in `t0`, where the loop counts: 200, **far more than 200** (0x2004000), or none, as the machine stops at a fault? | Save and load `t2` and `t3` on the stack (step 3 shows `t0` and `t1`); the sum 5050, 3 interrupts and `sp` as it was, a shorter sum is tried |
 
 **The task: a counter of ticks** (`task`). The learner starts the timer (`mtimecmp` from `period`, `mie`,
