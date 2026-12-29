@@ -11,8 +11,8 @@ concurrency:
 jobs:
   course:
     runs-on: ubuntu-24.04
-    # Its browser step took 14 min 21 s on main 53f14f9, so 15 minutes no longer leave room.
-    timeout-minutes: 25
+    # Passing runs took up to 24 min 47 s on 2026-12-29 and two were cancelled at 25, so 45 leave room.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
