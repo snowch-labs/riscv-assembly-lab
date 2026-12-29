@@ -1373,7 +1373,7 @@ const layout = () => {
         // An answer that is only a part of the program leaves the given program to step through.
         if (unit.answer.includes('_start:')) await write(page, unit.answer);
         await press(page, 'step-button'); await press(page, 'step-button');
-        assert.match(await text(page, 'status'), /^(?:Line \d+|Thread [A-D]) ran\b/, unit.key + ': ' + await text(page, 'status'));
+        assert.match(await text(page, 'status'), /^(?:Line \d+|Thread [A-D]|The first of the \d+ instructions of line \d+) ran\b/, unit.key + ': ' + await text(page, 'status'));
         assert.doesNotMatch(await page.locator('main').innerText(), /Something went wrong/, unit.key + ': ' + await text(page, 'status'));
       }
       assert.deepEqual(errors, []);
