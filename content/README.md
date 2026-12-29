@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. Vectors may have 21 lines, for a whole loop over a list in memory. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. Vectors may have 21 lines, for a whole loop over a list in memory. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -254,3 +254,27 @@ a mark in the editor and a box of registers for each thread, and the Memory tabl
 A program to fix with threads is checked as usual, and also in every order of `ORDERS` in `src/threads.mjs` and
 `fix.orders`. Its `again` may only `set` memory. A program that is right in one order and wrong in another gets
 a hint of the phase `turns`, and `fails` can name the orders.
+
+## Programs for a real board
+
+The chapter "A real board" has `machine: 'pico2'` in `course.mjs`. Its programs are for the RISC-V cores of a
+Raspberry Pi Pico 2. The runtime builds them, but cannot run them, so the page runs what it built on a model of
+the board, `src/pico.mjs`. The model has registers of 32 bits, flash and SRAM, and the parts of the RP2350 that
+switch a pin. A program ends in a loop that jumps to itself, such as `stop: j stop`, and the model stops there
+as if the program had ended. It counts instructions, not time. Run stops a program that goes on for ever after
+1,000,000 instructions.
+
+| Field | What it holds |
+| --- | --- |
+| `board` | The lesson shows the panel The board: the LED on pin 25, the last stores to the chip's registers, and a button that makes the UF2 file for a real board. With `{button: true}` it also has a button on pin 15 that the learner holds |
+| `fix.button` | The presses of a check: `[[3000, true], [6000, false]]` holds the button from instruction 3,000 and lets it go at 6,000. An entry of `again` can have its own |
+| `fix.buttonPin` | The pin of the button in the program to mend, when it is not 15 |
+| `fix.maxSteps` | How many instructions a check runs, if not 20,000. A check with presses of the button runs until some time after the last press instead, as long as the time between the last two |
+| `expect.forever` | The program should never end, as a blink. A program that comes to its loop at the end then fails, with the phase `ended` |
+| `expect.board` | What the model saw at the end: `led`, `on` (the pins that show 1, as bits), `changes` (how often the LED changed), `gap` (the fewest instructions between two changes), and `follows` (the LED showed the button before each press and after the last). A number may be `{atLeast, atMost}` |
+
+The hint phase `board` comes after `registers` and `memory`, when a fact of `expect.board` is wrong. A hint of any
+phase can name `board` facts, such as `{iso25: true}`: `led`, `on`, `changes`, `gap`, `reset` (IO_BANK0 or
+PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`, `iso`, `oe`, `out`, `od`, `ie`,
+`pue`, `pde` and `float` with the pin's number after them. The phase `ended` is for a program with `expect.forever`
+that came to its loop at the end. Chapter 23 is the model.

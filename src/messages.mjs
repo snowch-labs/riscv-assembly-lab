@@ -173,6 +173,7 @@ export const PAST = 'The processor went on past the last line. What the processo
 export function endHelp({end, crash, csrs, regs}, source = '', machine) {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
+  if (machine === 'pico2') return picoHelp(end, crash);
   if (machine === 'bare') return bareHelp(end, crash, atHandler({crash, csrs}), regs?.[2]);
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
@@ -251,4 +252,23 @@ export function filesHelp(files, build) {
   }
   if (!first || !file) return {line: 0, file: null, text: 'The assembler could not read the program.'};
   return {...buildHelp(text(file), {...build, messages: build.messages.filter(item => item.file === file)}), file};
+}
+
+// How a program on the model of the Pico 2 (pico.mjs) ended, when it did not reach a loop that does nothing.
+// A program that still ran when the page stopped it is no problem: a board runs for ever. The model stops at
+// every fault, and `crash.words` can say what the model knows of the address.
+function picoHelp(end, crash) {
+  if (end.running) return null;
+  const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction', no = 'The model of the board stops at a fault.';
+  const address = hex(crash?.value ?? 0), own = crash?.words ? ` ${crash.words}` : '';
+  // A register that the chip has and the model leaves out is no fault of the program's.
+  const missing = /leaves out(?: the register there)?, so the page stops here\.$/.test(crash?.words ?? '');
+  if (crash?.past) return {line: 0, text: `The program ran past its last line, into flash that holds no program. ${no} A program for the board ends in a loop that jumps to itself, as \`stop: j stop\` does at its end.`};
+  if (crash?.cause === 1 || crash?.cause === 0) return {line: 0, text: `The program jumped to address ${address}, where there are no instructions. ${no}`};
+  if (crash?.cause === 4 || crash?.cause === 6) return {line, text: `${here} ${crash.cause === 4 ? 'loads from' : 'stores to'} address ${address}, which is not a multiple of the number of bytes that it moves. ${no}`};
+  if (crash?.cause === 5 || crash?.cause === 7) return {line, text: `${here} ${crash.cause === 5 ? 'loads from' : 'stores to'} address ${address}.${own || ' There is no memory and no part of the chip there.'}${missing ? '' : ` ${no}`}`};
+  if (crash?.cause === 11) return {line, text: `${here} is an \`ecall\` instruction, which asks Linux for something. There is no Linux on the board to answer it. ${no}`};
+  if (crash?.cause === 3) return {line, text: `${here} asks for a debugger, and there is none here. ${no}`};
+  if (crash?.cause === 2) return {line, text: `${here} is an instruction that this model of the board cannot run. ${no}`};
+  return {line, text: `${here} caused a fault. ${no}`};
 }

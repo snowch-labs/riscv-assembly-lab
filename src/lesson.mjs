@@ -186,7 +186,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {machine, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], csrs: () => fixing() && fix.csrs || csrs || [], traps: Boolean(traps || fix?.traps), threads: () => fixing() ? fix.threads ?? null : threads ?? null, focus, fix,
+  bench = mountWorkbench(article, {machine, name: id.split('/').at(-1), buttonPin: () => fixing() && fix.buttonPin, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], csrs: () => fixing() && fix.csrs || csrs || [], traps: Boolean(traps || fix?.traps), threads: () => fixing() ? fix.threads ?? null : threads ?? null, focus, fix,
     runTo: () => stopsEarly() ? runTo : null, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
@@ -235,7 +235,9 @@ function mount() {
         else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
       } else if (asGiven() && question.until === 'crash') { if (result.crash) answered(result.crash.past ? 'Ran past its last line' : machine === 'bare' ? 'The machine stopped at a fault' : 'The system stopped the program'); }
-      else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
+      else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : result.end.idle ? 'Came to its loop that does nothing' : 'Ran to its end');
+      // On the model of the Pico 2 a program may run for ever. The page stops it after many instructions.
+      else if (asGiven() && result.end.running && question.until === 'end') answered(`Ran ${result.steps.toLocaleString('en-GB')} instructions`);
     },
   }});
   answer = mountAnswer($('fix-feedback'), () => { record.shown = true; save(); draw(); });

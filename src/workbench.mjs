@@ -22,6 +22,8 @@ import {follow, jumpsBack} from './loops.mjs';
 import {drawVectors, vectorWords} from './vectors.mjs';
 import {drawTraps} from './traps.mjs';
 import {drawCsrs, trapWords} from './csrs.mjs';
+import {pico} from './pico.mjs';
+import {mountBoard} from './board.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
@@ -111,12 +113,12 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
-  // The machine that the program runs on: 'bare' without Linux, or Linux. A page may name it by a function.
+export function mountWorkbench(root, {machine, name, buttonPin = () => 0, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
+  // The machine that the program runs on: 'bare' without Linux, 'pico2' for the model of the Pico 2, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'), csrs: part('csrs'),
-    threads: part('threads'), traps: part('traps'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    board: part('board'), threads: part('threads'), traps: part('traps'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
@@ -150,6 +152,19 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     if (state?.csrs) lastCsrs = {csrs: state.csrs};
     fitRounds();
   }
+  // The model of the Pico 2 runs what the runtime built for it, and the panel "The board" shows it.
+  // `buttonPin()` names the pin of the button, when it is not 15.
+  const model = pico({button: () => panel?.held(), buttonPin});
+  const panel = ui.board ? mountBoard(ui.board, {image: () => built === joined() ? model.image : null, name, pin: () => buttonPin() || 15}) : null;
+  // What a step did to the board: the store that it made, and the LED.
+  function boardWords(result, before) {
+    const board = result.board;
+    if (!board) return '';
+    const store = board.writes.at(-1)?.step === board.steps ? board.writes.at(-1) : null;
+    const words = store ? `It stored 0x${(store.value >>> 0).toString(16)} in ${store.name}. ` : '';
+    return words + (before && board.led !== before.led ? `The LED is ${board.led ? 'on' : 'off'} now. ` : '');
+  }
+  let lastBoard = null;
   const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
@@ -292,7 +307,8 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // does not go away with them.
   function drawLoopButtons() {
     const focused = document.activeElement;
-    ui.round.hidden = !ui.step || ui.step.hidden || Boolean(files) || Boolean(spec()) || !jumpsBack(text());
+    // A program for the Pico 2 ends in a loop that jumps to itself, where the model stops. That is no loop to go round.
+    ui.round.hidden = !ui.step || ui.step.hidden || Boolean(files) || Boolean(spec()) || onMachineOf() === 'pico2' || !jumpsBack(text());
     ui.leave.hidden = ui.restart.hidden || !rounds?.loop;
     if (focused?.hidden && [ui.round, ui.leave].includes(focused)) (ui.round.hidden ? ui.step : ui.round).focus({preventScroll: true});
   }
@@ -301,7 +317,8 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // What the registers held each time that the first line of a loop was next. The columns are as wide as their numbers, so a wide table scrolls in its box.
   function drawRounds() {
     const loop = rounds?.shown, all = watched(), names = columns(loop);
-    ui.rounds.hidden = !loop?.rows.length || !names.length;
+    // On the Pico 2 the loops are waits, of the set-up or of a blink. Their rounds would only fill the page.
+    ui.rounds.hidden = !loop?.rows.length || !names.length || onMachineOf() === 'pico2';
     if (ui.rounds.hidden) return;
     const cell = (scope, text) => { const node = element(scope ? 'th' : 'td', '', text); if (scope) node.scope = scope; return node; };
     const row = cells => { const node = element('tr'); node.append(...cells); return node; };
@@ -438,7 +455,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
       const cell = element('div', 'register' + (changed.includes(name) ? ' is-changed' : '')), dd = element('dd', '', regs ? value(regs, name) : '\u2013');
       // A register for fractions always shows its bits too.
       if (regs && isFloat(name)) dd.append(element('span', 'hex', fractionBits(regs[REGISTER[name]])));
-      else if (hex && regs) dd.append(element('span', 'hex', '0x' + regs[REGISTER[name]].toString(16)));
+      else if (hex && regs) dd.append(element('span', 'hex', '0x' + (onMachineOf() === 'pico2' ? BigInt.asUintN(32, regs[REGISTER[name]]) : regs[REGISTER[name]]).toString(16)));
       dd.append(element('span', 'was', changed.includes(name) ? `was ${before ? value(before, name) : 0}` : name === 'x0' ? 'always 0' : ''));
       cell.append(element('dt', '', name), dd);
       return cell;
@@ -458,6 +475,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lastCsrs = lanes = null; ran = undefined;
     ui.rounds.hidden = true;
     for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps]) if (table) table.hidden = true;
+    panel?.clear(); lastBoard = null;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
@@ -482,12 +500,13 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lanes, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lanes, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, ran, failed, nextFile, errorFile, faults} = back);
+    if (lastBoard) panel?.draw({board: lastBoard});
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
@@ -559,7 +578,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
         missed = null;
         ui.problem.hidden = true; error = 0;
         on.start?.();
-        return task(ask, stage);
+        return task(onMachineOf() === 'pico2' ? model.over(ask) : ask, stage);
       }, (words, phase) => {
         if (phase !== 'starting') return;
         waiting = words;
@@ -582,7 +601,8 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     const help = endHelp(result, files ? '' : joined(), onMachineOf());
     drawExit(result);
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text, undefined, undefined, {file: result.crash?.file}); return; }
-    if (onMachineOf() === 'bare') say(result.end.reset ? 'The program reset the machine.' : result.end.status ? `The program turned the machine off with the code ${result.end.status}.` : 'The program turned the machine off.');
+    if (onMachineOf() === 'pico2') say(result.end.running ? `The page ran the first ${result.steps.toLocaleString('en-GB')} instructions and stopped there. A board would go on.` : 'The program reached its loop that does nothing, so the page stopped it there. A board would stay in that loop.');
+    else if (onMachineOf() === 'bare') say(result.end.reset ? 'The program reset the machine.' : result.end.status ? `The program turned the machine off with the code ${result.end.status}.` : 'The program turned the machine off.');
     else say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
   }
@@ -596,7 +616,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     const result = withFloats(await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))}));
     shown = reported = true; tried.add(joined()); stale(false);
     rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
-    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); showCsrs(result, null); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); showCsrs(result, null); panel?.draw(result); lastBoard = result.board ?? null; drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -683,7 +703,9 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     const csrsBefore = again ? null : lastCsrs;
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; showVectors(result, vectorsBefore); }
     showCsrs(result, csrsBefore);
-    const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
+    const boardBefore = again ? null : lastBoard;
+    if (result.board) { panel?.draw(result); lastBoard = result.board; }
+    const stored = changes(bytes ? drawMemory(bytes, result.regs) : []) + boardWords(result, boardBefore);
     drawOutput(result);
     if (showTraps) drawTraps(ui.traps, trapped, end);
     const words = far && !to && result.live && result.ran ? loopWords(far, loop, begins) : stopped ? 'You stopped the program.' : '';
@@ -713,7 +735,8 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
         result.trap && !far ? `${trapWords(result.trap, lineIn(result.ran, result.ranFile))} ${go}` : `${part?.ran ?? `${Line(result.ran, result.ranFile)} ran.`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
-      if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
+      if (result.end?.idle) say(`${Line(result.ran, result.ranFile)} ran. It jumps to itself and changes nothing, so the page stopped the program there. A board would stay in that loop.`);
+      else if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
     }
     on.stepped?.({...result, there});
     if (!end.live) await on.ended?.(end, ask);
