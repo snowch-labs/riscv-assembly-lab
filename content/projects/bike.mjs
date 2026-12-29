@@ -341,7 +341,7 @@ export default {
     help: [
       'Lesson {two-bytes} shows the line that lets the assembler use short instructions.',
       'Lesson {fit-short} shows which lines fit. Some loads, stores and branches are short only with the registers s0, s1 and a0 to a5.',
-      'A load or a store of a fraction can be short too. Its register is then among fs0, fs1 and fa0 to fa5, and its address is in s0, s1 or a0 to a5.',
+      'A load or a store of a fraction can be short too. Some are short when their register is among fs0, fs1 and fa0 to fa5, and their address is in s0, s1 or a0 to a5.',
     ],
     outline: ['the line for short instructions, at the top', 'in the table: find the lines that stay at 4 bytes', 'for a load, a store or a branch among them: change its registers to s0, s1 or a0 to a5', 'run again, and read the new size'],
     ...checks({km: true, week: true}, [3, 0]),
@@ -351,7 +351,7 @@ export default {
       {phase: 'crash', text: CRASH},
       {phase: 'size', source: String.raw`^(?![^]*\.option\s+(?:rvc|arch\s*,[^\n]*\+c))`, text: 'The program is right, but every instruction takes 4 bytes. Lesson {two-bytes} shows the line at the top that lets the assembler use instructions of 2 bytes.'},
       {phase: 'size', size: 172, text: 'The program is right and takes 172 bytes. Now find the lines that stay at 4 bytes in the table. A load, a store or a branch is short only with some registers.', more: 'Some instructions fit in 2 bytes only when all their registers are among s0, s1 and a0 to a5. Give a load, a store or a branch such registers.'},
-      {phase: 'size', text: `The program is right, but it takes more than ${SIZE} bytes. Look in the table for more lines of 4 bytes whose registers could change.`, more: 'A load or a store of a fraction can be short too. Its register is then among fs0, fs1 and fa0 to fa5, and its address is in s0, s1 or a0 to a5.'},
+      {phase: 'size', text: `The program is right, but it takes more than ${SIZE} bytes. Look in the table for more lines of 4 bytes whose registers could change.`, more: 'A load or a store of a fraction can be short too. Some are short when their register is among fs0, fs1 and fa0 to fa5, and their address is in s0, s1 or a0 to a5.'},
       {phase: 'again', text: OTHERS_TRIED},
     ],
     general: 'The program should store the same numbers as before. Undo your last change, run again, and change one line at a time.',
