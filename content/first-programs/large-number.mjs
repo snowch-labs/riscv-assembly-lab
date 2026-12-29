@@ -25,6 +25,8 @@ export default {
   stepIn: 'why',
   runTo: {line: 5},
   registers: ['t0'],
+  // The table shows what the assembler made of each line. Chapter 1 has no addresses yet, so it has only the words.
+  instructions: 'lines',
   question: {
     line: 5,
     text: 'How many instructions does the assembler make from line 5?',
@@ -43,15 +45,15 @@ export default {
     ],
     none: {head: 'There are 2.', text: 'The number is too large for one instruction. The first instruction puts 4096 in `t0` and the second adds 1.'},
   },
-  run: 'Choose Run to line 5. The page runs the program and says how many instructions line 5 is.',
-  follow: 'Choose Step until `t0` holds 4097. Count the steps. Each time, the page says which line ran.',
+  run: 'Choose Run to line 5. The page runs the program and says how many instructions line 5 is. The table What the processor gets shows them.',
+  follow: 'Choose Step until `t0` holds 4097. Each Step runs one instruction, and the table marks the one that runs next. Watch `t0` between the two instructions of line 5.',
   why: [
-    'Line 5 took two steps, because the assembler made two instructions from it.',
-    'The number in an `addi` has to be from -2048 to 2047. There is no room for a larger number. So for 4097 the assembler used `lui` first. The name `lui` is short for load upper immediate, because `lui` loads the upper part of a number, here 4096. A second instruction added the 1 that was missing.',
-    'A small number needs only one instruction. For 3, the assembler makes an `addi` that adds 3 to 0.',
+    'You wrote one line, and the processor never gets an `li` at all. The assembler made two instructions from line 5, a `lui` and an `addiw` after it. The processor ran them one at a time.',
+    'The `lui` ran first, and `t0` held 4096. The name is short for load upper immediate, because it loads the upper part of a number, in steps of 4096. Then the `addiw` added the 1 that was missing. Here an `addiw` does what an `addi` does.',
+    'Why not one `addi` that adds 4097 to 0? An `addi` has room for a number from -2048 to 2047 only, and lesson {number-inside} shows why. A small number fits, so for 3 the assembler makes one `addi` that adds 3 to 0.',
   ],
-  tries: ['Change 4097 to 2047 and step through the program again. Then try 2048. How many steps does line 5 take each time?'],
-  takeaway: 'One line of your program can become more than one instruction.',
+  tries: ['Change 4097 to 2047 and step through the program again. Then try 2048. How many rows does line 5 have in the table each time, and what does `t0` hold after the first one?'],
+  takeaway: 'The processor runs instructions, not the lines you write. The assembler makes the instructions from your lines, and one line can become more than one.',
   fix: {
     goal: ['Line 8 should add 3000 to the number in `t0` and put the answer in `t1` but the assembler stops at line 8. So nothing runs. The answer should be 3500.'],
     program: asm`
