@@ -102,6 +102,11 @@ test('hints are for the learner, and never hold the answer', () => {
   }
 });
 
+// The runtime runs threads with no changes of registers, so a program of threads changes numbers in memory only.
+test('a program of threads is checked with other numbers in memory only', () => {
+  for (const unit of units.filter(unit => unit.fix?.threads)) for (const again of unit.fix.again ?? []) assert.ok(!again.register && !again.lines, `${unit.key}: ${again.name}`);
+});
+
 // The page reads a lesson's data as JSON, where a regular expression would become {} and fit every program.
 test('a hint names its pattern as text', () => {
   for (const unit of units.filter(unit => unit.fix)) for (const hint of unit.fix.hints) for (const name of ['source', 'message', 'out']) if (hint[name] !== undefined) assert.equal(typeof hint[name], 'string', `${unit.key}: ${name}`);

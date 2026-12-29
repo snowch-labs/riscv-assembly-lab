@@ -122,7 +122,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 - `answer` is the whole program after the step, and the next step begins with it. `why` is one sentence.
 - A step may name `vectors` and `instructions`, as a lesson does. The page then shows the vector registers or the table of instructions in that step only. The Memory table is the project's own `memory`, and it has room for four labels.
 - `model` names the rules of the model processor for a step, as in a lesson, and the step shows the Model panel. Only for the project of Part 4.
-- `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say.
+- `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say. It may be a list of them.
 - A step uses only what its part and the parts before have taught.
 - `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
   at a time, and read the hint that each program gets. It must be true.
@@ -198,6 +198,7 @@ and stops at the first that is not right:
 | `start` | It is right only when the registers hold 0 before it starts | |
 | `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
 | `turns` | A program of threads is right in its first order, but wrong in another order of `ORDERS` or `fix.orders` | `fails`, the names of exactly the orders that went wrong |
+| `needs` | It is right on this page, but it lacks what a real processor needs and the page cannot show, such as a fence. `fix.needs` is a list of `{source, text}`: a pattern that the program must have, and what to say | |
 | `size` | It is right, but its instructions take more bytes than `expect.size` allows, such as `size: {atMost: 34}`. The 2 bytes that the assembler adds after the last instruction do not count | `size`, the bytes, such as `size: 38` |
 | `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps`, `wrongGuesses`, `lost`, and on a page with a cache `loads` and `misses`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
 | `steps` | It is right, but it ran more instructions than `expect.steps` allows, such as `steps: {atMost: 45}`, for the numbers as given. The count stops at the request to end | |

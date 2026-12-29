@@ -34,6 +34,12 @@ import freshPage from './system-calls/fresh-page.mjs';
 import readOnly from './system-calls/read-only.mjs';
 import whisper from './system-calls/task.mjs';
 import oneLetter from './system-calls/practice.mjs';
+import storeBuffer from './memory-order/store-buffer.mjs';
+import flag from './memory-order/flag.mjs';
+import onePlace from './memory-order/one-place.mjs';
+import keepOrder from './memory-order/task.mjs';
+import releaseFlag from './memory-order/practice.mjs';
+import plainRelease from './memory-order/second.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -335,6 +341,16 @@ const course = {
     task: sharedCounter,
     practice: bestScore,
     second: giveBack,
+  }, {
+    number: 18,
+    folder: 'memory-order',
+    title: 'The order of loads and stores',
+    summary: 'See in which order another processor sees your changes, and keep the order that your program needs.',
+    lead: 'A processor may let your stores reach other processors in another order than your program has them. Here you watch stores wait in a store buffer, and keep the order that another thread needs with a fence.',
+    lessons: [storeBuffer, flag, onePlace],
+    task: keepOrder,
+    practice: releaseFlag,
+    second: plainRelease,
   }, {
     number: 19,
     folder: 'system-calls',

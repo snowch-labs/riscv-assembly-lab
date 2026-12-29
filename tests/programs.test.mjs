@@ -17,7 +17,7 @@ import {ATTEMPTS} from './attempts.mjs';
 import {open} from './runtime.mjs';
 import {modelOf, record, summary as counted} from '../src/model.mjs';
 import {size} from '../src/instructions.mjs';
-import {runTurns} from '../src/threads.mjs';
+import {runTurns, withStores} from '../src/threads.mjs';
 
 const folder = process.env.RISCV_RELEASE;
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
@@ -87,9 +87,10 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         // and `memory` the numbers of 8 bytes at labels, read before the program ended.
         if (unit.threads) {
           const ask = (name, data) => engine[name](data), labels = Object.keys(item.memory ?? {}).map(name => build.labels.find(label => label.name === name));
-          const read = async () => Promise.all(labels.map(async ({address, size}) => [...new BigInt64Array((await engine.read({address, length: size})).bytes.slice().buffer)].map(Number)));
-          const {state, bytes} = await runTurns(ask, build.code, unit.threads, {to: Boolean(unit.runTo), read});
-          const memory = state.live ? await read() : bytes;
+          const read = async () => Promise.all(labels.map(async ({address, size}) => (await engine.read({address, length: size})).bytes));
+          const {state, bytes, ending} = await runTurns(ask, build.code, unit.threads, {to: Boolean(unit.runTo), read, labels: build.labels});
+          const numbers = list => list.map(held => [...new BigInt64Array(held.slice().buffer)].map(Number));
+          const memory = numbers(state.live ? await read() : withStores(labels, bytes, ending));
           assert.equal(Boolean(state.live), Boolean(unit.runTo), 'the program ended');
           if (!state.live) assert.deepEqual(state.end, {status: item.status ?? 0});
           for (const [i, regs] of (item.threads ?? []).entries()) for (const [name, value] of Object.entries(regs)) assert.equal(signed(state.threads[i].regs[REGISTER[name]]), BigInt(value), `${name} of thread ${i}`);
