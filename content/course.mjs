@@ -26,6 +26,13 @@ import twoPlaces from './caches/two-places.mjs';
 import rowsColumns from './caches/rows-columns.mjs';
 import sumTable from './caches/task.mjs';
 import roomBetween from './caches/practice.mjs';
+import noLinux from './bare-metal/no-linux.mjs';
+import placement from './bare-metal/placement.mjs';
+import ownStack from './bare-metal/own-stack.mjs';
+import waitPort from './bare-metal/wait-port.mjs';
+import clearBss from './bare-metal/clear-bss.mjs';
+import helloNothing from './bare-metal/task.mjs';
+import sendDigits from './bare-metal/practice.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -304,6 +311,17 @@ const course = {
     task: addLists,
     practice: priceRise,
     second: vectorTotal,
+  }, {
+    number: 21,
+    folder: 'bare-metal',
+    title: 'Starting from nothing',
+    summary: 'Write a program that starts without Linux, and send text from the machine to your screen.',
+    lead: 'Every program so far had Linux under it, to load it, give it a stack and print for it. Here your programs start on a machine with nothing under them, and do all of that themselves.',
+    // Its programs run on the machine without Linux of runtime-riscv (machine: 'bare').
+    machine: 'bare',
+    lessons: [noLinux, placement, ownStack, waitPort, clearBss],
+    task: helloNothing,
+    practice: sendDigits,
   }],
 };
 
@@ -318,7 +336,8 @@ const projectPage = project => ({...project, kind: 'project', folder: project.id
 export function numbered({chapters, projects = [], playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
-    const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
+    // A chapter whose programs run on the machine without Linux gives its pages `machine`.
+    const page = (unit, kind, number) => unit && {...unit, ...(chapter.machine && {machine: chapter.machine}), kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
     for (const [i, {id}] of chapter.lessons.entries()) {
       if (numbers[id]) throw Error(`Two lessons are called ${id}: ${numbers[id]} and ${chapter.number}.${i + 1}. Give one of them another name.`);
       numbers[id] = `${chapter.number}.${i + 1}`;

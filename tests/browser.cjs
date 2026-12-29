@@ -189,10 +189,10 @@ const layout = () => {
     // With every lesson done, the card names the next planned chapter and leads to the last chapter that is ready.
     await store(COURSE.chapters);
     await go('');
-    const ready = COURSE.chapters.at(-1), planned = COURSE.plan.flatMap(part => part.chapters).length > ready.number;
+    const ready = COURSE.chapters.at(-1), gap = COURSE.plan.flatMap(part => part.chapters).findIndex(({folder}) => !COURSE.chapters.some(item => item.folder === folder)), planned = gap >= 0;
     const card = page.locator('[data-next]'), link = card.locator('[data-next-link]');
     assert.equal(await card.locator('[data-next-label]').innerText(), planned ? 'Every lesson so far is done' : 'Every lesson is done');
-    assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${ready.number + 1} is planned` : 'Well done');
+    assert.equal(await card.locator('[data-next-title]').innerText(), planned ? `Chapter ${gap + 1} is planned` : 'Well done');
     assert.deepEqual([await link.innerText(), await link.getAttribute('aria-label'), await link.getAttribute('href')], [`Review Chapter ${ready.number}`, `Review Chapter ${ready.number}: ${ready.title}`, `${ready.folder}/`]);
     const at = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => folder === ready.folder));
     assert.deepEqual(await opened(), Array.from({length: rows}, (_, i) => i === at));

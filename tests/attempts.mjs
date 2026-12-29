@@ -198,6 +198,43 @@ const HOT_OUT = far => [...HOT_ZERO, ['    ld t2, 0(t0)\n', `    ld t2, 0(t0)\n 
 const HOT_THEN = (more = '') => [...HOT_ZERO, [HOT_COUNT, HOT_COUNT + more + '    add s3, s3, t3\n']];
 const HOT_NEAR = ['    .dword 28, 26, 23, 20\n.balign 128\noutside:', '    .dword 28, 26, 23, 20\noutside:'];
 
+// Chapter 21: the pieces of the task's answer, and of the practice's.
+const BARE_START = ['    # Start code here\n', '    la sp, stack_top\n    la t0, bss_start\n    la t1, bss_end\nclear:\n    bgeu t0, t1, cleared\n    sd x0, 0(t0)\n    addi t0, t0, 8\n    j clear\ncleared:\n'];
+const BARE_WAIT = ['    li t0, 0x10000000\n    sb a0, 0(t0)\n', '    li t0, 0x10000000\nwait:\n    lbu t1, 5(t0)\n    andi t1, t1, 0x20\n    beq t1, x0, wait\n    sb a0, 0(t0)\n'];
+const BARE_COUNT = ['    call put\n    addi s0, s0, 1\n', '    call put\n    la t0, sent\n    ld t1, 0(t0)\n    addi t1, t1, 1\n    sd t1, 0(t0)\n    addi s0, s0, 1\n'];
+const BSS16 = [['    addi t1, t0, 8\n', '    addi t1, t0, 16\n']];
+const WAIT4 = 'wait:\n    lbu t2, 5(t0)\n    andi t2, t2, 0x20\n    beq t2, x0, wait\n';
+const DIGITS = ['digits:\n    ret\n', `digits:
+    addi sp, sp, -32
+    sd ra, 0(sp)
+    sd s0, 8(sp)
+    sd s1, 16(sp)
+    mv s0, a0
+    li s1, 100
+    blt s0, s1, tens
+    divu a0, s0, s1
+    addi a0, a0, 48
+    call put
+tens:
+    li s1, 10
+    blt s0, s1, ones
+    li t2, 100
+    remu a0, s0, t2
+    divu a0, a0, s1
+    addi a0, a0, 48
+    call put
+ones:
+    li s1, 10
+    remu a0, s0, s1
+    addi a0, a0, 48
+    call put
+    ld s1, 16(sp)
+    ld s0, 8(sp)
+    ld ra, 0(sp)
+    addi sp, sp, 32
+    ret
+`];
+
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -2758,6 +2795,83 @@ export const ATTEMPTS = {
       [[['vredsum.vs v2, v1, v2', 'vredsum.vs v2, v2, v1']], 'starts the total again', 'Put 0 in `v2` once'],
       [[['    vmv.s.x v2, x0\n', ''], ['    vmv.x.s a1, v2\n', '    vmv.x.s a1, v2\n    li a1, 70\n']], 'right for this list only'],
       [[['loop:\n    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\n', '    vsetvli t3, a0, e64\n    vmv.s.x v2, x0\nloop:\n    vsetvli t3, a0, e64\n'], ['sub a0, a0, t3', 'addi a0, a0, -2']], 'Does the count in `a0` reach exactly 0'],
+    ],
+  },
+
+  'bare-metal/no-linux': {
+    example: {out: 'H', status: 0},
+    tries: [{change: [['li t1, 72', 'li t1, 105']], out: 'i', status: 0}],
+    fault: {out: 'O', status: 0, phase: 'output', hint: 'one byte after the port'},
+    right: [[['sb t1, 1(t0)', 'sb t1, 0(t0)']], [['    sb t1, 1(t0)', '    addi t0, t0, 0\n    sb t1, 0(t0)']]],
+    wrong: [
+      [[['sb t1, 1(t0)', 'sb t1, 2(t0)']], 'Compare the two stores'],
+      [[['li t1, 75\n    sb t1, 1(t0)', 'li t1, 75\n    sb t0, 0(t0)']], 'Compare the two stores'],
+      [[['    li t1, 75\n', '']], 'one byte after the port', 'Store the K at'],
+    ],
+  },
+  'bare-metal/placement': {
+    example: {regs: {t0: 0x80000000}, out: 'A', status: 0},
+    tries: [{change: [['. = 0x80000000;', '. = 0x80001000;']], regs: {t0: 0x80001000}, out: 'A', status: 0}],
+    fault: {build: true, hint: 'is at 0x10000'},
+    right: [[['  . = 0x10000;', '  . = 0x80001000;']], [['  . = 0x10000;', '  . = 0x80000000 + 0x1000;']]],
+    wrong: [
+      [[['  . = 0x10000;', '  . = 0x80000000;']], 'two parts overlap'],
+      [[['  . = 0x10000;', '  . = 0x90000000;']], 'still outside the memory'],
+      [[['  . = 0x10000;', '  . = 0x80002000;']], 'not at 0x80001000'],
+      [[['  . = 0x10000;\n', '']], 'not at 0x80001000'],
+      [[['  . = 0x10000;', '  . = 0x80001000']], 'cannot be read now'],
+    ],
+  },
+  'bare-metal/own-stack': {
+    example: {crash: true},
+    tries: [{change: [['_start:\n', '_start:\n    la sp, stack_top\n']], out: 'S', status: 0}],
+    fault: {crash: true, hint: 'first store to the stack'},
+    right: [[['_start:\n    li a0, 85', '_start:\n    la sp, stack_top\n    li a0, 85']], [['    li a0, 85\n    call say', '    li a0, 85\n    la sp, stack_top\n    call say']]],
+    wrong: [
+      [[['_start:\n    li a0, 85', '    la sp, stack_top\n_start:\n    li a0, 85']], 'comes before `_start`'],
+      [[['_start:\n    li a0, 85', '_start:\n    li sp, 0x100\n    li a0, 85']], 'inside the memory'],
+      [[['_start:\n    li a0, 85', '_start:\n    li a0, 85\n    li t0, 0x4000\n']], 'first store to the stack', 'let an `la` line'],
+    ],
+  },
+  'bare-metal/wait-port': {
+    example: {out: 'Hy', status: 0},
+    tries: [{change: [['    li t1, 121\n    sb', '    li t1, 121\n' + WAIT4 + '    sb']], out: 'Hey', status: 0}],
+    fault: {phase: 'output', status: 0, hint: 'Before the store'},
+    // Waiting after each store waits before the next one. Bit 6 (all sent) is a stricter wait.
+    right: [[['    sb t1, 0(t0)\n    addi a0', WAIT4 + '    sb t1, 0(t0)\n    addi a0']], [['next:\n', 'next:\n' + WAIT4]],
+      [['    sb t1, 0(t0)\n    addi a0', '    sb t1, 0(t0)\n' + WAIT4 + '    addi a0']], [['    sb t1, 0(t0)\n    addi a0', WAIT4.replace('0x20', '0x40') + '    sb t1, 0(t0)\n    addi a0']]],
+    wrong: [
+      [[['    sb t1, 0(t0)\n    addi a0', WAIT4.replace('beq t2, x0, wait', 'bne t2, x0, wait') + '    sb t1, 0(t0)\n    addi a0']], 'only while bit 5 is 0'],
+    ],
+  },
+  'bare-metal/clear-bss': {
+    example: {status: 0},
+    tries: [{change: [['    ld t1, 0(t0)\n', '    sd x0, 0(t0)\n    ld t1, 0(t0)\n']], regs: {t1: 1}, status: 0}],
+    fault: {phase: 'memory', status: 0, hint: 'a fixed number of bytes'},
+    right: [[['    addi t1, t0, 8\n', '    la t1, bss_end\n']], BSS16],
+    passes: [[BSS16, 'stays right when']],
+    wrong: [
+      [[['    addi t1, t0, 8\n', '    addi t1, t0, 4\n']], 'a fixed number of bytes', 'put the address of `bss_end`'],
+      [[['    addi t1, t0, 8\n', '    la t1, bss_end\n'], ['    addi t0, t0, 8\n    j clear', '    j clear']], 'does not end now'],
+      [[['    addi t1, t0, 8\n', '    la t1, bss_end\n'], ['sd x0, 0(t0)', 'sd x0, 8(t0)']], 'Does the loop clear every byte'],
+    ],
+  },
+  'bare-metal/task': {
+    fault: {crash: true, hint: 'Nothing has set up a stack'},
+    right: [[BARE_START, BARE_WAIT, BARE_COUNT]],
+    wrong: [
+      [[BARE_WAIT, BARE_COUNT], 'Nothing has set up a stack', 'With `la` the start code'],
+      [[['    # Start code here\n', '    la sp, stack_top\n'], BARE_WAIT, BARE_COUNT], 'a number that nobody chose'],
+      [[BARE_START, BARE_COUNT], 'Bytes of the text are lost', 'Put the four lines of the wait'],
+      [[BARE_START, BARE_WAIT], 'does not count it'],
+    ],
+  },
+  'bare-metal/more-practice': {
+    fault: {phase: 'output', status: 0, hint: 'Output is not right yet'},
+    right: [[DIGITS]],
+    wrong: [
+      [[[DIGITS[0], DIGITS[1].replace('    li s1, 100\n    blt s0, s1, tens\n', '    li s1, 100\n')]], 'zeros in front'],
+      [[[DIGITS[0], DIGITS[1].replace('    sd ra, 0(sp)\n', '')]], 'fault'],
     ],
   },
 };

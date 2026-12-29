@@ -38,7 +38,8 @@ function matches(result, expected) {
   for (const [name, value] of Object.entries(expected.regs ?? {})) assert.equal(signed(result.regs[REGISTER[name]]), BigInt(value), name);
   // A register for fractions, as the page writes it.
   for (const [name, value] of Object.entries(expected.floats ?? {})) assert.equal(valueOf(withFloats(result).regs, name), value, name);
-  assert.equal(Boolean(result.end.signal), Boolean(expected.crash), JSON.stringify(result.end));
+  // A crash: Linux ended the program with a signal, or the machine without Linux stopped at a fault.
+  assert.equal(Boolean(result.end.signal) || result.end.fault !== undefined, Boolean(expected.crash), JSON.stringify(result.end));
   if (expected.out !== undefined) assert.equal(result.out, expected.out);
   if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});
 }
@@ -59,8 +60,8 @@ async function modelled(engine, build, source, model) {
   return counted(modelOf(ran, next, model), cut);
 }
 
-async function check(engine, fix, source, rules) {
-  const build = await engine.build(program(source)), files = split(source);
+async function check(engine, fix, source, rules, machine) {
+  const build = await engine.build(program(source, machine)), files = split(source);
   if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
   const results = await engine.trials(trials(fix)), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source, rules) : undefined;
@@ -76,7 +77,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
     if (unit.program) {
       const examples = [{name: 'as given', change: [], ...known.example}, ...known.tries.map(item => ({name: `Try it: ${label(item.change)}`, ...item}))];
       for (const item of examples) await t.test(`${unit.key} example, ${item.name}`, async () => {
-        const build = await engine.build(program(apply(unit.program, item.change)));
+        const build = await engine.build(program(apply(unit.program, item.change), unit.machine));
         // A lesson may ask whether its program builds at all. Then the example names the stage that stops.
         if (item.build) { assert.equal(build.stage, item.build, build.out); note(unit.key, 'example', item.name, `does not build: ${build.messages[0]?.text}`); return; }
         assert.ok(build.ok, build.out);
@@ -84,7 +85,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         const ran = await engine.run({});
         matches(ran, item);
         const {lines, state} = await stepped(engine);
-        const model = item.model ? await modelled(engine, build, apply(unit.program, item.change), unit.model) : undefined;
+        const model = item.model ? await modelled(engine, build, apply(unit.program, item.change), unit.model, unit.machine) : undefined;
         matches(state, item);
         if (item.lines) assert.deepEqual(lines, item.lines);
         if (item.first) assert.equal(lines[0], item.first);
@@ -95,7 +96,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       });
     }
     await t.test(`${unit.key} program to mend, as given`, async () => {
-      const {fault} = known, result = await check(engine, unit.fix, unit.fix.program, unit.model);
+      const {fault} = known, result = await check(engine, unit.fix, unit.fix.program, unit.model, unit.machine);
       assert.equal(result.pass, false);
       if (fault.phase) assert.equal(result.phase, fault.phase);
       else {
@@ -104,8 +105,8 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       }
       if (result.first) matches(result.first, fault);
       if (fault.help) {
-        await engine.build(program(unit.fix.program));
-        const {text} = endHelp(await engine.run({}));
+        await engine.build(program(unit.fix.program, unit.machine));
+        const {text} = endHelp(await engine.run({}), '', unit.machine);
         assert.ok(text.includes(fault.help), text);
       }
       assert.ok(result.text.includes(fault.hint), result.text);
@@ -123,24 +124,24 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         const last = /~?-?\b(?:0x[0-9a-f]+|\d+)$/.exec(old);
         for (const line of [...lines, ...(last && !/^\s+li a[07]/.test(old) ? named.map(number => old.slice(0, last.index) + number) : [])]) {
           if (line === old) continue;
-          const result = await check(engine, unit.fix, unit.fix.program.replace(old, () => line), unit.model);
+          const result = await check(engine, unit.fix, unit.fix.program.replace(old, () => line), unit.model, unit.machine);
           assert.equal(result.pass, false, `"${line.trim()}" in place of "${old.trim()}"`);
         }
       }
     });
     await t.test(`${unit.key}: the answer that the page shows is right`, async () => {
-      const result = await check(engine, unit.fix, solved(unit.fix), unit.model);
+      const result = await check(engine, unit.fix, solved(unit.fix), unit.model, unit.machine);
       assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
     });
     for (const change of known.right) await t.test(`${unit.key} right: ${label(change)}`, async () => {
-      const result = await check(engine, unit.fix, apply(unit.fix.program, change), unit.model);
+      const result = await check(engine, unit.fix, apply(unit.fix.program, change), unit.model, unit.machine);
       assert.ok(result.pass, `${result.phase}: ${result.text} ${result.words ?? ''}`);
       const [, words] = known.passes?.find(([same]) => same === change) ?? [];
       if (words) assert.ok(result.text.includes(words), result.text); else assert.equal(result.text, unit.fix.pass);
       note(unit.key, 'right', label(change), `${summary(result.first)} | pass`);
     });
     for (const [change, words, plainly] of known.wrong) await t.test(`${unit.key} wrong: ${label(change)}`, async () => {
-      const result = await check(engine, unit.fix, apply(unit.fix.program, change), unit.model);
+      const result = await check(engine, unit.fix, apply(unit.fix.program, change), unit.model, unit.machine);
       assert.equal(result.pass, false, 'it passed');
       assert.ok(result.text.includes(words), `${result.phase}: ${result.text}`);
       // In a project the general text speaks of the first run. When that run is right, the text would be false.
