@@ -16,11 +16,13 @@
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
-
 import {WRITE} from '../content/system.mjs';
+
 // Chapters 17 and 18: right answers that get words of their own.
 const PLAIN_FREE = [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    sd x0, 0(t0)\n']];
 const FENCE_FREE = [['    sd x0, 0(t0)  # free the lock\n', '    fence rw, w\n    sd x0, 0(t0)\n']];
+const FENCE_PLAIN = [['    sd x0, 0(t0)  # free the lock\n', '    fence\n    sd x0, 0(t0)\n']];
+const FENCE_WW = [['    sd x0, 0(t0)  # free the lock\n', '    fence w, w\n    sd x0, 0(t0)\n']];
 
 // Chapter 16: the task's loop, and its inside with vectors. `vec` changes one part of that inside.
 // The function of the practice "A function for any pin", for the pin in a0.
@@ -3289,11 +3291,12 @@ export const ATTEMPTS = {
   },
   'memory-order/plain-release': {
     fault: {phase: 'turns', hint: 'the free lock reached memory before the store of `total`'},
-    passes: [[FENCE_FREE, 'A fence with rw, w before the plain']],
+    passes: [[FENCE_FREE, 'A fence before the plain'], [FENCE_WW, 'A fence before the plain'], [FENCE_PLAIN, 'A fence before the plain']],
     right: [
       FENCE_FREE,
+      FENCE_WW,
       [['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d.rl x0, x0, (t0)\n']],
-      [['    sd x0, 0(t0)  # free the lock\n', '    fence\n    sd x0, 0(t0)\n']],
+      FENCE_PLAIN,
     ],
     wrong: [
       [[['    sd x0, 0(t0)  # free the lock\n', '']], 'waits at the lock for ever'],
@@ -3303,7 +3306,6 @@ export const ATTEMPTS = {
       [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d x0, x0, (t0)\n']], 'must stay before the free lock'],
       [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n    sd x0, 0(t0)\n']], 'must stay before the free lock'],
       [[['    sd t4, 0(t3)\n', '    amoswap.d.rl x0, t4, (t3)\n']], 'must stay before the free lock'],
-      [[['    sd x0, 0(t0)  # free the lock\n', '    fence w, w\n    sd x0, 0(t0)\n']], 'must stay before the free lock'],
     ],
   },
   'interrupts/read-clock': {
