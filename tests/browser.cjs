@@ -1273,6 +1273,34 @@ const layout = () => {
       assert.match(await text(page, 'fix-feedback'), /^Not right yet\.\s+Updates were lost/);
       await context.close();
     });
+    await check('Chapter 18 store buffers: each box lists its stores that wait, Send to memory sends one, and Run sends the flag first', async () => {
+      const {page, context, errors, go} = await open(live);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({width, height: height(width)});
+        await go('memory-order/flag/');
+        if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+        await press(page, 'run');
+        // The flag reached memory first, so thread B saw it and not the message. At the end both are in memory.
+        assert.match(await page.locator('.thread-box').nth(1).locator('.register').nth(2).locator('dd').innerText(), /^0/, `at ${width}`);
+        assert.deepEqual(await page.locator('[data-memory] tr td:nth-child(3)').evaluateAll(cells => cells.map(cell => cell.innerText.split('\n')[0])), ['42', '1'], `at ${width}`);
+        const {wide, small, twice, unnamed} = await page.evaluate(layout);
+        assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+        assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+      }
+      // Step: both stores of thread A wait, and Send to memory sends the one that the learner chooses.
+      await next(page, 'why');
+      for (let i = 0; i < 3; i++) await press(page, 'step-button="0"');
+      const box = page.locator('.thread-box').first();
+      const stores = () => box.locator('.thread-waiting li').evaluateAll(items => items.map(item => [...item.childNodes].filter(node => node.tagName !== 'BUTTON').map(node => node.textContent).join('').trim()));
+      assert.deepEqual(await stores(), ['data gets 42', 'flag gets 1']);
+      await box.locator('.thread-waiting li').nth(1).locator('button').click(); await settled(page);
+      assert.match(await text(page, 'status'), /^A store of thread A to flag reached memory\./);
+      assert.deepEqual(await stores(), ['data gets 42']);
+      assert.ok(await page.evaluate(() => document.activeElement?.closest('.thread-box') !== null), 'the focus stays in the box of thread A');
+      assert.deepEqual(await page.locator('[data-memory] tr td:nth-child(3)').evaluateAll(cells => cells.map(cell => cell.innerText.split('\n')[0])), ['0', '1']);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('on paper every step is open', async () => {
       const {page, context, go} = await open(live);
       await go('first-programs/stepping/');
@@ -1329,7 +1357,7 @@ const layout = () => {
         if (key === 'lists/store') assert.match(await page.locator('[data-memory]').innerText(), /\b99\b/, 'memory still holds 99');
         await next(page, 'why');
         await press(page, 'step-button');
-        assert.match(await text(page, 'status'), new RegExp(`^Line ${first} ran\\.`), `${key}: Step begins again`);
+        assert.match(await text(page, 'status'), new RegExp(`^(?:Line ${first}|The first of the \\d+ instructions of line ${first}) ran\\.`), `${key}: Step begins again`);
       }
       // The registers that the right answers name, on the real runtime.
       const ANSWERS = [['large-numbers/take-away', {t0: '8192'}], ['first-programs/stepping', {t0: '3', t1: '4', t2: '5'}], ['text/text-end', {t1: '0'}], ['functions/self-call', {t1: '6'}]];

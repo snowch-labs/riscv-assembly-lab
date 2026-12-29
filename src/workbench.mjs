@@ -502,7 +502,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
 
   // The program is not to run, or its build was cut off.
   function halted() {
-    next = 0; stepping = false; ui.restart.hidden = true;
+    next = 0; stepping = false; ui.restart.hidden = true; lanes = null;
     if (shown) stale(true);
     missed = here;
     say('You stopped the program.');
@@ -716,6 +716,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     ui.threads.replaceChildren(...lanes.map((lane, k) => {
       const box = element('section', 'thread-box' + (k === ranBy ? ' is-ran' : '')), title = element('h3', '', `Thread ${letter(k)}`), list = element('dl', 'registers' + (hex ? ' has-hex' : ''));
       title.id = `thread-${k}-title`;
+      box.tabIndex = -1;
       box.setAttribute('aria-labelledby', title.id);
       title.append(' ', element('span', 'small thread-where', lane.live ? `next: ${lineIn(lane.line, lane.file)}` : lane.end?.status !== undefined ? 'ended' : 'stopped'));
       const was = before?.[k]?.regs;
@@ -793,7 +794,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // A thread starts at a label among the instructions. Without it the threads cannot start, so the page says why.
   function noEntry() {
     const start = setUp(spec()), labels = inspected?.labels ?? [];
-    const k = start.findIndex(({entry}, i) => i > 0 && !labels.some(({name, section}) => name === entry && section === '.text'));
+    const k = start.findIndex(({entry}) => !labels.some(({name, section}) => name === entry && section === '.text'));
     if (k < 0) return false;
     stepping = false; lanes = null; ui.restart.hidden = true;
     say('The threads did not start.');
@@ -808,24 +809,28 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
       const wrong = await build(ask, stage);
       if (wrong) return wrong;
       if (stopped) return halted();
-      if (again && noEntry()) return 'program-failed';
+      if (again && noEntry()) return 'build-failed';
       if (again) held = null;
       const before = again ? null : lanes, state = withFloats(await lineStep(ask, code, again ? firstStep(spec(), {thread: k}) : {thread: k}));
       const did = state.ran ? `Thread ${letter(k)} ran ${lineIn(state.ran, state.ranFile)}.` : `Thread ${letter(k)} has ended.`;
       return showLanes(ask, state, {ranBy: k, before, words: did});
     });
   };
+  // After Send to memory the focus goes to the first Send to memory left in that thread's box, or to the box.
+  const refocus = k => requestAnimationFrame(() => { const box = ui.threads?.children[k]; (box?.querySelector('button') ?? box)?.focus?.({preventScroll: true}); });
   const drain = (k, i) => work(async ask => {
     if (!stepping || built !== joined()) return;
     const before = lanes, waiting = lanes[k].waiting[i], state = withFloats(await ask('step', {thread: k, drain: i}));
-    return showLanes(ask, state, {ranBy: k, before, words: `A store of thread ${letter(k)} to ${placeName(inspected?.labels ?? [], waiting.address)} reached memory.`});
+    const done = await showLanes(ask, state, {ranBy: k, before, words: `A store of thread ${letter(k)} to ${placeName(inspected?.labels ?? [], waiting.address)} reached memory.`});
+    refocus(k);
+    return done;
   });
   // `to`: Run stops after the lesson's turns, where the question looks.
   const runThreads = to => work(async (ask, stage) => {
     paused = false;
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
-    if (noEntry()) return 'program-failed';
+    if (noEntry()) return 'build-failed';
     held = null;
     const {state, bytes, ending, count} = await runTurns(ask, code, spec(), {to: Boolean(to), read: () => memory(ask), stopped: () => stopped, most: 2000, ms: PATIENCE, labels: inspected?.labels ?? []});
     if (stopped && state?.live) return halted();
