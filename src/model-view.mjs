@@ -35,6 +35,9 @@ export function sentences({instructions: count, cycles, waits, jumps, lost, wron
     const found = !hits ? '' : hits === all ? `${all > 1 ? 'Every one' : 'It'} found its number in the cache.` : `${hits} found ${hits === 1 ? 'its number' : 'their numbers'} in the cache.`;
     return [`${plural(count, 'instruction')} took ${plural(cycles, 'cycle')}.`,
       ...all ? [`${plural(all, 'load')} ran.`, ...misses === all ? [missed] : hits === all ? [found] : [missed, found]] : ['No load ran, so the cache did nothing.'],
+      // The guess and the wait for a load still count, and a check can ask about them.
+      waits ? `${plural(waits, 'instruction')} needed the number that the load just before ${waits === 1 ? 'it' : 'them'} brought, and waited 1 cycle${waits === 1 ? '' : ' each'} for it.` : 'No instruction needed the number of the load just before it.',
+      ...branches.length ? [`The branches ran ${plural(branches.length, 'time')}, and ${plural(wrongGuesses, 'guess', 'guesses')} ${wrongGuesses === 1 ? 'was' : 'were'} wrong.`] : [],
       ...cut ? ['The program ran so many instructions that the model stopped counting.'] : []];
   }
   return [
