@@ -16,7 +16,7 @@ import {size} from './instructions.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, machine, question, fix, registers, stepOnly, action, stepIn, runTo, endless, ending, hex, whole, memory, instructions, inspect, focus, model, vectors, csrs, threads, traps} = JSON.parse($('lesson-data').textContent);
+const {key: id, machine, question, fix, registers, stepOnly, action, stepIn, runTo, endless, ending, hex, whole, memory, instructions, inspect, focus, model, vectors, csrs, threads, traps, pages} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -186,7 +186,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {machine, name: id.split('/').at(-1), buttonPin: () => fixing() && fix.buttonPin, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], csrs: () => fixing() && fix.csrs || csrs || [], traps: Boolean(traps || fix?.traps), threads: () => fixing() ? fix.threads ?? null : threads ?? null, focus, fix,
+  bench = mountWorkbench(article, {machine, name: id.split('/').at(-1), buttonPin: () => fixing() && fix.buttonPin, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], csrs: () => fixing() && fix.csrs || csrs || [], traps: Boolean(traps || fix?.traps), threads: () => fixing() ? fix.threads ?? null : threads ?? null, pages: () => (fixing() ? fix.pages : pages) ?? [], focus, fix,
     runTo: () => stopsEarly() ? runTo : null, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {

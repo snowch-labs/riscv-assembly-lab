@@ -42,3 +42,8 @@ SECTIONS
   .data : { *(.data) }
 }
 `;
+// Calls of Chapter 20: `clone` makes a copy of the program, and `wait4` waits until a copy has ended.
+// Linux sends CHILD_ENDED, signal 17, to the first program when the copy ends.
+export const CLONE = 220;
+export const WAIT = 260;
+export const CHILD_ENDED = 17;

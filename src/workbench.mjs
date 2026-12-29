@@ -24,6 +24,7 @@ import {drawTraps} from './traps.mjs';
 import {drawCsrs, trapWords} from './csrs.mjs';
 import {pico} from './pico.mjs';
 import {mountBoard} from './board.mjs';
+import {drawPages} from './pages.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
@@ -113,12 +114,12 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, name, buttonPin = () => 0, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, name, buttonPin = () => 0, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, pages = [], focus, fix, runTo, on = {}} = {}) {
   // The machine that the program runs on: 'bare' without Linux, 'pico2' for the model of the Pico 2, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'), csrs: part('csrs'),
-    board: part('board'), threads: part('threads'), traps: part('traps'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    board: part('board'), threads: part('threads'), traps: part('traps'), pages: part('pages'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
@@ -165,7 +166,28 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     return words + (before && board.led !== before.led ? `The LED is ${board.led ? 'on' : 'off'} now. ` : '');
   }
   let lastBoard = null;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps].filter(Boolean);
+  // The page table of each name that the page shows, from the step before, so that a change is marked.
+  let lastPages = null;
+  const shownPages = () => typeof pages === 'function' ? pages() : pages;
+  // How the processor turns each address into a real one, while the program waits between two instructions.
+  async function translations(ask, state) {
+    if (!ui.pages || !shownPages().length) return null;
+    const all = [];
+    for (const name of shownPages()) {
+      const register = name in REGISTER, label = inspected?.labels?.find(item => item.name === name);
+      const address = register ? state.regs?.[REGISTER[name]] : label?.address;
+      if (address === undefined) continue;
+      all.push({name, register, found: await ask('translate', {address})});
+    }
+    return all;
+  }
+  function showPages(found, state, again = false, ended = false) {
+    if (!ui.pages || !shownPages().length) return;
+    drawPages(ui.pages, found, state, again ? null : lastPages, ended);
+    lastPages = found;
+    fitRounds();
+  }
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps, ui.pages].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
   // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
@@ -431,7 +453,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     fitRounds();
   }
   const fitRounds = () => { for (const box of ui.inspect?.querySelectorAll('.rounds-box') ?? []) fitBox(box, box.previousElementSibling.textContent);
-    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors, ui.csrs, ui.traps]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors, ui.csrs, ui.traps, ui.pages]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -472,9 +494,9 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lastCsrs = lanes = null; ran = undefined;
+    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lastCsrs = lanes = lastPages = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps, ui.pages]) if (table) table.hidden = true;
     panel?.clear(); lastBoard = null;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
@@ -500,12 +522,12 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, lastPages, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lastBoard, lanes, lastPages, ran, failed, nextFile, errorFile, faults} = back);
     if (lastBoard) panel?.draw({board: lastBoard});
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
@@ -616,7 +638,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     const result = withFloats(await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))}));
     shown = reported = true; tried.add(joined()); stale(false);
     rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
-    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); showCsrs(result, null); panel?.draw(result); lastBoard = result.board ?? null; drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); showCsrs(result, null); showPages(null, result, true); panel?.draw(result); lastBoard = result.board ?? null; drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -693,6 +715,8 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     between = false;
     if (again) held = null;
     const bytes = result.live && result.regs ? await memory(ask) : null;
+    // Before the last lines end the program: Linux keeps its tables only while it lives.
+    const found = result.live && result.ran && !stopped ? await translations(ask, result) : null;
     // A lesson that does not teach the ending lets it run. The page keeps what the line before it did.
     const closing = result.live && result.ran && !stopped && ending(result.line, result.file) ? result.line : 0;
     let end = result;
@@ -703,6 +727,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     const csrsBefore = again ? null : lastCsrs;
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; showVectors(result, vectorsBefore); }
     showCsrs(result, csrsBefore);
+    showPages(found, found ? result : stopped ? {stopped: true} : end, again, Boolean(found) && !end.live);
     const boardBefore = again ? null : lastBoard;
     if (result.board) { panel?.draw(result); lastBoard = result.board; }
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []) + boardWords(result, boardBefore);
