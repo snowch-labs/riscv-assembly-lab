@@ -8,6 +8,7 @@ import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 import {where} from './files.mjs';
+import {size} from './instructions.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -139,7 +140,8 @@ function mount() {
     },
     async ended(result, ask) {
       if (result.ran !== undefined || result.end.stopped) return;
-      const outcome = verdict(fix(), code.value, await ask('trials', trials(fix())));
+      // A step with a goal on its size counts the bytes of the program that was built.
+      const outcome = verdict(fix(), code.value, await ask('trials', trials(fix())), undefined, bench.build?.code && size(bench.build.code));
       // A program that is changed after its step has passed does not take the pass away.
       const head = !outcome.pass ? record.passed !== null ? `Step ${record.stage + 1} is done, but this program does not pass its check.` : 'Not right yet.' : record.stage === last ? 'Your program is right.' : `Step ${record.stage + 1} done.`;
       feedback(box, outcome.pass, head, advice(told, outcome));
