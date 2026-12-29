@@ -16,7 +16,7 @@ import {size} from './instructions.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, machine, question, fix, registers, stepOnly, action, stepIn, runTo, ending, hex, whole, memory, instructions, inspect, focus, model, vectors} = JSON.parse($('lesson-data').textContent);
+const {key: id, machine, question, fix, registers, stepOnly, action, stepIn, runTo, ending, hex, whole, memory, instructions, inspect, focus, model, vectors, threads} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -186,7 +186,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {machine, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], focus, fix,
+  bench = mountWorkbench(article, {machine, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], threads: () => fixing() ? fix.threads ?? null : threads ?? null, focus, fix,
     runTo: () => stopsEarly() ? runTo : null, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {

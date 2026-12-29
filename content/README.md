@@ -196,6 +196,7 @@ and stops at the first that is not right:
 | `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
 | `start` | It is right only when the registers hold 0 before it starts | |
 | `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
+| `turns` | A program of threads is right in its first order, but wrong in another order of `ORDERS` or `fix.orders` | `fails`, the names of exactly the orders that went wrong |
 | `size` | It is right, but its instructions take more bytes than `expect.size` allows, such as `size: {atMost: 34}`. The 2 bytes that the assembler adds after the last instruction do not count | `size`, the bytes, such as `size: 38` |
 | `model` | It is right, but the model processor counts more than `expect.model` allows, such as `model: {cycles: {atMost: 9}}`. The names are `cycles`, `waits`, `jumps`, `wrongGuesses`, `lost`, and on a page with a cache `loads` and `misses`. A program that runs too long to count fails | `model`, what the model counted, such as `{waits: 1}` |
 | `steps` | It is right, but it ran more instructions than `expect.steps` allows, such as `steps: {atMost: 45}`, for the numbers as given. The count stops at the request to end | |
@@ -231,3 +232,21 @@ a file, as in `#file more\.s\s+\.globl`. A lesson with `inspect: 'names'`, `'rel
 `registers` may name the registers for fractions, such as `ft0` or `fa0`. Their box shows the number with 17 digits
 for 8 bytes or 9 for 4 bytes, and its bits under it. The runtime's checks do not give these registers, so a program
 to fix stores its answer in memory, and `expect.memory` checks it. Chapter 14 is the model.
+
+## Threads
+
+A lesson or a program to fix with `threads` runs two or more threads of one program, which share its memory
+(runtime-riscv rc.6, "Threads" in its `INTERFACE.md`). Chapter 17 is the model. The page shows a Step button,
+a mark in the editor and a box of registers for each thread, and the Memory table, which they share.
+`src/threads.mjs` holds the parts that are not page code.
+
+| Field | What it holds |
+| --- | --- |
+| `threads.start` | One `{entry, regs}` for each thread, at most four: the label where it starts (`_start` if not given), and numbers in registers, such as `{a0: 3}` |
+| `threads.turns` | Run's order: a letter for each line that a thread runs, such as `'AABB'`, or `{drain: 'A', label: 'flag'}` to send a waiting store to memory. After it the threads take turns, a line each. With `runTo`, Run stops after the order |
+| `threads.stores` | `'wait'` gives each thread a store buffer, and its box lists the stores that wait, each with Send to memory (Chapter 18) |
+| `fix.orders` | More orders for the check, beside those of `ORDERS`, as the runtime's trials take them: `{name, order, turn}`. `sendEarly()` in `src/threads.mjs` makes orders where a newer store reaches memory first |
+
+A program to fix with threads is checked as usual, and also in every order of `ORDERS` in `src/threads.mjs` and
+`fix.orders`. Its `again` may only `set` memory. A program that is right in one order and wrong in another gets
+a hint of the phase `turns`, and `fails` can name the orders.

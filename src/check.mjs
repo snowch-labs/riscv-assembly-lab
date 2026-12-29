@@ -15,6 +15,7 @@
 // the first register that gets the number, whichever it is. So a program may make a
 // number in one register and copy it to another. Either run may show that it is right.
 import {fraction} from './fractions.mjs';
+import {ORDERS, setUp} from './threads.mjs';
 
 export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 7, s0: 8, s1: 9,
   ...Object.fromEntries(Array.from({length: 8}, (_, n) => ['a' + n, 10 + n])),
@@ -53,16 +54,19 @@ const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(wha
 
 // What to ask the runtime for, in the order that verdict() reads it. The limit counts
 // instructions, so an endless program ends at once, on a slow phone too.
+// A program of threads (threads.mjs) runs each time with its threads, and then again in other orders.
 export function trials(fix) {
-  const list = [{}, {start: 1000}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
+  const base = fix.threads ? {threads: setUp(fix.threads), stores: fix.threads.stores ?? 'memory'} : {};
+  const list = [{...base}, {...base, start: 1000}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;
-    if (!register) { list.push({...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
+    if (!register) { list.push({...base, ...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
     const change = {register, from, to};
     // Twice, for a program that puts the number there twice. Each change is made once.
     list.push({changes: [change, change]});
     if (copies(again)) list.push({changes: [{from, to}]});
   }
+  if (fix.threads) for (const {order, turn} of [...ORDERS, ...fix.orders ?? []]) list.push({...base, ...(order && {order}), turn});
   return {trials: list, maxSteps: 20000, ...(memory.length && {memory})};
 }
 
@@ -86,6 +90,7 @@ const USUAL = {
   status: 'The last three lines end the program, and one of those lines has changed. Put all three lines back as they were.',
   size: 'The program is right, but its instructions take more bytes than the goal allows. The table of instructions shows how many bytes each line takes.',
   steps: 'The program is right, but it runs more instructions than the goal allows. Let one instruction do the work of several.',
+  turns: 'Your program is right when the threads take turns in one order, but not in another. Look for a place where the other thread can come between two of your lines.',
   start: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.',
 };
 
@@ -157,6 +162,11 @@ export function verdict(fix, source, results, model, size) {
     if (!runs.some(result => (result.changed > 0 || !again.register && !again.set) && good(result, again.expect, fix.expect))) fails.push(again.name);
   }
   if (fails.length) return fail('again', {fails});
+  // A program of threads must be right in every order of turns.
+  if (fix.threads) {
+    const turns = [...ORDERS, ...fix.orders ?? []].filter((order, i) => !good(rest[i], fix.expect, fix.expect)).map(({name}) => name);
+    if (turns.length) return fail('turns', {fails: turns});
+  }
   // Only a program that is right can be too large.
   if (overSize(fix.expect.size, size)) return fail('size', {size});
   // Only a program that is right can be too slow.
