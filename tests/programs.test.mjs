@@ -121,7 +121,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       if (result.first) matches(result.first, fault);
       if (fault.help) {
         await engine.build(program(unit.fix.program, unit.machine));
-        const {text} = endHelp(await engine.run({}), '', unit.machine);
+        const {text} = endHelp(await engine.run({}), unit.fix.program, unit.machine);
         assert.ok(text.includes(fault.help), text);
       }
       assert.ok(result.text.includes(fault.hint), result.text);

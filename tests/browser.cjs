@@ -422,7 +422,8 @@ const layout = () => {
         assert.ok(await inView(page, unit.stepOnly ? '[data-step-button]' : '[data-run]'));
         await through(page);
         // Run stops early where the question looks, before the program prints.
-        if (unit.output && !unit.runTo) assert.equal((await text(page, 'output')).trim(), unit.id === 'end' ? '' : 'Hi from RISC-V!');
+        // The lessons of Chapter 1 that show Output print the same greeting.
+        if (unit.output && !unit.runTo && unit.key.startsWith(`${chapter.folder}/`)) assert.equal((await text(page, 'output')).trim(), unit.id === 'end' ? '' : 'Hi from RISC-V!');
         if (unit.id === 'end') assert.match(await text(page, 'problem'), /^The program ran past its last line/);
         if (unit.id === 'end') assert.equal(await text(page, 'others'), 'Also in use: t0 holds 7, t1 holds 5');
         await is(page, 'run', unit.stepIn ? 'Next: see how it happened' : 'Next: what happened');
@@ -1122,6 +1123,45 @@ const layout = () => {
         assert.deepEqual((await page.locator('[data-model] .cache-lines tr:first-of-type th').allInnerTexts()).slice(1), places, address);
         assert.ok((await page.evaluate(layout)).wide <= 0, `${address} is wider than 320 px`);
       }
+      await context.close();
+    });
+    await check('Chapter 19: the panel Traps lists what each Step gave to Linux, and after Run the trap that ended the program, at every width', async () => {
+      const rows = page => page.locator('[data-traps] tr').evaluateAll(all => all.slice(1).map(row => [...row.children].map(cell => cell.textContent)));
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          // Run to line 11: the first instruction's page, the write and the exit that ends the program.
+          await go('system-calls/system-call/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          assert.deepEqual((await rows(page)).map(([cause]) => cause), ['12', '8', '8'], `at ${width}`);
+          assert.match((await rows(page))[1][2], /^Linux did the service or refused it, and put its answer in a0\./);
+          if (width >= 820) assert.ok(await page.locator('[data-traps]').evaluate(node => node.closest('[data-step]')?.dataset.step !== 'read'), `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+          // Run lists only the trap that ended the program: a store into memory that may only be read.
+          await go('system-calls/read-only/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          const [[cause, what, linux]] = await rows(page);
+          assert.deepEqual([cause, /^A page fault on a store, at 0x/.test(what), linux], ['15', true, 'Linux ended the program with signal 11, segmentation fault.'], `at ${width}`);
+          assert.ok((await page.evaluate(layout)).wide <= 0, `read-only at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      // Step in step 3: one trap for the store that Linux mends, and none for the load after it.
+      const {page, context, go} = await open(live);
+      await go('system-calls/fresh-page/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      for (let i = 0; i < 6; i++) await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 11 ran\./);
+      assert.deepEqual((await rows(page)).map(([cause, , linux]) => [cause, linux]), [['15', 'Linux gave the page, and the processor tried the same instruction again.']]);
+      // The load gives none. The page then runs the last lines, whose exit is a system call.
+      await press(page, 'step-button');
+      assert.deepEqual((await rows(page)).map(([cause, , linux]) => [cause, linux]), [['8', 'Linux ended the program, as the program asked.']]);
       await context.close();
     });
     await check('Chapter 16: the panel Vector registers shows each place, marks the unused ones and what a step changed, and fits at every width', async () => {

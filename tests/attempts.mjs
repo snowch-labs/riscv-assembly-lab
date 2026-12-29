@@ -16,6 +16,7 @@
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
+import {WRITE} from '../content/system.mjs';
 
 // Chapter 16: the task's loop, and its inside with vectors. `vec` changes one part of that inside.
 const OLD = '    # One pair in each round\n    lw t4, 0(t1)\n    lw t5, 0(t2)\n    add t4, t4, t5\n    sw t4, 0(t3)\n    addi t1, t1, 4\n    addi t2, t2, 4\n    addi t3, t3, 4\n    addi a0, a0, -1\n';
@@ -235,6 +236,14 @@ ones:
     ret
 `];
 
+
+// Chapter 19: the parts of its programs that an attempt changes.
+const SC_BEFORE = '    mv s1, a0  # keep the answer\n    ecall\n', SC_AFTER = '    ecall\n    mv s1, a0  # keep the answer\n';
+const REF_CHECK = '    beq a0, x0, done', LO_KEEP = '    csrw sscratch, t0  # keep t0', LO_BACK = '    csrr t1, sscratch';
+const FP_ROOM = 'table: .zero 16', RO_PART = '.section .rodata\nword';
+const TASK_PART = '.section .rodata\ntext', WH_DATA = [TASK_PART, '.data\ntext'];
+const WHISPER = `mv t4, t0\n    li t2, 'A'\n    li t3, 'Z'\nloop:\n    lbu t1, 0(t0)\n    beq t1, x0, done\n    bltu t1, t2, next\n    bltu t3, t1, next\n    addi t1, t1, 32\n    sb t1, 0(t0)\nnext:\n    addi t0, t0, 1\n    j loop\ndone:\n    li a0, 1\n    mv a1, t4\n    sub a2, t0, t4\n    li a7, ${WRITE}\n    ecall\n    mv s1, a0`;
+const BACKWARDS = `mv t1, t0\nfind:\n    lbu t2, 0(t1)\n    beq t2, x0, back\n    addi t1, t1, 1\n    j find\nback:\n    beq t1, t0, done\n    addi t1, t1, -1\n    li a0, 1\n    mv a1, t1\n    li a2, 1\n    li a7, ${WRITE}\n    ecall\n    j back\ndone:`;
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -2779,6 +2788,170 @@ export const ATTEMPTS = {
       [[['    # Add the rise here\n', '    vadd.vx v1, v1, t2\n'], ['li t2, 3', 'li t2, 4']], 'The rise is 3'],
     ],
   },
+  // Chapter 19. ENDING is the last four lines of every program.
+  'system-calls/system-call': {
+    example: {regs: {a0: 0}, out: 'Hi\n', status: 0},
+    tries: [{change: [['li a2, 3', 'li a2, 2']], out: 'Hi', status: 0}],
+    fault: {regs: {s1: 1}, status: 0, hint: 'copied `a0` before Linux had answered'},
+    right: [
+      [[SC_BEFORE, SC_AFTER]],
+      [[SC_BEFORE, '    ecall\n    add s1, a0, x0\n']],
+      [[SC_BEFORE, '    ecall\n    mv t3, a0\n    mv s1, t3\n']],
+      [[SC_BEFORE, '    ecall\n    addi s1, a0, 0\n']],
+    ],
+    wrong: [
+      [[[SC_BEFORE, '    ecall\n']], 'nothing copied the answer'],
+      [[[SC_BEFORE, '    ecall\n    mv s1, a7\n']], 'the number of the service write'],
+      [[[SC_BEFORE, '    mv s1, a2\n    ecall\n']], 'This copies the number of bytes'],
+      [[[SC_BEFORE, '    ecall\n    add s1, x0, a2\n']], 'This copies the number of bytes'],
+      [[[SC_BEFORE, '    ecall\n    li s1, 6\n']], 'Do not type the answer'],
+      [[[SC_BEFORE, '    ecall\n'], ['    li a7, 93\n    ecall\n', '    li a7, 93\n    ecall\n    mv s1, a0\n']], 'Does the `mv` run before the last lines'],
+      [[[SC_BEFORE, '    ecall\n'], ['    li a0, 0\n', '    li a0, 0\n    mv s1, a0\n']], 'Does the `mv` run before the last lines'],
+      [[['mv s1, a0', 'mv s1, a1']], 'does not hold the answer of write'],
+      [[[SC_BEFORE, '    mv s1, a0  # keep the answer\n']], 'copied `a0` before Linux had answered', 'Put the `mv` line just after'],
+    ],
+  },
+  'system-calls/refused': {
+    example: {regs: {a0: 0}, out: '', status: 0},
+    tries: [{change: [['li a0, 7', 'li a0, 1']], out: 'Hi\n', status: 0}],
+    fault: {regs: {s1: 1}, status: 0, hint: 'Which numbers in `a0` mean that Linux said no'},
+    right: [
+      [[REF_CHECK, '    bge a0, x0, done']],
+      [[REF_CHECK, '    blt a0, x0, no\n    j done\nno:']],
+      [[REF_CHECK, '    bgez a0, done']],
+      [[REF_CHECK, '    beq a0, a2, done']],
+      [[REF_CHECK + '\n    li s1, 1  # Linux said no', '    slt s1, a0, x0']],
+      [[REF_CHECK, '    blt x0, a0, done\n    beq x0, a0, done']],
+    ],
+    wrong: [
+      [[[REF_CHECK, '    bne a0, x0, done']], 'Your branch looks for 0', 'Use a `bge`'],
+      [[[REF_CHECK, '    blt a0, x0, done']], 'If Output shows Hi'],
+      [[[REF_CHECK, '    bge a0, x0, done'], ['li a0, 1  # the output', 'li a0, 7  # the output']], 'Put the 1 back'],
+      [[['li a0, 1  # the output', 'li a0, 2  # the output']], 'Put the 1 back'],
+      [[[REF_CHECK, '    j done']], 'did not become 1'],
+      [[['    li a0, 1  # the output\n', '    li t0, 1\n    mv a0, t0\n'], [REF_CHECK, '    li t2, 7\n    bne t0, t2, done']], 'did not become 1'],
+      [[['    li a0, 1  # the output\n', '    li t0, 1\n    mv a0, t0\n'], [REF_CHECK, '    li t2, 3\n    blt t0, t2, done']], 'did not become 1'],
+      [[['    li s1, 1  # Linux said no\n', '']], 'No line puts 1 in `s1` here any more'],
+      [[[REF_CHECK, '    li t2, -9\n    bne a0, t2, done']], 'Any negative answer means no'],
+      [[[REF_CHECK, '    addi t2, a0, 9\n    bne t2, x0, done']], 'Any negative answer means no'],
+      [[[REF_CHECK, '    li t0, 3\n    beq a0, t0, done']], 'Only a negative answer means no'],
+      [[[REF_CHECK, '    bgtz a0, done']], 'Only a negative answer means no'],
+      [[[REF_CHECK, '    bgt a0, x0, done']], 'Only a negative answer means no'],
+      [[[REF_CHECK, '    bgeu a0, x0, done']], 'compares without a sign'],
+      [[[REF_CHECK, '    bnez a0, done']], 'Your branch looks for 0', 'Use a `bge`'],
+      [[[REF_CHECK, '    bne x0, a0, done']], 'Your branch looks for 0', 'Use a `bge`'],
+      [[[REF_CHECK, '    bge a0, x0, done'], ['li a2, 3', 'li a2, 2']], 'only when it holds 3 first'],
+      [[[REF_CHECK, '    bge a0, x0, done'], ['    li s1, 0\n', '']], 'Your program works only if a register holds 0'],
+    ],
+  },
+  'system-calls/linux-only': {
+    example: {crash: true, help: 'a control register that a program may not use in user mode'},
+    tries: [{change: [['    csrr t1, sstatus', '#    csrr t1, sstatus']], regs: {t0: 6, t1: 0}, status: 0}],
+    fault: {crash: true, hint: 'In user mode no instruction may touch it', help: 'a control register that a program may not use in user mode'},
+    right: [
+      [[LO_KEEP, '    mv t3, t0  # keep t0'], [LO_BACK, '    mv t1, t3']],
+      [[LO_KEEP, '    mv s1, t0'], [LO_BACK, '    mv t1, s1']],
+      [[LO_KEEP, '    mv t1, t0'], [LO_BACK + '\n', '']],
+      [[LO_KEEP, '    addi t4, t0, 0'], [LO_BACK, '    add t1, t4, x0']],
+    ],
+    wrong: [
+      [[[LO_KEEP, '    mv t3, t0']], 'In user mode no instruction may touch it', 'Copy `t0` into `t3` here with a move'],
+      [[[LO_BACK, '    mv t1, t3']], 'In user mode no instruction may touch it', 'Copy `t0` into `t3` here with a move'],
+      [[[LO_KEEP, '    mv t3, t0'], [LO_BACK, '    mv t1, t0']], 'which is 3 and 3'],
+      [[[LO_KEEP, '    mv t3, t0'], [LO_BACK + '\n', '']], 'so `t1` holds 0'],
+      [[[LO_KEEP, '    mv t3, t0'], [LO_BACK, '    li t1, 300']], 'Do not type the 300'],
+      [[[LO_KEEP, '    csrw fcsr, t0'], [LO_BACK, '    csrr t1, fcsr']], 'should end with 303'],
+      [[[LO_KEEP, '    csrw sepc, t0'], [LO_BACK, '    csrr t1, sepc']], 'Which instruction did it stop at'],
+      [[[LO_KEEP, '    mv t3, t0'], [LO_BACK, '    mv t1, t3'], ['    add t2, t0, t1', '    add t2, t0, t0']], 'which is 3 and 3'],
+    ],
+  },
+  'system-calls/fresh-page': {
+    example: {regs: {t2: 7, t3: 7}, status: 0},
+    tries: [{change: [['    sd t2, 0(t0)', '    nop']], regs: {t2: 7, t3: 0}, status: 0}],
+    fault: {crash: true, hint: 'How many bytes do 1000 numbers of 8 bytes need'},
+    right: [
+      [[FP_ROOM, 'table: .zero 8000']],
+      [[FP_ROOM, 'table: .zero 8200']],
+      [[FP_ROOM, 'table: .zero 16000']],
+      [[FP_ROOM, 'table: .zero 8000 # 1000 numbers']],
+    ],
+    wrong: [
+      [[[FP_ROOM, 'table: .zero 4800']], 'How many bytes do 1000 numbers', 'at least 8000'],
+      [[[FP_ROOM, 'table: .zero 1000']], 'How many bytes do 1000 numbers', 'at least 8000'],
+      [[[FP_ROOM, 'table: .zero 4200']], 'How many bytes do 1000 numbers', 'at least 8000'],
+      [[['li t1, 1000', 'li t1, 2']], 'Put the 1000 back'],
+      [[['li t1, 1000', 'li t1, 2'], [FP_ROOM, 'table: .zero 8000']], 'Put the 1000 back'],
+      [[['    ld s1, -8(t0)\n', '    li s1, 1\n']], 'How many bytes do 1000 numbers', 'at least 8000'],
+      [[[FP_ROOM, 'table: .zero 8000'], ['    ld s1, -8(t0)\n', '    ld s1, 0(t0)\n']], 'should end with 1'],
+    ],
+  },
+  'system-calls/read-only': {
+    example: {crash: true, out: ''},
+    tries: [{change: [['    sb t1, 0(t0)', '#    sb t1, 0(t0)']], out: 'hi\n', status: 0}],
+    fault: {crash: true, hint: 'which may only be read'},
+    right: [
+      [[RO_PART, '.data\nword']],
+      [[RO_PART, '.section .data\nword']],
+      [[RO_PART, '.data\n.byte 0\nword']],
+    ],
+    wrong: [
+      [[['.section .rodata', '.dat']], 'A part of a program starts with a line'],
+      [[[RO_PART, '.data\nword'], ['    sb t1, 0(t0)\n', '']], 'Output shows the word as it was'],
+      [[['.section .rodata\n', '']], 'Look at the table Traps: which instruction gave the trap'],
+      [[['.section .rodata', '.data'], ['    lbu t1, 0(t0)\n    addi t1, t1, -32\n', "    li t1, 'R'\n"]], 'Output did not follow'],
+    ],
+  },
+  'system-calls/task': {
+    fault: {status: 0, hint: 'no system call asks for write yet'},
+    right: [
+      [WH_DATA, [YOURS, WHISPER]],
+      [WH_DATA, [YOURS, WHISPER.replace('    mv a1, t4\n    sub a2, t0, t4', '    sub a2, t0, t4\n    mv a1, t4')]],
+      [WH_DATA, [YOURS, "li t5, 0\nloop:\n    add t6, t0, t5\n    lbu t1, 0(t6)\n    beq t1, x0, done\n    li t2, 65\n    blt t1, t2, next\n    li t2, 90\n    blt t2, t1, next\n    addi t1, t1, 32\n    sb t1, 0(t6)\nnext:\n    addi t5, t5, 1\n    j loop\ndone:\n    li a0, 1\n    mv a1, t0\n    mv a2, t5\n    li a7, " + WRITE + "\n    ecall\n    mv s1, a0"]],
+      [WH_DATA, [YOURS, WHISPER.replace('addi t1, t1, 32', 'ori t1, t1, 32')]],
+      [[TASK_PART, '.section .data\ntext'], [YOURS, WHISPER]],
+    ],
+    wrong: [
+      [[[YOURS, WHISPER]], 'which the program may only read', 'Change the line above the text to `.data`'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    sub a2, t0, t4\n', '')]], 'Check the address in `a1` and the count'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    sub a2, t0, t4', '    sub a2, t0, t4\n    addi a2, a2, 1')]], 'a character too many'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    mv a1, t4', '    mv a1, t0')]], 'Output starts with the 0 at the end of the text'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    sub a2, t0, t4', '    li a2, 17')]], 'Count the characters, and do not type the number'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    bltu t1, t2, next\n', '')]], 'The space after the first word became @'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    bltu t3, t1, next\n', '')]], 'Output is not the text in small letters'],
+      [[WH_DATA, [YOURS, WHISPER.replace("li t3, 'Z'", "li t3, 'Y'")]], 'tried the letters A and Z'],
+      [[WH_DATA, [YOURS, "li a0, 1\n    mv a1, t0\n    li a2, 17\n    li a7, " + WRITE + "\n    ecall\n    mv s1, a0\n    " + WHISPER]], 'so no capital changed before the write'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    addi t0, t0, 1\n    j loop', '    j loop')]], 'The loop never ends'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    beq t1, x0, done\n', '')]], 'Look at the table Traps'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    li a7, ' + WRITE + '\n', '')]], 'Output is empty'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    li a0, 1\n', '')]], 'Does an `ecall` follow the lines that set up write'],
+      [[WH_DATA, [YOURS, WHISPER.replace('\n    mv s1, a0', '')]], 'does not hold the answer of write'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    ecall\n    mv s1, a0', '    mv s1, a0\n    ecall')]], 'the number of the output'],
+      [[WH_DATA, [YOURS, WHISPER.replace('mv s1, a0', 'mv s1, a2')]], 'This copies the number of bytes'],
+      [[WH_DATA, [YOURS, WHISPER.replace('mv s1, a0', 'sub s1, t0, t4')]], 'Linux refused the write and answered -9'],
+      [[WH_DATA, [YOURS, WHISPER.replace('mv s1, a0', 'li s1, 17')]], 'Output or `s1` is right for this text only'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    li a0, 1\n    mv a1, t4\n    sub a2, t0, t4\n    li a7, ' + WRITE + '\n    ecall\n    mv s1, a0', '    beq t4, t0, end\n    li a0, 1\n    mv a1, t4\n    li a2, 1\n    li a7, ' + WRITE + '\n    ecall\n    mv s1, a0\n    addi t4, t4, 1\n    j done\nend:')]], 'so the last write wrote 1 byte'],
+      [[WH_DATA, [YOURS, WHISPER.replace('    li a0, 1\n', '    li a0, 2\n')]], 'only when it holds 1 first'],
+    ],
+  },
+  'system-calls/more-practice': {
+    fault: {status: 0, hint: 'Output is empty'},
+    right: [
+      [[YOURS, BACKWARDS]],
+      [[YOURS, BACKWARDS.replace('    li a0, 1\n    mv a1, t1', '    mv a1, t1\n    li a0, 1')]],
+      [[YOURS, "li t1, 0\nfind:\n    add t2, t0, t1\n    lbu t3, 0(t2)\n    beq t3, x0, back\n    addi t1, t1, 1\n    j find\nback:\n    blez t1, done\n    addi t1, t1, -1\n    li a0, 1\n    add a1, t0, t1\n    li a2, 1\n    li a7, " + WRITE + "\n    ecall\n    j back\ndone:"]],
+    ],
+    wrong: [
+      [[[YOURS, 'mv t1, t0\nfind:\n    lbu t2, 0(t1)\n    beq t2, x0, turn\n    addi t1, t1, 1\n    j find\nturn:\n    sub a2, t1, t0\n    addi t1, t1, -1\n    mv t3, t0\nswap:\n    bgeu t3, t1, write\n    lbu t4, 0(t3)\n    lbu t5, 0(t1)\n    sb t5, 0(t3)\n    sb t4, 0(t1)\n    addi t3, t3, 1\n    addi t1, t1, -1\n    j swap\nwrite:\n    li a0, 1\n    mv a1, t0\n    li a7, ' + WRITE + '\n    ecall']], 'the text in memory changed'],
+      [[[YOURS, BACKWARDS.replace('    beq t1, t0, done\n    addi t1, t1, -1\n', '    addi t1, t1, -1\n')]], 'go back by 1 in each round'],
+      [[[YOURS, BACKWARDS.replace('back:\n    beq t1, t0, done\n    addi t1, t1, -1\n', 'back:\n    addi t1, t1, -1\n    beq t1, t0, done\n')]], 'does not end well'],
+      [[[YOURS, BACKWARDS.replace('    li a2, 1\n', '')]], '1, in `a2` here', 'Set both before each system call'],
+      [[[YOURS, BACKWARDS.replace('    li a0, 1\n', '')]], 'Output is empty', 'Set both before each system call'],
+      [[[YOURS, BACKWARDS.replace('    li a2, 1\n', '    li a2, 2\n')]], 'more than one character for each write'],
+      [[[YOURS, BACKWARDS.replace('    beq t1, t0, done\n    addi t1, t1, -1\n', '    beq t1, t0, done\n')]], 'go back by 1 in each round'],
+      [[[YOURS, BACKWARDS.replace('back:\n    beq t1, t0, done\n    addi t1, t1, -1\n', 'back:\n').replace('    ecall\n    j back', '    ecall\n    beq t1, t0, done\n    addi t1, t1, -1\n    j back')]], 'the 0 at the end of the text too'],
+    ],
+  },
+
   'vectors/vector-total': {
     fault: {regs: {a1: 16}, status: 0, hint: 'starts the total again'},
     right: [

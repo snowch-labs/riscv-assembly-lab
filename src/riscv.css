@@ -69,6 +69,8 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .thread-mark[data-letter=B]{background:none;border-left-style:dashed;outline:2px dashed var(--code-mark);outline-offset:-2px}
 .thread-mark[data-letter=B]::after{right:1.5rem}
 .thread-mark[data-letter=C]::after{right:2.65rem}.thread-mark[data-letter=D]::after{right:3.8rem}
+/* The traps of a step: words that wrap, in a narrow column too. */
+.traps td,.traps th{white-space:normal;text-align:left;vertical-align:top;font-family:system-ui,sans-serif}.traps .trap-cause{font-family:var(--mono);font-weight:700;text-align:right}.traps .trap-more{color:var(--muted)}.trap-line{margin:.4rem 0 0}
 
 /* The playground. Narrow: the program, the buttons, and what a run shows. Wide: side by side. */
 .play{display:grid;gap:.8rem;scroll-margin-top:.5rem}
