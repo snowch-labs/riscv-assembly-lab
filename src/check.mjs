@@ -86,8 +86,10 @@ export async function runTrials(ask, fix) {
   return [...first, ...await ask('trials', {...all, trials: all.trials.slice(cut)})];
 }
 
+// A register may also be {atLeast, atMost}, as a time that the board measured is (the project of Part 7).
+const holds = (value, should) => typeof should === 'object' ? !(should.atLeast > value) && !(should.atMost < value) : value === BigInt(should);
 const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in REGISTER)
-  .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
+  .filter(name => !result.regs || !holds(signed(result.regs[REGISTER[name]]), expect[name]));
 // The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
 // in which trials() asked, which is the order of `all`.
 // What stands after a short text does not count.
