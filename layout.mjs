@@ -333,7 +333,9 @@ ${toPlayground('../../')}
 
 // A project: one program in steps. Without scripts every step is open, with the program after the last one.
 export function projectPage(course, project) {
-  const {key, steps, finished} = project, [first] = steps, up = '../../', next = course.chapters[course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0)];
+  const {key, steps, finished} = project, [first] = steps, up = '../../';
+  // The first written chapter of a later part. A chapter of this part may not be written yet.
+  const later = new Set(course.plan.slice(project.part + 1).flatMap(part => part.chapters.map(({folder}) => folder))), next = course.chapters.find(({folder}) => later.has(folder));
   const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
   const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
   const step = ({title, fix, help, outline}, i) => `<li class="step">

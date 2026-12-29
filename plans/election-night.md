@@ -65,8 +65,28 @@ The look is that of the thread lessons, in the place where a project shows what 
 ## Hints
 
 A script broke each answer in many small ways: a line left out, two lines swapped, a register, a number, a
-letter or an instruction changed. Each hint that a broken program got was read beside it. `tests/attempts.mjs`
-keeps the main cases for each step: right answers in other forms, and wrong ones with the hint that each must get.
+letter or an instruction changed (112, 220, 224 and 359 programs for steps 1 to 4). Each hint that a broken
+program got was read beside it. What that changed:
+
+- The first sets of other ballots both had No winning, so a text chosen wrongly for a tie passed. One set now
+  is a tie (7 and 7).
+- A broken line of step 1 also breaks steps 2 to 4. Hints about the result now need the right counts in
+  memory (`holds`), and otherwise say that the lines that count should stay as they were.
+- The page's usual words for a crash or a program that does not end speak of the last three lines, which is
+  untrue here. Every step has words of its own, and one for a service number that is not write.
+- A hint whose numbers several mistakes give (such as `yes` 10, from a blank counted as Yes or from a count
+  that starts at 1) now says what to watch, and not which mistake it was.
+- The hint for the board in `.rodata` matched every crash, because `^` in its pattern never matched inside the
+  program. It now looks for a line `.data` before the board.
+- Step 4 has hints for the board written twice, the winner without the board, the board right and the
+  winner wrong, and counts of 10 and more.
+
+Some breaks still pass, and are right: an `amoswap.d` of 1 into `done` in place of the add, `la` in place of
+`li` for a 0, lines swapped where the order does not matter. A text written without its new line also
+passes, because Output looks the same.
+
+`tests/attempts.mjs` keeps the main cases for each step: right answers in other forms, and wrong ones with the
+hint that each must get.
 
 ## Checks
 
