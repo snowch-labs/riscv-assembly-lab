@@ -120,6 +120,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 
 - Each step has a `goal`, a `help` list and an `outline`, which open when the learner asks, and the checks of a `fix`.
 - `answer` is the whole program after the step, and the next step begins with it. `why` is one sentence.
+- A step may name `vectors` and `instructions`, as a lesson does. The page then shows the vector registers or the table of instructions in that step only. The Memory table is the project's own `memory`, and it has room for four labels.
 - `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say.
 - A step uses only what its part and the parts before have taught.
 - `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line

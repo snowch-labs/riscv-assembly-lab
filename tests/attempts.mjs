@@ -170,6 +170,23 @@ const LIST5 = ['    .word 0', '    addi x1, x1, -1\n    bne x1, x0, .-8\n    .wo
 const SECOND3 = '    srli t3, t2, 20\n    andi t3, t3, 31\n    slli t3, t3, 3\n    add t3, t1, t3\n    ld t3, 0(t3)\n', GO99 = ['sum:', '    li a0, 99\n    beq t6, a0, branch\nsum:'], STOP5 = '    j next\ndone:\n', STORED = '    sd t3, 0(t5)\n';
 const PARTS5 = '    srai t3, t2, 25\n    slli t3, t3, 5\n    add t0, t0, t3\n    srli t3, t2, 8\n    andi t3, t3, 15\n    slli t3, t3, 1\n    add t0, t0, t3\n';
 const LAST5 = [GO99, [STOP5, '    j next\nbranch:\n    beq t4, t3, onward\n' + PARTS5 + '    j next\ndone:\n'], ['    addi t0, t0, 4\n', 'onward:\n    addi t0, t0, 4\n']];
+// The project of Part 5: lines of its program that an attempt changes.
+const BIKE_ADDRESSES = '    la t0, days\n    ld a0, 0(t0)\n    la t1, morning\n    la t2, evening\n    la t3, turns\n';
+const BIKE_ROUND = '    vsetvli t0, a0, e32\n    vle32.v v1, (t1)\n    vle32.v v2, (t2)\n    vadd.vv v3, v1, v2\n    vse32.v v3, (t3)\n';
+const BIKE_FIRST = BIKE_ADDRESSES + '\n    # The turns of the first days\n' + BIKE_ROUND;
+const BIKE_ONWARD = '    slli t4, t0, 2\n    add t1, t1, t4\n    add t2, t2, t4\n    add t3, t3, t4\n    sub a0, a0, t0\n    bne a0, x0, add_days\n';
+const BIKE_LOOP = [['    # The turns of the first days\n' + BIKE_ROUND, '    # The turns of each day\nadd_days:\n' + BIKE_ROUND + BIKE_ONWARD]];
+const BIKE_KM = '    la t0, days\n    ld a0, 0(t0)\n    la t1, turns\n    la t2, km\n    la t3, wheel\n    fld ft1, 0(t3)\n    beq a0, x0, done\neach_day:\n    lw t4, 0(t1)\n    fcvt.d.l ft0, t4\n    fmul.d ft0, ft0, ft1\n    fsd ft0, 0(t2)\n    addi t1, t1, 4\n    addi t2, t2, 8\n    addi a0, a0, -1\n    bne a0, x0, each_day\ndone:\n';
+const BIKE_AFTER = '    bne a0, x0, add_days\n';
+const BIKE_KM_IN = (km = BIKE_KM) => [[BIKE_AFTER, BIKE_AFTER + '\n' + km]];
+const BIKE_SUM = [['    fld ft1, 0(t3)\n', '    fld ft1, 0(t3)\n    fcvt.d.l ft3, x0\n'], ['    fsd ft0, 0(t2)\n', '    fsd ft0, 0(t2)\n    fadd.d ft3, ft3, ft0\n']];
+const BIKE_WEEK = '    fcvt.l.d t4, ft3\n    la t0, week\n    sd t4, 0(t0)\n';
+const BIKE_STORE = week => [['done:\n', 'done:\n' + week]];
+const BIKE_SHORT = ['# use vectors\n', '# use vectors\n.option rvc\n'];
+// The address of days, of week and the length of a round in registers that fit in short instructions.
+const BIKE_FITS = [BIKE_SHORT, ['    la t0, days\n    ld a0, 0(t0)\n    la t1, morning', '    la a1, days\n    ld a0, 0(a1)\n    la t1, morning'],
+  ['    la t0, days\n    ld a0, 0(t0)\n    la t1, turns', '    la a1, days\n    ld a0, 0(a1)\n    la t1, turns'], ['    fcvt.l.d t4, ft3\n    la t0, week\n    sd t4, 0(t0)', '    fcvt.l.d a4, ft3\n    la a1, week\n    sd a4, 0(a1)'],
+  ['vsetvli t0, a0', 'vsetvli a5, a0'], ['slli t4, t0, 2', 'slli t4, a5, 2'], ['sub a0, a0, t0', 'sub a0, a0, a5']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -2238,6 +2255,97 @@ export const ATTEMPTS = {
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('.globl mean\n', '') + STATS_END]], 'needs a line `.globl` with that name too'],
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '') + STATS_END]], 'holds the sum'],
       [[[COUNTED_LARGEST, COUNTED_LARGEST + COUNTED_OF('mean', 's3')], [STATS_END, MEAN_FN.replace('    div a0, a0, a1\n', '    li a1, 4\n    div a0, a0, a1\n') + STATS_END]], 'not by a typed number'],
+    ],
+  },
+  'projects/bike-computer/first-days': {
+    fault: {status: 0, hint: 'because no line stores a vector register yet'},
+    right: [
+      [[YOURS, BIKE_FIRST.trimStart()]],
+      // The number that comes back goes to the register that asked.
+      [[YOURS, BIKE_FIRST.trimStart().replace('vsetvli t0, a0', 'vsetvli a0, a0')]],
+      [[YOURS, 'la a1, days\n    ld a2, 0(a1)\n    vsetvli a3, a2, e32\n    la a1, morning\n    vle32.v v4, (a1)\n    la a1, evening\n    vle32.v v5, (a1)\n    vadd.vv v6, v5, v4\n    la a1, turns\n    vse32.v v6, (a1)']],
+    ],
+    wrong: [
+      [[[YOURS, BIKE_FIRST.trimStart().replace('e32', 'e64')]], 'The numbers of the lists take 4 bytes each'],
+      [[[YOURS, BIKE_FIRST.trimStart().replaceAll('32.v', '64.v')]], 'The numbers of the lists take 4 bytes each'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('ld a0, 0(t0)', 'li a0, 7')]], 'the sums stayed as they were'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('v1, v2', 'v1, v1')]], 'holds each morning ride twice'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('    vle32.v v2, (t2)\n', '')]], 'holds the morning rides alone'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('    vsetvli t0, a0, e32\n', '')]], 'A vector instruction ran before `vsetvli`'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('vse32.v v3, (t3)', 'vse32.v v3, (t1)')]], 'Step to the store'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('vsetvli t0, a0', 'vsetvli t0, a1')]], 'Does `vl` say that places are in use'],
+      [[[YOURS, BIKE_FIRST.trimStart().replace('la t2, evening', 'la t2, morning')]], 'holds each morning ride twice'],
+      [[[YOURS, 'la t3, turns\n    li t4, 4900\n    sw t4, 0(t3)\n    li t4, 4840\n    sw t4, 4(t3)\n    li t4, 4800\n    sw t4, 12(t3)']], 'Which line is right for these numbers only'],
+    ],
+  },
+  'projects/bike-computer/every-day': {
+    fault: {status: 0, hint: 'because nothing makes the vector lines run again'},
+    right: [
+      BIKE_LOOP,
+      // The test stands at the top.
+      [['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n    beq a0, x0, all\n' + BIKE_ROUND + BIKE_ONWARD.replace('    bne a0, x0, add_days\n', '    j add_days\nall:\n')]],
+      // The bytes of a round as an addition, and the count taken first.
+      [['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + '    sub a0, a0, t0\n    add t4, t0, t0\n    add t4, t4, t4\n    add t1, t1, t4\n    add t2, t2, t4\n    add t3, t3, t4\n    bne a0, x0, add_days\n']],
+    ],
+    wrong: [
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('    slli t4, t0, 2\n', '')]], 'Does the loop run a second round'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('slli t4, t0, 2', 'slli t4, t0, 3')]], 'Does the loop run a second round'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('    sub a0, a0, t0\n', '')]], 'did not come to exactly 0'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('sub a0, a0, t0', 'addi a0, a0, -4')]], 'did not come to exactly 0'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('sub a0, a0, t0', 'addi a0, a0, -1')]], 'Which line is right for these numbers only'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, 'add_days:\n' + BIKE_ROUND + BIKE_ONWARD.replace('bne a0, x0', 'bne t0, x0')]], 'Two rounds of vector instructions are enough'],
+      [[['    # The turns of the first days\n' + BIKE_ROUND, '    beq a0, x0, all\nadd_days:\n    lw t4, 0(t1)\n    lw t5, 0(t2)\n    add t4, t4, t5\n    sw t4, 0(t3)\n    addi t1, t1, 4\n    addi t2, t2, 4\n    addi t3, t3, 4\n    addi a0, a0, -1\n    bne a0, x0, add_days\nall:\n']], 'Two rounds of vector instructions are enough'],
+    ],
+  },
+  'projects/bike-computer/kilometres': {
+    fault: {status: 0, hint: 'because no line stores a number with a fraction yet'},
+    right: [
+      BIKE_KM_IN(),
+      // A copy of the number of days, from before the first loop.
+      [['    ld a0, 0(t0)\n    la t1, morning', '    ld a0, 0(t0)\n    mv s1, a0\n    la t1, morning'], ...BIKE_KM_IN(BIKE_KM.replace('    la t0, days\n    ld a0, 0(t0)\n', '').replaceAll('a0', 's1'))],
+    ],
+    wrong: [
+      [BIKE_KM_IN(BIKE_KM.replace('    la t0, days\n    ld a0, 0(t0)\n', '')), 'After the first loop `a0` holds 0'],
+      [BIKE_KM_IN(BIKE_KM.replace('    fmul.d ft0, ft0, ft1\n', '')), 'holds the turns, as numbers with a fraction'],
+      [BIKE_KM_IN(BIKE_KM.replace('fld ft1', 'flw ft1')), 'The number at `wheel` takes 8 bytes'],
+      [BIKE_KM_IN(BIKE_KM.replace('fsd ft0', 'fsw ft0')), 'The number at `wheel` takes 8 bytes'],
+      [BIKE_KM_IN(BIKE_KM.replace('fld ft1, 0(t3)', 'fld ft1, 0(t4)')), 'look at the address in its register'],
+      [BIKE_KM_IN(BIKE_KM.replace('lw t4', 'ld t4')), 'reads two sums as one number'],
+      [BIKE_KM_IN(BIKE_KM.replace('    beq a0, x0, done\n', '')), 'The page also tried 0 days'],
+      [BIKE_KM_IN(BIKE_KM.replace('    la t3, wheel\n', '')), 'not keep one from the first loop'],
+      [BIKE_KM_IN(BIKE_KM.replace('    addi a0, a0, -1\n', '')), '`a0` did not come down to exactly 0'],
+      [BIKE_KM_IN(BIKE_KM.replace('    fsd ft0, 0(t2)\n', '    fsd ft0, 0(t3)\n')), 'Does a store put each result at the address of `km`'],
+    ],
+  },
+  'projects/bike-computer/week': {
+    fault: {status: 0, hint: 'Nothing is stored at `week` yet'},
+    right: [
+      [...BIKE_SUM, ...BIKE_STORE(BIKE_WEEK)],
+      // The turns of the week as a whole number, and one multiplication at the end.
+      [['    fld ft1, 0(t3)\n', '    fld ft1, 0(t3)\n    li t5, 0\n'], ['    fsd ft0, 0(t2)\n', '    fsd ft0, 0(t2)\n    add t5, t5, t4\n'],
+        ...BIKE_STORE('    fcvt.d.l ft3, t5\n    fmul.d ft3, ft3, ft1\n' + BIKE_WEEK)],
+    ],
+    wrong: [
+      [[...BIKE_SUM, ...BIKE_STORE(BIKE_WEEK.replace('ft3', 'ft3, rtz'))], 'so the fraction was cut off'],
+      [[['    fld ft1, 0(t3)\n', '    fld ft1, 0(t3)\n    li t5, 0\n'], ['    fsd ft0, 0(t2)\n', '    fsd ft0, 0(t2)\n    fcvt.l.d t6, ft0\n    add t5, t5, t6\n'], ...BIKE_STORE('    la t0, week\n    sd t5, 0(t0)\n')], 'Were the kilometres of each day rounded first'],
+      [[...BIKE_SUM, ...BIKE_STORE('    la t0, week\n    fsd ft3, 0(t0)\n')], 'holds the bits of a number with a fraction'],
+      [[...BIKE_SUM.map(([from, to]) => [from, to.replace('ft3, ft3, ft0', 'ft3, ft3, ft1')]), ...BIKE_STORE(BIKE_WEEK)], 'watch the sum in its register for fractions'],
+      [[...BIKE_SUM, ...BIKE_STORE(BIKE_WEEK.replace('0(t0)', '0(t4)'))], 'The page marks the line where it stopped'],
+    ],
+  },
+  'projects/bike-computer/fit': {
+    fault: {status: 0, hint: 'every instruction takes 4 bytes'},
+    right: [
+      BIKE_FITS,
+      // The second loop counts with a copy of the number of days, so it needs no second load.
+      [BIKE_SHORT, ['    ld a0, 0(t0)\n    la t1, morning', '    ld a0, 0(t0)\n    mv s1, a0\n    la t1, morning'], ['    la t0, days\n    ld a0, 0(t0)\n    la t1, turns', '    la t1, turns'],
+        ['    beq a0, x0, done', '    beq s1, x0, done'], ['    addi a0, a0, -1\n    bne a0, x0, each_day', '    addi s1, s1, -1\n    bne s1, x0, each_day']],
+    ],
+    wrong: [
+      [[BIKE_SHORT], 'takes 172 bytes', 'only when all their registers are among'],
+      [[BIKE_SHORT, BIKE_FITS[1], BIKE_FITS[2], BIKE_FITS[3]], 'it takes more than 164 bytes', 'A load or a store of a fraction can be short too'],
+      [[...BIKE_FITS, ['    fsd ft0, 0(t2)\n', '']], 'The program should store the same numbers as before'],
+      [[...BIKE_FITS, ['vsetvli a5, a0', 'vsetvli a5, t0']], 'watch the register that each loop counts down'],
     ],
   },
   'fractions/fraction-register': {

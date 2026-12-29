@@ -108,7 +108,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: form, inspect: lists, vectors = [], focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], focus, fix, runTo, on = {}} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'),
     status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -317,6 +317,9 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
   // program, and `pc` is its address. A line such as `la` has two rows, and the mark is at the first one that has not run.
   function drawInstructions(pc) {
     if (!ui.list) return;
+    // In a project only some steps show the table.
+    const form = typeof shownForm === 'function' ? shownForm() : shownForm;
+    if (!form) { ui.list.hidden = true; return; }
     const cell = (text, name = 'td') => element(name, '', text), line = cells => { const node = element('tr'); node.append(...cells); return node; };
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'What the processor gets');
     title.id = 'instructions-title';
