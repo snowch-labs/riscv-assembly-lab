@@ -45,11 +45,11 @@ function matches(result, expected) {
   if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});
 }
 
-async function stepped(engine) {
+async function stepped(engine, most = Infinity) {
   const lines = [];
   for (let state = await engine.step({restart: true}); ; state = await engine.step({})) {
     lines.push(state.ran);
-    if (!state.live) return {lines, state};
+    if (!state.live || lines.length >= most) return {lines, state};
     // A loop that goes on to the end of its memory takes some 15000 steps.
     assert.ok(lines.length < 20000, 'too many steps');
   }
@@ -96,6 +96,16 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
           for (const [i, regs] of (item.threads ?? []).entries()) for (const [name, value] of Object.entries(regs)) assert.equal(signed(state.threads[i].regs[REGISTER[name]]), BigInt(value), `${name} of thread ${i}`);
           assert.deepEqual(Object.fromEntries(labels.map(({name}, i) => [name, memory[i]])), item.memory ?? {});
           note(unit.key, 'example', item.name, `memory ${JSON.stringify(memory)}`);
+          return;
+        }
+        // A program that never ends, as a lesson about a handler can show: Run meets the time limit, and Step goes on.
+        // The page knows which examples never end, so that going through one can be done.
+        if (item.name === 'as given') assert.equal(Boolean(item.endless), Boolean(unit.endless), 'endless as the lesson says');
+        if (item.endless) {
+          assert.ok((await engine.run({limit: 500})).end.timeout);
+          const {lines} = await stepped(engine, 200);
+          assert.equal(lines.length, 200);
+          note(unit.key, 'example', item.name, `never ends | lines stepped ${lines.slice(0, 40).join(' ')}`);
           return;
         }
         const ran = await engine.run({});
@@ -172,10 +182,30 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
     });
   }
   for (const call of CALLS) await t.test(`Manuals: ${call.id} does what its entry says`, async () => {
-    const build = await engine.build({source: trial(call)});
+    const build = await engine.build({source: trial(call), ...(call.machine && {machine: call.machine})});
     assert.ok(build.ok, build.out);
     assert.deepEqual(build.messages, [], 'no warnings');
     matches(await engine.run({}), {regs: call.gives, out: call.out ?? '', status: 0});
+  });
+  // A handler that stores before it moves `sp` down faults on its own first line. That fault would only come back
+  // there, so the machine stops, and the words after Run say so: `mtvec` does name a handler.
+  await t.test('a fault on the first line of a handler says that it is the handler\u2019s first line', async () => {
+    const lesson = units.find(({key}) => key === 'interrupts/save-registers');
+    const source = lesson.fix.program.replace('handler:\n', 'handler:\n    sd t2, 0(sp)\n');
+    await engine.build(program(source, 'bare'));
+    const {line, text} = endHelp(await engine.run({}), '', 'bare');
+    assert.equal(lesson.fix.program.split('\n').indexOf('handler:') + 1, line);
+    assert.match(text, /^This line stores to address 0x80100000, where there is no memory and no device\. It is the handler\u2019s first line, so the fault would only come back to it\. So the machine stopped\.$/);
+  });
+  // A handler that loses `a0` makes the beat go wrong, and traps on traps grow the stack down over the code.
+  // The line that a store wrote over cannot run: the words say that the stack did it, not that the line is wrong.
+  await t.test('a stack that grew over the program says so', async () => {
+    const unit = units.find(({key}) => key === 'interrupts/results-on-a-beat');
+    const source = solved(unit.fix).replace('    sd a0, 8(sp)\n', '').replace('    ld a0, 8(sp)\n', '');
+    await engine.build(program(source, 'bare'));
+    const ran = await engine.run({}), {text} = endHelp(ran, '', 'bare');
+    assert.equal(ran.crash.cause, 2);
+    assert.match(text, /^This line is no longer an instruction\. The stack grew down into the program, and a store on it wrote over this line\. Now `sp` holds 0x8000[0-9a-f]{4}, below this line\./);
   });
   if (process.env.RESULTS) fs.writeFileSync(process.env.RESULTS, `lesson\tkind\tprogram\tresult\n${log.join('\n')}\n`);
 });

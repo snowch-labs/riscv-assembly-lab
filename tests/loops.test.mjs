@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {COURSE} from '../content/course.mjs';
 import {follow, jumpsBack, loopsOf} from '../src/loops.mjs';
 import {open} from './runtime.mjs';
+import {program as joined} from '../src/files.mjs';
 
 const {program, fix} = COURSE.chapters.flatMap(chapter => chapter.lessons).find(lesson => lesson.id === 'loop');
 const folder = process.env.RISCV_RELEASE, real = {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'};
@@ -53,4 +54,23 @@ test('the rounds of a loop, on the real runtime', real, async () => {
   // A part stands before the line where the loop begins.
   assert.equal(await order(` li t0, 3\n j first\npart:\n addi t1, t1, 1\n j next\nfirst:\n andi t2, t0, 1\n beqz t2, part\nnext:\n addi t0, t0, -1\n bnez t0, first\n${END}`), '9:1 9:2 9:3');
   assert.deepEqual((await rounds('.globl _start\n_start:\n li a0, 0\n li a7, 93\n ecall\n')).all, []);
+});
+
+test('an interrupt leaves a loop for a while, and the same round goes on after mret', real, async () => {
+  const engine = await open(folder), lesson = COURSE.chapters.flatMap(chapter => chapter.lessons).find(({id}) => id === 'save-registers');
+  const build = await engine.build(joined(lesson.program, 'bare')), run = follow(build.code, () => []), counts = [];
+  assert.ok(build.ok, build.out);
+  let trapped = false, inside = 0;
+  for (let state = await engine.step({restart: true}), first = true; state.live; state = await engine.step({}), first = false) {
+    if (first) run.start(state);
+    const begun = run.step(state);
+    if (begun) counts.push(begun.count);
+    if (state.trap) trapped = true;
+    // In the handler the program is still in the loop, as it is in a call.
+    if (trapped && run.loop) inside += 1;
+  }
+  assert.ok(trapped, 'the timer interrupted the loop');
+  assert.ok(inside > 3, 'the loop went on through the handler');
+  // The rounds count on after the handler, and the loop ends in the round where the handler came.
+  assert.deepEqual(counts, counts.map((_, i) => i + 1));
 });

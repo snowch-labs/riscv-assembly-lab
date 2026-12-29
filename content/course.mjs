@@ -53,6 +53,13 @@ import waitPort from './bare-metal/wait-port.mjs';
 import clearBss from './bare-metal/clear-bss.mjs';
 import helloNothing from './bare-metal/task.mjs';
 import sendDigits from './bare-metal/practice.mjs';
+import readClock from './interrupts/read-clock.mjs';
+import trapHandler from './interrupts/trap-handler.mjs';
+import timerInterrupt from './interrupts/timer-interrupt.mjs';
+import nextTick from './interrupts/next-tick.mjs';
+import saveRegisters from './interrupts/save-registers.mjs';
+import tickCounter from './interrupts/task.mjs';
+import resultsOnABeat from './interrupts/practice.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -371,6 +378,16 @@ const course = {
     lessons: [noLinux, placement, ownStack, waitPort, clearBss],
     task: helloNothing,
     practice: sendDigits,
+  }, {
+    number: 22,
+    folder: 'interrupts',
+    title: 'Timers and interrupts',
+    summary: 'Let a timer interrupt your program, and continue where the program stopped.',
+    lead: 'A program without Linux can let the machine\u2019s timer stop it now and then. Here you read the timer, write a handler for its interrupt, and let the program go on where it stopped.',
+    machine: 'bare',
+    lessons: [readClock, trapHandler, timerInterrupt, nextTick, saveRegisters],
+    task: tickCounter,
+    practice: resultsOnABeat,
   }],
 };
 

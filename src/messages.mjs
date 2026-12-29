@@ -170,10 +170,10 @@ export const PAST = 'The processor went on past the last line. What the processo
 
 // How a program ended, when it did not end well: {line, text}, or null when it did.
 // `source` is the program, so that a fault at a vector instruction can say more.
-export function endHelp({end, crash}, source = '', machine) {
+export function endHelp({end, crash, csrs, regs}, source = '', machine) {
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
-  if (machine === 'bare') return bareHelp(end, crash, source);
+  if (machine === 'bare') return bareHelp(end, crash, atHandler({crash, csrs}), regs?.[2]);
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so it was stopped.'};
   // The program starts at 0x10000 and is small. Far from there, only a jump can have brought it.
@@ -193,16 +193,25 @@ export function endHelp({end, crash}, source = '', machine) {
 // How a program on the machine without Linux ended, when it did not turn the machine off. There is no
 // Linux to stop it: a fault with no handler stops the machine. `crash` has `cause` (mcause) and `value` (mtval).
 const hex = number => '0x' + BigInt(number).toString(16);
-function bareHelp(end, crash, source) {
+// Whether the program stopped at a fault on the first line of the handler that `mtvec` names. A fault there
+// would only come back to the same line, so the runtime stops the machine. A run has `csrs`, a check does not.
+const atHandler = ({crash, csrs}) => Boolean(crash && csrs?.mtvec && BigInt(crash.address) === (csrs.mtvec & ~3n));
+// `first`: the fault came at the first line of the handler. `sp`: the stack pointer at the end, when the run has it.
+function bareHelp(end, crash, first, sp) {
   if (end.timeout) return {line: 0, text: 'The program was still running after 5 seconds, so the page stopped it. A program here ends by turning the machine off, with its last three lines. Does it reach them?'};
   if (end.halted) return {line: 0, text: 'The program waits for an interrupt that cannot come, so the machine would sleep for ever. The page stopped it.'};
   if (end.reset) return {line: 0, text: 'The program reset the machine, so it would start again from the beginning. The page stopped it there.'};
-  const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction', no = 'There is no Linux here and no handler for the fault, so the machine stopped.';
+  const line = crash?.line ?? 0, here = line ? 'This line' : 'An instruction', no = first ? 'It is the handler\u2019s first line, so the fault would only come back to it. So the machine stopped.' :
+    'There is no Linux here and no handler for the fault, so the machine stopped.';
+  // An interrupt names the instruction that it came before, which did not run.
+  if (crash?.interrupt) return {line, text: `The timer\u2019s interrupt came before ${line ? 'this line' : 'an instruction'} could run. Nothing in \`mtvec\` names a handler for it, so the machine stopped.`};
   if (crash?.cause === 1) return {line: 0, text: `The program jumped to address ${hex(crash.value)}, where there are no instructions. ${no}`};
   if (crash?.past) return {line: 0, text: `The program ran past its last line into memory with left-over bytes, and stopped at a fault at address ${hex(crash.address)}. Does it end with the three lines that turn the machine off?`};
   if (crash?.cause === 5) return {line, text: `${here} loads from address ${hex(crash.value)}, where there is no memory and no device. ${no}`};
   if (crash?.cause === 7) return {line, text: `${here} stores to address ${hex(crash.value)}, where there is no memory and no device. ${no}`};
   if (crash?.cause === 11) return {line, text: `${here} is an \`ecall\` here, but there is no Linux to answer it. ${no}`};
+  // Memory starts at 0x80000000 with the program. A stack that grew down to the line that cannot run wrote over it.
+  if (crash?.cause === 2 && sp !== undefined && BigInt(sp) >= 0x80000000n && BigInt(sp) <= BigInt(crash.address)) return {line, text: `${here} is no longer an instruction. The stack grew down into the program, and a store on it wrote over this line. Now \`sp\` holds ${hex(sp)}, below this line. Does each handler and function load back what it saved, and give back its room on the stack? ${no}`};
   if (crash?.cause === 2) return {line, text: `${here} is an instruction that this processor cannot run. ${no}`};
   return {line, text: `${here} caused a fault. ${no}`};
 }

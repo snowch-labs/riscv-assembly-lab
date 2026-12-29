@@ -21,6 +21,7 @@ import {fractionBits} from './fractions.mjs';
 import {follow, jumpsBack} from './loops.mjs';
 import {drawVectors, vectorWords} from './vectors.mjs';
 import {drawTraps} from './traps.mjs';
+import {drawCsrs, trapWords} from './csrs.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
 import {changes, places, rows} from './memory.mjs';
@@ -110,11 +111,11 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, focus, fix, runTo, on = {}} = {}) {
   // The machine that the program runs on: 'bare' without Linux, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
-  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'),
+  const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), step: part('step-button'), restart: part('restart'), stop: part('stop'), round: part('round'), leave: part('leave'), rounds: part('rounds'), memory: part('memory'), list: part('instructions'), model: part('model'), vectors: part('vectors'), csrs: part('csrs'),
     threads: part('threads'), traps: part('traps'), steps: [...root.querySelectorAll('[data-step-button]')], status: part('status'), problem: part('problem'), inspect: part('inspect'), registers: part('registers'), registersBox: part('registers-box'), others: part('others'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, between = false, built = null, builds = 0, code = [], wanted = [], inspected = null;
@@ -138,7 +139,18 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     lastVectors = state?.vregs ? {vregs: state.vregs, vl: state.vl, vtype: state.vtype} : null;
     fitRounds();
   }
-  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads, ui.traps].filter(Boolean);
+  // The registers of machine mode after the last step, for a page without Linux that shows them.
+  let lastCsrs = null;
+  const shownCsrs = () => typeof csrs === 'function' ? csrs() : csrs;
+  // The words for an address in the program: the line of its instruction, if it has one.
+  const lineAt = address => { const found = code.find(item => BigInt(item.address) === address); return found ? lineIn(found.line, found.file) : ''; };
+  function showCsrs(state, before) {
+    if (!ui.csrs) return;
+    drawCsrs(ui.csrs, shownCsrs(), state, before, lineAt);
+    if (state?.csrs) lastCsrs = {csrs: state.csrs};
+    fitRounds();
+  }
+  const kept = new Map(), views = [ui.status, ui.problem, ui.registers, ui.others, ui.output, ui.exit, ui.rounds, ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps].filter(Boolean);
   const say = text => { ui.status.classList.toggle('is-stepping', stepping); rich(ui.status, text); };
   // The files of a program that has several, and the one in the editor. `nextFile` and `errorFile`
   // are the files of `next` and `error`, and `faults` the names of the files that have a fault.
@@ -402,7 +414,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     fitRounds();
   }
   const fitRounds = () => { for (const box of ui.inspect?.querySelectorAll('.rounds-box') ?? []) fitBox(box, box.previousElementSibling.textContent);
-    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors, ui.traps]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
+    for (const part of [ui.rounds, ui.memory, ui.list, ui.model, ui.vectors, ui.csrs, ui.traps]) { const box = part?.querySelector('.rounds-box'); if (box) fitBox(box, part.querySelector('h3').textContent); } };
   // What came of Next round or Leave the loop. `loop` is where it began, and `begins` the loop
   // whose next round begins now. A program with several loops needs to be told which one.
   function loopWords(far, loop, begins) {
@@ -443,9 +455,9 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);
   function clear() {
-    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lanes = null; ran = undefined;
+    next = error = 0; stepping = shown = failed = false; last = rounds = held = lastVectors = lastCsrs = lanes = null; ran = undefined;
     ui.rounds.hidden = true;
-    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.threads, ui.traps]) if (table) table.hidden = true;
+    for (const table of [ui.memory, ui.list, ui.inspect, ui.model, ui.vectors, ui.csrs, ui.threads, ui.traps]) if (table) table.hidden = true;
     if (faults.size) { faults = new Set(); drawTabs(); }
     ui.restart.hidden = ui.problem.hidden = true;
     stale(false); drawRegisters(null); drawOutput(null); drawExit(null); drawEditor(); say('');
@@ -470,12 +482,12 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
   // Another program comes into the editor. This one's results are kept, and come back with it.
   function swap(name, source) {
     kept.set(here, {source: joined(), nextFile, errorFile, faults, nodes: views.map(node => [node, [...node.childNodes], node.hidden]), box: ui.box.hidden, empty: ui.output.dataset.empty,
-      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lanes, ran, failed});
+      stale: root.classList.contains('is-stale'), restart: ui.restart.hidden, builds, rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lanes, ran, failed});
     const back = kept.get(here = name);
     ui.code.value = source;
     clear(); paused = false;
     if (!back || back.source !== source) return;
-    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lanes, ran, failed, nextFile, errorFile, faults} = back);
+    ({rounds, held, stepping, paused, shown, next, error, last, lastVectors, lastCsrs, lanes, ran, failed, nextFile, errorFile, faults} = back);
     drawTabs();
     for (const [node, nodes, hidden] of back.nodes) { node.replaceChildren(...nodes); node.hidden = hidden; }
     ui.box.hidden = back.box; ui.output.dataset.empty = back.empty; ui.restart.hidden = back.restart;
@@ -584,7 +596,7 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     const result = withFloats(await ask('run', {limit: 5000, memory: wanted.map(({label, length}) => ({label, length}))}));
     shown = reported = true; tried.add(joined()); stale(false);
     rounds = null; drawRounds(); drawInstructions(); drawInspect(inspected);
-    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
+    drawRegisters(result.regs, [], null, result.crash?.past); showVectors(result, null); showCsrs(result, null); drawMemory(result.memory?.map(item => item?.bytes), result.regs); drawTraps(ui.traps, null, result); drawOutput(result); finished(result);
     await on.ended?.(result, ask);
     return outcome(result);
   });
@@ -668,7 +680,9 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
     shown = reported = true; tried.add(joined()); stale(false);
     const names = [...changed].filter(number => !far && !whole || !result.regs || result.regs[number] !== (before?.[number] ?? 0n)).map(number => NAME[number]);
     const vectorsBefore = again ? null : lastVectors, moved = vectorWords(shownVectors(), result, vectorsBefore);
+    const csrsBefore = again ? null : lastCsrs;
     if (result.regs) { drawRegisters(result.regs, names, before, result.crash?.past || !result.ran); last = result.regs; showVectors(result, vectorsBefore); }
+    showCsrs(result, csrsBefore);
     const stored = changes(bytes ? drawMemory(bytes, result.regs) : []);
     drawOutput(result);
     if (showTraps) drawTraps(ui.traps, trapped, end);
@@ -692,8 +706,11 @@ export function mountWorkbench(root, {machine, registers = [], hex = false, whol
       const go = part?.next || (next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`), asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
       // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
       const partway = to?.steps && result.line === result.ran && result.file === result.ranFile;
-      const stop = there && `${partway ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
-      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${part?.ran ?? `${Line(result.ran, result.ranFile)} ran.`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      // A step that took a trap ran no line of its own.
+      const stop = there && (result.trap ? `${trapWords(result.trap, lineIn(result.ran, result.ranFile))} The page stopped the program there.` :
+        `${partway ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`);
+      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` :
+        result.trap && !far ? `${trapWords(result.trap, lineIn(result.ran, result.ranFile))} ${go}` : `${part?.ran ?? `${Line(result.ran, result.ranFile)} ran.`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
