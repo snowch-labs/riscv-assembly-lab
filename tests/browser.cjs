@@ -2042,6 +2042,8 @@ const layout = () => {
         assert.equal(await page.locator('[data-fix-feedback]').isVisible(), false);
         await press(page, 'run');
         assert.ok((await hint()).includes(plainText(fix.pass)), await hint());
+        // A step about the model processor shows the Model panel in the open step.
+        assert.equal(await page.locator('.project-steps > .step').nth(i).locator('[data-model]').isVisible(), Boolean(step.model));
         assert.deepEqual(await marks(), upTo(i + 1));
         // The pass is kept, also after a reload and after a change that breaks the program.
         await go(at);

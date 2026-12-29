@@ -9,6 +9,7 @@ import {forget, key, read, write} from './records.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
 import {where} from './files.mjs';
 import {size} from './instructions.mjs';
+import {modelOf, record as recordRun, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
@@ -98,6 +99,15 @@ function goOn() {
   title.focus({preventScroll: true});
   title.scrollIntoView({block: 'start', behavior: 'instant'});
 }
+// A step about the model processor (Part 4) goes through a program that ended as it should once more,
+// one instruction at a time, to record what ran. The model works out the cycles, and the panel shows them.
+async function modelled(result, ask) {
+  const rules = steps[record.stage].model;
+  if (!rules || result.end?.status === undefined || !bench.build) { bench.model(null); return null; }
+  const {ran, cut, ending, next} = await recordRun(ask, bench.build, code.value), found = {model: modelOf(ran, next, rules), cut, ending};
+  bench.model(found);
+  return found;
+}
 function miss(source) { Object.assign(record, missed(record, source, record.base)); save(); draw(); }
 function startAgain() {
   if (bench.busy) { wait.textContent = 'Wait until the program has ended. Then start again.'; return; }
@@ -139,9 +149,10 @@ function mount() {
       return true;
     },
     async ended(result, ask) {
+      const found = await modelled(result, ask);
       if (result.ran !== undefined || result.end.stopped) return;
       // A step with a goal on its size counts the bytes of the program that was built.
-      const outcome = verdict(fix(), code.value, await ask('trials', trials(fix())), undefined, bench.build?.code && size(bench.build.code));
+      const outcome = verdict(fix(), code.value, await ask('trials', trials(fix())), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
       // A program that is changed after its step has passed does not take the pass away.
       const head = !outcome.pass ? record.passed !== null ? `Step ${record.stage + 1} is done, but this program does not pass its check.` : 'Not right yet.' : record.stage === last ? 'Your program is right.' : `Step ${record.stage + 1} done.`;
       feedback(box, outcome.pass, head, advice(told, outcome));
