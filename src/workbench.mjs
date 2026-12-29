@@ -324,8 +324,10 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     const table = element('table'), box = element('div', 'rounds-box'), title = element('h3', '', 'What the processor gets');
     title.id = 'instructions-title';
     table.setAttribute('aria-labelledby', title.id);
-    table.append(line(['Line', 'Address', 'Number', 'Instruction'].map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance').map(({address, line: from, file, number, text}) => {
-      const is = address === pc, first = cell(''), node = line([first, cell(String(address)), cell(number), cell(text)]);
+    // With 'lines' the table has no address and no number, for a lesson that comes before them.
+    const plain = form === 'lines';
+    table.append(line((plain ? ['Line', 'Instruction'] : ['Line', 'Address', 'Number', 'Instruction']).map(text => { const node = cell(text, 'th'); node.scope = 'col'; return node; })), ...instructions(code, form === 'distance', plain).map(({address, line: from, file, number, text}) => {
+      const is = address === pc, first = cell(''), node = line(plain ? [first, cell(text)] : [first, cell(String(address)), cell(number), cell(text)]);
       if (is) { first.append(Object.assign(element('span'), {ariaHidden: 'true', textContent: '\u25B8'}), element('span', 'visually-hidden', 'Next: ')); node.className = 'is-next'; }
       first.append(String(from));
       if (files) first.append(document.createTextNode(` of ${file}`));
@@ -578,6 +580,19 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     }
     return {...state, changed: [...changed]};
   }
+  // One Step ran one instruction of a line that the assembler made into several. The words say which one, and
+  // what comes next, so that a line is never said to have run when only a part of it has.
+  const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+  function partOf(result) {
+    const rows = whole ? [] : instructions(code, false, true).filter(({line, file}) => line === result.ran && file === result.ranFile);
+    if (rows.length < 2) return null;
+    const at = result.live ? rows.findIndex(({address}) => address === Number(result.pc)) : -1, i = at > 0 ? at - 1 : rows.length - 1;
+    const which = n => ORDINAL[n] ?? `number ${n + 1}`, place = lineIn(result.ran, result.ranFile);
+    return {
+      ran: `The ${which(i)} of the ${rows.length} instructions of ${place} ran${at > 0 ? '' : `, so all of ${place} has run`}.`,
+      next: at > 0 ? `Next is the ${which(at)} instruction of ${place}: \`${rows[at].text}\`` : '',
+    };
+  }
   // The last lines that every program has (ENDING in content/system.mjs), when `line` is the first of them.
   const ending = (line, file) => closes && ['li a0, 0', 'li a7, 93', 'ecall'].every((words, i) => row(line + i, file) === words);
   // Whether Run has come to the place where it stops: after `steps` instructions, or when `line` has run.
@@ -637,18 +652,19 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     if (closing && !end.live) {
       const seen = names.filter(name => !row(result.ran, result.ranFile).endsWith('ecall') || watched().includes(name)), these = files ? ` of \`${result.file}\`` : '';
       finished(end);
-      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${Line(result.ran, result.ranFile)} ran.${made} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
+      say(words ? `${words} Then lines ${closing} to ${closing + 2}${these} ended the program.` : `${(!far && partOf(result)?.ran) || `${Line(result.ran, result.ranFile)} ran.${made}`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('')}Then lines ${closing} to ${closing + 2}${these} ended the program.`);
     } else if (result.live) {
       stepping = true; next = result.line; nextFile = result.file; paused = there;
       ui.restart.hidden = there;
       if (next) show(nextFile);
       drawExit(null); drawEditor();
       // What a request gives back is not something that the line itself says.
-      const go = next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`, asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
+      const part = !far && result.ran ? partOf(result) : null;
+      const go = part?.next || (next ? `Next is ${lineIn(next, nextFile)}: \`${row(next, nextFile)}\`` : `There is no line after ${lineIn(result.ran, result.ranFile)}.`), asked = row(result.ran, result.ranFile).endsWith('ecall'), seen = names.filter(name => !asked || watched().includes(name));
       // Where Run stopped. The registers show what the program has done so far, so no line takes the credit for all of it.
-      const part = to?.steps && result.line === result.ran && result.file === result.ranFile;
-      const stop = there && `${part ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
-      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${Line(result.ran, result.ranFile)} ran. ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
+      const partway = to?.steps && result.line === result.ran && result.file === result.ranFile;
+      const stop = there && `${partway ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`;
+      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` : `${part?.ran ?? `${Line(result.ran, result.ranFile)} ran.`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
       if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
