@@ -187,6 +187,17 @@ const BIKE_SHORT = ['# use vectors\n', '# use vectors\n.option rvc\n'];
 const BIKE_FITS = [BIKE_SHORT, ['    la t0, days\n    ld a0, 0(t0)\n    la t1, morning', '    la a1, days\n    ld a0, 0(a1)\n    la t1, morning'],
   ['    la t0, days\n    ld a0, 0(t0)\n    la t1, turns', '    la a1, days\n    ld a0, 0(a1)\n    la t1, turns'], ['    fcvt.l.d t4, ft3\n    la t0, week\n    sd t4, 0(t0)', '    fcvt.l.d a4, ft3\n    la a1, week\n    sd a4, 0(a1)'],
   ['vsetvli t0, a0', 'vsetvli a5, a0'], ['slli t4, t0, 2', 'slli t4, a5, 2'], ['sub a0, a0, t0', 'sub a0, a0, a5']];
+// The project of Part 4: parts of its program that an attempt changes.
+const HOT_LOOP = '    ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2\n';
+const HOT_ROUND = 'loop:\n' + HOT_LOOP + '    addi t1, t1, -1\n    bne t1, x0, loop';
+const HOT_WARM = [['    li s1, 0\nloop:', '    li s1, 0\n    li t5, 24\n    li s2, 0\nloop:']];
+const HOT_ADD = '    add s1, s1, t2\n', HOT_COUNT = '    add s2, s2, t3\n';
+const HOT_SLT = [[HOT_ADD, HOT_ADD + '    slt t3, t5, t2\n' + HOT_COUNT]];
+const HOT_ZERO = [['    li s2, 0\nloop:', '    li s2, 0\n    li s3, 0\nloop:']];
+const HOT_OUT = far => [...HOT_ZERO, ['    ld t2, 0(t0)\n', `    ld t2, 0(t0)\n    ld t4, ${far}(t0)\n`], [HOT_COUNT, HOT_COUNT + '    slt t3, t4, t2\n    add s3, s3, t3\n']];
+const HOT_THEN = (more = '') => [...HOT_ZERO, [HOT_COUNT, HOT_COUNT + more + '    add s3, s3, t3\n']];
+const HOT_NEAR = ['    .dword 28, 26, 23, 20\n.balign 128\noutside:', '    .dword 28, 26, 23, 20\noutside:'];
+
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -2346,6 +2357,96 @@ export const ATTEMPTS = {
       [[BIKE_SHORT, BIKE_FITS[1], BIKE_FITS[2], BIKE_FITS[3]], 'it takes more than 164 bytes', 'A load or a store of a fraction can be short too'],
       [[...BIKE_FITS, ['    fsd ft0, 0(t2)\n', '']], 'The program should store the same numbers as before'],
       [[...BIKE_FITS, ['vsetvli a5, a0', 'vsetvli a5, t0']], 'watch the register that each loop counts down'],
+    ],
+  },
+  // The project of Part 4. Each step begins with the answer of the step before.
+  'projects/fast-greenhouse/sum-inside': {
+    fault: {regs: {s1: 0}, status: 0, hint: 'At the end `s1` holds 0'},
+    right: [
+      [[YOURS, HOT_ROUND.trim()]],
+      [[YOURS, HOT_ROUND.replace('bne t1, x0, loop', 'bnez t1, loop').trim()]],
+      [[YOURS, 'loop:\n    ld t2, 0(t0)\n    addi t1, t1, -1\n    add s1, s1, t2\n    addi t0, t0, 8\n    bne t1, x0, loop']],
+      [[YOURS, 'addi t6, t0, 64\nloop:\n    ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2\n    bne t0, t6, loop']],
+      [[YOURS, 'loop:\n    beq t1, x0, done\n    ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2\n    addi t1, t1, -1\n    j loop\ndone:']],
+    ],
+    wrong: [
+      [[[YOURS, 'loop:\n    ld t2, 0(t0)\n    add s1, s1, t2\n    addi t0, t0, 8\n    addi t1, t1, -1\n    bne t1, x0, loop']], 'the model waits', 'Move a line that does not need'],
+      [[[YOURS, 'loop:\n    ld t2, 0(t0)\n    addi t1, t1, -1\n    add s1, s1, t2\n    bne t1, x0, loop']], 'the first reading 8 times'],
+      [[[YOURS, 'ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2']], 'the first reading only'],
+      [[['li t1, 8', 'li t1, 7'], [YOURS, HOT_ROUND.trim()]], 'one reading is missing'],
+      [[[YOURS, HOT_ROUND.replace('    addi t1, t1, -1\n', '').trim()]], 'broke off at a load'],
+      [[[YOURS, HOT_ROUND.replace('    addi t1, t1, -1\n', '').replace('    addi t0, t0, 8\n', '').trim()]], 'The loop never ends'],
+      [[[YOURS, HOT_ROUND.replace('addi t0, t0, 8', 'addi t0, t0, 4').trim()]], 'should hold 188'],
+      [[[YOURS, HOT_ROUND.replace('addi t0, t0, 8', 'li t0, 8').trim()]], 'broke off at a load'],
+      [[[YOURS, 'li s1, 188']], 'right for this log'],
+      [[['li t1, 8', 'li t1, 16'], [YOURS, HOT_ROUND.trim()]], 'Does the loop run 8 rounds'],
+      [[[YOURS, HOT_ROUND.replace('bne t1, x0, loop', 'bge t1, x0, loop').trim()]], 'each of the 8 readings once'],
+      [[[YOURS, '    ld t2, 0(t0)\nloop:\n    addi t0, t0, 8\n    add s1, s1, t2\n    addi t1, t1, -1\n    bne t1, x0, loop']], 'load from an address 8 bytes further on'],
+      [[['    .dword 28, 26, 23, 20\n.balign 128\n', '    .dword 28, 26, 23, 20\n'], [YOURS, HOT_ROUND.trim()]], 'The data is no longer as given'],
+      [[['    li s1, 0\n', ''], [YOURS, HOT_ROUND.trim()]], 'Put 0 in `s1` yourself'],
+    ],
+  },
+  'projects/fast-greenhouse/warm-hours': {
+    fault: {regs: {s1: 188, s2: 0}, status: 0, hint: 'but `s2` holds 0'},
+    right: [
+      [...HOT_WARM, ...HOT_SLT],
+      [...HOT_WARM, ['    ld t2, 0(t0)\n', '    ld t2, 0(t0)\n    slt t3, t5, t2\n    add s2, s2, t3\n']],
+      [['    li s1, 0\nloop:', '    li s2, 0\n    li s1, 0\n    li t5, 24\nloop:'], [HOT_ADD, HOT_ADD + '    slt t6, t5, t2\n    add s2, s2, t6\n']],
+    ],
+    wrong: [
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    bge t5, t2, cool\n    addi s2, s2, 1\ncool:\n']], 'guessed wrong too often', 'An `slt` puts 1'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    slt t3, t2, t5\n' + HOT_COUNT]], 'the hours below 24'],
+      [[['    li s1, 0\nloop:', '    li s1, 0\n    li t5, 23\n    li s2, 0\nloop:'], ...HOT_SLT], 'Only the readings above 24 count'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    slti t3, t2, 25\n' + HOT_COUNT]], 'the hours of 24 and below'],
+      [[['    li s1, 0\nloop:', '    li s1, 0\n    li s2, 0\nloop:'], ...HOT_SLT], 'every hour was counted'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    slt t3, t5, t2\n']], 'but `s2` holds 0'],
+      [[...HOT_WARM, ['    ld t2, 0(t0)\n', '    ld t2, 0(t0)\n    slt t2, t5, t2\n    add s2, s2, t2\n']], 'is no longer 188'],
+      [[['    li s1, 0\nloop:', '    li s1, 0\n    li t5, 24\nloop:'], ...HOT_SLT], 'Put 0 in `s2` yourself'],
+      [[['    li s1, 0\nloop:', '    li s1, 0\n    li t6, 24\n    li s2, 0\nloop:'], [HOT_ADD, HOT_ADD + '    slt t3, t6, t2\n' + HOT_COUNT]], 'not with a typed 24'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    li s2, 3\n']], 'right for this log'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    slti t3, t2, 24\n' + HOT_COUNT]], 'Only the readings above 24 count'],
+      [[...HOT_WARM, [HOT_ADD, HOT_ADD + '    blt t5, t2, warm\n    j on\nwarm:\n    addi s2, s2, 1\non:\n']], 'guessed wrong too often', 'An `slt` puts 1'],
+      [[['    li s1, 0\nloop:', '    li s1, 0\n    li t5, 25\n    li s2, 0\nloop:'], ...HOT_SLT], 'Is the limit in `t5` still 24'],
+    ],
+  },
+  'projects/fast-greenhouse/outside': {
+    fault: {regs: {s1: 188, s2: 3, s3: 0}, status: 0, hint: 'At the end `s3` holds 0'},
+    right: [
+      HOT_OUT(128),
+      HOT_THEN('    ld t4, 120(t0)\n    slt t3, t4, t2\n'),
+      [...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    slt t2, t4, t2\n    add s3, s3, t2\n']],
+      [...HOT_ZERO, ['loop:\n', '    la t6, outside\nloop:\n    ld t4, 0(t6)\n    addi t6, t6, 8\n'], [HOT_COUNT, HOT_COUNT + '    slt t3, t4, t2\n    add s3, s3, t3\n']],
+    ],
+    wrong: [
+      [HOT_THEN('    slt t3, t4, t2\n'), 'every hour counted'],
+      [HOT_THEN('    ld t4, 120(t0)\n    slt t3, t2, t4\n'), 'the hours warmer outside'],
+      [HOT_THEN('    ld t4, 120(t0)\n    addi t4, t4, -1\n    slt t3, t4, t2\n'), 'should hold 5'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    slt t3, t2, t4\n    add s3, s3, t3\n']], 'the hours warmer outside'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    addi t4, t4, -1\n    slt t3, t4, t2\n    add s3, s3, t3\n']], 'In the third hour'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    slt t3, t4, t2\n    xori t3, t3, 1\n    add s3, s3, t3\n']], 'compare the two readings'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    bge t4, t2, colder\n    addi s3, s3, 1\ncolder:\n']], 'guessed wrong too often', 'An `slt` puts 1'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    slt t3, t4, t2\n']], 'At the end `s3` holds 0'],
+      [[HOT_OUT(128)[1], [HOT_COUNT, HOT_COUNT + '    slt t3, t4, t2\n    add s3, s3, t3\n']], 'Put 0 in `s3` yourself'],
+      [[...HOT_ZERO, [HOT_COUNT, HOT_COUNT + '    li s3, 5\n']], 'right for this log'],
+      [[...HOT_OUT(128).slice(0, 2), [HOT_COUNT, '    slt t3, t4, t2\n    add s3, s3, t3\n' + HOT_COUNT]], 'put the new lines after the addition'],
+      [[['.dword 14, 18, 24, 30', '.dword 14, 18, 25, 30'], ...HOT_OUT(128).slice(0, 2), [HOT_COUNT, HOT_COUNT + '    slt t3, t2, t4\n    add s3, s3, t3\n']], 'The data is no longer as given'],
+    ],
+  },
+  'projects/fast-greenhouse/share-cache': {
+    fault: {regs: {s1: 188, s2: 3, s3: 5}, status: 0, hint: 'all 16 loads still miss'},
+    right: [
+      [HOT_NEAR, ['ld t4, 128(t0)', 'ld t4, 64(t0)']],
+      [['.balign 128\noutside:', '.balign 64\noutside:'], ['ld t4, 128(t0)', 'ld t4, 64(t0)']],
+      [['.balign 128\noutside:', '.balign 128\n.zero 32\noutside:'], ['ld t4, 128(t0)', 'ld t4, 160(t0)']],
+      [HOT_NEAR, ['    la t0, inside\n', '    la t0, inside\n    la t6, outside\n'], ['ld t4, 128(t0)', 'ld t4, 0(t6)'], ['    addi t0, t0, 8\n', '    addi t0, t0, 8\n    addi t6, t6, 8\n']],
+    ],
+    wrong: [
+      [[HOT_NEAR], 'still reaches 128 bytes on'],
+      [[['.data\n.balign 128\n', '.data\n'], HOT_NEAR, ['ld t4, 128(t0)', 'ld t4, 64(t0)']], 'no longer stands straight above'],
+      [[HOT_NEAR, ['ld t4, 128(t0)', 'ld t4, 64(t0)'], ['    ld t4, 64(t0)\n', ''], [HOT_COUNT, HOT_COUNT + '    ld t4, 56(t0)\n']], 'the model waits', 'Move a line that does not need'],
+      [[HOT_NEAR, ['ld t4, 128(t0)', 'ld t4, 64(t0)'], ['    slt t3, t4, t2\n    add s3, s3, t3\n', '    bge t4, t2, colder\n    addi s3, s3, 1\ncolder:\n']], 'guessed wrong too often', 'An `slt` puts 1'],
+      [[HOT_NEAR, ['ld t4, 128(t0)', 'ld t4, 72(t0)']], 'still reach the reading of the same hour'],
+      [[['.balign 128\noutside:', '.zero 32\n.balign 128\noutside:']], 'all 16 loads still miss', 'Let the 64 bytes'],
     ],
   },
   'fractions/fraction-register': {

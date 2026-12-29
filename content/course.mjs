@@ -112,6 +112,7 @@ import linkerScript from './whole-programs/linker-script.mjs';
 import joinFiles from './whole-programs/task.mjs';
 import twoNames from './whole-programs/practice.mjs';
 import statisticsProject from './projects/statistics.mjs';
+import greenhouseProject from './projects/greenhouse.mjs';
 import bikeProject from './projects/bike.mjs';
 import fiveStages from './pipelines/five-stages.mjs';
 import passOn from './pipelines/pass-on.mjs';
@@ -148,7 +149,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [multiplyProject, processorProject, statisticsProject, bikeProject],
+  projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
@@ -312,8 +313,8 @@ const course = {
 // kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 // A project is one program in steps. Each step is a program to write, as a chapter task is: it has a `fix`.
-const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, ...fix}) =>
-  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
+const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, model, ...fix}) =>
+  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, model, fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
 export function numbered({chapters, projects = [], playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
