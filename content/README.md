@@ -247,7 +247,7 @@ a mark in the editor and a box of registers for each thread, and the Memory tabl
 | Field | What it holds |
 | --- | --- |
 | `threads.start` | One `{entry, regs}` for each thread, at most four: the label where it starts (`_start` if not given), and numbers in registers, such as `{a0: 3}` |
-| `threads.turns` | Run's order: a letter for each line that a thread runs, such as `'AABB'`, or `{drain: 'A', label: 'flag'}` to send a waiting store to memory. After it the threads take turns, a line each. With `runTo`, Run stops after the order |
+| `threads.turns` | Run's order: a letter for each line that a thread runs, such as `'AABB'`, or `{drain: 'A', label: 'flag'}` to send a waiting store to memory (`{drain: 'A', index: 1}` names it by its place among the stores that wait, oldest first). After it the threads take turns, a line each. With `runTo`, Run stops after the order |
 | `threads.stores` | `'wait'` gives each thread a store buffer, and its box lists the stores that wait, each with Send to memory (Chapter 18) |
 | `fix.orders` | More orders for the check, beside those of `ORDERS`, as the runtime's trials take them: `{name, order, turn}`. `sendEarly()` in `src/threads.mjs` makes orders where a newer store reaches memory first |
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
+import {sendEarly} from '../../src/threads.mjs';
 
 export default {
   id: 'one-place',
@@ -89,6 +90,7 @@ done:
 ${ENDING}`,
     memory: true,
     threads: {start: [{}, {entry: 'reader'}], stores: 'wait'},
+    orders: sendEarly({index: 0, from: 3, to: 8}),
     registers: ['t3', 't5'],
     expect: {memory: {seen: [2]}},
     again: [{name: 'numbers', set: {last: [7]}, expect: {memory: {seen: [7]}}}],

@@ -859,7 +859,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
   // After Send to memory the focus goes to the first Send to memory left in that thread's box, or to the box.
   const refocus = k => requestAnimationFrame(() => { const box = ui.threads?.children[k]; (box?.querySelector('button') ?? box)?.focus?.({preventScroll: true}); });
   const drain = (k, i) => work(async ask => {
-    if (!stepping || built !== joined()) return;
+    if (!stepping || paused || built !== joined()) return;
     const before = lanes, waiting = lanes[k].waiting[i], state = withFloats(await ask('step', {thread: k, drain: i}));
     const done = await showLanes(ask, state, {ranBy: k, before, words: `A store of thread ${letter(k)} to ${placeName(inspected?.labels ?? [], waiting.address)} reached memory.`});
     refocus(k);
