@@ -441,7 +441,7 @@ const layout = () => {
           await is(page, 'why', unit.threads ? unit.threads.start.map((_, k) => `Step ${'ABCD'[k]}`).join(' + ') : 'Step');
           assert.equal(await page.locator('[data-run]').isVisible(), false);
           // A program that runs past its end, or that Linux stops, ends with what the page says about that.
-          const crash = unit.question.until === 'crash', over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program/.test(await text(page, 'status'));
+          const crash = unit.question.until === 'crash', over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program|A board would stay in that loop/.test(await text(page, 'status'));
           // Threads take turns, a line each, while they run.
           const threads = unit.threads?.start.length ?? 0;
           let i = 0;
@@ -453,7 +453,7 @@ const layout = () => {
             assert.match(await text(page, 'status'), /\S/);
           } else {
             do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : threads ? `step-button="${i % threads}"` : 'step-button'); while (++i < 200 && !await over());
-            if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$/);
+            if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$|A board would stay in that loop\.$/);
           }
         }
         await is(page, 'why', 'Next: fix a program');
@@ -1355,6 +1355,55 @@ const layout = () => {
       await press(page, 'leave');
       assert.match(await text(page, 'status'), /^The loop has ended\. Next is line 18 of main\.s: li t6, 0x100000$/);
       assert.match(await page.locator('[data-registers]').innerText(), /0x2004000/);
+      await context.close();
+    });
+    await check('Chapter 23: the panel The board shows the LED, the button and the stores, makes the file for a board, and fits at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('pico/light-on/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          // Run to line 7: the output bit is set, but pin 25 is no output yet.
+          assert.match(await page.locator('[data-board-led-words]').innerText(), /^The LED on pin 25 is off: pin 25 is not an output\.$/, `at ${width}`);
+          assert.deepEqual(await page.locator('[data-board-writes] tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / ')))),
+            [['Instruction', 'Register', 'Value'], ['5', 'RESET / RESETS, clears bits', '0x240'], ['12', 'GPIO25_CTRL / IO_BANK0', '0x5'], ['15', 'GPIO25 / PADS_BANK0, clears bits', '0x100'], ['19', 'GPIO_OUT_SET / SIO', '0x2000000']], `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      const {page, context, go} = await open(live);
+      // Step in step 3: the store at OE_SET turns the LED on, and the words say so.
+      await go('pico/light-on/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      for (let i = 0; i < 20; i++) await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /^Line 8 of main\.s ran\. It stored 0x2000000 in SIO GPIO_OE_SET\. The LED is on now\. Next is line 10 of main\.s: j stop$/);
+      assert.ok(await page.locator('[data-board-led]').evaluate(node => node.classList.contains('is-on')));
+      // The file for a board: UF2 blocks of 512 bytes, the first one ignored, then the program for the RISC-V cores of an RP2350.
+      const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
+      assert.equal(download.suggestedFilename(), 'light-on.uf2');
+      const bytes = require('node:fs').readFileSync(await download.path()), word = (block, at) => bytes.readUInt32LE(block * 512 + at);
+      assert.equal(bytes.length % 512, 0);
+      assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
+      assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
+      assert.match(await page.locator('[data-board-file-words]').innerText(), /^The file light-on\.uf2 is in your downloads\./);
+      // After a change, the file waits for a run of the new program.
+      await write(page, (await code(page)).replace('li t1, 1 << 25', 'li t1, 1 << 24'));
+      await page.click('[data-board-file]');
+      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run first\./);
+      // The button: free, pin 15 reads 1. Held, it reads 0.
+      await go('pico/button/');
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await page.locator('[data-registers]').innerText(), /t1\s+1\b/);
+      await page.click('[data-board-button]');
+      assert.equal(await page.locator('[data-board-button]').getAttribute('aria-pressed'), 'true');
+      await press(page, 'run');
+      assert.match(await page.locator('[data-registers]').innerText(), /t1\s+0\b/);
+      assert.match(await page.locator('[data-board-reads]').innerText(), /^Pin 15 read 0 at the end\.$/);
       await context.close();
     });
     await check('on paper every step is open', async () => {

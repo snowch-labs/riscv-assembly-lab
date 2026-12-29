@@ -230,11 +230,21 @@ ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden><
 ${extra}${unit.threads || unit.fix?.threads ? '<div class="threads" data-threads hidden></div>\n' : ''}${!(unit.threads || unit.fix?.threads) && (unit.registers.length || unit.fix?.registers) ? `<div data-registers-box${unit.registers.length ? '' : ' hidden'}><h3 id="registers-title">Registers</h3>
 <dl class="registers${unit.hex ? ' has-hex' : ''}${unit.memory ? ' has-addresses' : ''}${[...unit.registers, ...unit.fix?.registers ?? []].some(name => /^f(?:[ast]\d+|\d+)$/.test(name)) ? ' has-floats' : ''}" data-registers aria-labelledby="registers-title"></dl>
 <p class="small" data-others hidden></p></div>
-` : ''}${unit.vectors || unit.fix?.vectors ? '<div class="rounds vectors" data-vectors hidden></div>\n' : ''}${unit.traps || unit.fix?.traps ? '<div class="rounds traps" data-traps hidden></div>\n' : ''}${unit.csrs || unit.fix?.csrs ? '<div class="rounds csrs" data-csrs hidden></div>\n' : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.model ? '<div class="rounds model" data-model hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
+` : ''}${unit.board ? boardPanel(unit.board) : ''}${unit.vectors || unit.fix?.vectors ? '<div class="rounds vectors" data-vectors hidden></div>\n' : ''}${unit.traps || unit.fix?.traps ? '<div class="rounds traps" data-traps hidden></div>\n' : ''}${unit.csrs || unit.fix?.csrs ? '<div class="rounds csrs" data-csrs hidden></div>\n' : ''}${unit.memory ? '<div class="rounds memory" data-memory hidden></div>\n' : ''}${unit.instructions ? '<div class="rounds instructions" data-instructions hidden></div>\n' : ''}${unit.model ? '<div class="rounds model" data-model hidden></div>\n' : ''}${unit.inspect ? '<div class="rounds" data-inspect hidden></div>\n' : ''}<div class="rounds each-round" data-rounds hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
 </section>`;
+
+// The panel "The board", for a page whose programs run on the model of the Pico 2 (src/board.mjs fills it in).
+// With `button` the learner can hold the button on pin 15.
+const boardPanel = board => `<div class="board" data-board><h3 id="board-title">The board</h3>
+<p class="board-led"><span class="led" data-board-led aria-hidden="true"></span><span data-board-led-words></span></p>
+${board.button ? '<p class="board-button"><button type="button" class="hold-button" data-board-button aria-pressed="false">Hold the button</button> <span data-board-reads></span></p>\n' : ''}<p class="small" data-board-count hidden></p>
+<div class="rounds board-writes" data-board-writes hidden></div>
+<p class="board-file"><button type="button" data-board-file>Make the file for your board</button></p>
+<p class="small" data-board-file-words role="status">A Raspberry Pi Pico 2 takes a program as a file in the UF2 format, copied to it over USB. The page makes the file from the program that ran last. The file follows the format of the Pico SDK, Raspberry Pi’s own kit for programs on the board. The course has not tried it on a board yet.</p></div>
+`;
 
 export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];

@@ -57,17 +57,19 @@ const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(wha
 // A program of threads (threads.mjs) runs each time with its threads, and then again in other orders.
 export function trials(fix) {
   const base = fix.threads ? {threads: setUp(fix.threads), stores: fix.threads.stores ?? 'memory'} : {};
-  const list = [{...base}, {...base, start: 1000}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
+  // On the model of the Pico 2 a trial can hold the button down at some instructions and let it go at others.
+  const button = (fix.button || fix.buttonPin) && {...(fix.button && {button: fix.button}), ...(fix.buttonPin && {buttonPin: fix.buttonPin})};
+  const list = [{...base, ...button}, {...base, start: 1000, ...button}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;
-    if (!register) { list.push({...base, ...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
+    if (!register) { list.push({...base, ...button, ...(again.button && {button: again.button}), ...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
     const change = {register, from, to};
-    // Twice, for a program that puts the number there twice. Each change is made once.
-    list.push({changes: [change, change]});
-    if (copies(again)) list.push({changes: [{from, to}]});
+    // Twice, for a program that puts the number there twice. Each change is made once. The button stays as the page has it.
+    list.push({changes: [change, change], ...button});
+    if (copies(again)) list.push({changes: [{from, to}], ...button});
   }
   if (fix.threads) for (const {order, turn} of [...ORDERS, ...fix.orders ?? []]) list.push({...base, ...(order && {order}), turn});
-  return {trials: list, maxSteps: 20000, ...(memory.length && {memory})};
+  return {trials: list, maxSteps: fix.maxSteps ?? 20000, ...(memory.length && {memory})};
 }
 
 const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in REGISTER)
@@ -81,8 +83,14 @@ const near = (item, what) => {
 };
 const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && (what.within !== undefined ? near(item, what) : should.every((byte, i) => byte === item.bytes[i])); };
 const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
-const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
-  && (expect.out === undefined || shown(result.out) === expect.out);
+// What the model of the Pico 2 says of the board, against `expect.board`: {led: true}, {changes: {atLeast: 4}} and the like.
+// The names that are not as they should be.
+const fits = (value, should) => typeof should === 'object' && should !== null ? !(should.atLeast > value) && !(should.atMost < value) && value !== null : value === should;
+export const boardWrong = (result, expect) => Object.entries(expect.board ?? {}).filter(([name, should]) => !fits(result.board?.[name] ?? null, should)).map(([name]) => name);
+// A program for a board may run for ever, as a blinking light does: `expect.forever`. It then counts as right while it runs.
+const ended = (result, all) => all.forever ? Boolean(result.end.steps) : result.end.status === 0;
+const good = (result, expect, all) => Boolean(result.regs) && ended(result, all) && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
+  && !boardWrong(result, {board: {...all.board, ...expect.board}}).length && (expect.out === undefined || shown(result.out) === expect.out);
 
 const USUAL = {
   endless: 'The program did not end. Its last three lines should end the program. Put those three lines back as they were, and look for a line that sends the program round for ever.',
@@ -91,6 +99,7 @@ const USUAL = {
   size: 'The program is right, but its instructions take more bytes than the goal allows. The table of instructions shows how many bytes each line takes.',
   steps: 'The program is right, but it runs more instructions than the goal allows. Let one instruction do the work of several.',
   turns: 'Your program is right when the threads take turns in one order, but not in another. Look for a place where the other thread can come between two of your lines.',
+  ended: 'The program should go on for ever, as a board does, but it came to a loop that does nothing. Which jump goes back to the start of the work?',
   start: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On another computer that register may hold another number.',
 };
 
@@ -105,6 +114,7 @@ function hint(fix, phase, facts) {
     && (!item.wrong || item.wrong.some(name => wrong.includes(name)))
     && (!item.fails || [...item.fails].sort().join() === [...fails].sort().join())
     && Object.entries(item.model ?? {}).every(([name, value]) => model?.[name] === value)
+    && Object.entries(item.board ?? {}).every(([name, value]) => fits(result?.board?.[name] ?? null, value))
     && (item.size === undefined || item.size === size));
   return found;
 }
@@ -145,14 +155,16 @@ export function verdict(fix, source, results, model, size) {
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
   // What a project does not allow: the instruction that the learner builds there.
   for (const rule of [fix.without ?? []].flat()) if (new RegExp(rule.source, 'm').test(code(source))) return {pass: false, phase: 'without', text: rule.text};
-  if (first.end.steps || first.end.timeout) return fail('endless');
+  if ((first.end.steps || first.end.timeout) && !fix.expect.forever) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
-  if (first.end.status !== 0) return fail('status');
+  if (!ended(first, fix.expect)) return fail(fix.expect.forever ? 'ended' : 'status');
   if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out) return fail('output', {out: shown(first.out)});
   const wrong = wrongIn(first, fix.expect);
   if (wrong.length) return fail('registers', {wrong});
   const places = misplaced(first, fix.expect, fix.expect);
   if (places.length) return fail('memory', {wrong: places});
+  const off = boardWrong(first, fix.expect);
+  if (off.length) return fail('board', {wrong: off});
   if (!good(start, fix.expect, fix.expect)) return fail('start');
   const fails = [];
   for (const again of fix.again ?? []) {

@@ -40,7 +40,7 @@ export const PLAN = [
   {title: 'Without an operating system', summary: 'Start a machine from nothing, and control lights and buttons.', optional: true, chapters: [
     {folder: 'bare-metal', title: 'Starting from nothing', summary: 'Write a program that starts without Linux, and send text from the machine to your screen.'},
     {folder: 'interrupts', title: 'Timers and interrupts', summary: 'Let a timer interrupt your program, and continue where the program stopped.'},
-    {folder: 'pico', title: 'A real board', summary: 'Blink a light and read a button on a Raspberry Pi Pico 2. You need this board.'},
-    {folder: 'pico-interrupts', title: 'Reacting on a real board', summary: 'React to a button at once, and use both processors of the board. You need the same board.'},
+    {folder: 'pico', title: 'A real board', summary: 'Blink a light and read a button on a Raspberry Pi Pico 2.'},
+    {folder: 'pico-interrupts', title: 'Reacting on a real board', summary: 'React to a button at once, and use both processors of the board.'},
   ]},
 ];

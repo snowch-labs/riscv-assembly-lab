@@ -18,6 +18,7 @@ import {open} from './runtime.mjs';
 import {modelOf, record, summary as counted} from '../src/model.mjs';
 import {size} from '../src/instructions.mjs';
 import {runTurns, withStores} from '../src/threads.mjs';
+import {pico} from '../src/pico.mjs';
 
 const folder = process.env.RISCV_RELEASE;
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
@@ -42,7 +43,10 @@ function matches(result, expected) {
   // A crash: Linux ended the program with a signal, or the machine without Linux stopped at a fault.
   assert.equal(Boolean(result.end.signal) || result.end.fault !== undefined, Boolean(expected.crash), JSON.stringify(result.end));
   if (expected.out !== undefined) assert.equal(result.out, expected.out);
-  if (expected.status !== undefined) assert.deepEqual(result.end, {status: expected.status});
+  // On the model of the Pico 2 a program ends at a loop that does nothing, and `end` says so with `idle`.
+  if (expected.status !== undefined) { const {idle, ...end} = result.end; assert.deepEqual(end, {status: expected.status}); }
+  // What the model of the Pico 2 shows of the board: {led: true, changes: 3}.
+  for (const [name, value] of Object.entries(expected.board ?? {})) assert.equal(result.board?.[name], value, name);
 }
 
 async function stepped(engine, most = Infinity) {
@@ -70,9 +74,12 @@ async function check(engine, fix, source, rules, machine) {
 }
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
-  const engine = await open(folder);
+  const real = await open(folder), board = pico().over((name, data) => real[name](data));
+  // A program for the Pico 2 is built by the runtime and runs on the page's model of the board, as on the page.
+  const onBoard = Object.fromEntries(['build', 'run', 'step', 'trials', 'read'].map(name => [name, data => board(name, data)]));
   // RISCV_ONLY=word runs only the pages whose key holds that word, to check a chapter quickly.
   for (const unit of units.filter(({key}) => !process.env.RISCV_ONLY || key.includes(process.env.RISCV_ONLY))) {
+    const engine = unit.machine === 'pico2' ? onBoard : real;
     const known = ATTEMPTS[unit.key];
     assert.ok(known, `${unit.key} has no attempts`);
     if (unit.program) {
@@ -102,7 +109,8 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         // The page knows which examples never end, so that going through one can be done.
         if (item.name === 'as given') assert.equal(Boolean(item.endless), Boolean(unit.endless), 'endless as the lesson says');
         if (item.endless) {
-          assert.ok((await engine.run({limit: 500})).end.timeout);
+          const {end} = await engine.run({limit: 500});
+          assert.ok(end.timeout || end.running, JSON.stringify(end));
           const {lines} = await stepped(engine, 200);
           assert.equal(lines.length, 200);
           note(unit.key, 'example', item.name, `never ends | lines stepped ${lines.slice(0, 40).join(' ')}`);
@@ -181,6 +189,7 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
       note(unit.key, 'wrong', label(change), `${result.first ? summary(result.first) : result.words} | ${result.phase}: ${result.text}`);
     });
   }
+  const engine = real;
   for (const call of CALLS) await t.test(`Manuals: ${call.id} does what its entry says`, async () => {
     const build = await engine.build({source: trial(call), ...(call.machine && {machine: call.machine})});
     assert.ok(build.ok, build.out);

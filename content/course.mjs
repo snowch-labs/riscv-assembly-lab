@@ -60,6 +60,13 @@ import nextTick from './interrupts/next-tick.mjs';
 import saveRegisters from './interrupts/save-registers.mjs';
 import tickCounter from './interrupts/task.mjs';
 import resultsOnABeat from './interrupts/practice.mjs';
+import thirtyTwoBits from './pico/thirty-two-bits.mjs';
+import lightOn from './pico/light-on.mjs';
+import pinSetup from './pico/pin-setup.mjs';
+import blink from './pico/blink.mjs';
+import readButton from './pico/button.mjs';
+import lightWhileHeld from './pico/task.mjs';
+import anyPin from './pico/practice.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -388,6 +395,17 @@ const course = {
     lessons: [readClock, trapHandler, timerInterrupt, nextTick, saveRegisters],
     task: tickCounter,
     practice: resultsOnABeat,
+  }, {
+    number: 23,
+    folder: 'pico',
+    title: 'A real board',
+    summary: 'Blink a light and read a button on a Raspberry Pi Pico 2.',
+    lead: 'Here your programs are for a Raspberry Pi Pico 2, a small board with RISC-V cores of 32 bits. The page runs each program on a model of the board, and makes the file for a real one.',
+    // Its programs are built for the Pico 2 by runtime-riscv (machine: 'pico2'), and run on the page's model (src/pico.mjs).
+    machine: 'pico2',
+    lessons: [thirtyTwoBits, lightOn, pinSetup, blink, readButton],
+    task: lightWhileHeld,
+    practice: anyPin,
   }],
 };
 
