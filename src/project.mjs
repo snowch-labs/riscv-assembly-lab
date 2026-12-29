@@ -135,7 +135,7 @@ const quiet = (words, act) => {
 
 function mount() {
   const box = $('fix-feedback');
-  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, closes: true, on: {
+  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, threads: () => fix().threads ?? null, closes: true, on: {
     busy() { if (!bench || bench.busy) return; wait.textContent = ''; if (news()) enter(); },
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },

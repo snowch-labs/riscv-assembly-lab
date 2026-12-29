@@ -347,7 +347,9 @@ ${more('Show an outline', `<p>Each line is one thing to do. Write your own instr
 </div>
 </li>`;
   // The names in the registers' box change with the step, so the page gives it those of the first one.
-  const run = runCard({registers: first.registers, memory: project.memory, vectors: steps.some(({fix}) => fix.vectors), instructions: steps.some(({fix}) => fix.instructions), model: steps.some(({model}) => model)}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button><button type="button" class="step-button" data-step-button>Step</button>`, sentence: ' You can still read the steps.'});
+  // A project of threads has a Step button for each thread, and a box of registers for each in place of one box.
+  const threads = steps.find(({fix}) => fix.threads)?.fix.threads, stepButtons = threads ? threads.start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('') : '<button type="button" class="step-button" data-step-button>Step</button>';
+  const run = runCard({registers: first.registers, memory: project.memory, threads, vectors: steps.some(({fix}) => fix.vectors), instructions: steps.some(({fix}) => fix.instructions), model: steps.some(({model}) => model)}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button>${stepButtons}`, sentence: ' You can still read the steps.'});
   return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
 <article data-lesson="${key}">
 <h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
