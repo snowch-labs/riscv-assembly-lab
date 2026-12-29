@@ -2470,6 +2470,8 @@ export const ATTEMPTS = {
     wrong: [
       [VOTE_WITH(VOTE_ADDS, '    la t4, yes\n    ld t3, 0(t4)\n    add t3, t3, t1\n    sd t3, 0(t4)\n    la t4, no\n    ld t3, 0(t4)\n    add t3, t3, t2\n    sd t3, 0(t4)\n'), 'Some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH(VOTE_ADDS, ''), 'Nothing is in `yes` or `no` at the end'],
+      // Chapter 17's mistake: a plain load, add and store for each ballot.
+      [[[YOURS, VOTE_COUNT.replace(VOTE_ADDS, '').replace('    addi t1, t1, 1\n', '    la t4, yes\n    ld t1, 0(t4)\n    addi t1, t1, 1\n    sd t1, 0(t4)\n').replace('    addi t2, t2, 1\n', '    la t4, no\n    ld t2, 0(t4)\n    addi t2, t2, 1\n    sd t2, 0(t4)\n')]], 'some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH('    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\n', '    bne t3, t6, not_no\n    addi t2, t2, 1\n    j next\nnot_no:\n    addi t1, t1, 1\n'), 'but only 8 ballots are a Y'],
       [VOTE_WITH('    li t1, 0  # Yes\n', '    li t1, 1  # Yes\n'), 'watch its Yes count from its first value'],
       [VOTE_WITH('amoadd.d x0, t1, (t4)\n    la t4, no\n    amoadd.d x0, t2', 'amoadd.d x0, t2, (t4)\n    la t4, no\n    amoadd.d x0, t1'), 'The two counts are the wrong way round'],
@@ -2486,6 +2488,7 @@ export const ATTEMPTS = {
       // The old number minus 1 is 0 for the last thread, and the swap of 1 gives 0 to the first one.
       VOTE_LAST('    la t4, done\n    li t3, 1\n    amoadd.d t3, t3, (t4)\n    addi t3, t3, -1\n    bne t3, x0, finish\n'),
       VOTE_LAST('    la t4, done\n    li t3, 1\n    amoswap.d.aq t3, t3, (t4)\n    beq t3, x0, finish\n'),
+      VOTE_LAST('    la t4, done\nagain_done:\n    lr.d t3, (t4)\n    addi t5, t3, 1\n    sc.d t6, t5, (t4)\n    bne t6, x0, again_done\n    beq t3, x0, finish\n'),
       // The text is chosen with bge, and a jump.
       VOTE_LAST(VOTE_DONE, VOTE_LOADS, `    bge t2, t1, not_yes_wins\n    la a1, yes_wins\n    li a2, 9\n    j say\nnot_yes_wins:\n    beq t1, t2, even\n    la a1, no_wins\n    li a2, 8\n    j say\neven:\n    la a1, tie\n    li a2, 6\nsay:\n    li a0, 1\n    li a7, ${WRITE}\n    ecall\nfinish:\n`),
     ],
@@ -2494,27 +2497,36 @@ export const ATTEMPTS = {
       [VOTE_LAST(VOTE_DONE.replace('beq t3', 'bne t3')), 'Output shows A tie'],
       [VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
       [VOTE_LAST(VOTE_DONE, ''), 'load both counts from memory'],
+      // The counts loaded before the add to `done`, and the add to `done` before the adds of the counts.
+      [[[VOTE_ADDS, VOTE_ADDS + VOTE_LOADS + VOTE_DONE + VOTE_WINNER]], 'load both counts from memory'],
+      [[[VOTE_ADDS, '    la t4, done\n    li t3, 1\n    amoadd.d t3, t3, (t4)\n' + VOTE_ADDS + '    beq t3, x0, finish\n' + VOTE_LOADS + VOTE_WINNER]], 'add both counts to memory before its add to `done`'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('blt t2, t1', 'blt t1, t2')), 'Output shows A tie, but the counts are 8 and 6'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('blt t1, t2', 'blt t2, t1')), 'Do the branches compare both counts from memory'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS.replace('ld t1', 'ld t5').replace('ld t2', 'ld t1').replace('ld t5', 'ld t2')), 'Output shows No wins, but `yes` holds more'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('    la a1, no_wins\n    li a2, 8\n    blt t1, t2, say\n', '')), 'The page also tried ballots where No wins, and a tie'],
-      [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('li a2, 9', 'li a2, 5')), 'its number of bytes in `a2` here'],
+      [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('li a2, 9', 'li a2, 5')), 'and `a2` its number of bytes'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace(`li a7, ${WRITE}`, `li a7, ${WRITE - 1}`)), 'which asks for a write'],
       [[...VOTE_LAST(), ["    li t5, 'Y'", "    li t5, 'N'"]], 'The lines that count the votes should stay as they were'],
     ],
   },
   'projects/election-night/real-order': {
-    fault: {status: 0, out: 'Yes wins\n', phase: 'needs', hint: 'only with a fence with w, w between them'},
+    fault: {status: 0, out: 'Yes wins\n', phase: 'needs', hint: 'a fence with w, w between the adds'},
     right: [
       VOTE_FENCES,
       [[VOTE_DONE, VOTE_DONE.replace('amoadd.d t3', 'amoadd.d.aqrl t3')]],
       [[VOTE_DONE, '    fence rw, rw\n' + VOTE_DONE + '    fence\n']],
+      // Another add to `done` that passed step 2, with its fences.
+      [[VOTE_DONE, '    fence w, w\n' + VOTE_DONE.replace('amoadd.d t3', 'amoswap.d.aq t3') + '    fence r, r\n']],
+      [[VOTE_DONE, '    fence w, w\n    la t4, done\nagain_done:\n    lr.d t3, (t4)\n    addi t5, t3, 1\n    sc.d t6, t5, (t4)\n    bne t6, x0, again_done\n    beq t3, x0, finish\n    fence r, r\n']],
     ],
     wrong: [
-      [[[VOTE_DONE, VOTE_DONE + '    fence r, r\n']], 'only with a fence with w, w between them'],
+      [[[VOTE_DONE, VOTE_DONE + '    fence r, r\n']], 'a fence with w, w between the adds'],
       [[[VOTE_DONE, '    fence w, w\n' + VOTE_DONE]], 'only after its add to `done` here'],
       [[[VOTE_DONE, '    fence w, w\n' + VOTE_DONE], [VOTE_LOADS, VOTE_LOADS + '    fence r, r\n']], 'only after its add to `done` here'],
-      [[[VOTE_DONE, '    fence r, r\n' + VOTE_DONE + '    fence w, w\n']], 'only with a fence with w, w between them'],
+      [[[VOTE_DONE, '    fence r, r\n' + VOTE_DONE + '    fence w, w\n']], 'a fence with w, w between the adds'],
+      // A fence before the adds of the counts keeps nothing that the last thread needs.
+      [[['    la t4, yes\n    amoadd.d', '    fence w, w\n    la t4, yes\n    amoadd.d'], [VOTE_DONE, VOTE_DONE + '    fence r, r\n']], 'a fence with w, w between the adds'],
+      [[['    la t4, no\n    amoadd.d', '    fence w, w\n    la t4, no\n    amoadd.d'], [VOTE_DONE, VOTE_DONE + '    fence r, r\n']], 'a fence with w, w between the adds'],
       [[...VOTE_FENCES, ['    li a2, 9\n', '    li a2, 3\n']], 'Undo your last change'],
     ],
   },

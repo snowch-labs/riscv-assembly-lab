@@ -246,12 +246,15 @@ ${board.button ? '<p class="board-button"><button type="button" class="hold-butt
 <p class="small" data-board-file-words role="status">A Raspberry Pi Pico 2 takes a program as a file in the UF2 format, copied to it over USB. The page makes the file from the program that ran last. The file follows the format of the Pico SDK, Raspberry Pi’s own kit for programs on the board. The course has not tried it on a board yet.</p></div>
 `;
 
+// A Step button for each thread of a program of threads.
+const threadButtons = ({start}) => start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('');
+
 export function lessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question), threaded = Boolean(unit.threads || fix?.threads);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
   const button = action => action === 'run' ? `<button type="button" class="run-button${unit.action === 'run' ? ' primary' : ''}" data-run${unit.stepOnly ? ' hidden' : ''}>${unit.runTo ? esc(unit.runTo.label ?? `Run to line ${unit.runTo.line}`) : 'Run'}</button>` :
-    threaded ? (unit.threads ?? fix.threads).start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('') :
+    threaded ? threadButtons(unit.threads ?? fix.threads) :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
   const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, csrs: unit.csrs, threads: unit.threads, traps: unit.traps, pages: unit.pages, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, endless: unit.endless, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
@@ -350,7 +353,7 @@ ${more('Show an outline', `<p>Each line is one thing to do. Write your own instr
 </li>`;
   // The names in the registers' box change with the step, so the page gives it those of the first one.
   // A project of threads has a Step button for each thread, and a box of registers for each in place of one box.
-  const threads = steps.find(({fix}) => fix.threads)?.fix.threads, stepButtons = threads ? threads.start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('') : '<button type="button" class="step-button" data-step-button>Step</button>';
+  const threads = steps.find(({fix}) => fix.threads)?.fix.threads, stepButtons = threads ? threadButtons(threads) : '<button type="button" class="step-button" data-step-button>Step</button>';
   const run = runCard({registers: first.registers, memory: project.memory, threads, vectors: steps.some(({fix}) => fix.vectors), instructions: steps.some(({fix}) => fix.instructions), model: steps.some(({model}) => model)}, {order: `<button type="button" class="run-button primary" data-run>Run and check</button>${stepButtons}`, sentence: ' You can still read the steps.'});
   return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
 <article data-lesson="${key}">

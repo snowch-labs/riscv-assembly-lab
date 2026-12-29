@@ -151,8 +151,9 @@ test('an answer uses only instructions that the learner has met', () => {
   for (const chapter of COURSE.chapters) {
     for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
     for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
-    // A project needs only what its part and the parts before have shown.
-    for (const project of COURSE.projects) if (COURSE.plan[project.part].chapters.at(-1).folder === chapter.folder) for (const step of project.steps) check(step, met);
+    // A project needs only what its part and the parts before have shown: checked at the last written chapter of its part.
+    const written = part => COURSE.plan[part].chapters.filter(({folder}) => COURSE.chapters.some(item => item.folder === folder)).at(-1)?.folder;
+    for (const project of COURSE.projects) if (written(project.part) === chapter.folder) for (const step of project.steps) check(step, met);
     // The challenges need only Chapter 1.
     if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
   }
