@@ -122,7 +122,7 @@ function core(id) {
     cmp: [LARGEST, LARGEST], meiea: new Uint16Array(32), inte: new Uint32Array(6), intf: new Uint32Array(6), fifo: [], wof: false, roe: false,
     asleep: false, rom: id ? {stage: 'zero', words: []} : null, end: null, fault: null, traps: 0, trap: null, enabled: false, lost: false, causes: {},
     // In a handler: the cause it serves, `ra` at the trap, what each cause's handler stored, and a `ret` to that `ra`.
-    handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
+    handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, handlerSteps: 0, sleptMasked: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
 }
 
 export class Board {
@@ -459,7 +459,7 @@ export class Board {
     this.core.trap = {cause, interrupt, value: interrupt ? 0 : value >>> 0};
     this.core.traps += 1;
     // An exception's trap is no interrupt's handler, so what runs after it counts for none.
-    if (interrupt) { this.core.causes[cause] = (this.core.causes[cause] ?? 0) + 1; this.core.handling = cause; this.core.trapRa = this.x[1]; this.core.raSet = false; this.core.flipped = false; } else { this.core.handling = 0; this.core.faults += 1; this.core.faultCause = cause; }
+    if (interrupt) { this.core.causes[cause] = (this.core.causes[cause] ?? 0) + 1; this.core.handling = cause; this.core.trapRa = this.x[1]; this.core.raSet = false; this.core.flipped = false; this.core.handlerSteps = 0; } else { this.core.handling = 0; this.core.faults += 1; this.core.faultCause = cause; }
     if (!interrupt && cause === 1) this.core.lost = true;
   }
   // One instruction of a core, or the trap that comes before it. Returns whether the core did something.
@@ -474,7 +474,7 @@ export class Board {
     if (one.id && this.pc === ROM_DEAD) { one.end = {returned: true}; return false; }
     try {
       // The addresses that each cause's handler ran.
-      if (one.handling) (one.ran[one.handling] ??= new Set()).add(this.pc);
+      if (one.handling) { (one.ran[one.handling] ??= new Set()).add(this.pc); one.handlerSteps += 1; }
       // A `ret` in a handler that goes back to `ra` as it was at the trap: the handler ran on past its end into a function.
       // Once the handler has changed `ra`, with a `call` of its own, a `ret` goes back into the handler.
       if (one.handling && !one.raSet) { const i = this.fetch(this.pc); if ((i === 0x00008067 || (i & 0xffff) === 0x8082) && this.x[1] === one.trapRa) one.strayRet = true; }
@@ -639,7 +639,8 @@ export class Board {
       // `mret`: back to mepc, with MIE as it was before the trap.
       if (i === 0x30200073) { const c = this.csr; this.core.handling = 0; c.mstatus = c.mstatus & 0x80 ? 0x1888 : 0x1880; return c.mepc >>> 0; }
       // `wfi`: the core sleeps until an interrupt that mie enables is pending, even while mstatus keeps it out.
-      if (i === 0x10500073) { if (!(this.mip(this.core) & this.csr.mie)) this.core.asleep = true; return next; }
+      // A `wfi` after a trap and before its `mret`: a part of the handler went back to the sleep without `mret`.
+      if (i === 0x10500073) { if (this.core.handling) this.core.sleptMasked = true; if (!(this.mip(this.core) & this.csr.mie)) this.core.asleep = true; return next; }
       return this.illegal(i);
     }
     const number = i >>> 20;
@@ -671,7 +672,7 @@ export class Board {
   // A jump to itself. While an interrupt can come, the core waits there, as a `wfi` does. Otherwise it stays for ever.
   spin() {
     if (this.csr.mstatus & 8 && this.csr.mie & 0x880) this.core.asleep = true;
-    else this.core.end = {idle: true};
+    else { if (this.core.handling) this.core.sleptMasked = true; this.core.end = {idle: true}; }
   }
   illegal(i) { throw new Fault(2, i); }
   compressed(i, pc, next, set) {
@@ -803,7 +804,9 @@ export function facts(board, events, windows = []) {
     // Whether the program ever set bit 3 of mstatus (a handler runs with it off), and whether a trap came from an address with no program.
     enabled: board.cores[0].enabled ? 1 : 0, lost: board.cores[0].lost,
     // Whether bit 3 of mstatus is off again after a trap: a part of the handler went back without mret.
-    masked: board.cores[0].enabled && board.cores[0].traps > 0 && !(board.cores[0].csr.mstatus & 8),
+    masked: board.cores[0].enabled && board.cores[0].traps > 0 && !(board.cores[0].csr.mstatus & 8) && board.cores[0].sleptMasked,
+    // How many instructions core 0 has run in its handler when the check stops: 0 when it is not in one.
+    handlerSteps: board.cores[0].handling ? board.cores[0].handlerSteps : 0,
     // How often the timer's interrupt and a pin's came, and what their handlers stored; and a `ret` out of a handler.
     timerTraps: board.cores[0].causes[7] ?? 0, pinTraps: board.cores[0].causes[11] ?? 0,
     timerMoves: Boolean(board.cores[0].did[7]?.moves), timerClears: Boolean(board.cores[0].did[7]?.clears),

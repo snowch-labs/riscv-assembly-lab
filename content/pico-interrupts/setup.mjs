@@ -57,6 +57,8 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
     ...both({board: {mtvecLow: {atLeast: 1}}, text: 'The handler\u2019s address is not a multiple of 4. The low 2 bits of `mtvec` choose its mode, so put a line `.balign` with 4 before the handler\u2019s label.'}),
     ...both({board: {masked: true, traps: {atMost: 499}}, text: 'After an interrupt, bit 3 of `mstatus` stays off, so no other interrupt reaches the handler. A part of the handler goes on without `mret` at its end.',
       more: 'Only `mret` turns the bit on again. End each part of the handler with it.'}),
+    // A handler that waits in a loop of its own: the check stops in it, long after its trap.
+    ...both({board: {handlerSteps: {atLeast: 2000}, traps: {atMost: 499}}, text: `The handler still runs when the page stops, long after its interrupt came. A handler should not wait in a loop: end each part with \`mret\` soon${timer ? ', and let the timer\u2019s interrupt do the waiting' : ''}.`}),
     ...both({board: {enabled: 0}, text: 'Bit 3 of `mstatus` is off, so no interrupt goes to the handler, though one may wake the `wfi` there. Set the bit with `csrsi` at the end of the set-up.'}),
     ...(timer ? [
       ...both({board: {mie: 0}, text: 'No bit of `mie` is on, so no interrupt can wake the core from its `wfi` or reach the handler. Bit 7 lets the timer in.'}),
@@ -100,13 +102,13 @@ export const WRONG_WAY = [
   {phase: 'board', board: {strayRet: true}, text: 'A part of the handler has no `mret` at its end, so it runs on into `setup.s` and goes back into the main program. End each part with `mret` there.'},
   {phase: 'board', board: {timerRunsOn: true}, text: 'The timer\u2019s interrupt moves MTIMECMP and then runs on into the button\u2019s part. Does the timer\u2019s part end with `mret` there?'},
   {phase: 'board', board: {timerTraps: {atLeast: 1}, timerMoves: false, timerClears: true}, text: 'The timer\u2019s interrupt runs the button\u2019s part: it clears INTR1 and never moves MTIMECMP. Look again at the branch after the test of `mcause` there.'},
-  {phase: 'board', board: {pinTraps: {atLeast: 1}, pinClears: false}, source: String.raw`0x40028234[^]*\bsw\s+\w+\s*,\s*0\(`, text: 'A press never clears its bit in INTR1. Does the branch after the test of `mcause` send it to the button\u2019s part, and does that part store at 0x40028234?'},
+  {phase: 'board', board: {pinTraps: {atLeast: 1}, pinClears: false}, source: String.raw`0x40028234[^]*\bsw\s+\w+\s*,\s*0\(|\bsw\s+\w+\s*,\s*0x234\(`, text: 'A press never clears its bit in INTR1. Does the branch after the test of `mcause` send it to the button\u2019s part, and does that part store at 0x40028234?'},
 ];
 
 // Hints for an interrupt that comes again and again, so that the check runs out of instructions: a timer that is still
 // due after `mret`, or a press that is not cleared. `timer` says what the timer's part should do with MTIMECMP.
 export const STORM = timer => [
-  {phase: 'board', board: {traps: {atLeast: 500}, pinDue: true}, source: String.raw`^(?![^]*0x40028234[^]*\bsw\s+\w+\s*,\s*0\()`,
+  {phase: 'board', board: {traps: {atLeast: 500}, pinDue: true}, source: String.raw`^(?![^]*0x40028234[^]*\bsw\s+\w+\s*,\s*0\()(?![^]*\bsw\s+\w+\s*,\s*0x234\()`,
     text: 'The press\u2019s interrupt comes again and again, because its bit in INTR1 stays on. In the button\u2019s part, store bit 30 at INTR1, 0x40028234, to clear it.'},
   {phase: 'board', board: {traps: {atLeast: 500}, pinDue: true}, text: 'The press\u2019s interrupt comes again and again, because its bit in INTR1 stays on. Does the button\u2019s part store bit 30 at 0x40028234, which clears the fall of pin 15?'},
   {phase: 'board', board: {traps: {atLeast: 500}, timerDue: true}, text: `The timer\u2019s interrupt comes again and again, because it is still due after \`mret\` each time. ${timer}`},

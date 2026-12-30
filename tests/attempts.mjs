@@ -3832,6 +3832,8 @@ export const ATTEMPTS = {
       // A store through the sum, not through `a0`: it faults, and its trap comes back to the handler.
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a1)\n    mret\n']], 'Does each one go through `a0` there'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    addi a1, a1, 500\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
+      // The handler waits half a second in a loop of its own.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b0(a0)\n    li a2, 500000\n    add a1, a1, a2\nwait:\n    lw a3, 0x1b0(a0)\n    bltu a3, a1, wait\n    mret\n']], 'The handler still runs when the page stops'],
       // The example's handler pasted under the store at OUT_XOR: two flips in each interrupt.
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n']], 'changes the LED twice in one interrupt'],
     ],
@@ -3897,6 +3899,8 @@ export const ATTEMPTS = {
       // A part that calls a function of its own, whose `ret` goes back into the handler.
       [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0x28(t0) # OUT_XOR\n', '    call flip\n') + 'flip:\n    sw t1, 0x28(t0) # OUT_XOR\n    ret\n']],
       [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0(t0)\n    mret\ntimer:', '    call clear\n    mret\ntimer:') + 'clear:\n    sw t1, 0(t0)\n    ret\n']],
+      // INTR1 as an offset from IO_BANK0, as `setup.s` writes its addresses.
+      T24('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n'),
     ],
     wrong: [
       // The button's part also turns the LED off, or flips it: a change at the first press, none while paused.
@@ -3920,6 +3924,8 @@ export const ATTEMPTS = {
       [T24('    beq t0, t1, timer\n', '    beq t1, t0, timer\n').map(([a, b]) => [a, b.replace('0x80000007', '7')]), 'takes one cause for the other'],
       [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x18(t0) # OUT_SET\n'), 'The LED changes only once'],
       [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x28(t0) # OUT_XOR\n    sw t1, 0x28(t0)\n'), 'changes the LED twice in one interrupt'],
+      // Every interrupt to the timer's part, with INTR1 as an offset from IO_BANK0.
+      [[[T24_YOURS, T24_HANDLER.replace('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    bltz t0, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
       // A blink time with one more 0: the LED changes 2 times, not once.
       [T24('    li t2, 250000\n', '    li t2, 2500000\n'), 'flips too seldom before the first press'],
       // The li before the csrr, and with a line between.
@@ -3955,6 +3961,9 @@ export const ATTEMPTS = {
     wrong: [
       // The LED stays on 1.5 or 2 seconds: the time off between presses does not count.
       [P24('    li t2, 1000000\n', '    li t2, 1500000\n'), 'stays on too long'],
+      [[[T24_YOURS, P24_HANDLER.replace('    beq t0, t1, timer\n', '    bge t0, t1, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
+      // The button's part waits for the second in a loop of its own, then puts the LED out.
+      [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234', '    sw t1, 0x1b8(t0) # MTIMECMP\nwait:\n    lw t2, 0x1b0(t0)\n    bltu t2, t1, wait\n    li t1, 1 << 25\n    sw t1, 0x20(t0)\n    li t0, 0x40028234'), 'The handler still runs when the page stops'],
       [P24('    li t2, 1000000\n', '    li t2, 2000000\n'), 'stays on too long'],
       [P24('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'its part should put 0xffffffff in MTIMECMP'],
       [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:'), 'its bit in INTR1 stays on'],
