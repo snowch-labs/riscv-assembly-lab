@@ -3883,6 +3883,8 @@ export const ATTEMPTS = {
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 0, 1\n']], 'still waits in the boot ROM for the rest'],
       // A fault of core 0 in fifo.s, before core 1 leaves the boot ROM.
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    sw a0, 0x54(t0) # FIFO_WR\n', '    sw a0, 0x5c(t0)\n']], 'Core 0 stopped at a fault'],
+      // The stack and the address to start at in the wrong order: core 1 faults in SRAM, and its trap goes to `blinker`.
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    .word 0x20081000, blinker\n', '    .word blinker, 0x20081000\n']], 'Core 1 faulted at an address with no program'],
     ],
   },
   'pico-interrupts/task': {
@@ -3961,6 +3963,7 @@ export const ATTEMPTS = {
     wrong: [
       // The LED stays on 1.5 or 2 seconds: the time off between presses does not count.
       [P24('    li t2, 1000000\n', '    li t2, 1500000\n'), 'stays on too long'],
+      [P24('    li t2, 1000000\n', '    li t2, 10000000\n'), 'the timer is not due yet when the page stops'],
       [[[T24_YOURS, P24_HANDLER.replace('    beq t0, t1, timer\n', '    bge t0, t1, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
       // The button's part waits for the second in a loop of its own, then puts the LED out.
       [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234', '    sw t1, 0x1b8(t0) # MTIMECMP\nwait:\n    lw t2, 0x1b0(t0)\n    bltu t2, t1, wait\n    li t1, 1 << 25\n    sw t1, 0x20(t0)\n    li t0, 0x40028234'), 'The handler still runs when the page stops'],

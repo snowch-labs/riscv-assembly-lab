@@ -813,6 +813,8 @@ export function facts(board, events, windows = []) {
     timerRunsOn: runsOn(board.cores[0].ran[7], board.cores[0].ran[11]),
     // The traps of exceptions, which a handler gets too once `mtvec` is set, and the cause of the last.
     faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet, twice: board.cores[0].twice,
+    // The traps of core 1's exceptions: a start at an address with no program of its own.
+    core1Faults: board.cores[1].faults,
     cmphigh: board.cores[0].cmp[1], cmplow: board.cores[0].cmp[0], tickOn: board.tick.ctrl & 1, tickCycles: board.tick.cycles,
     traps: board.cores[0].traps, timerDue: board.timerDue(board.cores[0]), pinDue: [0, 1, 2, 3, 4, 5].some(k => board.ints(board.cores[0], k)), inte15: Boolean(board.cores[0].inte[1] >>> 28 & 0xf), level15: Boolean(board.cores[0].inte[1] >>> 28 & 3), meiea21: Boolean(board.cores[0].meiea[1] & 0x20)});
   windows.forEach((count, k) => { all[`window${k}`] = count; });

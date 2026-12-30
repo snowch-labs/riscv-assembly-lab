@@ -54,7 +54,7 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
     {phase: 'board', source: String.raw`^(?![^]*\bmret\b)`, text: 'The handler has no `mret` at its end. Only `mret` goes back to the address in `mepc` and lets interrupts come again.'},
     {phase: 'crash', board: {mtvec: 0, traps: {atLeast: 1}}, text: 'The register `mtvec` holds 0, so the interrupt went to address 0, where there is no program. Put the handler\u2019s address in `mtvec` with `csrw` first.'},
     ...both({board: {lost: true}, text: 'The core took a trap at an address with no program, again and again. The register `mtvec` should hold the address of the handler, from `la` with its label.'}),
-    ...both({board: {mtvecLow: {atLeast: 1}}, text: 'The handler\u2019s address is not a multiple of 4. The low 2 bits of `mtvec` choose its mode, so put a line `.balign` with 4 before the handler\u2019s label.'}),
+    ...both({board: {mtvecLow: {atLeast: 1}}, text: 'The low 2 bits of `mtvec` are not 0, and they choose its mode. Store the handler\u2019s address as it is, with a line `.balign` with 4 before its label.'}),
     ...both({board: {masked: true, traps: {atMost: 499}}, text: 'After an interrupt, bit 3 of `mstatus` stays off, so no other interrupt reaches the handler. A part of the handler goes on without `mret` at its end.',
       more: 'Only `mret` turns the bit on again. End each part of the handler with it.'}),
     // A handler that waits in a loop of its own: the check stops in it, long after its trap.
@@ -67,7 +67,7 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
       ...both({board: {tickCycles: {atLeast: 13}}, text: 'The tick is slower than it should be, because `RISCV_CYCLES` holds more than 12 cycles. Does `setup` still store 12 at 0x40 past TICKS?'}),
       ...both({board: {ticking: false}, text: 'MTIME does not count, so the timer is never due. Does `setup` still start the tick?'}),
       ...both({board: {cmphigh: 0xffffffff}, text: 'The high half of MTIMECMP holds 0xffffffff, so the timer is never due. It should hold 0, at 0x1bc past SIO, and only the low half at 0x1b8 should change.'}),
-      ...armed ? both({board: {cmplow: 0xffffffff}, text: 'The low half of MTIMECMP still holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
+      ...armed ? both({board: {cmplow: 0xffffffff}, text: 'The low half of MTIMECMP holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
     ] : []),
     ...(pins ? [
       // A level of pin 15 (bits 28 and 29) brings an interrupt for as long as it lasts, and no store to INTR1 clears it.
