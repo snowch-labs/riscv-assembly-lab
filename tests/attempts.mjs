@@ -4068,7 +4068,7 @@ export const ATTEMPTS = {
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '')), 'store bit 25 at 0x20 past SIO'],
       [RG_TWO(RG_MEASURE), 'its bit in INTR1 stays on'],
       // Without the address of INTR1, the clear stores through `t0`, which still holds `mcause`, and faults.
-      [RG_TWO(RG_CLEAR.replace('    li t0, 0x40028234 # INTR1\n', '') + RG_MEASURE), 'put an address in its register first'],
+      [RG_TWO(RG_CLEAR.replace('    li t0, 0x40028234 # INTR1\n', '') + RG_MEASURE), 'put the right address in its register'],
       [RG_TWO(undefined, RG_PINS.replace('    csrs 0xbe0, t1 # meiea\n', '')), 'IRQ 21, the interrupt of IO_BANK0'],
       [RG_TWO(undefined, RG_PINS.replace('    sw t1, 0(t0)\n', '')), 'No bit of pin 15 is on in PROC0_INTE1'],
       [RG_TWO().map(([a, b]) => [a, b.replace('beq t0, t1, light', 'bne t0, t1, light')]), 'went to the press\u2019s part'],
@@ -4100,7 +4100,7 @@ export const ATTEMPTS = {
       [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s2, -1', 'li s2, 0')]), 'Let it start at -1'],
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), 'should count the rounds'],
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '')), 'Only one round came'],
-      [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put an address in its register first'],
+      [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put the right address in its register'],
       [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    li t1, 500000\n')), 'from the MTIME of the press'],
     ],
   },
