@@ -161,7 +161,7 @@ const ALIGNED = {source: String.raw`\.(?:p2)?align[ \t]+[3-9][ \t]*\n(?:[ \t]*\n
 const LATER = [
   {phase: 'endless', source: String.raw`\bli\s+a7\s*,\s*(?!${WRITE}\b|${EXIT}\b)\d+`, text: `The program did not end. Before the \`ecall\` of the write, \`a7\` should hold ${WRITE}, which asks for a write.`},
   {phase: 'endless', text: 'The program did not end. Step each thread, and look for a loop or a branch that sends it back for ever.'},
-  {phase: 'crash', text: 'A thread broke off at a load or a store. Step that thread to the line where it stopped, and look at the address in its register.'},
+  {phase: 'crash', text: 'A thread broke off. Step it to the line where it stopped. At a load or a store, look at the address in its register. A thread that runs past the last line breaks off too.'},
 ];
 const COUNTS = 'The memory at `yes` and `no` should hold 8 and 6. The lines that count the votes should stay as they were after step 1.';
 const RIGHT = {yes: [8], no: [6]};
@@ -206,9 +206,11 @@ export default {
     needs: [ALIGNED],
     hints: [
       {phase: 'endless', text: 'The program did not end. Each thread should leave its loop after its own ballots. Step one thread, and watch the register that counts them or holds their address.'},
-      {phase: 'crash', text: 'A thread broke off at a load or a store. Step that thread to the line where it stopped, and look at the address in its register.'},
+      {phase: 'crash', text: 'A thread broke off. Step it to the line where it stopped. At a load or a store, look at the address in its register. A thread that runs past the last line breaks off too.'},
       {phase: 'memory', holds: {yes: [0], no: [0]}, source: String.raw`^(?![^]*\b(?:amo\w+|sc)\.d\b)`, text: 'Nothing is in `yes` or `no` at the end. Does each thread add its two counts to the memory at those labels?'},
       {phase: 'memory', holds: {yes: [0], no: [0]}, text: 'Nothing is in `yes` or `no` at the end, so the counts stayed at 0. Step one thread through its loop, and watch the byte that it loads and what it compares.'},
+      {phase: 'memory', holds: {no: [0]}, text: 'Nothing is in `no` at the end. Step one thread, and watch its No count grow, and the address in the register of the add to `no` here.'},
+      {phase: 'memory', holds: {yes: [0]}, text: 'Nothing is in `yes` at the end. Step one thread, and watch its Yes count grow, and the address in the register of the add to `yes` here.'},
       {phase: 'memory', holds: {yes: [6], no: [8]}, text: 'The two counts are the wrong way round. Add the Y ballots to `yes` and the N ballots to `no` in memory.'},
       {phase: 'memory', holds: {yes: [16], no: [12]}, text: 'Each vote was counted twice. Does each thread count only its own ballots, and add each count to memory once?'},
       {phase: 'memory', holds: {yes: [16]}, text: 'The memory at `yes` holds 16, but only 8 ballots are a Y. Step one thread through its loop, and watch when its Yes count grows.'},
@@ -241,7 +243,7 @@ export default {
     ],
     help: [
       'Lesson {amo-add} shows that the first register of an `amoadd.d` gets the number that was in memory before.',
-      'Lesson {system-call} asks Linux to write a text. The thread that gets 0 back from `done` writes nothing, and goes on to the end.',
+      'Lesson {system-call} asks Linux to write a text. The thread that gets 0 back from `done` writes nothing, and goes on to the three lines that end the program.',
     ],
     outline: ['1 in a register', 'add it to done in one step, and keep the old number', 'if the old number is 0, go past the write', 'load yes and no', 'choose the text, and its number of bytes', 'write it with a system call'],
     ...checks({out: true}, ['fewer', 'even']),

@@ -16,7 +16,7 @@
 // A change is a list of [old text, new text]. A program goes by its chapter and its name,
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
-import {WRITE} from '../content/system.mjs';
+import {EXIT, WRITE} from '../content/system.mjs';
 
 // Chapters 17 and 18: right answers that get words of their own.
 const PLAIN_FREE = [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    sd x0, 0(t0)\n']];
@@ -2470,6 +2470,7 @@ export const ATTEMPTS = {
     wrong: [
       [VOTE_WITH(VOTE_ADDS, '    la t4, yes\n    ld t3, 0(t4)\n    add t3, t3, t1\n    sd t3, 0(t4)\n    la t4, no\n    ld t3, 0(t4)\n    add t3, t3, t2\n    sd t3, 0(t4)\n'), 'Some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH(VOTE_ADDS, ''), 'Nothing is in `yes` or `no` at the end'],
+      [VOTE_WITH('    la t4, no\n', ''), 'Nothing is in `no` at the end'],
       [VOTE_WITH("li t5, 'Y'", "li t5, 'y'").map(([from, to]) => [from, to.replace("li t6, 'N'", "li t6, 'n'")]), 'so the counts stayed at 0'],
       [VOTE_WITH('    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\n', '    bne t3, t6, not_no\n    addi t2, t2, 1\n    j next\nnot_no:\n    addi t1, t1, 1\n'), 'but only 8 ballots are a Y'],
       [VOTE_WITH('    li t1, 0  # Yes\n', '    li t1, 1  # Yes\n'), 'watch its Yes count from its first value'],
@@ -2496,6 +2497,8 @@ export const ATTEMPTS = {
     wrong: [
       [VOTE_LAST(VOTE_DONE.replace('    beq t3, x0, finish\n', '')), 'both threads wrote'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('    li a0, 1\n', '')), 'There `a0` should hold 1'],
+      // The first thread jumps past the lines that end it, and runs past the program.
+      [[...VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('finish:\n', '')), [`    li a7, ${EXIT}\n    ecall\n`, `    li a7, ${EXIT}\n    ecall\nfinish:\n`]], 'runs past the last line breaks off too'],
       [VOTE_LAST(VOTE_DONE.replace('beq t3', 'bne t3')), 'Output shows A tie'],
       [VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
       [VOTE_LAST(VOTE_DONE, ''), 'the last thread should load both counts from memory'],
