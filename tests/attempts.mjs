@@ -3886,7 +3886,7 @@ export const ATTEMPTS = {
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 2, blinker\n']], 'Core 1 still waits in the boot ROM. Core 0 should send'],
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 0, 1\n']], 'still waits in the boot ROM for the rest'],
       // No h3.unblock after the store: core 1 sleeps in the boot ROM and never reads the FIFO.
-      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    slt x0, x0, x1 # h3.unblock\n', '']], 'run an `slt` with x0, x0 and x1 to wake it'],
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    slt x0, x0, x1 # h3.unblock\n', '']], 'run an `slt` with x0, x0 and x1 to wake it', 'Hazard3 takes that `slt` as `h3.unblock`'],
       // A fault of core 0 in fifo.s, before core 1 leaves the boot ROM.
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    sw a0, 0x54(t0) # FIFO_WR\n', '    sw a0, 0x5c(t0)\n']], 'Core 0 stopped at a fault'],
       // The stack and the address to start at in the wrong order: core 1 faults in SRAM, and its trap goes to `blinker`.
