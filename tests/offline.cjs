@@ -43,7 +43,7 @@ const PORT = Number(process.env.PORT ?? 8371);
     await page.click('#runtime-look');
     await says('This course is not saved on this device.');
     await page.locator('#runtime-save:enabled').waitFor();
-    assert.match(await page.textContent('#runtime-size'), /^About \d\.\d MB\.$/);
+    assert.match(await page.textContent('#runtime-size'), /^About \d+\.\d MB\.$/);
     await shot('before');
     await page.click('#runtime-save');
     await says('Every lesson is saved on this device, with the files that run your programs. Every file was checked.');
