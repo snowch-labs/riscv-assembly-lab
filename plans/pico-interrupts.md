@@ -47,9 +47,11 @@ Every address, bit and value below comes from the Pico SDK's `hardware_regs` for
   the sequence again. The model runs core 1's side of the boot ROM as that rule, not as ROM code, and then runs
   the two cores in turn, one instruction each. `CPUID` (0xd0000000) and `mhartid` read 1 on core 1. The output
   register, `MTIME` and the memory are shared; the FIFOs, `MTIMECMP` and the interrupts are each core's own.
+  Core 1's boot ROM runs `h3.block` before each read of its FIFO. So it takes a word only after core 0 has run
+  `h3.unblock` (`slt x0, x0, x1`), and `send` runs one after each store to `FIFO_WR`. An earlier unblock is latched.
 
 What the model still leaves out, and the page says so: the clocks' set-up (and so exact times), the other
-parts of the chip, priorities and nesting of interrupts, and `h3.block`.
+parts of the chip, priorities and nesting of interrupts, and `h3.block` in the learner's own programs.
 
 ## The task first
 

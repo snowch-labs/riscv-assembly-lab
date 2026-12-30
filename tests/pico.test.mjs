@@ -360,6 +360,7 @@ room:
     andi t1, t1, 2
     beqz t1, room
     sw a0, 0x54(t0)
+    slt x0, x0, x1
 answer:
     lw t1, 0x50(t0)
     andi t1, t1, 1
@@ -399,4 +400,13 @@ test('core 1: the boot ROM\u2019s handshake 0, 0, 1, mtvec, sp, entry, each echo
   zero.run(20000);
   assert.ok(zero.cores[1].rom);
   assert.notEqual(zero.cores[0].x[8], 6);
+  // Core 1's boot ROM sleeps in h3.block before each read, so with no h3.unblock it never takes a word, and core 0 waits.
+  const asleep = new Board((await built(CORE1.replace('    slt x0, x0, x1\n', ''))).image);
+  asleep.run(20000);
+  assert.deepEqual(asleep.cores[1].rom, {stage: 0, words: []});
+  assert.equal(asleep.cores[0].x[8], 0);
+  // An h3.unblock before the store lets core 1 through only once, before the word is there, so it sleeps again.
+  const early = new Board((await built(CORE1.replace('    sw a0, 0x54(t0)\n    slt x0, x0, x1\n', '    slt x0, x0, x1\n    sw a0, 0x54(t0)\n'))).image);
+  early.run(20000);
+  assert.ok(early.cores[1].rom);
 });

@@ -4,7 +4,9 @@ import {PIN} from '../pico/setup.mjs';
 import {SETUP_TICK as SETUP} from './setup.mjs';
 
 // A second file, `fifo.s`, with the function `send`: it sends `a0` to core 1 through SIO's FIFO, and puts the number
-// that comes back in `a0`. Before it sends a 0 it empties the FIFO that it reads, as the Pico SDK does.
+// that comes back in `a0`. Before it sends a 0 it empties the FIFO that it reads, as the Pico SDK does. After each word
+// it runs h3.unblock (slt x0, x0, x1), as the SDK's __sev() does on RISC-V: core 1's boot ROM sleeps in h3.block
+// before each read of its FIFO, and only that wakes it.
 export const FIFO = `#file fifo.s
 # send a0 to core 1, answer in a0
 .text
@@ -23,6 +25,7 @@ room:
     andi t1, t1, 2 # RDY
     beq t1, x0, room
     sw a0, 0x54(t0) # FIFO_WR
+    slt x0, x0, x1 # h3.unblock
 answer:
     lw t1, 0x50(t0) # FIFO_ST
     andi t1, t1, 1 # VLD
@@ -115,6 +118,8 @@ ${FIFO}${SETUP}`,
     'The first two zeros let core 1 start the sequence afresh. The 1 says that the start follows. Core 1 puts the address of `core1` in `mtvec` and takes the fifth number as its stack. Then it jumps to `core1` too.',
     'Core 1 takes no trap here, so any address will do for `mtvec` but 0. A 0 after the first three numbers would make core 1 start the sequence again.',
     'Before it sends a 0, `send` empties the FIFO that core 0 reads. Core 1 sends a 0 itself when it starts, and that 0 must not count as an answer.',
+    'After each store to FIFO_WR, `send` runs an `slt` with x0, x0 and x1 as well. It writes nothing, but Hazard3 takes it as `h3.unblock` and wakes the other core.',
+    'Core 1\u2019s boot ROM sleeps before each read of its FIFO, until core 0 wakes it. Without the wake, core 1 would never see the number.',
     {head: 'Two cores, one LED'},
     'Core 1 runs the lines from `core1` on its own. It blinks the LED by MTIME, as in lesson {board-tick}. Core 0 sleeps in its `wfi` meanwhile.',
     'Both cores share the memory, SIO\u2019s output register and MTIME. The registers and the CSRs are each core\u2019s own. The page runs the two cores in turn, an instruction each.',
@@ -140,6 +145,8 @@ ${FIFO}${SETUP}`,
     expect: {forever: true, board: {core1: 'running', core1Faults: 0, changes: {atLeast: 3}}},
     hints: [
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
+      ...['board', 'ended'].map(phase => ({phase, board: {core1: 'rom', unblocks: 0}, text: 'Core 1 sleeps in the boot ROM, so it never reads the numbers. After each store to FIFO_WR, run an `slt` with x0, x0 and x1 to wake it.',
+        more: 'Hazard3 takes that `slt` as `h3.unblock` for the other core. Core 1\u2019s boot ROM sleeps before each read of its FIFO, until core 0 runs one.'})),
       {phase: 'board', board: {core1: 'rom'}, source: String.raw`\.word\s+0\s*,\s*0\s*,\s*1\s*,\s*0\s*\n`, text: 'Core 1 still waits in the boot ROM. Its fourth number is the value for `mtvec` and it is 0. A 0 there makes core 1 start the sequence again.',
         more: 'In place of the last 0 of the first line `.word` put an address, such as `blinker` itself.'},
       {phase: 'board', board: {core1: 'rom'}, text: 'Core 1 still waits in the boot ROM. Core 0 should send 0, 0, 1, a value for `mtvec` and then the stack and the address of `blinker` in that order.'},

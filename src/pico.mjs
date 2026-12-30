@@ -13,10 +13,12 @@
 // mtvec, mepc, mcause, mstatus and mret; a trap while mtvec is 0 stops the model, as before. Interrupts: the timer
 // (MTIMECMP, each core's own) and IO_BANK0 (IRQ 21) through Hazard3's CSRs meiea and meipa. Core 1 waits in the boot
 // ROM until core 0 sends it, through SIO's FIFO, the numbers that start it (riscv_bootrom_rt0.S); the cores then run
-// in turn, an instruction each.
+// in turn, an instruction each. Core 1's boot ROM runs h3.block before each read of the FIFO, so it takes a word only
+// after core 0 has run h3.unblock (slt x0, x0, x1), as the SDK's __sev() does on RISC-V. Hazard3 latches an unblock
+// that comes before the block, so the next block goes straight through.
 //
 // What it leaves out: the set-up of the clocks (so times are about right, as with the ring oscillator), the other
-// parts of the chip, the priorities of interrupts, and h3.block.
+// parts of the chip, the priorities of interrupts, and h3.block in your own programs.
 //
 // `pico(ask)` wraps the runtime's ask() of a page. `build` goes to the runtime; `run`, `step`, `read`, `end` and
 // `trials` are answered here, in the shapes of the runtime's replies, with `board` beside them.
@@ -43,6 +45,8 @@ export const IO_IRQ = 21, FIFO_IRQ = 25;
 const LARGEST = 0xffffffff, TWO32 = 0x100000000;
 // The words that core 1's side of the boot ROM waits for: 1, then mtvec, the stack and the address to start at.
 const FIFO_DEPTH = 4;
+// h3.unblock is slt x0, x0, x1 (Hazard3's custom_extensions.adoc).
+const H3_UNBLOCK = 0x00102033;
 // Where core 1 goes if its program returns: into the boot ROM, which the model does not run.
 const ROM_DEAD = 0x7ffc;
 // After the board starts, the reset of a part is released a few instructions after the store.
@@ -116,10 +120,11 @@ const ctz = value => value ? 31 - Math.clz32(value & -value) : 32;
 const cpop = value => { let n = 0; for (value >>>= 0; value; value &= value - 1) n++; return n; };
 
 // What each core keeps for itself: its registers, its CSRs, its copy of MTIMECMP, its enables of interrupts, the FIFO
-// that it reads, and whether it sleeps in a `wfi`. Core 1 starts in the boot ROM (`rom`), until core 0 starts it.
+// that it reads, whether it sleeps in a `wfi`, and an h3.unblock from the other core that no h3.block has taken yet
+// (`unblocked`). Core 1 starts in the boot ROM (`rom`), until core 0 starts it.
 function core(id) {
   return {id, x: new Int32Array(32), pc: 0, csr: {mstatus: 0, mie: 0, mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mscratch: 0},
-    cmp: [LARGEST, LARGEST], meiea: new Uint16Array(32), inte: new Uint32Array(6), intf: new Uint32Array(6), fifo: [], wof: false, roe: false,
+    cmp: [LARGEST, LARGEST], meiea: new Uint16Array(32), inte: new Uint32Array(6), intf: new Uint32Array(6), fifo: [], unblocked: false, unblocks: 0, wof: false, roe: false,
     asleep: false, rom: id ? {stage: 'zero', words: []} : null, end: null, fault: null, traps: 0, trap: null, enabled: false, lost: false, causes: {},
     // In a handler: the cause it serves, `ra` at the trap, what each cause's handler stored, and a `ret` to that `ra`.
     handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, pinLed: false, handlerSteps: 0, sleptMasked: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
@@ -478,6 +483,8 @@ export class Board {
       // A `ret` in a handler that goes back to `ra` as it was at the trap: the handler ran on past its end into a function.
       // Once the handler has changed `ra`, with a `call` of its own, a `ret` goes back into the handler.
       if (one.handling && !one.raSet) { const i = this.fetch(this.pc); if ((i === 0x00008067 || (i & 0xffff) === 0x8082) && this.x[1] === one.trapRa) one.strayRet = true; }
+      // h3.unblock (slt x0, x0, x1) wakes the other core from its h3.block, or lets its next one go straight through.
+      if (this.fetch(this.pc) === H3_UNBLOCK) { this.cores[one.id ? 0 : 1].unblocked = true; one.unblocks += 1; }
       const ra = this.x[1];
       this.execute();
       if (one.handling && this.x[1] !== ra) one.raSet = true;
@@ -489,6 +496,7 @@ export class Board {
   }
   // Core 1's side of the boot ROM (riscv_bootrom_rt0.S): it empties its FIFO and sends 0; then it waits for 1, mtvec, the
   // stack and the address to start at, and sends each back. A 0, or a first word that is not 1, starts it all again.
+  // Before each read it runs h3.block, so it reads only after an h3.unblock of core 0, and blocks again if the FIFO is empty.
   rom(one) {
     const rom = one.rom, zero = this.cores[0];
     if (rom.send !== undefined) {
@@ -501,7 +509,9 @@ export class Board {
       return true;
     }
     if (rom.stage === 'zero') { one.fifo.length = 0; rom.send = 0; rom.stage = 0; rom.words = []; return true; }
-    if (!one.fifo.length) return false;
+    if (!one.unblocked) return false;
+    one.unblocked = false;
+    if (!one.fifo.length) return true;
     const word = one.fifo.shift() >>> 0;
     if (word === 0 || rom.stage === 0 && word !== 1) { rom.stage = 'zero'; return true; }
     if (rom.stage > 0) rom.words.push(word);
@@ -511,7 +521,7 @@ export class Board {
   // Whether a core could do something now, without time going on.
   busy(one) {
     if (one.end) return false;
-    if (one.rom) return one.rom.stage === 'zero' || (one.rom.send !== undefined ? this.cores[0].fifo.length < FIFO_DEPTH : one.fifo.length > 0);
+    if (one.rom) return one.rom.stage === 'zero' || (one.rom.send !== undefined ? this.cores[0].fifo.length < FIFO_DEPTH : one.unblocked);
     return !one.asleep || Boolean(this.mip(one) & one.csr.mie);
   }
   // One cycle: each core runs an instruction, then time goes on by one cycle.
@@ -815,6 +825,8 @@ export function facts(board, events, windows = []) {
     faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet, twice: board.cores[0].twice, pinLed: board.cores[0].pinLed,
     // The traps of core 1's exceptions: a start at an address with no program of its own.
     core1Faults: board.cores[1].faults,
+    // How often core 0 ran h3.unblock (slt x0, x0, x1), which wakes core 1 in the boot ROM.
+    unblocks: board.cores[0].unblocks,
     cmphigh: board.cores[0].cmp[1], cmplow: board.cores[0].cmp[0], tickOn: board.tick.ctrl & 1, tickCycles: board.tick.cycles,
     traps: board.cores[0].traps, timerDue: board.timerDue(board.cores[0]), pinDue: [0, 1, 2, 3, 4, 5].some(k => board.ints(board.cores[0], k)), inte15: Boolean(board.cores[0].inte[1] >>> 28 & 0xf), level15: Boolean(board.cores[0].inte[1] >>> 28 & 3), meiea21: Boolean(board.cores[0].meiea[1] & 0x20)});
   windows.forEach((count, k) => { all[`window${k}`] = count; });
