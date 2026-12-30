@@ -75,6 +75,9 @@ ${SETUP}`,
       {phase: 'board', board: {window0: 0}, text: 'The LED never flips before the first press. For the timer\u2019s interrupt, with `mcause` at 0x80000007, flip bit 25 at 0xd0000028 while `s0` is 0.'},
       {phase: 'board', board: {window0: 1, traps: {atLeast: 4}}, text: 'The LED changes only once, though the timer comes again and again. Its part should flip bit 25 with a store at 0xd0000028, OUT_XOR.'},
       {phase: 'board', board: {window0: {atLeast: 1, atMost: 3}}, text: 'The LED flips too seldom before the first press. Each time the timer comes, move MTIMECMP on by 250000 from where it was.'},
+      // A button's part that also changes the LED: a change at the first press, none while paused. Before the gap's
+      // hint, since a change at the press comes soon after a tick.
+      {phase: 'board', board: {window1: {atLeast: 1}, window2: 0}, text: 'The LED changes at the first press. The button\u2019s part should only flip `s0` and clear INTR1, and leave the LED to the timer\u2019s part.'},
       {phase: 'board', board: {gap: {atMost: 11499999}}, text: 'Some flips come too close together. Each time the timer comes, move MTIMECMP on by 250000, from where it was, paused or not.'},
       {phase: 'board', board: {window0: {atLeast: 7}}, text: 'The LED flips too often before the first press. Move MTIMECMP on by 250000 each time, about a quarter of a second.'},
       {phase: 'board', board: {window3: {atLeast: 1}}, text: 'The LED flips at the second press. The button\u2019s part should only flip `s0` and clear INTR1, and end with `mret` before the timer\u2019s part.'},

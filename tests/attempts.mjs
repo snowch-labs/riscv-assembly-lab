@@ -3885,6 +3885,9 @@ export const ATTEMPTS = {
       T24('    xori s0, s0, 1 # flip s0\n', '    beq s0, x0, set\n    li s0, 0\n    j cleared\nset:\n    li s0, 1\ncleared:\n'),
     ],
     wrong: [
+      // The button's part also turns the LED off, or flips it: a change at the first press, none while paused.
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x20(t2)\n'), 'The LED changes at the first press'],
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x28(t2)\n'), 'The LED changes at the first press'],
       [T24('    bne s0, x0, later\n', '    bne s0, x0, out\n').map(([a, b]) => [a, b.replace('    mret\n', '    mret\nout:\n    mret\n').replace('later:\n', '')]), 'The timer\u2019s interrupt comes again and again'],
       [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:'), 'its bit in INTR1 stays on'],
       [T24('li t1, 1 << 30 # pin 15 fell', 'li t1, 1 << 31'), 'which clears the fall of pin 15'],

@@ -15,13 +15,17 @@ const count = number => number.toLocaleString('en-GB');
 const ALIAS = {CLR: 'clears bits', SET: 'sets bits', XOR: 'flips bits'};
 const hex = value => '0x' + (value >>> 0).toString(16);
 // A time on the board, from a number of seconds: about 2.5 seconds, about 40 milliseconds.
-export const about = seconds => seconds >= 1 ? `about ${+seconds.toFixed(1)} second${seconds >= 0.95 && seconds < 1.05 ? '' : 's'}` : seconds >= 0.001 ? `about ${Math.round(seconds * 1000)} milliseconds` : `about ${Math.max(1, Math.round(seconds * 1e6))} microseconds`;
+// A number of a unit, with the singular for 1: about 1 millisecond, about 3 microseconds.
+const unit = (n, name) => `about ${n} ${name}${n === 1 ? '' : 's'}`;
+export const about = seconds => seconds >= 1 ? unit(+seconds.toFixed(1), 'second') : seconds >= 0.001 ? unit(Math.round(seconds * 1000), 'millisecond') : unit(Math.max(1, Math.round(seconds * 1e6)), 'microsecond');
 // The words for MTIME, and for core 1, from a state's `board` (chapter 24). A tick is about a microsecond.
 export function timeWords(board) {
   if (!board) return 'MTIME counts the ticks of the RISC-V cores, once a program starts the tick.';
   if (!board.ticking) return board.mtime ? `MTIME holds ${count(board.mtime)}, but it no longer counts.` : 'The tick is not started, so MTIME stays 0.';
   // A tick is `board.tick` cycles of clk_sys, about 48 MHz: 48 with RISCV_CYCLES at 12, a microsecond.
-  return `MTIME: ${count(board.mtime)} ticks, ${about(board.mtime * (board.tick ?? 48) / 48e6)}.`;
+  // No time for 0 ticks, and the singular for 1.
+  if (!board.mtime) return 'MTIME: 0 ticks so far.';
+  return `MTIME: ${count(board.mtime)} tick${board.mtime === 1 ? '' : 's'}, ${about(board.mtime * (board.tick ?? 48) / 48e6)}.`;
 }
 export function coreWords(board) {
   const one = board?.core1;

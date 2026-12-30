@@ -85,7 +85,7 @@ export const CAUSE = {phase: 'board', source: String.raw`\bcsrr\s+(\w+)\s*,\s*mc
 // The hints for a fault after `mtvec` is set: its trap goes to the handler too, again and again. The likely one is a
 // load or store through the register that `csrr` filled with `mcause`.
 export const FAULT = [
-  {phase: 'board', board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each part put an address in its register first, after `csrr` put `mcause` there?'},
+  {phase: 'board', board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each part put the right address in its register, after `csrr` put `mcause` there?'},
   {phase: 'board', board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line of the handler after the test of `mcause` there.'},
 ];
 

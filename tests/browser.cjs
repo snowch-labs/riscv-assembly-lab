@@ -1501,7 +1501,7 @@ const layout = () => {
           if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
           await press(page, 'run');
           assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed 2 times in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/, `at ${width}`);
-          assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds)\.$/, `at ${width}`);
+          assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds?)\.$/, `at ${width}`);
           assert.equal(await page.locator('[data-board-writes] th').first().innerText(), 'Cycle', `at ${width}`);
           const {wide, small, twice, unnamed} = await page.evaluate(layout);
           assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
