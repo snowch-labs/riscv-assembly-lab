@@ -2555,7 +2555,7 @@ export const ATTEMPTS = {
       [[VOTE_MOVE, ['finish:\n', 'finish:\n' + VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, t4', 'la a1, board')]], 'Output shows the board twice'],
       [VOTE_SHOW("    la t4, board\n    li t6, '8'\n    sb t6, 5(t4)\n    li t6, '6'\n    sb t6, 12(t4)\n"), 'The page also tried counts of 10 and more'],
       [[...VOTE_SHOW(), ['    fence r, r\n', '']], 'only after its add to `done` here'],
-      [[[VOTE_BOARD, ''], ['.data\nyes:', '.data\n' + VOTE_BOARD + 'yes:'], VOTE_SHOW()[1]], 'a multiple of 8'],
+      [[[VOTE_BOARD, ''], ['  # see step 4\nyes:', '  # see step 4\n' + VOTE_BOARD + 'yes:'], VOTE_SHOW()[1]], 'Keep the `.balign` line straight above the counts'],
       [[...VOTE_SHOW(), ['li a2, 14', 'li a2, 15']], 'more bytes than the board come after it'],
       [[...VOTE_SHOW(), [`    li a7, ${WRITE}\n    ecall\nfinish:`, 'finish:']], 'the line after it does not show the winner'],
     ],

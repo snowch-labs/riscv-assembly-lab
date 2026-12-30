@@ -8,6 +8,7 @@ import {asm, ENDING, EXIT, WRITE} from '../system.mjs';
 const BALLOTS = 'YNYY-NYNYNNYN-YY';
 const OTHER = {fewer: 'NNYN-NYNNYNN-NYN', even: 'YNYN-YNYNYN-YNYN', all: 'YYYYYYYYYYYYYYYY'};
 const DATA = `.data
+.balign 8  # see step 4
 yes: .dword 0
 no: .dword 0
 done: .dword 0
@@ -143,17 +144,18 @@ const checks = (options, names) => ({
 const LINE = String.raw`[^\n]*\n`, ATOMIC = String.raw`(?:\w+:[ \t]*)?(?:amo\w+|lr|sc)\.d`, LA_DONE = String.raw`\bla[ \t]+(\w+)[ \t]*,[ \t]*done\b`;
 const NO_ATOMIC = String.raw`(?:(?![ \t]*${ATOMIC}\b)${LINE})*?`, NO_LOAD = String.raw`(?:(?![ \t]*(?:\w+:[ \t]*)?(?:l[dwhb]u?|amo\w+\.d|lr\.d|sc\.d)\b)${LINE})*?`;
 const ON = n => String.raw`[ \t]*${ATOMIC}(?:\.\w+)?[ \t]+[^\n]*\(\s*` + '\\' + n + String.raw`\s*\)`;
-const FENCE_W = String.raw`[ \t]*fence(?:[ \t]+[a-z]*w[a-z]*,[ \t]*[a-z]*w[a-z]*)?[ \t]*\n`, FENCE_R = String.raw`[ \t]*fence(?:[ \t]+[a-z]*r[a-z]*,[ \t]*[a-z]*r[a-z]*)?[ \t]*$`;
+const FENCE_W = String.raw`[ \t]*(?:\w+:[ \t]*)?fence(?:[ \t]+[a-z]*w[a-z]*,[ \t]*[a-z]*w[a-z]*)?[ \t]*\n`, FENCE_R = String.raw`[ \t]*(?:\w+:[ \t]*)?fence(?:[ \t]+[a-z]*r[a-z]*,[ \t]*[a-z]*r[a-z]*)?[ \t]*$`;
 const NEEDS = [
   {source: [String.raw`${LA_DONE}[^]*?\n${FENCE_W}${NO_ATOMIC}${ON(1)}`, String.raw`\n${FENCE_W}${NO_ATOMIC}[ \t]*${LA_DONE}${LINE}${NO_ATOMIC}${ON(2)}`,
     String.raw`${LA_DONE}${LINE}${NO_ATOMIC}[ \t]*(?:\w+:[ \t]*)?(?:amo\w+|sc)\.d\.(?:aq)?rl[ \t]+[^\n]*\(\s*\3\s*\)`].join('|'),
-    text: 'The result is right on this page. A real processor needs a fence with w, w between the adds of the counts and the add to `done` here, or .rl on that add.'},
+    text: 'The result is right on this page. A real processor needs a fence with w, w between the adds of the counts and the add to `done` here, or `.rl` on that add.'},
   {source: [String.raw`${LA_DONE}[^]*?\n${ON(1)}${LINE}${NO_LOAD}${FENCE_R}`, String.raw`${LA_DONE}${LINE}${NO_ATOMIC}[ \t]*(?:\w+:[ \t]*)?(?:amo\w+|lr)\.d\.aq(?:rl)?[ \t]+[^\n]*\(\s*\2\s*\)`].join('|'),
-    text: 'The last thread should load the counts only after its add to `done` here. A real processor needs a fence with r, r before the loads to keep that order, or .aq on that add.'},
+    text: 'The last thread should load the counts only after its add to `done` here. A real processor needs a fence with r, r before the loads to keep that order, or `.aq` on that add.'},
 ];
-// On a real processor an atomic instruction traps at an address that is not a multiple of its size. Nothing may stand before the counts.
-const ALIGNED = {source: String.raw`(?:^|\n)[ \t]*\.data[ \t]*\n[ \t]*yes[ \t]*:|\.(?:p2)?align[ \t]+[3-9][ \t]*\n[ \t]*yes[ \t]*:|\.balign[ \t]+(?:8|16|32|64)[ \t]*\n[ \t]*yes[ \t]*:`,
-  text: 'The page runs this, but a real processor would stop at the first `amoadd.d` and Linux would end the program. The counts must stand at an address that is a multiple of 8, so put the board after them.'};
+// On a real processor an atomic instruction traps at an address that is not a multiple of its size. The page runs it
+// all the same, so the counts must stand straight after the line that puts them at a multiple of 8.
+const ALIGNED = {source: String.raw`\.(?:p2)?align[ \t]+[3-9][ \t]*\n(?:[ \t]*\n)*[ \t]*yes[ \t]*:|\.balign[ \t]+(?:8|16|32|64|128)[ \t]*\n(?:[ \t]*\n)*[ \t]*yes[ \t]*:`,
+  text: 'The page runs this, but a real processor would stop at the first `amoadd.d` and Linux would end the program. Keep the `.balign` line straight above the counts.'};
 
 // Hints that steps 2 to 4 share. The lines of step 1 may break too, and the usual words for a crash would be untrue.
 const LATER = [
@@ -201,6 +203,7 @@ export default {
     outline: ['the address of votes, plus s1', 'two counts that start at 0', 'a loop that runs s2 times', 'load one ballot, and add 1 to the count of its letter', 'after the loop: add the Yes count to yes in memory, in one step', 'the same for the No count and no'],
     program: GIVEN,
     ...checks({}, ['fewer', 'even']),
+    needs: [ALIGNED],
     hints: [
       {phase: 'endless', text: 'The program did not end. Each thread should count `s2` down by 1 for each ballot, and leave its loop when `s2` reaches 0.'},
       {phase: 'crash', text: 'A thread broke off at a load or a store. Step that thread to the line where it stopped, and look at the address in its register.'},
@@ -241,6 +244,7 @@ export default {
     ],
     outline: ['1 in a register', 'add it to done in one step, and keep the old number', 'if the old number is 0, go past the write', 'load yes and no', 'choose the text, and its number of bytes', 'write it with a system call'],
     ...checks({out: true}, ['fewer', 'even']),
+    needs: [ALIGNED],
     hints: [
       ...LATER,
       {phase: 'output', out: '^$', text: 'Output is empty, so no thread wrote. The thread that gets 1 back from `done` should write the text.'},
@@ -282,7 +286,7 @@ export default {
     ],
     outline: ['before the add to done: a fence for the stores', 'after the branch past the write: a fence for the loads', 'run again: nothing else changes'],
     ...checks({out: true}, ['fewer', 'even']),
-    needs: NEEDS,
+    needs: [ALIGNED, ...NEEDS],
     hints: [
       ...LATER,
       {phase: 'output', text: 'Output does not show the result as it did after step 2. Undo your last change, and add only the two fences.'},

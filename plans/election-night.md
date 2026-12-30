@@ -41,8 +41,10 @@ Tried on the pinned files, rebuilt in `.work/release6` from the offline archive 
   by its address: the atomic instruction on the register that `la` gave the address of `done`, whatever form it
   has (`amoadd.d`, `amoswap.d`, or `lr.d` and `sc.d`).
 - An atomic instruction at an address that is not a multiple of its size traps on a real processor, and Linux
-  does not mend it. The page runs it all the same. So step 4 also needs the counts at the start of `.data`, or
-  after an `.align 3`: a board moved above them fails with words that say why.
+  does not mend it. The page runs it all the same. On rc.6 `.data` starts where `.rodata` ends in its page, and
+  `.dword` does not align, so without help `yes` stood at an odd address such as 0x11171. The given program has a
+  line `.balign 8` above the counts, and every step needs it there (`needs`). A board put between them fails
+  with words that say why.
 
 ## The four steps
 
