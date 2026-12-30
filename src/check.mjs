@@ -79,6 +79,8 @@ export async function runTrials(ask, fix) {
   const all = trials(fix), orders = fix.threads ? ORDERS.length + (fix.orders?.length ?? 0) : 0, cut = all.trials.length - orders;
   if (!orders) return ask('trials', all);
   const first = await ask('trials', {...all, trials: all.trials.slice(0, cut)});
+  // A stopped check ends here: verdict() says so.
+  if (first.some(result => result.end.stopped)) return first;
   if (first.some(result => result.end.timeout || result.end.steps)) return [...first, ...Array(orders).fill(first[0])];
   return [...first, ...await ask('trials', {...all, trials: all.trials.slice(cut)})];
 }
@@ -163,7 +165,8 @@ export function verdict(fix, source, results, model, size) {
     return {pass: false, phase, text: own?.text ?? USUAL[phase] ?? fix.general, usual: !own, more: own?.more,
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
-  if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
+  // A Stop may end any trial, and the trials after it are then missing.
+  if (results.length < trials(fix).trials.length || results.some(result => !result || result.end?.stopped)) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
   // What a project does not allow: the instruction that the learner builds there.
   for (const rule of [fix.without ?? []].flat()) if (new RegExp(rule.source, 'm').test(code(source))) return {pass: false, phase: 'without', text: rule.text};
   if ((first.end.steps || first.end.timeout) && !fix.expect.forever) return fail('endless');

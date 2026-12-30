@@ -254,7 +254,7 @@ a mark in the editor and a box of registers for each thread, and the Memory tabl
 | `fix.orders` | More orders for the check, beside those of `ORDERS`, as the runtime's trials take them: `{name, order, turn}`. `sendEarly()` in `src/threads.mjs` makes orders where a newer store reaches memory first |
 
 A program to fix with threads is checked as usual, and also in every order of `ORDERS` in `src/threads.mjs` and
-`fix.orders`. Its `again` may only `set` memory. A program that is right in one order and wrong in another gets
+`fix.orders`. `runTrials` in `src/check.mjs` asks for those orders only once the other trials have ended in time, so a program that waits does not wait in every order. Its `again` may only `set` memory. A program that is right in one order and wrong in another gets
 a hint of the phase `turns`, and `fails` can name the orders.
 
 An atomic instruction needs an address that is a multiple of its size. On a real processor any other address

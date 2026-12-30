@@ -2473,7 +2473,7 @@ export const ATTEMPTS = {
       [VOTE_WITH('    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\n', '    bne t3, t6, not_no\n    addi t2, t2, 1\n    j next\nnot_no:\n    addi t1, t1, 1\n'), 'but only 8 ballots are a Y'],
       [VOTE_WITH('    li t1, 0  # Yes\n', '    li t1, 1  # Yes\n'), 'watch its Yes count from its first value'],
       [VOTE_WITH('amoadd.d x0, t1, (t4)\n    la t4, no\n    amoadd.d x0, t2', 'amoadd.d x0, t2, (t4)\n    la t4, no\n    amoadd.d x0, t1'), 'The two counts are the wrong way round'],
-      [VOTE_WITH('    addi s2, s2, -1\n', ''), 'count `s2` down by 1'],
+      [VOTE_WITH('    addi s2, s2, -1\n', ''), 'leave its loop after its own ballots'],
       [VOTE_WITH('    add t0, t0, s1\n', ''), 'The counts are not right'],
       [VOTE_WITH('    li t1, 0  # Yes\n    li t2, 0  # No\n', ''), 'works only if a register holds 0'],
       [[[YOURS, 'li t1, 4\n    li t2, 3\n' + VOTE_ADDS]], 'Which line is right for these ballots only'],
@@ -2497,6 +2497,8 @@ export const ATTEMPTS = {
       [VOTE_LAST(VOTE_DONE.replace('beq t3', 'bne t3')), 'Output shows A tie'],
       [VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
       [VOTE_LAST(VOTE_DONE, ''), 'the last thread should load both counts from memory'],
+      // Thread A has more ballots, so it may seem to finish last always.
+      [VOTE_LAST('    bne s1, x0, finish\n'), 'cannot see in its own registers that it finishes last', 'Let one `amoadd.d` line add 1 to `done`'],
       // The counts loaded before the add to `done`, and the add to `done` before the adds of the counts.
       [[[VOTE_ADDS, VOTE_ADDS + VOTE_LOADS + VOTE_DONE + VOTE_WINNER]], 'load both counts only after its add'],
       [[[VOTE_ADDS, '    la t4, done\n    li t3, 1\n    amoadd.d t3, t3, (t4)\n' + VOTE_ADDS + '    beq t3, x0, finish\n' + VOTE_LOADS + VOTE_WINNER]], 'add both counts to memory before its add to `done`'],

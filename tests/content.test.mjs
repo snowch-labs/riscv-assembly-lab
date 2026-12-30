@@ -8,6 +8,7 @@ import {COURSE, PROJECT_STEPS, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
+import {runTrials, trials, verdict} from '../src/check.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
@@ -299,4 +300,17 @@ test('the data of an atomic instruction stands at an address that is a multiple 
   }
   assert.ok(programs.filter(([, source]) => /\b(amo\w+|lr|sc)\.[wd]\b/.test(source)).length > 30);
   for (const [where, source] of programs) assert.deepEqual(misaligned(source.replace(ENDING, '')), [], where);
+});
+
+// A Stop during the check of a program of threads ends any trial, and the trials after it never run.
+test('a check that was stopped says so, wherever it stopped', async () => {
+  const fix = COURSE.projects.find(project => project.steps.some(step => step.fix.threads)).steps[0].fix, all = trials(fix).trials.length;
+  const done = {end: {status: 0}, regs: [], memory: []}, stopped = {end: {stopped: true}};
+  let asked = 0;
+  const ask = async (name, {trials: list}) => { asked++; return list.map((_, i) => asked === 1 && i === 1 ? stopped : done); };
+  const results = await runTrials(ask, fix);
+  assert.equal(asked, 1, 'the orders are not asked for after a Stop');
+  assert.equal(verdict(fix, fix.program, results).phase, 'stopped');
+  assert.equal(verdict(fix, fix.program, [...Array(all - 1).fill(done), stopped]).phase, 'stopped');
+  assert.equal(verdict(fix, fix.program, Array(all - 3).fill(done)).phase, 'stopped');
 });
