@@ -4053,6 +4053,8 @@ export const ATTEMPTS = {
       [[RG_ONE[0]], 'The handler is still empty'],
       // A load from an address that is not a multiple of 4 faults, and its trap comes back to the handler.
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b2(t0)\n'), 'holds an address, such as SIO'],
+      // A store of the set-up through `t1`, which holds 1 from `setup`: it faults before `csrsi`, again and again.
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
     ],
   },
   'projects/reaction-game/measure': {
@@ -4073,6 +4075,8 @@ export const ATTEMPTS = {
       [RG_TWO(undefined, RG_PINS.replace('    sw t1, 0(t0)\n', '')), 'No bit of pin 15 is on in PROC0_INTE1'],
       [RG_TWO().map(([a, b]) => [a, b.replace('beq t0, t1, light', 'bne t0, t1, light')]), 'went to the press\u2019s part'],
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    li s0, 0\n', '    li s0, 0\n    li s1, 300000\n')), 'pressed at 1.2 seconds'],
+      // MTIMECMP gets the 1 that `setup` left in `t1`, so the LED comes on at once.
+      [[...RG_TWO(), ['    li t1, 500000\n', '']], 'came on long before half a second'],
     ],
   },
   'projects/reaction-game/too-early': {
@@ -4086,6 +4090,7 @@ export const ATTEMPTS = {
       [RG_EARLY(''), 'Test `s0` after the clear'],
       [[[RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    beq s0, x0, early\n' + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'works only if a register holds 0'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n', '')]), 'should count the early press'],
+      [[...RG_EARLY('    beq s0, x0, early\n'), ['    li t1, 500000\n', '']], 'the press at 0.2 seconds counted as fair'],
     ],
   },
   'projects/reaction-game/rounds': {
@@ -4102,6 +4107,10 @@ export const ATTEMPTS = {
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '')), 'Only one round came'],
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put the right address in its register'],
       [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    li t1, 500000\n')), 'from the MTIME of the press'],
+      // Step 4's own presses are all fair. Other presses test what step 3 did: the early part, and `s0` back to 0.
+      [[RG_MORE, ['    li s0, 0\n    mret\nearly:', RG_ROUND + '    mret\nearly:']], 'pressed before the first light'],
+      [[...RG_FOUR(), ['    beq s0, x0, early\n', '']], 'pressed before the first light'],
+      [[...RG_FOUR(), ['    li t1, 500000\n', '']], 'The first light should still come at half a second'],
     ],
   },
 };

@@ -163,6 +163,16 @@ const FAULTS_ONE = ['registers', 'board'].flatMap(phase => [
   {phase, board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each load and store use a register that holds an address, such as SIO?'},
   {phase, board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line after `csrw` put the handler\u2019s address in `mtvec` there.'},
 ]);
+// A load or store of the set-up that faults once `mtvec` is set: its trap goes to the handler again and again, and
+// `csrsi` never runs. The hint on bit 3 of `mstatus` would then ask for a line that is there already.
+const SET_UP_FAULT = ['registers', 'board'].map(phase => ({phase, board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}, enabled: 0},
+  text: 'A load or store faults before `csrsi` turns on interrupts, and its trap goes to the handler again and again. Does each store of the set-up use a register that holds an address, such as SIO?'}));
+// The LED came on long before half a second: the press then measures from too soon. A fair round is lit for 0.4 s at most.
+const SOON = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atLeast: S(0.6)}},
+  text: 'The LED came on long before half a second, so `s1` is too large. Does the main program store 500000 at MTIMECMP, at 0x1b8 past SIO?'};
+// In step 3 such a light makes the press at 0.2 seconds look fair, and it turns the LED off after 0.2 s at most.
+const SOON_EARLY = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atMost: S(0.25)}},
+  text: 'The LED came on long before half a second, so the press at 0.2 seconds counted as fair. Does the main program store 500000 at MTIMECMP, at 0x1b8 past SIO?'};
 // The LED never came on, though the timer came: the store at OUT_SET did not light it.
 const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which is OUT_SET.'};
 // The timer should come once only: after it, MTIMECMP holds 0xffffffff.
@@ -215,6 +225,7 @@ export default {
     hints: [
       {phase: 'registers', source: String.raw`^(?![^]*\bcsrw\s+mtvec\b)`, text: 'The main program sets up nothing yet, so no interrupt comes, and the core sleeps for ever. Put the handler\u2019s address in `mtvec` and 500000 in MTIMECMP. Then turn on bit 7 of `mie` and bit 3 of `mstatus` too.'},
       ...EMPTY('The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end it with `mret` as its last line.'),
+      ...SET_UP_FAULT,
       ...SET_UP('registers', {timer: true}),
       ...FAULTS_ONE,
       {phase: 'registers', ...ONCE},
@@ -257,6 +268,7 @@ export default {
     expect: {forever: true, s1: near(300000), board: {led: false, changes: 2}},
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
+      ...SET_UP_FAULT,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
       ...SET_UP('board', {timer: true, pins: true}),
@@ -269,6 +281,7 @@ export default {
       ...AGAIN,
       ...LED_OFF,
       {phase: 'board', board: {changes: {atLeast: 3}}, text: 'The LED changed more than twice. The timer should light it once, and the press turn it off. Does each part end with `mret` as its last line? Does the timer\u2019s part still store -1 at MTIMECMP?'},
+      SOON,
       {phase: 'registers', wrong: ['s1'], source: String.raw`\bsub\s+s1\s*,\s*s0\s*,`, text: 'The reaction in `s1` is the wrong way round. Subtract `s0` from MTIME, so that MTIME comes first in the subtraction.'},
       {phase: 'registers', wrong: ['s1'], source: String.raw`^(?![^]*\bsub\s+s1\b)`, text: 'The register `s1` should hold the reaction, about 300000. In the press\u2019s part, load MTIME and subtract `s0` from it into `s1` there.'},
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold the reaction, about 300000 ticks. Load MTIME in the press\u2019s part, and subtract `s0` from it before `s0` goes back to 0.'},
@@ -307,6 +320,7 @@ export default {
     expect: {forever: true, s1: near(300000), s3: 1, board: {led: false, changes: 2}},
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}}],
     hints: [
+      ...SET_UP_FAULT,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
       UNSET,
@@ -320,6 +334,7 @@ export default {
       ...AGAIN,
       {phase: 'registers', wrong: ['s3'], source: String.raw`^(?![^]*\baddi\s+s3\s*,\s*s3\s*,\s*1\b)`, text: 'The register `s3` should count the early press. Add 1 to it in the part for a press while `s0` is 0.'},
       {phase: 'registers', wrong: ['s3'], text: 'The register `s3` should hold 1, as the press at 0.2 seconds came while `s0` was 0. Test `s0` after the clear, and count only then.'},
+      SOON_EARLY,
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold about 300000, from the press at 0.8 seconds. Does the fair press still subtract `s0` from MTIME, while the early one leaves it alone?'},
       {phase: 'board', board: {changes: {atMost: 1}}, text: 'The LED did not go on and off once. An early press should not change the LED, and should not stop the timer from lighting it.'},
       {phase: 'again', text: 'Your program is right with an early press. Without one, `s3` should stay 0 and `s1` should be about 300000. Does `s3` start at 0, and is a press counted only while `s0` is 0?'},
@@ -355,8 +370,11 @@ export default {
     button: ROUNDS,
     settle: SETTLE,
     expect: {forever: true, s1: near(400000), s2: near(200000), s3: 0, s4: 3, board: {led: false, changes: 6}},
-    again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}}],
+    // Two early presses as well: one before the first light, and one between a fair press and the next light.
+    again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}},
+      {name: 'early presses', button: [...press(0.2), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4)], expect: {s1: near(400000), s2: near(200000), s3: 2, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
+      ...SET_UP_FAULT,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
       UNSET,
@@ -377,7 +395,9 @@ export default {
       {phase: 'registers', wrong: ['s2'], source: String.raw`\bbgeu\s+s2\s*,\s*s1\b`, text: 'The register `s2` keeps the slowest time, not the best. Copy `s1` to `s2` only when it is smaller. So the `bgeu` tests `s1` first.'},
       {phase: 'registers', wrong: ['s2'], text: 'The register `s2` should hold the best time, about 200000. After each reaction, copy `s1` to `s2` only when it is smaller.'},
       {phase: 'board', board: {changes: {atMost: 5}}, text: 'The LED did not go on and off three times. After a fair press, store MTIME and 500000 at MTIMECMP.'},
-      {phase: 'again', text: 'Your program is right for these presses. With other ones, the best time in `s2` was wrong. In every round, copy `s1` to `s2` whenever it is smaller.'},
+      {phase: 'again', fails: ['best last'], text: 'Your program is right for these presses. With other ones, the best time in `s2` was wrong. In every round, copy `s1` to `s2` whenever it is smaller.'},
+      {phase: 'again', fails: ['early presses'], text: 'Your program is right for these presses. The page also pressed before the first light, and again between a fair press and the next light. Each such press should only add 1 to `s3` and change nothing else. The first light should still come at half a second.'},
+      {phase: 'again', text: 'Your program is right for these presses, but not for two other sets of presses. Look again at the best time in `s2` and at the early presses in `s3` there.'},
       ...BUTTON('board'),
       ...NO_VECTOR,
       CRASH,
