@@ -2470,8 +2470,6 @@ export const ATTEMPTS = {
     wrong: [
       [VOTE_WITH(VOTE_ADDS, '    la t4, yes\n    ld t3, 0(t4)\n    add t3, t3, t1\n    sd t3, 0(t4)\n    la t4, no\n    ld t3, 0(t4)\n    add t3, t3, t2\n    sd t3, 0(t4)\n'), 'Some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH(VOTE_ADDS, ''), 'Nothing is in `yes` or `no` at the end'],
-      // Chapter 17's mistake: a plain load, add and store for each ballot.
-      [[[YOURS, VOTE_COUNT.replace(VOTE_ADDS, '').replace('    addi t1, t1, 1\n', '    la t4, yes\n    ld t1, 0(t4)\n    addi t1, t1, 1\n    sd t1, 0(t4)\n').replace('    addi t2, t2, 1\n', '    la t4, no\n    ld t2, 0(t4)\n    addi t2, t2, 1\n    sd t2, 0(t4)\n')]], 'some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH('    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\n', '    bne t3, t6, not_no\n    addi t2, t2, 1\n    j next\nnot_no:\n    addi t1, t1, 1\n'), 'but only 8 ballots are a Y'],
       [VOTE_WITH('    li t1, 0  # Yes\n', '    li t1, 1  # Yes\n'), 'watch its Yes count from its first value'],
       [VOTE_WITH('amoadd.d x0, t1, (t4)\n    la t4, no\n    amoadd.d x0, t2', 'amoadd.d x0, t2, (t4)\n    la t4, no\n    amoadd.d x0, t1'), 'The two counts are the wrong way round'],
@@ -2479,6 +2477,8 @@ export const ATTEMPTS = {
       [VOTE_WITH('    add t0, t0, s1\n', ''), 'The counts are not right'],
       [VOTE_WITH('    li t1, 0  # Yes\n    li t2, 0  # No\n', ''), 'works only if a register holds 0'],
       [[[YOURS, 'li t1, 4\n    li t2, 3\n' + VOTE_ADDS]], 'Which line is right for these ballots only'],
+      // Chapter 17's mistake: a plain load, add and store for each ballot.
+      [[[YOURS, VOTE_COUNT.replace(VOTE_ADDS, '').replace('    addi t1, t1, 1\n', '    la t4, yes\n    ld t1, 0(t4)\n    addi t1, t1, 1\n    sd t1, 0(t4)\n').replace('    addi t2, t2, 1\n', '    la t4, no\n    ld t2, 0(t4)\n    addi t2, t2, 1\n    sd t2, 0(t4)\n')]], 'some votes got lost', 'Let one `amoadd.d` line add a count'],
     ],
   },
   'projects/election-night/announce': {
