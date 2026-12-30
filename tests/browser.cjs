@@ -20,11 +20,36 @@ async function serve(port, args = []) {
   await new Promise((done, fail) => { child.stdout.once('data', done); child.once('exit', code => fail(Error(`serve.mjs ended: ${code}`))); });
   return `http://127.0.0.1:${port}/riscv-assembly-lab/`;
 }
-let failed = 0;
+let failed = 0, browser, restarts = 0;
+const launch = async () => { browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']}); };
 // ONLY=words runs only the checks with these words in their name.
 async function check(name, task) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
-  try { await task(); console.log(`ok   ${name}`); } catch (error) { failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`); }
+  for (let again = false; ; again = true) {
+    try {
+      await task();
+      console.log(`ok   ${name}`);
+      const left = browser.contexts().length;
+      if (left) console.log(`note ${name}: left ${left} window${left > 1 ? 's' : ''} open`);
+      return;
+    } catch (error) {
+      // When the browser itself has closed, the check runs once more in a new one, and only that try counts.
+      // Playwright may hear of the closing a moment after the error.
+      if (/closed|crashed/i.test(error.message) && browser.isConnected()) await new Promise(done => { const wait = setTimeout(done, 5000); browser.once('disconnected', () => { clearTimeout(wait); done(); }); });
+      if (!browser.isConnected()) {
+        restarts++;
+        console.log(`note the browser closed during "${name}". A new one starts${again ? '' : ', and the check runs again'}`);
+        await launch();
+        if (!again) continue;
+      }
+      failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`);
+      return;
+    } finally {
+      // A check that stops early does not reach its context.close(). Each window it leaves keeps a renderer and,
+      // after a run, a machine: about 330 MB for the rest of the suite. A few of those closed the shared browser.
+      await Promise.all(browser.contexts().map(context => context.close().catch(() => {})));
+    }
+  }
 }
 // The editor of a program of several files shows one file. Its value in the page is the whole program, with a
 // line #file before each file. Playwright reads and fills the field from a world of its own, which sees one file.
@@ -60,7 +85,7 @@ const layout = () => {
   const {COURSE} = await import('../content/course.mjs');
   const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice, item.second].filter(Boolean));
   const pages = ['', `${COURSE.how.folder}/`, ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, ...COURSE.projects.map(project => `${project.key}/`), 'playground/'];
-  const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox']});
+  await launch();
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
   if (!live) console.log('skip everything that runs a program: RISCV_RELEASE is not set');
   // The introduction to the code runner covers the page at the first run. Only the check of it sees it.
@@ -2658,6 +2683,7 @@ const layout = () => {
     await context.close();
   }
   await browser.close();
+  if (restarts) console.log(`the browser closed ${restarts} time${restarts > 1 ? 's' : ''}, and a new one went on each time`);
   console.log(failed ? `${failed} failed` : 'all passed');
   process.exitCode = failed ? 1 : 0;
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => { for (const child of servers) child.kill(); });
