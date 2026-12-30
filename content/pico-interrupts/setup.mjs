@@ -43,7 +43,8 @@ export const SETUP = file('# Pin 25 for the LED, pin 15 for\n# the button, and t
 
 // Hints for the set-up of interrupts, from what the model of the board saw. A page puts the ones it needs before its
 // own. `timer` and `pins` say which interrupts the program uses, and `armed` that the program sets MTIMECMP at the start. Each holds for the program that comes to sleep for ever
-// (phase `ended`) and for the one that runs on (phase `board`).
+// (phase `ended`) and for the one that runs on (phase `board`). The hints of the pins hold only when no press came:
+// a part that stores through a register still holding INTR1's address can turn PROC0_INTE1 off after a press.
 const both = hint => [{...hint, phase: 'ended'}, {...hint, phase: 'board'}];
 export function IRQ({timer = false, pins = false, armed = true} = {}) {
   return [
@@ -67,9 +68,9 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
       ...armed ? both({board: {cmplow: 0xffffffff}, text: 'The low half of MTIMECMP still holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
     ] : []),
     ...(pins ? [
-      ...both({board: {mie: timer ? 0x80 : {atMost: 0x7ff}}, text: 'Bit 11 of `mie` is off, so a pin\u2019s interrupt cannot wake the core or reach the handler. Set it with 0x800.'}),
-      ...both({board: {inte15: false}, text: 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
-      ...both({board: {meiea21: false}, text: 'IRQ 21, the interrupt of IO_BANK0, is not on in `meiea` at 0xbe0. The number 0x00200001 chooses the IRQs 16 to 31, and sets the bit of 21 among them.'}),
+      ...both({board: {mie: timer ? 0x80 : {atMost: 0x7ff}, pinTraps: 0}, text: 'Bit 11 of `mie` is off, so a pin\u2019s interrupt cannot wake the core or reach the handler. Set it with 0x800.'}),
+      ...both({board: {inte15: false, pinTraps: 0}, text: 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
+      ...both({board: {meiea21: false, pinTraps: 0}, text: 'IRQ 21, the interrupt of IO_BANK0, is not on in `meiea` at 0xbe0. The number 0x00200001 chooses the IRQs 16 to 31, and sets the bit of 21 among them.'}),
     ] : []),
     {phase: 'ended', text: `The core sleeps in its \`wfi\` for ever, because no interrupt can come to wake it. Look again at the set-up of ${timer && pins ? 'MTIMECMP, PROC0_INTE1 and `mie` in it' : timer ? 'MTIMECMP and `mie` in it' : 'PROC0_INTE1, `meiea` and `mie` in it'}.`},
   ];

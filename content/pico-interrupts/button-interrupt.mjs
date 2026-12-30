@@ -105,7 +105,7 @@ ${SETUP}`,
     button: PRESSES,
     settle: 19200000,
     maxSteps: 20000,
-    expect: {forever: true, board: {window0: 0, window1: 1, window2: 0, window3: 1, window4: 0}},
+    expect: {forever: true, board: {strayRet: false, window0: 0, window1: 1, window2: 0, window3: 1, window4: 0}},
     hints: [
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...IRQ({pins: true}),

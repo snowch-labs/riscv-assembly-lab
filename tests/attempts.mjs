@@ -3827,6 +3827,8 @@ export const ATTEMPTS = {
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 1000000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too seldom'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li a1, 500000\n    sw a1, 0x1b8(a0)\n    mret\n']], 'MTIMECMP stays where it is', 'Before `mret` load MTIMECMP'],
       [[['    sw x0, 0x1bc(a0) # MTIMECMPH\n', '']], 'high half of MTIMECMP'],
+      // A store through the sum, not through `a0`: it faults, and its trap comes back to the handler.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a1)\n    mret\n']], 'Does each one go through `a0` there'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    addi a1, a1, 500\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
     ],
   },
@@ -3943,6 +3945,10 @@ export const ATTEMPTS = {
       [[[T24_YOURS, noMiddle(timerFirst(P24_HANDLER))]], 'runs on into the button\u2019s part'],
       [P24('    beq t0, t1, timer\n    li t0, 0xd0000000 # SIO\n', '    beq t0, t1, timer\n'), 'A load or store faults'],
       [P24('timer:\n    li t0, 0xd0000000 # SIO\n', 'timer:\n'), 'A load or store faults'],
+      // The clear first, and OUT_SET through `t0`, which still holds INTR1's address: the store turns PROC0_INTE1 off
+      // after the first press. Then with MTIME after it, through the same register, which faults.
+      [P24('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0)\n'), 'The LED does not come on at the press'],
+      [P24('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0)\n    lw t1, 0x1b0(t0)\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0)\n'), 'A load or store faults'],
       [P24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
       [[[T24_YOURS, P24_HANDLER.replace(...MASKED).replace('    sw t1, 0x20(t0) # OUT_CLR\n', '')]], 'never goes off'],
       [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n', '    sw t1, 0x1bc(t0)\n    mret\n'), 'It should hold 0'],

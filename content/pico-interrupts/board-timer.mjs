@@ -104,6 +104,9 @@ ${SETUP}`,
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       // Before the shared hints, whose hint for the high half is more general.
       {phase: 'board', board: {cmphigh: 0xffffffff}, text: 'The high half of MTIMECMP still holds 0xffffffff, so the timer is never due. Keep the store of `x0` at 0x1bc past SIO.'},
+      // A fault in the handler: its trap comes back to the handler again and again, and looks like a storm.
+      {phase: 'board', board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each one go through `a0` there, which holds 0xd0000000?'},
+      {phase: 'board', board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line of the handler before its `mret` there.'},
       ...IRQ({timer: true}),
       {phase: 'board', board: {gap: {atMost: 1000}}, text: 'MTIMECMP stays where it is, so the timer is still due when the handler returns. The interrupt comes again at once, and the LED flickers.',
         more: 'Before `mret` load MTIMECMP from 0x1b8 past `a0` and add 500000 to it. Then store it back there.'},

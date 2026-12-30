@@ -65,11 +65,11 @@ It needs: the tick, `MTIMECMP` with its high half, `mtvec`, `mie` bits 7 and 11,
 
 | | Lesson | What it adds | Question |
 | --- | --- | --- | --- |
-| 24.1 | A clock that ticks | TICKS `RISCV_CYCLES` and `RISCV_CTRL`, SIO `MTIME`; a blink that waits for a time, not a count of rounds | The wait ends when `MTIME` passes 500000. About how long is that on the board? Half a second |
-| 24.2 | The timer's interrupt | `MTIMECMP` and `MTIMECMPH`, `mtvec`, `mie` bit 7, `mstatus` bit 3, a handler that flips the LED, moves `MTIMECMP` on and returns with `mret`; `wfi` | What is in `mcause` in the handler? The top bit and 7 |
+| 24.1 | A clock that ticks | TICKS `RISCV_CYCLES` and `RISCV_CTRL`, SIO `MTIME`; a blink that waits for a time, not a count of rounds | The LED flips each time `MTIME` has gone up by another 1000. How long is that on the board? About a millisecond |
+| 24.2 | The board's timer interrupts | `MTIMECMP` and `MTIMECMPH`, `mtvec`, `mie` bit 7, `mstatus` bit 3, a handler that flips the LED, moves `MTIMECMP` on and returns with `mret`; `wfi` | What is in `mcause` in the handler? The top bit and 7 |
 | 24.3 | A button that interrupts | IO_BANK0 `PROC0_INTE1` (pin 15, EDGE_LOW), `meiea` for IRQ 21, `mie` bit 11; the handler clears the edge in `INTR1` | Without the store at `INTR1`, what would the LED do after the first press? Flip again and again |
 | 24.4 | Which interrupt came | One handler: `mcause` tells the timer (7) from the pin (11); the button halves the blink's time | What is in `mcause` when the button's interrupt comes? The top bit and 11 |
-| 24.5 | The second core | The FIFO, the six numbers that start core 1, its own stack; core 1 blinks while core 0 sleeps | What does core 0 read back after it sends the stack's address? The same address |
+| 24.5 | The second core | The FIFO, the six numbers that start core 1, its own stack; core 1 blinks while core 0 sleeps | Before it sends a 0, `send` empties the FIFO of core 0. Why? Core 1 may have sent a 0 before |
 | Task | A blink you can pause | | |
 | More practice | A light for a second | The button's interrupt lights the LED and sets `MTIMECMP` one second on; the timer's interrupt puts it out | |
 
