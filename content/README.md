@@ -294,7 +294,7 @@ traps as Hazard3 takes them (`mtvec`, `mepc`, `mcause`, `mstatus`, `mret`), the 
 MTIMECMP, IO_BANK0's interrupts (IRQ 21) through Hazard3's `meiea` and `meipa`, and `wfi`. While no core can do
 anything, the time goes on at once to the next interrupt that can come. Core 1 waits in the boot ROM until core 0
 sends it 0, 0, 1, `mtvec`, the stack and the address to start at through SIO's FIFO, and then the two cores run in
-turn, an instruction each. Run stops after 1,000,000 instructions of both cores, or after 10 seconds of the
+turn, an instruction each. Core 1 reads each number only after core 0 runs `h3.unblock` (an `slt` with x0, x0 and x1), as on the chip. Run stops after 1,000,000 instructions of both cores, or after 10 seconds of the
 board's time. With `board.presses` it stops 1 second after the last press instead, or when the instructions run out. A trap while `mtvec` is 0 still stops the model, so chapter 23 runs as before.
 
 | Field | What it holds |
