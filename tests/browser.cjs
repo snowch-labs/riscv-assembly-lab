@@ -36,11 +36,12 @@ async function check(name, task) {
       // When the browser itself has closed, the check runs once more in a new one, and only that try counts.
       // Playwright may hear of the closing a moment after the error, and the error does not always say so.
       if (browser.isConnected()) await new Promise(done => { const stop = () => { clearTimeout(wait); browser.off('disconnected', stop); done(); }, wait = setTimeout(stop, 2000); browser.on('disconnected', stop); });
-      const closed = !browser.isConnected(), retry = closed && !again;
-      if (closed) { restarts++; console.log(`note the browser closed during "${name}"${retry ? ', and the check runs again in a new one' : ''}: ${String(error?.message ?? error).split('\n')[0]}`); }
-      if (!retry) { failed++; console.log(`FAIL ${name}\n     ${String(error?.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`); }
-      if (closed) await launch();
-      if (retry) continue;
+      const closed = !browser.isConnected();
+      if (closed) { restarts++; console.log(`note the browser closed during "${name}": ${String(error?.message ?? error).split('\n')[0]}`); }
+      const fresh = closed && await launch().then(() => true, start => { console.log(`note no new browser started: ${String(start?.message ?? start).split('\n')[0]}`); return false; });
+      if (fresh && !again) { console.log(`note "${name}" runs again in a new browser`); continue; }
+      failed++; console.log(`FAIL ${name}\n     ${String(error?.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`);
+      if (closed && !fresh) throw Error('the suite stops: no browser to go on with');
       return;
     } finally {
       // A check that stops early does not reach its context.close(). Each window it leaves keeps a renderer and,
