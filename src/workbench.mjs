@@ -23,7 +23,7 @@ import {drawVectors, vectorWords} from './vectors.mjs';
 import {drawTraps} from './traps.mjs';
 import {drawCsrs, trapWords} from './csrs.mjs';
 import {pico} from './pico.mjs';
-import {mountBoard} from './board.mjs';
+import {about, mountBoard} from './board.mjs';
 import {drawPages} from './pages.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
@@ -114,7 +114,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {machine, name, buttonPin = () => 0, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, pages = [], focus, fix, runTo, on = {}} = {}) {
+export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presses = () => null, registers = [], hex = false, whole = false, closes = false, memory: kinds, instructions: shownForm, inspect: lists, vectors = [], csrs = [], threads: threadsOf = null, traps: showTraps = false, pages = [], focus, fix, runTo, on = {}} = {}) {
   // The machine that the program runs on: 'bare' without Linux, 'pico2' for the model of the Pico 2, or Linux. A page may name it by a function.
   const onMachineOf = () => typeof machine === 'function' ? machine() : machine;
   const part = name => root.querySelector(`[data-${name}]`);
@@ -155,13 +155,13 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
   }
   // The model of the Pico 2 runs what the runtime built for it, and the panel "The board" shows it.
   // `buttonPin()` names the pin of the button, when it is not 15.
-  const model = pico({button: () => panel?.held(), buttonPin});
+  const model = pico({button: () => panel?.held(), buttonPin, presses});
   const panel = ui.board ? mountBoard(ui.board, {image: () => built === joined() ? model.image : null, name, pin: () => buttonPin() || 15}) : null;
   // What a step did to the board: the store that it made, and the LED.
   function boardWords(result, before) {
     const board = result.board;
     if (!board) return '';
-    const store = board.writes.at(-1)?.step === board.steps ? board.writes.at(-1) : null;
+    const store = board.writes.findLast(write => write.step === board.steps && !write.core) ?? null;
     const words = store ? `It stored 0x${(store.value >>> 0).toString(16)} in ${store.name}. ` : '';
     return words + (before && board.led !== before.led ? `The LED is ${board.led ? 'on' : 'off'} now. ` : '');
   }
@@ -623,7 +623,8 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     const help = endHelp(result, files ? '' : joined(), onMachineOf());
     drawExit(result);
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text, undefined, undefined, {file: result.crash?.file}); return; }
-    if (onMachineOf() === 'pico2') say(result.end.running ? `The page ran the first ${result.steps.toLocaleString('en-GB')} instructions and stopped there. A board would go on.` : 'The program reached its loop that does nothing, so the page stopped it there. A board would stay in that loop.');
+    if (onMachineOf() === 'pico2') say(result.end.running ? result.board.cycles !== result.board.steps ? `The page ran the board for ${about(result.board.cycles / 48e6)} and stopped there. A board would go on.` : `The page ran the first ${result.steps.toLocaleString('en-GB')} instructions and stopped there. A board would go on.`
+      : result.board.asleep ? presses()?.length ? `Run pressed the button ${presses().filter(([, held]) => held).length === 1 ? 'once' : `${presses().filter(([, held]) => held).length} times`}, and then core 0 slept in its \`wfi\` with nothing more to come, so the page stopped there. A board would sleep on.` : 'Core 0 sleeps in its `wfi` instruction, and no interrupt can come any more. So the page stopped there, and a board would sleep on.' : 'The program reached its loop that does nothing, so the page stopped it there. A board would stay in that loop.');
     else if (onMachineOf() === 'bare') say(result.end.reset ? 'The program reset the machine.' : result.end.status ? `The program turned the machine off with the code ${result.end.status}.` : 'The program turned the machine off.');
     else say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
@@ -697,7 +698,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
     between = true;
     do {
       const was = first ? null : result?.regs ?? before;
-      result = withFloats(await ask('step', {restart: first}));
+      result = withFloats(await ask('step', {restart: first, ...(to && onMachineOf() === 'pico2' && {run: true})}));
       // There is nowhere to type yet, so a program that reads finds the end of its input.
       if (result.waiting) result = withFloats(await ask('end'));
       if (whole) result = withFloats(await lineEnd(ask, result));
@@ -756,11 +757,13 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, regist
       // A step that took a trap ran no line of its own.
       const stop = there && (result.trap ? `${trapWords(result.trap, lineIn(result.ran, result.ranFile))} The page stopped the program there.` :
         `${partway ? `${count === 1 ? 'The first instruction' : `${count} instructions`} of ${lineIn(result.ran, result.ranFile)}` : Line(result.ran, result.ranFile)} ran, and the page stopped the program there.${made}`);
-      say(!result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` :
+      say(result.asleep ? (result.asleep === 'button' ? `Core 0 sleeps in its \`wfi\` until an interrupt comes. Only the button could bring one now: change it in the panel, and choose Step again. ${go}`
+        : `Core 0 waits here, and no interrupt can wake it. Core 1 goes on by itself, and the panel The board says what it does. ${go}`) : !result.ran ? PAST : stop ? `${stop} Step starts this program again from its first line. ${go}` : words ? `${words} ${go}` :
         result.trap && !far ? `${trapWords(result.trap, lineIn(result.ran, result.ranFile))} ${go}` : `${part?.ran ?? `${Line(result.ran, result.ranFile)} ran.`} ${[...seen.map(name => `Now \`${name}\` holds ${valueOf(result.regs, name)}. `), moved, stored].join('') || (asked ? '' : 'No register changed. ')}` + go);
     } else {
       finished(result);
-      if (result.end?.idle) say(`${Line(result.ran, result.ranFile)} ran. It jumps to itself and changes nothing, so the page stopped the program there. A board would stay in that loop.`);
+      if (result.end?.idle && result.board?.asleep) say(`${Line(result.ran, result.ranFile)} ran. Core 0 sleeps there, and no interrupt can wake it, so the page stopped the program there. A board would sleep on.`);
+      else if (result.end?.idle) say(`${Line(result.ran, result.ranFile)} ran. It jumps to itself and changes nothing, so the page stopped the program there. A board would stay in that loop.`);
       else if (result.end?.status !== undefined) say(`${Line(result.ran, result.ranFile)} ran, and the program ended${result.end.status ? ` with exit status ${result.end.status}` : ''}.`);
     }
     on.stepped?.({...result, there});

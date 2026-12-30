@@ -194,8 +194,11 @@ const layout = () => {
     // Every part is in one list, also the parts with nothing to read yet.
     const last = page.locator('main > details.home-part').last();
     await last.locator('summary').click();
-    assert.match(await last.ariaSnapshot(), /Chapter 2\d[^]*A real board[^]*Planned/);
+    assert.match(await last.ariaSnapshot(), /Chapter 24[^]*Reacting on a real board/);
     await page.locator('main details.home-part').evaluateAll(all => all.forEach(part => { part.open = true; }));
+    // A part with a chapter that is not written yet says that it is planned.
+    const waiting = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => !COURSE.chapters.some(item => item.folder === folder)));
+    if (waiting >= 0) assert.match(await page.locator('main > details.home-part').nth(waiting).ariaSnapshot(), /Planned/);
     for (const width of [320, 390, 1024]) {
       await page.setViewportSize({width, height: 800});
       const {wide, small, twice, unnamed} = await page.evaluate(layout);
@@ -464,21 +467,23 @@ const layout = () => {
           // The learner goes through the program here. Step ends with the last line that the lesson teaches.
           await is(page, 'why', unit.threads ? unit.threads.start.map((_, k) => `Step ${'ABCD'[k]}`).join(' + ') : 'Step');
           assert.equal(await page.locator('[data-run]').isVisible(), false);
-          // A program that runs past its end, or that Linux stops, ends with what the page says about that.
+          // A program that runs past its end, or that Linux stops, ends with what the page says about that. On the board, a
+          // core that only the button can wake ends the walk too.
           // The attempts say, checked on the runtime, whether the example breaks off, also when the question looks earlier.
-          const crash = unit.question.until === 'crash' || Boolean(ATTEMPTS[unit.key]?.example?.crash), over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program|A board would stay in that loop/.test(await text(page, 'status'));
+          const crash = unit.question.until === 'crash' || Boolean(ATTEMPTS[unit.key]?.example?.crash), over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program|A board would stay in that loop|Only the button could bring one now/.test(await text(page, 'status'));
           // Threads take turns, a line each, while they run.
           const threads = unit.threads?.start.length ?? 0;
           let i = 0;
-          // An example that never ends, as a handler's can be: Step goes on, and the page never says that it ended.
+          // An example that never ends, as a handler's can be: Step goes on, and the page never says that it ended. It goes on
+          // until the line that the question asks about has run, as the board's timer can take a while to come.
           if (unit.endless) {
-            do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : 'step-button'); while (++i < 40);
+            do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : 'step-button'); while (++i < 40 || i < 150 && await main(page) === 'Step');
             assert.equal(await over(), false, 'an endless example does not end');
             assert.equal(await page.locator('[data-problem]').isVisible(), false, 'an endless example meets no problem');
             assert.match(await text(page, 'status'), /\S/);
           } else {
             do await press(page, await page.locator('[data-leave]').isVisible() ? 'leave' : threads ? `step-button="${i % threads}"` : 'step-button'); while (++i < 200 && !await over());
-            if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$|A board would stay in that loop\.$/);
+            if (crash) assert.ok(await over(), 'the problem shows'); else assert.match(await text(page, 'status'), /Then lines \d+ to \d+( of \S+)? ended the program\.$|, and the program ended\.$|The last thread has ended, and so has the program\.$|A board would stay in that loop\.$|Only the button could bring one now: change it in the panel, and choose Step again\./);
           }
         }
         await is(page, 'why', 'Next: fix a program');
@@ -1484,6 +1489,47 @@ const layout = () => {
       await press(page, 'run');
       assert.match(await page.locator('[data-registers]').innerText(), /t1\s+0\b/);
       assert.match(await page.locator('[data-board-reads]').innerText(), /^Pin 15 read 0 at the end\.$/);
+      await context.close();
+    });
+    await check('Chapter 24: the panel The board shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          // Run presses the button twice: the LED changes twice, and the count gives the time on the board.
+          await go('pico-interrupts/button-interrupt/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed 2 times in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/, `at ${width}`);
+          assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds)\.$/, `at ${width}`);
+          assert.equal(await page.locator('[data-board-writes] th').first().innerText(), 'Cycle', `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      const {page, context, go} = await open(live);
+      // Step: core 0 comes to sleep in its wfi, and only the button can wake it. Held, the next Step takes the interrupt.
+      await go('pico-interrupts/button-interrupt/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      let said = '';
+      for (let i = 0; i < 60 && !said.startsWith('Core 0 sleeps'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      assert.match(said, /^Core 0 sleeps in its wfi until an interrupt comes\. Only the button could bring one now: change it in the panel, and choose Step again\. Next is line 17 of main\.s: j sleep$/);
+      await press(page, 'step-button');
+      assert.equal(await text(page, 'status'), said, 'without the button the core sleeps on');
+      await page.click('[data-board-button]');
+      await press(page, 'step-button');
+      assert.match(await text(page, 'status'), /interrupt .*came before line 17 of main\.s could run\./);
+      assert.match(await page.locator('[data-csrs]').innerText(), /mcause\s+top bit and 11\s+was 0\s+an interrupt from a pin/);
+      // Core 1: before Run it waits in the boot ROM; after Run it blinks the LED, and its stores say so.
+      await go('pico-interrupts/second-core/');
+      assert.equal(await page.locator('[data-board-core1]').innerText(), 'Core 1 waits in the boot ROM until core 0 starts it.');
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await page.locator('[data-board-core1]').innerText(), /^Core 1 runs: its next line is line \d+ of main\.s\.$/);
+      assert.match(await page.locator('[data-board-writes]').innerText(), /from core 1/);
+      assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed [\d,]+ times in about/);
       await context.close();
     });
     await check('on paper every step is open', async () => {

@@ -237,10 +237,11 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 </section>`;
 
 // The panel "The board", for a page whose programs run on the model of the Pico 2 (src/board.mjs fills it in).
-// With `button` the learner can hold the button on pin 15.
+// With `button` the learner can hold the button on pin 15. With `time` it shows MTIME, and with `cores` what core 1 does
+// (chapter 24). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
 const boardPanel = board => `<div class="board" data-board><h3 id="board-title">The board</h3>
 <p class="board-led"><span class="led" data-board-led aria-hidden="true"></span><span data-board-led-words></span></p>
-${board.button ? '<p class="board-button"><button type="button" class="hold-button" data-board-button aria-pressed="false">Hold the button</button> <span data-board-reads></span></p>\n' : ''}<p class="small" data-board-count hidden></p>
+${board.time ? '<p class="small" data-board-time></p>\n' : ''}${board.cores ? '<p class="small" data-board-core1></p>\n' : ''}${board.button ? '<p class="board-button"><button type="button" class="hold-button" data-board-button aria-pressed="false">Hold the button</button> <span data-board-reads></span></p>\n' : ''}<p class="small" data-board-count hidden></p>
 <div class="rounds board-writes" data-board-writes hidden></div>
 <p class="board-file"><button type="button" data-board-file>Make the file for your board</button></p>
 <p class="small" data-board-file-words role="status">A Raspberry Pi Pico 2 takes a program as a file in the UF2 format, copied to it over USB. The page makes the file from the program that ran last. The file follows the format of the Pico SDK, Raspberry Pi’s own kit for programs on the board. The course has not tried it on a board yet.</p></div>
@@ -257,7 +258,7 @@ export function lessonPage(course, chapter, unit) {
     threaded ? threadButtons(unit.threads ?? fix.threads) :
     `<button type="button" class="step-button${unit.action === 'step' ? ' primary' : ''}" data-step-button>Step</button>`;
   const order = unit.noStep ? ['run'] : unit.action === 'step' ? ['step', 'run'] : ['run', 'step'];
-  const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, csrs: unit.csrs, threads: unit.threads, traps: unit.traps, pages: unit.pages, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, endless: unit.endless, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  const data = {key, machine: unit.machine, focus: unit.focus, hex: unit.hex, whole: unit.whole, memory: unit.memory, instructions: unit.instructions, inspect: unit.inspect, model: unit.model, vectors: unit.vectors, csrs: unit.csrs, threads: unit.threads, presses: unit.board?.presses, traps: unit.traps, pages: unit.pages, fix, registers: unit.registers, stepOnly: unit.stepOnly, action: unit.action, stepIn: unit.stepIn, runTo: unit.runTo, endless: unit.endless, ending: unit.ending, question: question && {line: question.line, file: question.file, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.

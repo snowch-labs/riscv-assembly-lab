@@ -57,8 +57,9 @@ const inMemory = what => typeof what === 'string' ? new TextEncoder().encode(wha
 // A program of threads (threads.mjs) runs each time with its threads, and then again in other orders.
 export function trials(fix) {
   const base = fix.threads ? {threads: setUp(fix.threads), stores: fix.threads.stores ?? 'memory'} : {};
-  // On the model of the Pico 2 a trial can hold the button down at some instructions and let it go at others.
-  const button = (fix.button || fix.buttonPin) && {...(fix.button && {button: fix.button}), ...(fix.buttonPin && {buttonPin: fix.buttonPin})};
+  // On the model of the Pico 2 a trial can hold the button down at some cycles and let it go at others. `settle` is how
+  // long the page watches after the last change.
+  const button = (fix.button || fix.buttonPin) && {...(fix.button && {button: fix.button}), ...(fix.settle && {settle: fix.settle}), ...(fix.buttonPin && {buttonPin: fix.buttonPin})};
   const list = [{...base, ...button}, {...base, start: 1000, ...button}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;

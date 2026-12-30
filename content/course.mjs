@@ -74,6 +74,13 @@ import blink from './pico/blink.mjs';
 import readButton from './pico/button.mjs';
 import lightWhileHeld from './pico/task.mjs';
 import anyPin from './pico/practice.mjs';
+import boardTick from './pico-interrupts/board-tick.mjs';
+import boardTimer from './pico-interrupts/board-timer.mjs';
+import buttonInterrupt from './pico-interrupts/button-interrupt.mjs';
+import whichInterrupt from './pico-interrupts/which-interrupt.mjs';
+import secondCore from './pico-interrupts/second-core.mjs';
+import blinkYouCanPause from './pico-interrupts/task.mjs';
+import lightForASecond from './pico-interrupts/practice.mjs';
 import {PLAN} from './plan.mjs';
 import first from './first-programs/first-program.mjs';
 import stepping from './first-programs/stepping.mjs';
@@ -424,6 +431,17 @@ const course = {
     lessons: [thirtyTwoBits, lightOn, pinSetup, blink, readButton],
     task: lightWhileHeld,
     practice: anyPin,
+  }, {
+    number: 24,
+    folder: 'pico-interrupts',
+    title: 'Reacting on a real board',
+    summary: 'React to a button at once, and use both processors of the board.',
+    lead: 'Here the Pico 2 reacts without a loop that keeps asking. Its timer and its button interrupt the core, and its second core runs a program of its own.',
+    // Built for the Pico 2, and run on the page's model (src/pico.mjs), which has time, interrupts and core 1 for this chapter.
+    machine: 'pico2',
+    lessons: [boardTick, boardTimer, buttonInterrupt, whichInterrupt, secondCore],
+    task: blinkYouCanPause,
+    practice: lightForASecond,
   }],
 };
 
