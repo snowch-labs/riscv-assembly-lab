@@ -34,19 +34,17 @@ async function check(name, task) {
       return;
     } catch (error) {
       // When the browser itself has closed, the check runs once more in a new one, and only that try counts.
-      // Playwright may hear of the closing a moment after the error.
-      if (/closed|crashed/i.test(error.message) && browser.isConnected()) await new Promise(done => { const wait = setTimeout(done, 5000); browser.once('disconnected', () => { clearTimeout(wait); done(); }); });
-      if (!browser.isConnected()) {
-        restarts++;
-        console.log(`note the browser closed during "${name}". A new one starts${again ? '' : ', and the check runs again'}`);
-        await launch();
-        if (!again) continue;
-      }
-      failed++; console.log(`FAIL ${name}\n     ${String(error.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`);
+      // Playwright may hear of the closing a moment after the error, and the error does not always say so.
+      if (browser.isConnected()) await new Promise(done => { const stop = () => { clearTimeout(wait); browser.off('disconnected', stop); done(); }, wait = setTimeout(stop, 2000); browser.on('disconnected', stop); });
+      const closed = !browser.isConnected(), retry = closed && !again;
+      if (closed) { restarts++; console.log(`note the browser closed during "${name}"${retry ? ', and the check runs again in a new one' : ''}: ${String(error?.message ?? error).split('\n')[0]}`); }
+      if (!retry) { failed++; console.log(`FAIL ${name}\n     ${String(error?.stack ?? error).split('\n').slice(0, 16).join('\n     ')}`); }
+      if (closed) await launch();
+      if (retry) continue;
       return;
     } finally {
       // A check that stops early does not reach its context.close(). Each window it leaves keeps a renderer and,
-      // after a run, a machine: about 330 MB for the rest of the suite. A few of those closed the shared browser.
+      // after a run, a machine: about 330 MB, for the rest of the suite.
       await Promise.all(browser.contexts().map(context => context.close().catch(() => {})));
     }
   }
