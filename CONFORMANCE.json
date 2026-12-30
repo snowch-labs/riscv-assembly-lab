@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "shared_revision": "0806a3f4668777bc4b1b03f15798f84dad270838",
+ "shared_revision": "5c592c3203b780a92cd124c715d201206cff48d7",
  "profile": {
   "managed-environment": true,
   "browser-guest": true,
@@ -23,7 +23,7 @@
  "answers": {
   "CAL-1": {
    "verdict": "partly",
-   "evidence": "The course's shell (shell.json) is shared e0f8a8f of 2026-12-26. Shared's main has newer shell changes since, among them the quiet start (#122), several files (#104) and the offline panel (#140); they are not compared or ported yet",
+   "evidence": "The course's shell (shell.json) is shared e0f8a8f of 2026-12-26. Shared's main at 5c592c3 has newer shell changes, among them the quiet start (#122), several files (#104) and the offline panel (#140); they are not compared or ported yet",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/94"
   },
   "CDG-1": {
@@ -867,7 +867,7 @@
   },
   "LA-1": {
    "verdict": "partly",
-   "evidence": "This CONFORMANCE.json names the shared revision (0806a3f) and the profile, but the course has no review record that names the commit, the browsers and the reviewer",
+   "evidence": "This CONFORMANCE.json names the shared revision (5c592c3) and the profile, but the course has no review record that names the commit, the browsers and the reviewer",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "LA-2": {
@@ -911,7 +911,7 @@
   },
   "LA-10": {
    "verdict": "meets",
-   "evidence": "This file answers every rule that applies at shared 0806a3f. The licence job in verify.yml validates it with that revision's validator on every pull request and push to main."
+   "evidence": "This file answers every rule that applies at shared 5c592c3. The licence job in verify.yml validates it with that revision's validator on every pull request and push to main."
   },
   "LC-1": {
    "verdict": "meets",
@@ -928,7 +928,7 @@
   },
   "LC-12": {
    "verdict": "meets",
-   "evidence": "Shared's own rule: rules.json at 0806a3f gives every licensing rule a check or a reason (conformance/check.py in shared's CI). Nothing for the course to do."
+   "evidence": "Shared's own rule: rules.json at 5c592c3 gives every licensing rule a check or a reason (conformance/check.py in shared's CI). Nothing for the course to do."
   },
   "LC-15": {
    "verdict": "needs-person",
@@ -949,8 +949,9 @@
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "LC-27": {
-   "verdict": "meets",
-   "evidence": "The licence job of verify.yml calls shared's course-licence-check.yml at a5c4d26ee105d5709aac52c100dde83e6c2b6988 on every pull request and push to main. deploy.yml runs only after verify passed (workflow_run conclusion success), and deploy.py gate needs the licence check run too, for a deploy started by hand. callers.py passes, with its note on workflow_dispatch."
+   "verdict": "partly",
+   "evidence": "The licence job of verify.yml calls shared's course-licence-check.yml at 5c592c3203b780a92cd124c715d201206cff48d7 on every pull request and push to main. deploy.yml runs only after Verify passed (workflow_run conclusion success), and deploy.py gate needs the licence check run too, for a deploy started by hand. callers.py passes, with its note on workflow_dispatch. Two gaps: the deploy builds the site again at the same commit rather than publishing the checked artifact (the build is deterministic, and the reviewer confirms the bytes match while runtime.json pins a release); and while runtime.json pins no release the deploy publishes the offline page, which no job checks and which would fail the check, since it serves no notice. The course is pinned today, so that path is not in use.",
+   "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/98"
   },
   "LCR-1": {
    "verdict": "meets",
@@ -1220,9 +1221,8 @@
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "RRC-7": {
-   "verdict": "needs-person",
-   "evidence": "runtime.json holds runtime_url; build.mjs and runtime_pin.py read it. Not checked that nothing builds it from a fixed path",
-   "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
+   "verdict": "meets",
+   "evidence": "The pages read the runtime's address only from runtime_url in runtime.json (src/machine.mjs openFrame, src/shell/runtime-frame.mjs). A search of src, layout.mjs, build.mjs, content and tools finds no other runtime address: build.mjs's rehearsal() writes runtime_url into a test pin for an unpublished release."
   },
   "RRC-8": {
    "verdict": "needs-person",
