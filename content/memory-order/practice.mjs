@@ -21,6 +21,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 new: .dword 90
 score: .dword 0
 done: .dword 0

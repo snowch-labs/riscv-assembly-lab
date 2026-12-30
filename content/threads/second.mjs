@@ -20,6 +20,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 lock: .dword 0
 money: .dword 100
 .text

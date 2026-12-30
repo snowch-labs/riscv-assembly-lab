@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -255,6 +255,10 @@ a mark in the editor and a box of registers for each thread, and the Memory tabl
 A program to fix with threads is checked as usual, and also in every order of `ORDERS` in `src/threads.mjs` and
 `fix.orders`. Its `again` may only `set` memory. A program that is right in one order and wrong in another gets
 a hint of the phase `turns`, and `fails` can name the orders.
+
+An atomic instruction needs an address that is a multiple of its size. On a real processor any other address
+traps, and Linux ends the program, but the emulator runs it. So the data of a program with threads start with
+`.balign 8`, or `.balign 4` for words. A test in `tests/content.test.mjs` checks every program, answer and try.
 
 ## Programs for a real board
 

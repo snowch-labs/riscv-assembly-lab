@@ -11,6 +11,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 count:
     .dword 0
 .text
@@ -27,7 +28,7 @@ ${ENDING}`,
   memory: true,
   threads: {start: [{}, {}], turns: 'AABBAABB'},
   question: {
-    line: 10,
+    line: 11,
     until: 'end',
     text: 'Both threads load `count` before either thread stores it. What does `count` hold when both threads have ended?',
     choices: [
@@ -48,7 +49,7 @@ ${ENDING}`,
   run: 'Choose Run. Thread A loads, and then thread B loads. After that, A adds and stores, and then B adds and stores. Look at Memory.',
   follow: 'Choose Step A or Step B to run one line of that thread. Load in both threads first, as Run did. Watch `t1` in each box.',
   why: [
-    'Each thread has its own register `t1` here. Both loads on line 8 read 0, because neither thread had stored to `count` yet.',
+    'Each thread has its own register `t1` here. Both loads on line 9 read 0, because neither thread had stored to `count` yet.',
     'Each `addi` made 1 in the `t1` of its own thread. Thread A stored 1, and then thread B stored 1 over it. One add was lost.',
     'This is called a lost update. A load, an add and a store are three instructions, and the other thread can run between them.',
     'In another order, such as all of thread A before thread B, `count` ends at 2. So a program like this can be right on one run and wrong on the next.',
@@ -64,6 +65,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 counts:
     .dword 0, 0
 .text

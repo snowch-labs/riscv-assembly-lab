@@ -19,6 +19,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 best:
     .dword 60
 .text

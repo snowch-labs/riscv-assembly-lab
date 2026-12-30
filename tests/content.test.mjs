@@ -88,7 +88,8 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : chapter.folder === 'vectors' ? 22 : 21), `${where}: too long`);
+    // A program of threads may have one line more: its `.balign` keeps the data of an atomic instruction aligned.
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -248,4 +249,53 @@ test('the words about a run name the table of instructions only where the page h
   for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) {
     if (/number of each instruction/.test(unit.run ?? '')) assert.ok(unit.instructions, unit.id);
   }
+});
+
+// On a real processor an atomic instruction at an address that is not a multiple of its size traps, and Linux
+// ends the program. The emulator runs it, so only the source can show it. Each label that an `la` puts in the
+// address register of an atomic instruction must follow a `.balign` of its size, with whole numbers between.
+// When another instruction makes that address, such as an `addi`, every label of the data must be so.
+// It checks where the labels stand, not a number that an instruction adds to them.
+function misaligned(source) {
+  const sizes = new Map();
+  for (const [, , width, register] of source.matchAll(/^\s*(?:\w+:\s*)?(amo\w+|lr|sc)\.([wd])\b[^\n#]*\(\s*(\w+)\s*\)/gm)) sizes.set(register, Math.max(sizes.get(register) ?? 0, width === 'd' ? 8 : 4));
+  const BYTES = {'.byte': 1, '.half': 2, '.word': 4, '.dword': 8}, at = new Map();
+  let offset = null, data = false;
+  for (const line of source.split('\n').map(text => text.replace(/#.*/, '').trim())) {
+    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; data = !/^\.(text|section\s+\.text)\b/.test(line); continue; }
+    const [, label, rest = ''] = /^(?:(\w+):)?\s*(.*)$/.exec(line);
+    if (label && data) at.set(label, offset && {...offset});
+    const [, directive, args = ''] = /^(\.\w+)\s*(.*)$/.exec(rest) ?? [];
+    if (!directive || offset === null && directive !== '.balign') continue;
+    if (directive === '.balign') offset = {align: Number(args), bytes: 0};
+    else if (BYTES[directive]) offset.bytes += BYTES[directive] * args.split(',').length;
+    else if (directive === '.zero' || directive === '.space') offset.bytes += Number(args);
+    else offset = null;
+  }
+  const wrong = (label, size) => { const place = at.get(label); return !place || place.align % size !== 0 || place.bytes % size !== 0; };
+  const loaded = [...source.matchAll(/\bla\s+(\w+)\s*,\s*(\w+)/g)];
+  const found = loaded.filter(([, register, label]) => sizes.has(register) && wrong(label, sizes.get(register))).map(([, , label]) => label);
+  const made = Math.max(0, ...[...sizes].filter(([register]) => !loaded.some(([, name]) => name === register)).map(([, size]) => size));
+  return [...new Set([...found, ...(made ? [...at.keys()].filter(label => wrong(label, made)) : [])])];
+}
+
+test('the data of an atomic instruction stands at an address that is a multiple of its size', async () => {
+  assert.deepEqual(misaligned('.data\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nlock: .word 0\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nlock: .dword 0\ncount: .dword 0, 0\n.text\n    la t0, count\n    lr.d t1, (t0)\n'), []);
+  assert.deepEqual(misaligned('.data\n.balign 4\ncount: .word 0\n.text\n    la t0, count\n    amoswap.w.aq t1, t1, (t0)\n'), []);
+  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .word 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 4\n    amoswap.d.rl x0, t1, (t2)\n'), ['done']);
+  assert.deepEqual(misaligned('.data\n.balign 8\na: .word 0\ncount: .dword 0\nb: .word 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\ncount: .dword 0\nflag: .word 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), []);
+  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .dword 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 8\n    amoswap.d.rl x0, t1, (t2)\n'), []);
+  const {CALLS, trial} = await import('../content/manuals.mjs'), {ENDING} = await import('../content/system.mjs');
+  const apply = (source, change) => change.reduce((text, [from, to]) => text.replace(from, () => to), source);
+  const programs = [...CALLS.map(call => [call.id, trial(call)])];
+  for (const unit of units.filter(unit => unit.fix || unit.program)) {
+    const known = ATTEMPTS[unit.key] ?? {tries: [], right: []};
+    if (unit.program) programs.push([unit.key ?? unit.title, unit.program], ...(known.tries ?? []).map(({change}) => [`${unit.key}, a try`, apply(unit.program, change)]));
+    if (unit.fix) programs.push([unit.key, unit.fix.program], [`${unit.key}, the answer`, solved(unit.fix)], ...(known.right ?? []).map(change => [`${unit.key}, a right attempt`, apply(unit.fix.program, change)]));
+  }
+  assert.ok(programs.filter(([, source]) => /\b(amo\w+|lr|sc)\.[wd]\b/.test(source)).length > 30);
+  for (const [where, source] of programs) assert.deepEqual(misaligned(source.replace(ENDING, '')), [], where);
 });
