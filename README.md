@@ -114,6 +114,8 @@ never shows a new page with old styles. `course-files.json` lists every file for
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
 | `src/playground.mjs`, `src/programs.mjs` | The playground page, and the learner's own programs, kept in the browser |
 | `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |
+| `served-files.json` | Every file of the built site, with its licence and where it comes from. Shared's licence check reads it |
+| `CONFORMANCE.json` | The course's answers to the shared project's rules, at the shared revision it names |
 
 ## Take the course offline
 
@@ -147,6 +149,10 @@ up. If the concern is about the runtime,
 ## Licence
 
 The course is under the [MIT licence](LICENSE).
+
+Every pull request and every push to `main` runs the shared project's
+[licence check](https://github.com/snowch-labs/course-and-lab-shared/blob/main/platform/licence-check/README.md)
+on the built site, and a deploy waits for it. A file that the site serves must be in `served-files.json`.
 
 Report a licence concern through the
 [shared compliance and remediation policy](https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern).
