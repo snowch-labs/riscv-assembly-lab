@@ -18,6 +18,13 @@
 import practice from '../content/first-programs/practice.mjs';
 import {WRITE} from '../content/system.mjs';
 
+// Chapters 17 and 18: right answers that get words of their own.
+const PLAIN_FREE = [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    sd x0, 0(t0)\n']];
+const FENCE_FREE = [['    sd x0, 0(t0)  # free the lock\n', '    fence rw, w\n    sd x0, 0(t0)\n']];
+const FENCE_PLAIN = [['    sd x0, 0(t0)  # free the lock\n', '    fence\n    sd x0, 0(t0)\n']];
+const FENCE_LEFT = [['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n    amoswap.d.rl x0, x0, (t0)\n']];
+const FENCE_WW = [['    sd x0, 0(t0)  # free the lock\n', '    fence w, w\n    sd x0, 0(t0)\n']];
+
 // Chapter 16: the task's loop, and its inside with vectors. `vec` changes one part of that inside.
 // The function of the practice "A function for any pin", for the pin in a0.
 const PIN = () => '    li t0, 0x40028004 # CTRL 0\n    slli t1, a0, 3\n    add t0, t0, t1\n    li t1, 5\n    sw t1, 0(t0)\n    li t0, 0x4003b004 # pad 0\n    slli t1, a0, 2\n    add t0, t0, t1\n    li t1, 0x100 # ISO\n    sw t1, 0(t0)\n    li t0, 0xd0000000 # SIO\n    li t1, 1\n    sll t1, t1, a0\n    sw t1, 0x18(t0) # OUT_SET\n    sw t1, 0x38(t0) # OE_SET\n';
@@ -3177,7 +3184,9 @@ export const ATTEMPTS = {
   },
   'threads/give-back': {
     fault: {phase: 'endless', hint: 'it never gave the lock back'},
+    passes: [[PLAIN_FREE, 'use `amoswap.d.rl` on a real processor']],
     right: [
+      PLAIN_FREE,
       [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    amoswap.d.rl x0, x0, (t0)\n']],
       [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    amoswap.d.rl t2, x0, (t0)\n']],
     ],
@@ -3210,11 +3219,14 @@ export const ATTEMPTS = {
       [['    li t1, 1\n    sd t1, 8(t0)  # ready\n', '    li t1, 1\n    fence w, w\n    sd t1, 8(t0)  # ready\n']],
       [['    sd t1, 0(t0)\n    li t1, 1\n', '    sd t1, 0(t0)\n    fence rw, rw\n    li t1, 1\n']],
       [['    sd t1, 0(t0)\n    li t1, 1\n', '    sd t1, 0(t0)\n    fence\n    li t1, 1\n']],
+      [['    sd t1, 0(t0)\n', '    amoswap.d.aqrl x0, t1, (t0)\n']],
       [['    sd t1, 0(t0)\n    li t1, 1\n', '    sd t1, 0(t0)\n    fence w, w\n    li t1, 1\n'], ['    fence r, r\n', '    fence\n']],
     ],
     wrong: [
       [[['    sd t1, 0(t0)\n', '    fence w, w\n    sd t1, 0(t0)\n']], 'Does the fence stand between'],
       [[['    ld t4, 0(t0)\n', '    li t4, 21\n']], 'right for this temperature only'],
+      [[['    sd t1, 0(t0)\n', '    amoswap.d.rl x0, t1, (t0)\n']], 'only because this page'],
+      [[['    sd t1, 0(t0)\n', '    amoswap.d.rl x0, t1, (t0)\n'], ['    sd t1, 8(t0)  # ready\n', '    addi t2, t0, 8\n    amoswap.d x0, t1, (t2)\n']], 'only because this page'],
       [[['    sd t1, 0(t0)\n    li t1, 1\n', '    sd t1, 0(t0)\n    fence w, w\n    li t1, 1\n'], ['    fence r, r\n    ld t4, 0(t0)\n', '    ld t4, 0(t0)\n    fence r, r\n']], 'right after its wait'],
       [[['    sd t1, 0(t0)\n    li t1, 1\n', '    sd t1, 0(t0)\n    fence r, r\n    li t1, 1\n']], 'only because this page'],
       [[['    li t1, 1\n    sd t1, 8(t0)  # ready\n', '    li t1, 1\n    addi t2, t0, 8\n    amoswap.d.aq x0, t1, (t2)\n']], 'only because this page'],
@@ -3233,6 +3245,7 @@ export const ATTEMPTS = {
     wrong: [
       [[['    ld t3, 0(t0)\nwait:\n    bne t3, t5, wait\n', '    ld t3, 0(t0)\n']], 'not 2'],
       [[['    ld t3, 0(t0)\nwait:\n', '    li t3, 2\nwait:\n']], 'right for this number only'],
+      [[['    ld t3, 0(t0)\nwait:\n    bne t3, t5, wait\n', 'wait:\n    ld t3, 0(t0)\n    beq t3, x0, wait\n']], 'right in one order'],
     ],
   },
   'memory-order/task': {
@@ -3240,6 +3253,7 @@ export const ATTEMPTS = {
     right: [
       [['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    fence w, w\n']],
       [['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    fence\n']],
+      [['    sd t2, 8(t0)\n', '    addi t3, t0, 8\n    amoswap.d.aqrl x0, t2, (t3)\n']],
       [['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    fence w, w\n'], ['    beq t3, x0, wait\n', '    beqz t3, wait\n']],
       [['    sd t2, 8(t0)\n    li t1, 1\n', '    sd t2, 8(t0)\n    li t1, 1\n    fence w, w\n']],
       [['    sd t2, 8(t0)\n    li t1, 1\n    sd t1, 16(t0)  # ready\n', '    sd t2, 8(t0)\n    li t1, 1\n    addi t3, t0, 16\n    amoswap.d.rl x0, t1, (t3)\n']],
@@ -3251,6 +3265,8 @@ export const ATTEMPTS = {
       [[['    mul t1, t1, t2\n', '    li t1, 24\n']], 'right for this box only'],
       [[['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    fence r, r\n']], 'only because this page'],
       [[['    sd t1, 16(t0)  # ready\n', '    addi t3, t0, 16\n    amoswap.d.aq x0, t1, (t3)\n']], 'only because this page'],
+      [[['    sd t2, 8(t0)\n', '    addi t3, t0, 8\n    amoswap.d.rl x0, t2, (t3)\n']], 'only because this page'],
+      [[['    sd t2, 8(t0)\n', '    addi t3, t0, 8\n    amoswap.d.rl x0, t2, (t3)\n'], ['    sd t1, 16(t0)  # ready\n', '    addi t3, t0, 16\n    amoor.d x0, t1, (t3)\n']], 'only because this page'],
       [[['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    fence w, w\n'], ['    fence r, r\n    ld t1, 0(t0)\n', '    ld t1, 0(t0)\n    fence r, r\n']], 'right after its wait'],
       [[['    sd t2, 8(t0)\n', '    sd t2, 8(t0)\n    amoadd.d x0, x0, (t0)\n']], 'only because this page'],
       [[['    sd t1, 16(t0)  # ready\n', '']], 'waits for ever'],
@@ -3264,27 +3280,34 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [[['    sd t1, 8(t0)  # done\n', '    fence w, w\n    sd t1, 8(t0)  # done\n']], 'Take the fence out'],
-      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d x0, t1, (t2)\n']], 'only with the'],
-      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d.aq x0, t1, (t2)\n']], 'only with the'],
-      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    sd x0, 0(t2)\n    amoadd.d x0, t1, (t2)\n']], 'only with the'],
+      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d x0, t1, (t2)\n']], 'only when the flag itself'],
+      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d.aq x0, t1, (t2)\n']], 'only when the flag itself'],
+      [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    sd x0, 0(t2)\n    amoadd.d x0, t1, (t2)\n']], 'only when the flag itself'],
       [[['    sd t1, 8(t0)  # done\n', '    fence.tso\n    sd t1, 8(t0)\n']], 'Take the fence out'],
+      [[['    sd t1, 0(t0)\n', '    amoswap.d.rl x0, t1, (t0)\n']], 'only when the flag itself'],
+      [[['    sd t1, 0(t0)\n', '    amoswap.d.rl x0, t1, (t0)\n'], ['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d x0, t1, (t2)\n']], 'only when the flag itself'],
       [[['    sd t1, 8(t0)  # done\n', '    addi t2, t0, 8\n    amoswap.d.rl x0, t1, (t2)\n'], ['    beq t3, x0, wait\n', '']], 'Does thread B still wait'],
       [[['    sd t1, 8(t0)  # done\n', '    amoswap.d.rl x0, t1, 8(t0)\n']], 'takes three registers'],
     ],
   },
   'memory-order/plain-release': {
     fault: {phase: 'turns', hint: 'the free lock reached memory before the store of `total`'},
+    passes: [[FENCE_FREE, 'A fence before the plain'], [FENCE_WW, 'A fence before the plain'], [FENCE_PLAIN, 'A fence before the plain']],
     right: [
+      FENCE_FREE,
+      FENCE_WW,
+      FENCE_LEFT,
       [['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d.rl x0, x0, (t0)\n']],
-      [['    sd x0, 0(t0)  # free the lock\n', '    fence\n    sd x0, 0(t0)\n']],
+      FENCE_PLAIN,
     ],
     wrong: [
       [[['    sd x0, 0(t0)  # free the lock\n', '']], 'waits at the lock for ever'],
       [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d.rl x0, t1, (t0)\n']], 'waits at the lock for ever'],
-      [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d.aq x0, x0, (t0)\n']], 'needs the `.rl`'],
-      [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, r\n    sd x0, 0(t0)\n']], 'needs the `.rl`'],
-      [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d x0, x0, (t0)\n']], 'needs the `.rl`'],
-      [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n    sd x0, 0(t0)\n']], 'needs the `.rl`'],
+      [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d.aq x0, x0, (t0)\n']], 'must stay before the free lock'],
+      [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, r\n    sd x0, 0(t0)\n']], 'must stay before the free lock'],
+      [[['    sd x0, 0(t0)  # free the lock\n', '    amoswap.d x0, x0, (t0)\n']], 'must stay before the free lock'],
+      [[['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n    sd x0, 0(t0)\n']], 'must stay before the free lock'],
+      [[['    sd t4, 0(t3)\n', '    amoswap.d.rl x0, t4, (t3)\n']], 'must stay before the free lock'],
     ],
   },
   'interrupts/read-clock': {
