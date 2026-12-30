@@ -8,7 +8,7 @@ import {asm, ENDING, EXIT, WRITE} from '../system.mjs';
 const BALLOTS = 'YNYY-NYNYNNYN-YY';
 const OTHER = {fewer: 'NNYN-NYNNYNN-NYN', even: 'YNYN-YNYNYN-YNYN', all: 'YYYYYYYYYYYYYYYY'};
 const DATA = `.data
-.balign 8  # see step 4
+.balign 8  # a multiple of 8
 yes: .dword 0
 no: .dword 0
 done: .dword 0
@@ -155,7 +155,7 @@ const NEEDS = [
 // On a real processor an atomic instruction traps at an address that is not a multiple of its size. The page runs it
 // all the same, so the counts must stand straight after the line that puts them at a multiple of 8.
 const ALIGNED = {source: String.raw`\.(?:p2)?align[ \t]+[3-9][ \t]*\n(?:[ \t]*\n)*[ \t]*yes[ \t]*:|\.balign[ \t]+(?:8|16|32|64|128)[ \t]*\n(?:[ \t]*\n)*[ \t]*yes[ \t]*:`,
-  text: 'The page runs this, but a real processor would stop at the first `amoadd.d` and Linux would end the program. Keep the `.balign` line straight above the counts.'};
+  text: 'The page runs this, but a real processor may stop at the first `amoadd.d` here, and then Linux ends the program. Keep the `.balign` line straight above the counts.'};
 
 // Hints that steps 2 to 4 share. The lines of step 1 may break too, and the usual words for a crash would be untrue.
 const LATER = [
@@ -254,7 +254,7 @@ export default {
       {phase: 'output', holds: RIGHT, text: 'Output does not show the result. Does `a1` hold the address of a text for the write, and `a2` its number of bytes?'},
       {phase: 'output', text: `Output does not show the result. ${COUNTS}`},
       {phase: 'memory', text: `Output is right, but the counts are not. ${COUNTS}`},
-      {phase: 'again', holds: RIGHT, text: 'The result is right for these ballots only. The page also tried ballots where No wins, and a tie. Do the branches compare both counts from memory?'},
+      {phase: 'again', holds: RIGHT, text: 'The result is right for these ballots only. The page also tried ballots where No wins, and a tie. Do the branches compare both counts, and does `a2` fit each text?'},
       {phase: 'again', text: OTHERS},
       {phase: 'turns', source: String.raw`^(?![^]*${LA_DONE}[^]*?\n${ON(1)})`, text: 'The result is right in one order of turns, but not in another. Two threads can load the same number from `done` before either of them stores.',
         more: 'Let one `amoadd.d` line add 1 to `done` and give back the old number. Only the thread that gets 1 should write.'},
@@ -307,6 +307,7 @@ export default {
       {list: [
         'The digit 0 has the number 48, and each next digit is 1 more',
         'The page also tries other ballots, with counts of 10 and more',
+        'An `amoadd.d` needs an address that is a multiple of 8. So the line with `.balign` stays straight above the counts',
       ]},
       'Output should show:', {code: 'Yes 08, No 06\nYes wins'},
     ],

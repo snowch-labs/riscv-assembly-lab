@@ -4,7 +4,7 @@
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
 import {mountChapterEnd} from './shell/chapter-end.mjs';
 import {available, mountRunner} from './machine.mjs';
-import {advice, buildHint, trials, verdict} from './check.mjs';
+import {advice, buildHint, runTrials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
 import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
@@ -227,7 +227,7 @@ function mount() {
       const found = await modelled(result, ask);
       if (fixing()) {
         if (result.ran !== undefined || result.end.stopped) return;
-        const outcome = verdict(fix, code.value, await ask('trials', trials(fix)), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
+        const outcome = verdict(fix, code.value, await runTrials(ask, fix), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;

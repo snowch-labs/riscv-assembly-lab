@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import {COURSE, PROJECT_STEPS} from '../content/course.mjs';
 import {CALLS, trial} from '../content/manuals.mjs';
 import {solved} from '../src/answer.mjs';
-import {REGISTER, advice, buildHint, signed, trials, valueOf, verdict, withFloats} from '../src/check.mjs';
+import {REGISTER, advice, buildHint, runTrials, signed, valueOf, verdict, withFloats} from '../src/check.mjs';
 import {buildHelp, endHelp, filesHelp} from '../src/messages.mjs';
 import {program, split} from '../src/files.mjs';
 import {ATTEMPTS} from './attempts.mjs';
@@ -69,7 +69,7 @@ async function check(engine, fix, source, rules, machine) {
   const build = await engine.build(program(source, machine)), files = split(source);
   if (!build.ok) return {pass: false, phase: 'build', text: buildHint(fix, source, build) ?? (files ? filesHelp(files, build) : buildHelp(source, build)).text,
     words: `does not build: ${build.messages[0]?.text ?? build.out.trim().split('\n')[0]}`};
-  const results = await engine.trials(trials(fix)), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source, rules) : undefined;
+  const results = await runTrials((name, data) => engine[name](data), fix), model = fix.expect.model && results[0].end.status === 0 ? await modelled(engine, build, source, rules) : undefined;
   return {...verdict(fix, source, results, model, size(build.code)), first: results[0], model, size: size(build.code)};
 }
 

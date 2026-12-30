@@ -72,6 +72,17 @@ export function trials(fix) {
   return {trials: list, maxSteps: fix.maxSteps ?? 20000, ...(memory.length && {memory})};
 }
 
+// Runs the trials of a fix with `ask('trials', ...)`. A program of threads runs in every order only once its other
+// trials have ended in time: a program that waits for something, such as a read, would make each order wait too.
+// The results are in the order of trials(), and an order that did not run counts as the first run.
+export async function runTrials(ask, fix) {
+  const all = trials(fix), orders = fix.threads ? ORDERS.length + (fix.orders?.length ?? 0) : 0, cut = all.trials.length - orders;
+  if (!orders) return ask('trials', all);
+  const first = await ask('trials', {...all, trials: all.trials.slice(0, cut)});
+  if (first.some(result => result.end.timeout || result.end.steps)) return [...first, ...Array(orders).fill(first[0])];
+  return [...first, ...await ask('trials', {...all, trials: all.trials.slice(cut)})];
+}
+
 const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in REGISTER)
   .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
 // The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
