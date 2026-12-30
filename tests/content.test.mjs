@@ -255,15 +255,16 @@ test('the words about a run name the table of instructions only where the page h
 // ends the program. The emulator runs it, so only the source can show it. Each label that an `la` puts in the
 // address register of an atomic instruction must follow a `.balign` of its size, with whole numbers between.
 // When another instruction makes that address, such as an `addi`, every label of the data must be so.
+// It checks where the labels stand, not a number that an instruction adds to them.
 function misaligned(source) {
   const sizes = new Map();
   for (const [, , width, register] of source.matchAll(/^\s*(?:\w+:\s*)?(amo\w+|lr|sc)\.([wd])\b[^\n#]*\(\s*(\w+)\s*\)/gm)) sizes.set(register, Math.max(sizes.get(register) ?? 0, width === 'd' ? 8 : 4));
   const BYTES = {'.byte': 1, '.half': 2, '.word': 4, '.dword': 8}, at = new Map();
   let offset = null, data = false;
   for (const line of source.split('\n').map(text => text.replace(/#.*/, '').trim())) {
-    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; data = !/^\.text\b/.test(line); continue; }
+    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; data = !/^\.(text|section\s+\.text)\b/.test(line); continue; }
     const [, label, rest = ''] = /^(?:(\w+):)?\s*(.*)$/.exec(line);
-    if (label && data) at.set(label, offset);
+    if (label && data) at.set(label, offset && {...offset});
     const [, directive, args = ''] = /^(\.\w+)\s*(.*)$/.exec(rest) ?? [];
     if (!directive || offset === null && directive !== '.balign') continue;
     if (directive === '.balign') offset = {align: Number(args), bytes: 0};
@@ -283,7 +284,9 @@ test('the data of an atomic instruction stands at an address that is a multiple 
   assert.deepEqual(misaligned('.data\n.balign 8\nlock: .word 0\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
   assert.deepEqual(misaligned('.data\n.balign 8\nlock: .dword 0\ncount: .dword 0, 0\n.text\n    la t0, count\n    lr.d t1, (t0)\n'), []);
   assert.deepEqual(misaligned('.data\n.balign 4\ncount: .word 0\n.text\n    la t0, count\n    amoswap.w.aq t1, t1, (t0)\n'), []);
-  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .word 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 4\n    amoswap.d.rl x0, t1, (t2)\n'), ['new', 'done']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .word 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 4\n    amoswap.d.rl x0, t1, (t2)\n'), ['done']);
+  assert.deepEqual(misaligned('.data\n.balign 8\na: .word 0\ncount: .dword 0\nb: .word 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\ncount: .dword 0\nflag: .word 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), []);
   assert.deepEqual(misaligned('.data\n.balign 8\nnew: .dword 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 8\n    amoswap.d.rl x0, t1, (t2)\n'), []);
   const {CALLS, trial} = await import('../content/manuals.mjs'), {ENDING} = await import('../content/system.mjs');
   const apply = (source, change) => change.reduce((text, [from, to]) => text.replace(from, () => to), source);
