@@ -243,7 +243,7 @@ export default {
     ],
     help: [
       'Lesson {amo-add} shows that the first register of an `amoadd.d` gets the number that was in memory before.',
-      'Lesson {system-call} asks Linux to write a text. The thread that gets 0 back from `done` writes nothing, and goes on to the three lines that end the program.',
+      'Lesson {system-call} asks Linux to write a text. The thread that gets 0 back from `done` writes nothing, and goes on to the three lines at the end. They end only that thread, and the program ends with the last thread.',
     ],
     outline: ['1 in a register', 'add it to done in one step, and keep the old number', 'if the old number is 0, go past the write', 'load yes and no', 'choose the text, and its number of bytes', 'write it with a system call'],
     ...checks({out: true}, ['fewer', 'even']),
@@ -331,7 +331,7 @@ export default {
       {phase: 'output', out: '^Yes 00, No 00\\n', source: String.raw`^(?![^]*\bsb\b)`, text: 'The board shows 00 twice, because no line stores a digit yet. Store each digit at its place in the board before the write.'},
       {phase: 'output', out: '^Yes wins\\nYes 08, No 06$', text: 'The two lines are the wrong way round. Write the board before the winner.'},
       {phase: 'output', out: '(?:^|\\n)Yes [^\\n]*, No [^]*\\nYes [^\\n]*, No ', text: 'Output shows the board twice, so both threads wrote. Only the thread that gets 1 back from `done` here should write.'},
-      {phase: 'output', out: '^(?:Yes wins|No wins|A tie)$', text: 'Output shows the winner, but not the board. Does the last thread write the 14 bytes of the board with a system call of its own, before the winner?'},
+      {phase: 'output', out: '^(?:Yes wins|No wins|A tie)$', text: `Output shows the winner, but not the board. Does the last thread write the 14 bytes of the board with a system call of its own, before the winner? At that system call, \`a0\` should hold 1, and \`a7\` ${WRITE}.`},
       {phase: 'output', out: '^(?!Yes 08, No 06\\n)Yes [^\\n]*, No [^\\n]*\\n', holds: RIGHT, text: 'The board does not show 08 and 06. Step the last thread through the lines that fill it, and watch its counts and each byte that it stores.'},
       {phase: 'output', out: '^Yes 08, No 06\\n(?!(?:Yes wins|No wins|A tie)$)[^]+(?:Yes wins|No wins|A tie)$', text: 'The board is right, but more bytes than the board come after it. The write of the board should take its 14 bytes.'},
       {phase: 'output', out: '^Yes 08, No 06(?:\\n|$)', text: 'The board is right, but the line after it does not show the winner. Look at the registers that the write of the winner gets.'},
