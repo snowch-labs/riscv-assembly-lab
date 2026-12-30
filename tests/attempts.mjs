@@ -3923,7 +3923,7 @@ export const ATTEMPTS = {
       // A part that goes back to the sleep without mret.
       [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\n    j sleep\ntimer:'), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       [[[T24_YOURS, lastMret(T24_HANDLER, '    j sleep\n')]], 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
-      [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\ntimer:'), 'The LED flips at the second press'],
+      [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\ntimer:'), 'The LED changes in the button\u2019s interrupt'],
       // With the cause masked first, the other mistakes keep their own hints.
       [[[T24_YOURS, T24_HANDLER.replace(...MASKED).replace('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:')]], 'its bit in INTR1 stays on'],
       [[[T24_YOURS, T24_HANDLER.replace(...MASKED).replace('    li t2, 250000\n', '    li t2, 50000\n')]], 'too close together'],
@@ -3936,6 +3936,10 @@ export const ATTEMPTS = {
       [[[T24_YOURS, T24_HANDLER.replace('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    bltz t0, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
       // A blink time with one more 0: the LED changes 2 times, not once.
       [T24('    li t2, 250000\n', '    li t2, 2500000\n'), 'flips too seldom before the first press'],
+      [T24('    li t2, 250000\n', '    li t2, 300000\n'), 'The LED flips too seldom. Each time'],
+      // The button's part flips the LED, or puts it off, when it resumes the blink.
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    bne s0, x0, clr\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x28(t2)\nclr:\n'), 'The LED changes in the button\u2019s interrupt'],
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    bne s0, x0, clr\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x20(t2)\nclr:\n'), 'The LED changes in the button\u2019s interrupt'],
       // The li before the csrr, and with a line between.
       [T24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
       [T24('    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    nop\n'), 'takes one cause for the other'],

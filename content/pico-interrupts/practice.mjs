@@ -70,7 +70,7 @@ ${SETUP}`,
       ...STORM('Each time the timer comes, its part should put 0xffffffff in MTIMECMP, so that the timer waits for the next press.'),
       {phase: 'board', board: {window1: 0}, text: 'The LED does not come on at the press. For `mcause` 0x8000000b the handler should store bit 25 at 0xd0000018, and clear bit 30 of INTR1.'},
       {phase: 'board', board: {litShortest: {atMost: 480000}, traps: {atMost: 2}}, text: 'The LED goes off at once, in the same interrupt as the press. Does the button\u2019s part end with `mret` before the timer\u2019s part?'},
-      {phase: 'board', board: {litShortest: {atMost: 480000}}, text: 'The LED goes off at once, because the timer comes just after the press. At the press, MTIMECMP should be MTIME plus 1000000.'},
+      {phase: 'board', board: {litShortest: {atMost: 480000}, twice: false}, text: 'The LED goes off at once, because the timer comes just after the press. At the press, MTIMECMP should be MTIME plus 1000000.'},
       {phase: 'board', board: {litShortest: {atMost: 45999999}}, text: 'The LED goes off too soon. At the press, load MTIME from 0xd00001b0, add 1000000, and store that at MTIMECMP, 0xd00001b8.'},
       {phase: 'board', board: {window1: {atLeast: 2}}, text: 'The LED changes more than once during a press. Clear bit 30 of INTR1 in the button\u2019s part, and set MTIMECMP a second on from MTIME.'},
       // A time too long for the page: the timer is not due yet when the check stops.

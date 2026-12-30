@@ -67,7 +67,7 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
       ...both({board: {tickCycles: {atLeast: 13}}, text: 'The tick is slower than it should be, because `RISCV_CYCLES` holds more than 12 cycles. Does `setup` still store 12 at 0x40 past TICKS?'}),
       ...both({board: {ticking: false}, text: 'MTIME does not count, so the timer is never due. Does `setup` still start the tick?'}),
       ...both({board: {cmphigh: 0xffffffff}, text: 'The high half of MTIMECMP holds 0xffffffff, so the timer is never due. It should hold 0, at 0x1bc past SIO, and only the low half at 0x1b8 should change.'}),
-      ...armed ? both({board: {cmplow: 0xffffffff}, text: 'The low half of MTIMECMP holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
+      ...armed ? both({board: {cmplow: 0xffffffff, timerTraps: 0}, text: 'The low half of MTIMECMP holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
     ] : []),
     ...(pins ? [
       // A level of pin 15 (bits 28 and 29) brings an interrupt for as long as it lasts, and no store to INTR1 clears it.

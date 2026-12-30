@@ -122,7 +122,7 @@ function core(id) {
     cmp: [LARGEST, LARGEST], meiea: new Uint16Array(32), inte: new Uint32Array(6), intf: new Uint32Array(6), fifo: [], wof: false, roe: false,
     asleep: false, rom: id ? {stage: 'zero', words: []} : null, end: null, fault: null, traps: 0, trap: null, enabled: false, lost: false, causes: {},
     // In a handler: the cause it serves, `ra` at the trap, what each cause's handler stored, and a `ret` to that `ra`.
-    handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, handlerSteps: 0, sleptMasked: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
+    handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, pinLed: false, handlerSteps: 0, sleptMasked: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
 }
 
 export class Board {
@@ -316,7 +316,7 @@ export class Board {
     const each = this.period();
     if (this.part >= each) { this.mtime += Math.floor(this.part / each); this.part %= each; }
   }
-  // MTIME is kept up to date at each cycle, so there is nothing to catch up. A store to the tick starts its count again.
+  // MTIME is kept up to date at each cycle, so there is nothing to catch up.
   catchUp() {}
   // The cycles until MTIME reaches a core's MTIMECMP, or Infinity if it never will.
   untilTimer(one) {
@@ -528,7 +528,7 @@ export class Board {
     const now = this.led();
     // A second change of the LED in one interrupt of core 0 undoes the first.
     const zero = this.cores[0];
-    if (now !== this.lit && zero.handling) { if (zero.flipped) zero.twice = true; zero.flipped = true; }
+    if (now !== this.lit && zero.handling) { if (zero.flipped) zero.twice = true; zero.flipped = true; if (zero.handling === 11) zero.pinLed = true; }
     if (now !== this.lit) { this.lit = now; this.flips += 1; if (this.changes.length < 1000) { this.changes.push(this.cycles); this.rises.push(now); } }
   }
   // While no core can do anything, time goes on to the first interrupt that can come, but not past `until`. If none can,
@@ -812,7 +812,7 @@ export function facts(board, events, windows = []) {
     timerMoves: Boolean(board.cores[0].did[7]?.moves), timerClears: Boolean(board.cores[0].did[7]?.clears),
     timerRunsOn: runsOn(board.cores[0].ran[7], board.cores[0].ran[11]),
     // The traps of exceptions, which a handler gets too once `mtvec` is set, and the cause of the last.
-    faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet, twice: board.cores[0].twice,
+    faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet, twice: board.cores[0].twice, pinLed: board.cores[0].pinLed,
     // The traps of core 1's exceptions: a start at an address with no program of its own.
     core1Faults: board.cores[1].faults,
     cmphigh: board.cores[0].cmp[1], cmplow: board.cores[0].cmp[0], tickOn: board.tick.ctrl & 1, tickCycles: board.tick.cycles,

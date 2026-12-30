@@ -60,7 +60,7 @@ ${SETUP}`,
     button: PRESSES,
     settle: 91200000,
     maxSteps: 40000,
-    expect: {forever: true, board: {strayRet: false, window0: {atLeast: 4, atMost: 6}, window1: 0, window2: 0, window3: 0, window4: {atLeast: 6}, gap: {atLeast: 11500000}}},
+    expect: {forever: true, board: {strayRet: false, window0: {atLeast: 4, atMost: 6}, window1: 0, window2: 0, window3: 0, window4: {atLeast: 6}, gap: {atLeast: 11500000, atMost: 12500000}}},
     hints: [
       {phase: 'board', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
       {phase: 'crash', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
@@ -78,11 +78,14 @@ ${SETUP}`,
       // A button's part that also changes the LED: a change at the first press, none while paused. Before the gap's
       // hint, since a change at the press comes soon after a tick.
       {phase: 'board', board: {window1: {atLeast: 1}, window2: 0}, text: 'The LED changes at the first press. The button\u2019s part should only flip `s0` and clear INTR1, and leave the LED to the timer\u2019s part.'},
+      // The LED changes in a press's interrupt: the button's part changes it, or runs on into the timer's part.
+      {phase: 'board', board: {pinLed: true}, text: 'The LED changes in the button\u2019s interrupt. That part should only flip `s0` and clear INTR1, and end with `mret` before the timer\u2019s part.'},
       {phase: 'board', board: {gap: {atMost: 11499999}}, text: 'Some flips come too close together. Each time the timer comes, move MTIMECMP on by 250000, from where it was, paused or not.'},
       {phase: 'board', board: {window0: {atLeast: 7}}, text: 'The LED flips too often before the first press. Move MTIMECMP on by 250000 each time, about a quarter of a second.'},
       {phase: 'board', board: {window3: {atLeast: 1}}, text: 'The LED flips at the second press. The button\u2019s part should only flip `s0` and clear INTR1, and end with `mret` before the timer\u2019s part.'},
       {phase: 'board', board: {window2: {atLeast: 1}}, text: 'The LED still blinks after the first press. A press should flip `s0` to 1, and the timer\u2019s part should not flip the LED while `s0` is 1.'},
       {phase: 'board', board: {window4: {atMost: 5}}, text: 'The LED does not blink again after the second press. A press should flip `s0` back to 0, and clear bit 30 of INTR1 each time.'},
+      {phase: 'board', board: {gap: {atLeast: 12500001}}, text: 'The LED flips too seldom. Each time the timer comes, move MTIMECMP on by 250000 from where it was.'},
       {phase: 'board', text: 'The LED should blink before the first press, stay as it is until the second, and blink again after it. The timer\u2019s part looks at `s0` each time, and a press flips it.'},
       CRASH,
     ],
