@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {CAUSE, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
+import {CAUSE, FAULT, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
 
 // Presses of the button, in cycles of about 48 MHz: at 1.3 and 3.3 seconds, each held for a tenth of a second.
 const PRESSES = [[62400000, true], [67200000, false], [158400000, true], [163200000, false]];
@@ -68,6 +68,7 @@ ${SETUP}`,
       ...IRQ({timer: true, pins: true}),
       ...BUTTON('board'),
       {phase: 'board', board: {window0: 0}, source: String.raw`^(?![^]*\bmret\b)`, text: 'The handler has no `mret` so it never goes back to the sleeping main program. End each part of the handler with `mret` after its other lines.'},
+      ...FAULT,
       CAUSE,
       ...WRONG_WAY,
       ...STORM('Each time the timer comes, its part should move MTIMECMP on by 250000, paused or not.'),

@@ -312,7 +312,8 @@ bits), `mie`, `enabled` (1 when the program ever set bit 3 of `mstatus`), `maske
 trap), `lost` (a trap came from an address with no program), `cmphigh` and `cmplow` (the halves of MTIMECMP),
 `traps`, `timerTraps` and `pinTraps` (how often the timer's interrupt and a pin's came), `timerMoves`, `timerClears`,
 `pinMoves` and `pinClears` (whether a handler for that cause stored at MTIMECMP, or at INTR), `timerRunsOn` (the
-timer's handler ran all that a press's ran, and more), `strayRet` (a handler
+timer's handler ran all that a press's ran, and more), `faults` and `faultCause` (the traps of exceptions, and the
+last one's cause), `strayRet` (a handler
 ran on into a function and its `ret`), `timerDue` (the timer is still due), `pinDue` (a pin's interrupt is still on in INTR), `inte15` (a bit of
 pin 15 is on in PROC0_INTE1), `meiea21` (IRQ 21 is on in `meiea`), and in a check with presses
 `window0`, `window1` and so on: how often the LED changed from one change of the button to the next. `window0` ends

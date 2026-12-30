@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {CAUSE, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
+import {CAUSE, FAULT, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
 
 // Presses at 0.5 and 3 seconds, each held for a tenth of a second.
 const PRESSES = [[24000000, true], [28800000, false], [144000000, true], [148800000, false]];
@@ -64,6 +64,7 @@ ${SETUP}`,
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...IRQ({timer: true, pins: true, armed: false}),
       ...BUTTON('board'),
+      ...FAULT,
       CAUSE,
       ...WRONG_WAY,
       ...STORM('Each time the timer comes, its part should put 0xffffffff in MTIMECMP, so that the timer waits for the next press.'),

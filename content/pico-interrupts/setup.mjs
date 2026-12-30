@@ -81,6 +81,13 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
 export const CAUSE = {phase: 'board', source: String.raw`\bcsrr\s+(\w+)\s*,\s*mcause\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\1)\b)[^\n]*\n)*?\s*li\s+(\w+)\s*,\s*(?:7|0x7|11|0xb)\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\1|\2)\b)[^\n]*\n)*?\s*b(?:eq|ne)\s+(?:\1\s*,\s*\2|\2\s*,\s*\1)\b|\bli\s+(\w+)\s*,\s*(?:7|0x7|11|0xb)\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\3)\b)[^\n]*\n)*?\s*csrr\s+(\w+)\s*,\s*mcause\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\3|\4)\b)[^\n]*\n)*?\s*b(?:eq|ne)\s+(?:\3\s*,\s*\4|\4\s*,\s*\3)\b`,
   text: 'The handler takes one cause for the other. For an interrupt, `mcause` also has its top bit on. So the timer\u2019s cause is 0x80000007, and the button\u2019s 0x8000000b.'};
 
+// The hints for a fault after `mtvec` is set: its trap goes to the handler too, again and again. The likely one is a
+// load or store through the register that `csrr` filled with `mcause`.
+export const FAULT = [
+  {phase: 'board', board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each part put an address in its register first, after `csrr` put `mcause` there?'},
+  {phase: 'board', board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line of the handler after the test of `mcause` there.'},
+];
+
 // The hints for a handler that goes the wrong way, from what each cause's handler stored: a part with no `mret` that
 // runs on into `setup` and its `ret`, the timer's interrupt that runs the button's part, and a press that never does.
 export const WRONG_WAY = [

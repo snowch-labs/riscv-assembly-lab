@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
+import {FAULT, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
 
 // The main program: both interrupts to the handler at `label`, with the blink's time in s0.
 const MAIN = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
@@ -127,6 +127,7 @@ ${TIMER('a0', 'a1')}${SETUP}`,
       ...BUTTON('board'),
       {phase: 'board', board: {window0: 0}, source: String.raw`\bli\s+a1\s*,\s*(?:0x)?7\b`, text: 'The handler takes the timer\u2019s interrupt for the button\u2019s, so it halves `s0` and never flips the LED. For an interrupt, `mcause` also has its top bit on.',
         more: 'Compare `a0` with 0x80000007 in place of 7.'},
+      ...FAULT,
       ...WRONG_WAY,
       {phase: 'board', board: {window0: 0}, text: 'The LED never flips. When `mcause` holds 0x80000007 the handler should go to `timer` and flip bit 25 with a store at 0x28 past SIO.'},
       {phase: 'board', board: {window2: {atMost: 7}}, text: 'After the press, the blink should be twice as fast. A press should halve `s0` and the timer\u2019s part should move MTIMECMP on by `s0` ticks each time.'},

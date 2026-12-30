@@ -309,7 +309,7 @@ const MASKED = ['    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', ' 
 // The handler with the timer's part first: `bne` to the button's part, or `beq` with the button's cause.
 const timerFirst = (handler, test = '    li t1, 0x80000007 # the timer\n    bne t0, t1, button\n') => {
   const [head, timer] = handler.split('timer:\n'), button = head.split('    beq t0, t1, timer\n')[1];
-  return '    csrr t0, mcause\n' + test + timer.replace('    li t0, 0xd0000000 # SIO\n', '    li t0, 0xd0000000 # SIO\n') + 'button:\n' + button;
+  return '    csrr t0, mcause\n' + test + timer + 'button:\n' + button;
 };
 const BUTTON_TEST = '    li t1, 0x8000000b # the button\n    beq t0, t1, button\n';
 // Without the mret that ends the timer's part, which comes first.
@@ -3915,6 +3915,8 @@ export const ATTEMPTS = {
       // The timer's part first, without its mret: it runs on into the button's part.
       [[[T24_YOURS, noMiddle(timerFirst(T24_HANDLER))]], 'runs on into the button\u2019s part'],
       [[[T24_YOURS, noMiddle(timerFirst(T24_HANDLER, BUTTON_TEST))]], 'runs on into the button\u2019s part'],
+      // The timer's part stores through t0, which still holds mcause.
+      [T24('timer:\n    li t0, 0xd0000000 # SIO\n', 'timer:\n'), 'A load or store faults'],
       // A branch on the sign between the csrr and the compare writes no register.
       [T24('    li t1, 0x80000007 # the timer\n', '    bltz t0, irq\nirq:\n    li t1, 7\n'), 'takes one cause for the other'],
     ],
@@ -3939,6 +3941,8 @@ export const ATTEMPTS = {
       [P24('    beq t0, t1, timer\n', '    bne t0, t1, off\n').map(([a, b]) => [a, b.replace('timer:\n', 'off:\n')]), 'A press never clears its bit in INTR1'],
       [[[T24_YOURS, lastMret(P24_HANDLER, '')]], 'runs on into `setup.s`'],
       [[[T24_YOURS, noMiddle(timerFirst(P24_HANDLER))]], 'runs on into the button\u2019s part'],
+      [P24('    beq t0, t1, timer\n    li t0, 0xd0000000 # SIO\n', '    beq t0, t1, timer\n'), 'A load or store faults'],
+      [P24('timer:\n    li t0, 0xd0000000 # SIO\n', 'timer:\n'), 'A load or store faults'],
       [P24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
       [[[T24_YOURS, P24_HANDLER.replace(...MASKED).replace('    sw t1, 0x20(t0) # OUT_CLR\n', '')]], 'never goes off'],
       [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n', '    sw t1, 0x1bc(t0)\n    mret\n'), 'It should hold 0'],
