@@ -14,7 +14,7 @@ only read (Chapter 19).
 
 **It uses only** what Parts 1 to 6 taught in lessons and tasks: `lbu`, `amoadd.d` and the old number that it gives
 back, `fence w, w` and `fence r, r`, `ecall` for write, `divu`, `remu`, `sb`, `.data` and `.section .rodata`.
-Chapter 20 is not needed. The content test checks every answer for this.
+The content test checks every answer for this, at the end of Part 6. Every instruction in the answers is met by Chapter 19 already.
 
 ## What runtime-riscv v0.1.0-rc.6 does
 
