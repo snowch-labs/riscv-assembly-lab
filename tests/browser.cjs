@@ -441,7 +441,8 @@ const layout = () => {
           await is(page, 'why', unit.threads ? unit.threads.start.map((_, k) => `Step ${'ABCD'[k]}`).join(' + ') : 'Step');
           assert.equal(await page.locator('[data-run]').isVisible(), false);
           // A program that runs past its end, or that Linux stops, ends with what the page says about that.
-          const crash = unit.question.until === 'crash', over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program|A board would stay in that loop/.test(await text(page, 'status'));
+          // The attempts say, checked on the runtime, whether the example breaks off, also when the question looks earlier.
+          const crash = unit.question.until === 'crash' || Boolean(ATTEMPTS[unit.key]?.example?.crash), over = async () => crash ? await page.locator('[data-problem]').isVisible() : /ended the program|the program ended|and so has the program|A board would stay in that loop/.test(await text(page, 'status'));
           // Threads take turns, a line each, while they run.
           const threads = unit.threads?.start.length ?? 0;
           let i = 0;
@@ -1307,6 +1308,61 @@ const layout = () => {
       assert.ok(await page.evaluate(() => document.activeElement?.closest('.thread-box') !== null), 'the focus stays in the box of thread A');
       assert.deepEqual(await page.locator('[data-memory] tr td:nth-child(3)').evaluateAll(cells => cells.map(cell => cell.innerText.split('\n')[0])), ['0', '1']);
       assert.deepEqual(errors, []);
+      await context.close();
+    });
+    await check('Chapter 20: the panel Page table shows each level of the walk, marks what a step changed, says when the table is gone, and fits at every width', async () => {
+      const rows = panel => panel.locator('tr').evaluateAll(all => all.map(row => [...row.children].map(cell => cell.firstChild?.textContent ?? '')));
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await go('address-translation/real-address/');
+          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+          await press(page, 'run');
+          const panel = page.locator('[data-pages]');
+          assert.match(await panel.locator('.pages-line').innerText(), /^The label count is at 0x11104 in the program\. Its real address is 0x[0-9a-f]+104\.$/, `at ${width}`);
+          const seen = await rows(panel);
+          assert.deepEqual(seen.map(([level, index, , bits]) => [level, index, bits]), [['Level', 'Index', 'Bits'], ['2', '0', 'V'], ['1', '0', 'V'], ['0', '17', 'V R W U A D']], `at ${width}`);
+          assert.ok(seen.slice(1).every(([, , entry]) => /^0x[0-9a-f]+$/.test(entry)), `at ${width}`);
+          // Run stopped after line 9, and the last lines then ended the program. The table is from before.
+          assert.match(await panel.innerText(), /This is the table from before the last lines ended the program\./);
+          if (width >= 820) assert.ok(await panel.evaluate(node => node.closest('[data-step]')?.dataset.step !== 'read'), `at ${width}`);
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      const {page, context, go} = await open(live);
+      // Step until the line has run, at most 10 times.
+      const stepTo = async line => { for (let i = 0; i < 10 && !new RegExp(`^Line ${line} ran`).test(await text(page, 'status')); i++) await press(page, 'step-button'); };
+      // Step in step 3: before the first store the entry at level 0 is not valid. The store fills it, and the page marks it.
+      await go('address-translation/real-address/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      await press(page, 'step-button');
+      const last = (await rows(page.locator('[data-pages]'))).at(-1);
+      assert.deepEqual([last[0], last[1], last[3]], ['0', '17', 'not valid']);
+      assert.match(await page.locator('[data-pages] .pages-line').innerText(), /is not valid, so it has no real address now\.$/);
+      await stepTo(9);
+      assert.deepEqual(await page.locator('[data-pages] td.is-changed .was').allInnerTexts(), ['was 0x0', 'was not valid']);
+      // A copy of the program: after the clone call the entry has lost W, and the page marks it.
+      await go('address-translation/own-copy/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page);
+      assert.equal((await rows(page.locator('[data-pages]'))).at(-1)[3], 'V R U A D');
+      await next(page, 'why');
+      await stepTo(11);
+      assert.equal(await page.locator('[data-pages] td.is-changed').count(), 0);
+      await stepTo(12);
+      assert.deepEqual(await page.locator('[data-pages] td.pages-bits.is-changed').allInnerTexts(), ['V R U A D\nwas V R W U A D']);
+      // A program that broke off has no table any more, and the panel says so.
+      // Run stops before the store, so the panel shows the entry without W. A Step on breaks the program off.
+      await go('address-translation/page-rights/');
+      await openStep(page, 'run'); await press(page, 'run'); await rest(page);
+      assert.equal((await rows(page.locator('[data-pages]'))).at(-1)[3], 'V R X U A');
+      await next(page, 'why');
+      for (let i = 0; i < 6 && !/broke off/.test(await page.locator('[data-pages] .pages-line').innerText()); i++) await press(page, 'step-button');
+      assert.match(await page.locator('[data-pages] .pages-line').innerText(), /^The program broke off, and Linux threw its page table away\./);
       await context.close();
     });
     await check('Chapter 22: the panel Machine registers says what each value means, marks what a trap changed, and fits at every width', async () => {

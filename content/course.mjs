@@ -40,6 +40,13 @@ import onePlace from './memory-order/one-place.mjs';
 import keepOrder from './memory-order/task.mjs';
 import releaseFlag from './memory-order/practice.mjs';
 import plainRelease from './memory-order/second.mjs';
+import realAddress from './address-translation/real-address.mjs';
+import threeTables from './address-translation/three-tables.mjs';
+import pageRights from './address-translation/page-rights.mjs';
+import ownCopy from './address-translation/own-copy.mjs';
+import lastStep from './address-translation/task.mjs';
+import cutAddress from './address-translation/practice.mjs';
+import mayWrite from './address-translation/second.mjs';
 import neighbours from './caches/neighbours.mjs';
 import sameLines from './caches/same-lines.mjs';
 import twoPlaces from './caches/two-places.mjs';
@@ -374,6 +381,16 @@ const course = {
     lessons: [systemCall, refused, linuxOnly, freshPage, readOnly],
     task: whisper,
     practice: oneLetter,
+  }, {
+    number: 20,
+    folder: 'address-translation',
+    title: 'Every program has its own memory',
+    summary: 'Turn a program\'s address into a real one, and see how Linux switches programs.',
+    lead: 'Each program has addresses of its own, and Linux keeps a page table that turns them into real ones. Here you follow that table, read what its entries allow, and see two programs with one address.',
+    lessons: [realAddress, threeTables, pageRights, ownCopy],
+    task: lastStep,
+    practice: cutAddress,
+    second: mayWrite,
   }, {
     number: 21,
     folder: 'bare-metal',

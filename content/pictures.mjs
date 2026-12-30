@@ -105,3 +105,10 @@ export const PORT_PLACES = picture(108, 'The serial port has two places. One byt
   'While one byte goes out, the port keeps one more waiting.',
   text('note', 60, 18, 'waiting'), text('note', 190, 18, 'being sent'), box(10, 26, 100, 36, 'e'), box(140, 26, 100, 36, 'H', true),
   '<path class="pic-line" d="M110 44H140M240 44H272"/>', text('note', 296, 49, 'screen'), text('note', 60, 92, 'a store goes here'));
+// The lowest 39 bits of an address, as the page table of Chapter 20 reads them: 9 bits for each of
+// three levels, and 12 bits for the place in the page.
+const BIT = 316 / 39, edge = bits => 2 + BIT * bits;
+export const ADDRESS_PARTS = picture(64, 'The lowest 39 bits of an address in four parts. Bits 30 to 38 choose the entry at level 2, bits 21 to 29 at level 1, and bits 12 to 20 at level 0. Bits 0 to 11 are the place in the page.',
+  'The lowest 39 bits of an address, numbered above each part. Three parts of 9 bits choose an entry at each level, and 12 bits are the place in the page.',
+  ...[[0, 9, 'level 2', '30 to 38'], [9, 18, 'level 1', '21 to 29'], [18, 27, 'level 0', '12 to 20'], [27, 39, 'place', '0 to 11']].map(([from, to, words, bits]) =>
+    box(edge(from), 26, edge(to) - edge(from), 34, words) + text('note', (edge(from) + edge(to)) / 2, 18, bits)));

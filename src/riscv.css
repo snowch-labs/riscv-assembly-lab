@@ -55,6 +55,8 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 /* The vector registers: a column for each place. The places from vl on are unused. */
 .vectors td{text-align:right;font-weight:700;vertical-align:middle}.vectors td.is-unused{font:500 .85rem/1.3 system-ui,sans-serif;color:var(--muted);text-align:center}
 .vectors td.is-changed{box-shadow:inset 0 0 0 2px var(--accent)}.vectors .was{font-weight:500}.vector-line{margin:.4rem 0 0}
+/* The page table: a row for each table that the processor read, from level 2 down to level 0. */
+.pages td{font-weight:700;vertical-align:middle}.pages td.pages-bits{white-space:normal}.pages td.is-changed{box-shadow:inset 0 0 0 2px var(--accent)}.pages .was{font-weight:500}.pages-line,.pages-note{margin:.4rem 0 0}
 /* Threads that share memory: a box for each thread, with its registers, what its lr reserved and its stores that wait.
    The thread that ran last has the accent. In the editor each thread marks the line it runs next, with its letter. */
 .threads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.6rem;margin:.6rem 0}
