@@ -207,7 +207,8 @@ export default {
     hints: [
       {phase: 'endless', text: 'The program did not end. Each thread should leave its loop after its own ballots. Step one thread, and watch the register that counts them or holds their address.'},
       {phase: 'crash', text: 'A thread broke off at a load or a store. Step that thread to the line where it stopped, and look at the address in its register.'},
-      {phase: 'memory', holds: {yes: [0], no: [0]}, text: 'Nothing is in `yes` or `no` at the end. Does each thread add its two counts to the memory at those labels?'},
+      {phase: 'memory', holds: {yes: [0], no: [0]}, source: String.raw`^(?![^]*\b(?:amo\w+|sc)\.d\b)`, text: 'Nothing is in `yes` or `no` at the end. Does each thread add its two counts to the memory at those labels?'},
+      {phase: 'memory', holds: {yes: [0], no: [0]}, text: 'Nothing is in `yes` or `no` at the end, so the counts stayed at 0. Step one thread through its loop, and watch the byte that it loads and what it compares.'},
       {phase: 'memory', holds: {yes: [6], no: [8]}, text: 'The two counts are the wrong way round. Add the Y ballots to `yes` and the N ballots to `no` in memory.'},
       {phase: 'memory', holds: {yes: [16], no: [12]}, text: 'Each vote was counted twice. Does each thread count only its own ballots, and add each count to memory once?'},
       {phase: 'memory', holds: {yes: [16]}, text: 'The memory at `yes` holds 16, but only 8 ballots are a Y. Step one thread through its loop, and watch when its Yes count grows.'},
@@ -247,7 +248,7 @@ export default {
     needs: [ALIGNED],
     hints: [
       ...LATER,
-      {phase: 'output', out: '^$', text: 'Output is empty, so no thread wrote. The thread that gets 1 back from `done` should write the text.'},
+      {phase: 'output', out: '^$', text: `Output is empty, so no write reached it. Does the thread that gets 1 back from \`done\` here reach the \`ecall\` of the write? There \`a0\` should hold 1, and \`a7\` should hold ${WRITE}.`},
       {phase: 'output', out: '^(Yes wins|No wins|A tie)\\n(Yes wins|No wins|A tie)$', text: 'Output shows a result twice, so both threads wrote. Only the thread that gets 1 back from `done` should write.'},
       {phase: 'output', out: '^A tie$', holds: RIGHT, text: 'Output shows A tie, but the counts are 8 and 6. Only the thread that gets 1 back from `done` here should write, after it loads both counts. Then look at the branches.'},
       {phase: 'output', out: '^No wins$', holds: RIGHT, text: 'Output shows No wins, but `yes` holds more votes than `no` here. Look at the branches that choose the text, and at the registers that they compare.'},
@@ -315,7 +316,7 @@ export default {
     ],
     help: [
       'Lesson {divide} gives the tens of a number, and what is left over. Lesson {change-letter} stores one byte.',
-      'Lesson {read-only} shows what Linux does when a program stores where it may only read. Where may a program change its data?',
+      'Lesson {read-only} shows what Linux does when a program stores where it may only read, and lesson {page-rights} shows the bit that a store needs. Where may a program change its data?',
     ],
     outline: ['the board where the program may change it', 'the Yes count divided by 10, and what is left over', 'each of them plus 48, stored at board + 4 and board + 5', 'the same for the No count, at board + 11 and board + 12', 'write the 14 bytes of the board, before the winner'],
     ...checks({out: true, board: true}, ['fewer', 'even', 'all']),
@@ -324,7 +325,7 @@ export default {
       {phase: 'crash', source: String.raw`\.section\s+\.rodata\b(?:(?!\n\s*(?:\.section\s+)?\.data\b)[^])*\n\s*board\s*:`, text: 'Linux ended the program at a store to the board. The board stands in `.rodata` here, which a program may only read. Where may a program change its data?',
         more: 'Put a line with `.data` above the line of the board, so that the program may change it.'},
       ...LATER,
-      {phase: 'output', out: '^$', text: 'Output is empty, so no thread wrote. The thread that gets 1 back from `done` here should write the board and the winner.'},
+      {phase: 'output', out: '^$', text: `Output is empty, so no write reached it. Does the thread that gets 1 back from \`done\` here reach the \`ecall\` of each write? There \`a0\` should hold 1, and \`a7\` should hold ${WRITE}.`},
       {phase: 'output', out: '^Yes 00, No 00\\n', source: String.raw`^(?![^]*\bsb\b)`, text: 'The board shows 00 twice, because no line stores a digit yet. Store each digit at its place in the board before the write.'},
       {phase: 'output', out: '^Yes wins\\nYes 08, No 06$', text: 'The two lines are the wrong way round. Write the board before the winner.'},
       {phase: 'output', out: '(?:^|\\n)Yes [^\\n]*, No [^]*\\nYes [^\\n]*, No ', text: 'Output shows the board twice, so both threads wrote. Only the thread that gets 1 back from `done` here should write.'},

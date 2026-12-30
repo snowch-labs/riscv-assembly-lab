@@ -2470,6 +2470,7 @@ export const ATTEMPTS = {
     wrong: [
       [VOTE_WITH(VOTE_ADDS, '    la t4, yes\n    ld t3, 0(t4)\n    add t3, t3, t1\n    sd t3, 0(t4)\n    la t4, no\n    ld t3, 0(t4)\n    add t3, t3, t2\n    sd t3, 0(t4)\n'), 'Some votes got lost', 'Let one `amoadd.d` line add a count'],
       [VOTE_WITH(VOTE_ADDS, ''), 'Nothing is in `yes` or `no` at the end'],
+      [VOTE_WITH("li t5, 'Y'", "li t5, 'y'").map(([from, to]) => [from, to.replace("li t6, 'N'", "li t6, 'n'")]), 'so the counts stayed at 0'],
       [VOTE_WITH('    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\n', '    bne t3, t6, not_no\n    addi t2, t2, 1\n    j next\nnot_no:\n    addi t1, t1, 1\n'), 'but only 8 ballots are a Y'],
       [VOTE_WITH('    li t1, 0  # Yes\n', '    li t1, 1  # Yes\n'), 'watch its Yes count from its first value'],
       [VOTE_WITH('amoadd.d x0, t1, (t4)\n    la t4, no\n    amoadd.d x0, t2', 'amoadd.d x0, t2, (t4)\n    la t4, no\n    amoadd.d x0, t1'), 'The two counts are the wrong way round'],
@@ -2482,7 +2483,7 @@ export const ATTEMPTS = {
     ],
   },
   'projects/election-night/announce': {
-    fault: {status: 0, out: '', hint: 'Output is empty, so no thread wrote'},
+    fault: {status: 0, out: '', hint: 'Output is empty, so no write reached it'},
     right: [
       VOTE_LAST(),
       // The old number minus 1 is 0 for the last thread, and the swap of 1 gives 0 to the first one.
@@ -2494,6 +2495,7 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [VOTE_LAST(VOTE_DONE.replace('    beq t3, x0, finish\n', '')), 'both threads wrote'],
+      [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('    li a0, 1\n', '')), 'There `a0` should hold 1'],
       [VOTE_LAST(VOTE_DONE.replace('beq t3', 'bne t3')), 'Output shows A tie'],
       [VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
       [VOTE_LAST(VOTE_DONE, ''), 'the last thread should load both counts from memory'],
