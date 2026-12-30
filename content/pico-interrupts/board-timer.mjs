@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP_TICK as SETUP} from './setup.mjs';
+import {IRQ, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
 
 // The part of main.s that sets up the timer's interrupt, with the handler at `label` and the registers `a` and `b`.
 export const TIMER = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
@@ -108,7 +108,8 @@ ${SETUP}`,
       {phase: 'board', board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each one go through `a0` there, with the right offset after 0xd0000000?'},
       {phase: 'board', board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line of the handler before its `mret` there.'},
       ...IRQ({timer: true}),
-      {phase: 'board', board: {gap: {atMost: 1000}}, text: 'MTIMECMP stays where it is, so the timer is still due when the handler returns. The interrupt comes again at once, and the LED flickers.',
+      TWICE,
+      {phase: 'board', board: {gap: {atMost: 1000}, timerDue: true}, text: 'MTIMECMP stays where it is, so the timer is still due when the handler returns. The interrupt comes again at once, and the LED flickers.',
         more: 'Before `mret` load MTIMECMP from 0x1b8 past `a0` and add 500000 to it. Then store it back there.'},
       {phase: 'board', board: {gap: {atMost: 22999999}}, text: 'The LED flips too often. The handler should move MTIMECMP on by 500000 each time, from where it was.'},
       {phase: 'board', board: {gap: {atLeast: 25000001}}, text: 'The LED flips too seldom. Move MTIMECMP on by 500000 each time, about half a second.'},

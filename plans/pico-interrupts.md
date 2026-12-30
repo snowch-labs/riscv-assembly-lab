@@ -103,8 +103,11 @@ PADS_BANK0 from reset again: the boot ROM has done that, and chapter 23 shows ho
   core 1's stores.
 - Checks: a button list in cycles, as in chapter 23; `board` facts for the changes of the LED between the changes
   of the button (`window0`, `window1` and so on), the tick, MTIMECMP, `mtvec`, `mie`, `meiea` and core 1.
+  Also the shortest and longest time the LED stays on, two changes in one interrupt, a level bit of pin 15,
+  and a `ret` that leaves the handler before it set `ra` itself.
 - Hints for the set-up of interrupts are shared (`IRQ` in `content/pico-interrupts/setup.mjs`): a missing `wfi`,
-  `mret`, `.balign`, a bit of `mie` or `mstatus`, `meiea`, PROC0_INTE1, the tick or a half of MTIMECMP.
+  `mret`, `.balign`, a bit of `mie` or `mstatus`, `meiea`, a level bit or no bit in PROC0_INTE1, the tick or a
+  half of MTIMECMP.
 - Pictures of the panels after Run at 390 and 1280 px, light and dark: `plans/pico-interrupts/` (the timer,
   the button with Run's presses, and both cores).
 

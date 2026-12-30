@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {FAULT, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
+import {FAULT, IRQ, SETUP, STORM, TWICE, WRONG_WAY} from './setup.mjs';
 
 // The main program: both interrupts to the handler at `label`, with the blink's time in s0.
 const MAIN = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
@@ -120,7 +120,7 @@ ${TIMER('a0', 'a1')}${SETUP}`,
     button: [[124800000, true], [129600000, false]],
     settle: 120000000,
     maxSteps: 20000,
-    expect: {forever: true, board: {window0: {atLeast: 4, atMost: 6}, window2: {atLeast: 8, atMost: 12}}},
+    expect: {forever: true, board: {window0: {atLeast: 4, atMost: 6}, window1: 0, window2: {atLeast: 8, atMost: 12}}},
     hints: [
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...IRQ({timer: true, pins: true}),
@@ -129,10 +129,12 @@ ${TIMER('a0', 'a1')}${SETUP}`,
         more: 'Compare `a0` with 0x80000007 in place of 7.'},
       ...FAULT,
       ...WRONG_WAY,
+      TWICE,
       {phase: 'board', board: {window0: 0}, text: 'The LED never flips. When `mcause` holds 0x80000007 the handler should go to `timer` and flip bit 25 with a store at 0x28 past SIO.'},
       {phase: 'board', board: {window2: {atMost: 7}}, text: 'After the press, the blink should be twice as fast. A press should halve `s0` and the timer\u2019s part should move MTIMECMP on by `s0` ticks each time.'},
       {phase: 'board', board: {window2: {atLeast: 13}}, text: 'After the press, the blink is more than twice as fast. A press should halve `s0` once, with a shift right by 1.'},
       ...STORM('Each time the timer comes, its part should move MTIMECMP on by the blink time in `s0` from where it was.'),
+      {phase: 'board', board: {window1: {atLeast: 1}}, text: 'The LED changes at the press. The button\u2019s part should only halve `s0` and clear INTR1, and end with `mret` before the timer\u2019s part.'},
       {phase: 'board', text: 'The LED should flip every half second, and every quarter second after the press. The handler tells the two apart by `mcause` and its top bit.'},
       CRASH,
     ],

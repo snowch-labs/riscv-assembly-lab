@@ -122,7 +122,7 @@ function core(id) {
     cmp: [LARGEST, LARGEST], meiea: new Uint16Array(32), inte: new Uint32Array(6), intf: new Uint32Array(6), fifo: [], wof: false, roe: false,
     asleep: false, rom: id ? {stage: 'zero', words: []} : null, end: null, fault: null, traps: 0, trap: null, enabled: false, lost: false, causes: {},
     // In a handler: the cause it serves, `ra` at the trap, what each cause's handler stored, and a `ret` to that `ra`.
-    handling: 0, trapRa: 0, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
+    handling: 0, trapRa: 0, raSet: false, flipped: false, twice: false, did: {}, ran: {}, strayRet: false, faults: 0, faultCause: null};
 }
 
 export class Board {
@@ -159,8 +159,8 @@ export class Board {
     // The edges that IO_BANK0 has caught, as the bits of INTR0 to INTR5, and the inputs that it saw last.
     this.edges = new Uint32Array(6); this.inputs = 0; this.fresh = true;
     this.writes = [];
-    // The instructions after which the LED changed: the first ones, and how many in all.
-    this.changes = []; this.flips = 0;
+    // The instructions after which the LED changed: the first ones, whether it came on there, and how many in all.
+    this.changes = []; this.rises = []; this.flips = 0;
     this.lit = this.led();
     this.end = null;
   }
@@ -459,7 +459,7 @@ export class Board {
     this.core.trap = {cause, interrupt, value: interrupt ? 0 : value >>> 0};
     this.core.traps += 1;
     // An exception's trap is no interrupt's handler, so what runs after it counts for none.
-    if (interrupt) { this.core.causes[cause] = (this.core.causes[cause] ?? 0) + 1; this.core.handling = cause; this.core.trapRa = this.x[1]; } else { this.core.handling = 0; this.core.faults += 1; this.core.faultCause = cause; }
+    if (interrupt) { this.core.causes[cause] = (this.core.causes[cause] ?? 0) + 1; this.core.handling = cause; this.core.trapRa = this.x[1]; this.core.raSet = false; this.core.flipped = false; } else { this.core.handling = 0; this.core.faults += 1; this.core.faultCause = cause; }
     if (!interrupt && cause === 1) this.core.lost = true;
   }
   // One instruction of a core, or the trap that comes before it. Returns whether the core did something.
@@ -473,11 +473,14 @@ export class Board {
     if (pending && this.csr.mstatus & 8) { this.trap(pending & 0x800 ? 11 : 7, true, 0); return true; }
     if (one.id && this.pc === ROM_DEAD) { one.end = {returned: true}; return false; }
     try {
-      // A `ret` in a handler that goes back to `ra` as it was at the trap: the handler ran on past its end into a function.
       // The addresses that each cause's handler ran.
       if (one.handling) (one.ran[one.handling] ??= new Set()).add(this.pc);
-      if (one.handling) { const i = this.fetch(this.pc); if ((i === 0x00008067 || (i & 0xffff) === 0x8082) && this.x[1] === one.trapRa) one.strayRet = true; }
+      // A `ret` in a handler that goes back to `ra` as it was at the trap: the handler ran on past its end into a function.
+      // Once the handler has changed `ra`, with a `call` of its own, a `ret` goes back into the handler.
+      if (one.handling && !one.raSet) { const i = this.fetch(this.pc); if ((i === 0x00008067 || (i & 0xffff) === 0x8082) && this.x[1] === one.trapRa) one.strayRet = true; }
+      const ra = this.x[1];
       this.execute();
+      if (one.handling && this.x[1] !== ra) one.raSet = true;
     } catch (error) {
       if (!(error instanceof Fault)) throw error;
       if (this.csr.mtvec && !error.model) this.trap(error.cause, false, error.value); else this.stop(error);
@@ -523,7 +526,10 @@ export class Board {
   // The LED after a cycle: the cycles when it changed, the first ones, and how many in all.
   look() {
     const now = this.led();
-    if (now !== this.lit) { this.lit = now; this.flips += 1; if (this.changes.length < 1000) this.changes.push(this.cycles); }
+    // A second change of the LED in one interrupt of core 0 undoes the first.
+    const zero = this.cores[0];
+    if (now !== this.lit && zero.handling) { if (zero.flipped) zero.twice = true; zero.flipped = true; }
+    if (now !== this.lit) { this.lit = now; this.flips += 1; if (this.changes.length < 1000) { this.changes.push(this.cycles); this.rises.push(now); } }
   }
   // While no core can do anything, time goes on to the first interrupt that can come, but not past `until`. If none can,
   // the board stays as it is for ever, and the run ends there.
@@ -780,7 +786,10 @@ const runsOn = (timer, pin) => Boolean(timer && pin && timer.size > pin.size && 
 
 export function facts(board, events, windows = []) {
   const gaps = board.changes.slice(1).map((step, i) => step - board.changes[i]);
-  const all = {led: board.lit, on: board.onPins(), changes: board.flips, gap: gaps.length ? Math.min(...gaps) : null, reset: board.pin(LED).reset};
+  // How long the LED stayed on each time it came on and went off again: the shortest and the longest.
+  const lit = gaps.filter((gap, i) => board.rises[i]);
+  const all = {led: board.lit, on: board.onPins(), changes: board.flips, gap: gaps.length ? Math.min(...gaps) : null, reset: board.pin(LED).reset,
+    litShortest: lit.length ? Math.min(...lit) : null, litLongest: lit.length ? Math.max(...lit) : null};
   // For the pins that the chapter uses: sio25, iso25, oe25, out25, ie15, pue15, pde15, float15 and the like.
   for (const n of [14, 15, 16, 25]) {
     const pin = board.pin(n);
@@ -800,9 +809,9 @@ export function facts(board, events, windows = []) {
     timerMoves: Boolean(board.cores[0].did[7]?.moves), timerClears: Boolean(board.cores[0].did[7]?.clears),
     timerRunsOn: runsOn(board.cores[0].ran[7], board.cores[0].ran[11]),
     // The traps of exceptions, which a handler gets too once `mtvec` is set, and the cause of the last.
-    faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet,
+    faults: board.cores[0].faults, faultCause: board.cores[0].faultCause, pinMoves: Boolean(board.cores[0].did[11]?.moves), pinClears: Boolean(board.cores[0].did[11]?.clears), strayRet: board.cores[0].strayRet, twice: board.cores[0].twice,
     cmphigh: board.cores[0].cmp[1], cmplow: board.cores[0].cmp[0], tickOn: board.tick.ctrl & 1, tickCycles: board.tick.cycles,
-    traps: board.cores[0].traps, timerDue: board.timerDue(board.cores[0]), pinDue: [0, 1, 2, 3, 4, 5].some(k => board.ints(board.cores[0], k)), inte15: Boolean(board.cores[0].inte[1] >>> 28 & 0xf), meiea21: Boolean(board.cores[0].meiea[1] & 0x20)});
+    traps: board.cores[0].traps, timerDue: board.timerDue(board.cores[0]), pinDue: [0, 1, 2, 3, 4, 5].some(k => board.ints(board.cores[0], k)), inte15: Boolean(board.cores[0].inte[1] >>> 28 & 0xf), level15: Boolean(board.cores[0].inte[1] >>> 28 & 3), meiea21: Boolean(board.cores[0].meiea[1] & 0x20)});
   windows.forEach((count, k) => { all[`window${k}`] = count; });
   return all;
 }

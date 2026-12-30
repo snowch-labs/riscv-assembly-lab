@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {CAUSE, FAULT, IRQ, SETUP, STORM, WRONG_WAY} from './setup.mjs';
+import {CAUSE, FAULT, IRQ, SETUP, STORM, TWICE, WRONG_WAY} from './setup.mjs';
 
 // Presses of the button, in cycles of about 48 MHz: at 1.3 and 3.3 seconds, each held for a tenth of a second.
 const PRESSES = [[62400000, true], [67200000, false], [158400000, true], [163200000, false]];
@@ -67,13 +67,13 @@ ${SETUP}`,
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...IRQ({timer: true, pins: true}),
       ...BUTTON('board'),
-      {phase: 'board', board: {window0: 0}, source: String.raw`^(?![^]*\bmret\b)`, text: 'The handler has no `mret` so it never goes back to the sleeping main program. End each part of the handler with `mret` after its other lines.'},
       ...FAULT,
       CAUSE,
       ...WRONG_WAY,
       ...STORM('Each time the timer comes, its part should move MTIMECMP on by 250000, paused or not.'),
+      TWICE,
       {phase: 'board', board: {window0: 0}, text: 'The LED never flips before the first press. For the timer\u2019s interrupt, with `mcause` at 0x80000007, flip bit 25 at 0xd0000028 while `s0` is 0.'},
-      {phase: 'board', board: {window0: 1, traps: {atLeast: 4}}, text: 'The LED changes only once, though the timer comes again and again. Its part should flip bit 25 with a store at 0xd0000028, OUT_XOR.'},
+      {phase: 'board', board: {window0: 1, changes: 1, timerTraps: {atLeast: 6}}, text: 'The LED changes only once, though the timer comes again and again. Its part should flip bit 25 with a store at 0xd0000028, OUT_XOR.'},
       {phase: 'board', board: {window0: {atLeast: 1, atMost: 3}}, text: 'The LED flips too seldom before the first press. Each time the timer comes, move MTIMECMP on by 250000 from where it was.'},
       // A button's part that also changes the LED: a change at the first press, none while paused. Before the gap's
       // hint, since a change at the press comes soon after a tick.

@@ -48,9 +48,9 @@ export const SETUP = file('# Pin 25 for the LED, pin 15 for\n# the button, and t
 const both = hint => [{...hint, phase: 'ended'}, {...hint, phase: 'board'}];
 export function IRQ({timer = false, pins = false, armed = true} = {}) {
   return [
-    {phase: 'board', source: String.raw`^(?![^]*\bwfi\b)`, text: 'The main program goes round without any `wfi` in its loop. A board would still take the interrupts, but the page runs only so many instructions. Let the core sleep with `wfi` in its loop.'},
+    {phase: 'board', board: {traps: 0}, source: String.raw`^(?![^]*\bwfi\b)`, text: 'The main program goes round without any `wfi` in its loop. A board would still take the interrupts, but the page runs only so many instructions. Let the core sleep with `wfi` in its loop.'},
     {phase: 'board', source: String.raw`\bwfi\s*\n\s*\.balign`, text: 'After its `wfi` the main program runs on into the handler. Keep the jump back to `sleep` after the `wfi` there.'},
-    {phase: 'board', source: String.raw`^(?:(?!#file setup\.s)[^])*\n\s*ret\b`, text: 'A part of the handler ends with `ret` and goes back to the address in `ra` then. A handler goes back with `mret` to the address in `mepc` instead.'},
+    {phase: 'board', board: {strayRet: true}, source: String.raw`^(?:(?!#file setup\.s)[^])*\n\s*ret\b`, text: 'A part of the handler ends with `ret` and goes back to the address in `ra` then. A handler goes back with `mret` to the address in `mepc` instead.'},
     {phase: 'board', source: String.raw`^(?![^]*\bmret\b)`, text: 'The handler has no `mret` at its end. Only `mret` goes back to the address in `mepc` and lets interrupts come again.'},
     {phase: 'crash', board: {mtvec: 0, traps: {atLeast: 1}}, text: 'The register `mtvec` holds 0, so the interrupt went to address 0, where there is no program. Put the handler\u2019s address in `mtvec` with `csrw` first.'},
     ...both({board: {lost: true}, text: 'The core took a trap at an address with no program, again and again. The register `mtvec` should hold the address of the handler, from `la` with its label.'}),
@@ -68,6 +68,8 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
       ...armed ? both({board: {cmplow: 0xffffffff}, text: 'The low half of MTIMECMP still holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
     ] : []),
     ...(pins ? [
+      // A level of pin 15 (bits 28 and 29) brings an interrupt for as long as it lasts, and no store to INTR1 clears it.
+      ...both({board: {level15: true}, text: 'A level bit of PROC0_INTE1, 28 or 29, brings an interrupt for as long as pin 15 stays low or high. No store to INTR1 clears it, so use bit 30, the fall of the pin.'}),
       ...both({board: {mie: timer ? 0x80 : {atMost: 0x7ff}, pinTraps: 0}, text: 'Bit 11 of `mie` is off, so a pin\u2019s interrupt cannot wake the core or reach the handler. Set it with 0x800.'}),
       ...both({board: {inte15: false, pinTraps: 0}, text: 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
       ...both({board: {meiea21: false, pinTraps: 0}, text: 'IRQ 21, the interrupt of IO_BANK0, is not on in `meiea` at 0xbe0. The number 0x00200001 chooses the IRQs 16 to 31, and sets the bit of 21 among them.'}),
@@ -81,6 +83,9 @@ export function IRQ({timer = false, pins = false, armed = true} = {}) {
 // register (a branch or a store writes none), so a handler that masks or shifts the cause first is right and does not match.
 export const CAUSE = {phase: 'board', source: String.raw`\bcsrr\s+(\w+)\s*,\s*mcause\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\1)\b)[^\n]*\n)*?\s*li\s+(\w+)\s*,\s*(?:7|0x7|11|0xb)\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\1|\2)\b)[^\n]*\n)*?\s*b(?:eq|ne)\s+(?:\1\s*,\s*\2|\2\s*,\s*\1)\b|\bli\s+(\w+)\s*,\s*(?:7|0x7|11|0xb)\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\3)\b)[^\n]*\n)*?\s*csrr\s+(\w+)\s*,\s*mcause\s*\n(?:(?!\s*(?!b\w*\s|j\s|s[bhw]\s)\w+\s+(?:\3|\4)\b)[^\n]*\n)*?\s*b(?:eq|ne)\s+(?:\3\s*,\s*\4|\4\s*,\s*\3)\b`,
   text: 'The handler takes one cause for the other. For an interrupt, `mcause` also has its top bit on. So the timer\u2019s cause is 0x80000007, and the button\u2019s 0x8000000b.'};
+
+// The hint for an LED that one interrupt changes twice: the second change undoes the first, so the LED looks still.
+export const TWICE = {phase: 'board', board: {twice: true}, text: 'The handler changes the LED twice in one interrupt, so the second change undoes the first. Each part should change the LED once at most.'};
 
 // The hints for a fault after `mtvec` is set: its trap goes to the handler too, again and again. The likely one is a
 // load or store through the register that `csrr` filled with `mcause`.

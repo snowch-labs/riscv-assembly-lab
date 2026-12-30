@@ -3808,10 +3808,12 @@ export const ATTEMPTS = {
       [['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li t0, 0x4010803c\n    li t1, 1\n    sw t1, 0(t0)\n']]],
     wrong: [
       [[['    li a2, 1000 # next flip\n', '    li a2, 1000 # next flip\n    li a3, 1\n    sw a3, 0x3c(a0)\n']], 'The program stopped at a fault'],
-      [[['    li a1, 12\n', '    li a1, 24\n'], ['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'flips too seldom'],
+      [[['    li a1, 12\n', '    li a1, 24\n'], ['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is slower than it should be'],
       [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    addi a2, a2, 1000', '    addi a2, a2, 500']], 'flips too often'],
       [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    j again\n', '    j until\n']], 'changes too seldom'],
       [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 0\n    sw a1, 0x3c(a0)\n']], 'The tick is still off'],
+      // The store at CTRL before the one at CYCLES, with the same 1: each tick is 1 cycle.
+      [[['    li a1, 12\n', '    li a1, 12\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is faster than it should be'],
     ],
   },
   'pico-interrupts/board-timer': {
@@ -3830,6 +3832,8 @@ export const ATTEMPTS = {
       // A store through the sum, not through `a0`: it faults, and its trap comes back to the handler.
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a1)\n    mret\n']], 'Does each one go through `a0` there'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    addi a1, a1, 500\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
+      // The example's handler pasted under the store at OUT_XOR: two flips in each interrupt.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n']], 'changes the LED twice in one interrupt'],
     ],
   },
   'pico-interrupts/button-interrupt': {
@@ -3842,6 +3846,10 @@ export const ATTEMPTS = {
       [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30 # pin 15 falls\n']], 'flips more than once for a press'],
       [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 0\n']], 'No bit of pin 15 is on'],
       [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x18(a0)\n']], 'should flip once at each press'],
+      // Pin 15 low, a level that no store to INTR1 clears.
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 28\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 29\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
     ],
   },
   'pico-interrupts/which-interrupt': {
@@ -3857,6 +3865,9 @@ export const ATTEMPTS = {
       [[['    li a1, 7 # the timer\n', '    li a1, 0x7\n']], 'takes the timer\u2019s interrupt', 'in place of 7'],
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    mret\ntimer:']], 'its bit in INTR1 stays on'],
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    srli s0, s0, 1 # halve it\n', '    srli s0, s0, 2\n']], 'more than twice as fast'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
+      // The press's part without its mret runs on into the timer's, which flips the LED at the press.
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    sw a1, 0(a0)\ntimer:']], 'The LED changes at the press'],
     ],
   },
   'pico-interrupts/second-core': {
@@ -3883,6 +3894,9 @@ export const ATTEMPTS = {
       [[T24_YOURS, timerFirst(T24_HANDLER, BUTTON_TEST)]],
       // s0 flipped with a branch in place of xori.
       T24('    xori s0, s0, 1 # flip s0\n', '    beq s0, x0, set\n    li s0, 0\n    j cleared\nset:\n    li s0, 1\ncleared:\n'),
+      // A part that calls a function of its own, whose `ret` goes back into the handler.
+      [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0x28(t0) # OUT_XOR\n', '    call flip\n') + 'flip:\n    sw t1, 0x28(t0) # OUT_XOR\n    ret\n']],
+      [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0(t0)\n    mret\ntimer:', '    call clear\n    mret\ntimer:') + 'clear:\n    sw t1, 0(t0)\n    ret\n']],
     ],
     wrong: [
       // The button's part also turns the LED off, or flips it: a change at the first press, none while paused.
@@ -3905,6 +3919,9 @@ export const ATTEMPTS = {
       [[[T24_YOURS, T24_HANDLER.replace(...MASKED).replace('    li t2, 250000\n', '    li t2, 50000\n')]], 'too close together'],
       [T24('    beq t0, t1, timer\n', '    beq t1, t0, timer\n').map(([a, b]) => [a, b.replace('0x80000007', '7')]), 'takes one cause for the other'],
       [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x18(t0) # OUT_SET\n'), 'The LED changes only once'],
+      [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x28(t0) # OUT_XOR\n    sw t1, 0x28(t0)\n'), 'changes the LED twice in one interrupt'],
+      // A blink time with one more 0: the LED changes 2 times, not once.
+      [T24('    li t2, 250000\n', '    li t2, 2500000\n'), 'flips too seldom before the first press'],
       // The li before the csrr, and with a line between.
       [T24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
       [T24('    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    nop\n'), 'takes one cause for the other'],
@@ -3933,8 +3950,12 @@ export const ATTEMPTS = {
       P24('    sw t1, 0x18(t0) # OUT_SET\n', '    sw t1, 0x28(t0) # OUT_XOR\n'),
       [[T24_YOURS, P24_HANDLER.replace(...MASKED)]],
       [[T24_YOURS, timerFirst(P24_HANDLER)]],
+      [[T24_YOURS, P24_HANDLER.replace('    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    call arm\n') + 'arm:\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    ret\n']],
     ],
     wrong: [
+      // The LED stays on 1.5 or 2 seconds: the time off between presses does not count.
+      [P24('    li t2, 1000000\n', '    li t2, 1500000\n'), 'stays on too long'],
+      [P24('    li t2, 1000000\n', '    li t2, 2000000\n'), 'stays on too long'],
       [P24('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'its part should put 0xffffffff in MTIMECMP'],
       [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:'), 'its bit in INTR1 stays on'],
       [P24('    li t2, 1000000\n', '    li t2, 100000\n'), 'goes off too soon'],

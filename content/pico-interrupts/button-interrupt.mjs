@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP} from './setup.mjs';
+import {IRQ, SETUP, TWICE} from './setup.mjs';
 
 // Presses of the button, in cycles of about 48 MHz: held at 0.2 s and let go at 0.4 s, held at 0.8 s and let go at 1 s.
 export const PRESSES = [[9600000, true], [19200000, false], [38400000, true], [48000000, false]];
@@ -109,6 +109,7 @@ ${SETUP}`,
     hints: [
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...IRQ({pins: true}),
+      TWICE,
       ...BUTTON('board'),
       {phase: 'board', board: {window1: 0, window2: 1}, source: String.raw`0x4002824c[^]*1\s*<<\s*31`, text: 'The LED flips when the button is let go. Bit 31 of PROC0_INTE1 is for a rise of pin 15, and bit 30 for a fall.',
         more: 'In the main program store 1 << 30 at PROC0_INTE1. In the handler, clear bit 30 of INTR1 too.'},
