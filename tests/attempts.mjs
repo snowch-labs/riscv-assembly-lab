@@ -210,8 +210,8 @@ const VOTE_LAST = (done = VOTE_DONE, loads = VOTE_LOADS, winner = VOTE_WINNER) =
 const VOTE_FENCES = [[VOTE_DONE, '    fence w, w\n' + VOTE_DONE + '    fence r, r\n']];
 const VOTE_BOARD = 'board: .ascii "Yes 00, No 00\\n"\n';
 const VOTE_MOVE = [VOTE_BOARD, '.data\n' + VOTE_BOARD];
-const VOTE_DIGITS = (yes = [4, 5], no = [11, 12]) => `    la t4, board\n    li t5, 10\n    divu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[0]}(t4)\n    remu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[1]}(t4)\n    divu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[0]}(t4)\n    remu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[1]}(t4)\n`;
-const VOTE_WRITE = `    li a0, 1\n    mv a1, t4\n    li a2, 14\n    li a7, ${WRITE}\n    ecall\n`;
+const VOTE_DIGITS = (yes = [4, 5], no = [11, 12]) => `    la a3, board\n    li t5, 10\n    divu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[0]}(a3)\n    remu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[1]}(a3)\n    divu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[0]}(a3)\n    remu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[1]}(a3)\n`;
+const VOTE_WRITE = `    li a0, 1\n    mv a1, a3\n    li a2, 14\n    li a7, ${WRITE}\n    ecall\n`;
 const VOTE_SHOW = (digits = VOTE_DIGITS(), move = [VOTE_MOVE]) => [...move, ['    ld t2, 0(t4)\n', '    ld t2, 0(t4)\n' + digits + VOTE_WRITE]];
 // The project of Part 4: parts of its program that an attempt changes.
 const HOT_LOOP = '    ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2\n';
@@ -2555,13 +2555,13 @@ export const ATTEMPTS = {
     ],
     wrong: [
       [VOTE_SHOW(VOTE_DIGITS(), []), 'The board stands in `.rodata` here', 'Put a line with `.data` above the line of the board'],
-      [VOTE_SHOW('    la t4, board\n'), 'no line stores a digit yet'],
-      [[VOTE_MOVE, ['finish:\n', VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, t4', 'la a1, board') + 'finish:\n']], 'The two lines are the wrong way round'],
+      [VOTE_SHOW('    la a3, board\n'), 'no line stores a digit yet'],
+      [[VOTE_MOVE, ['finish:\n', VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, a3', 'la a1, board') + 'finish:\n']], 'The two lines are the wrong way round'],
       [VOTE_SHOW(VOTE_DIGITS().replaceAll('    addi t6, t6, 48\n', '')), 'The board does not show 08 and 06'],
       [VOTE_SHOW(VOTE_DIGITS([5, 4], [12, 11])), 'The board does not show 08 and 06'],
       [VOTE_SHOW(VOTE_DIGITS().replaceAll('li t5, 10', 'li t5, 11')), 'but not for counts of 10 or more'],
-      [[VOTE_MOVE, ['finish:\n', 'finish:\n' + VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, t4', 'la a1, board')]], 'Output shows the board twice'],
-      [VOTE_SHOW("    la t4, board\n    li t6, '8'\n    sb t6, 5(t4)\n    li t6, '6'\n    sb t6, 12(t4)\n"), 'The page also tried counts of 10 and more'],
+      [[VOTE_MOVE, ['finish:\n', 'finish:\n' + VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, a3', 'la a1, board')]], 'Output shows the board twice'],
+      [VOTE_SHOW("    la a3, board\n    li t6, '8'\n    sb t6, 5(a3)\n    li t6, '6'\n    sb t6, 12(a3)\n"), 'The page also tried counts of 10 and more'],
       [[...VOTE_SHOW(), ['    fence r, r\n', '']], 'only after its add to `done` here'],
       [[[VOTE_BOARD, ''], ['  # a multiple of 8\nyes:', '  # a multiple of 8\n' + VOTE_BOARD + 'yes:'], VOTE_SHOW()[1]], 'Keep the `.balign` line straight above the counts'],
       [[...VOTE_SHOW(), ['li a2, 14', 'li a2, 15']], 'more bytes than the board come after it'],

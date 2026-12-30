@@ -64,22 +64,22 @@ ${fences ? '    fence r, r\n' : ''}    la t4, yes
 `;
 const SHOW = `
     # The counts on the board
-    la t4, board
+    la a3, board
     li t5, 10
     divu t6, t1, t5
     addi t6, t6, 48
-    sb t6, 4(t4)
+    sb t6, 4(a3)
     remu t6, t1, t5
     addi t6, t6, 48
-    sb t6, 5(t4)
+    sb t6, 5(a3)
     divu t6, t2, t5
     addi t6, t6, 48
-    sb t6, 11(t4)
+    sb t6, 11(a3)
     remu t6, t2, t5
     addi t6, t6, 48
-    sb t6, 12(t4)
+    sb t6, 12(a3)
     li a0, 1
-    mv a1, t4
+    mv a1, a3
     li a2, 14
     li a7, ${WRITE}
     ecall
@@ -306,7 +306,7 @@ export default {
   }, {
     id: 'board',
     title: 'Show the counts on the board',
-    registers: ['t1', 't2', 't4', 't6'],
+    registers: ['t1', 't2', 'a3', 't6'],
     goal: [
       'The town hall wants to see the counts too. The text at `board` here has two places for each count, and the last thread puts the digits there. Then it writes the board, before the winner.',
       {list: [
