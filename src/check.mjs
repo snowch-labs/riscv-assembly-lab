@@ -72,6 +72,19 @@ export function trials(fix) {
   return {trials: list, maxSteps: fix.maxSteps ?? 20000, ...(memory.length && {memory})};
 }
 
+// Runs the trials of a fix with `ask('trials', ...)`. A program of threads runs in every order only once its other
+// trials have ended in time: a program that waits for something, such as a read, would make each order wait too.
+// The results are in the order of trials(), and an order that did not run counts as the first run.
+export async function runTrials(ask, fix) {
+  const all = trials(fix), orders = fix.threads ? ORDERS.length + (fix.orders?.length ?? 0) : 0, cut = all.trials.length - orders;
+  if (!orders) return ask('trials', all);
+  const first = await ask('trials', {...all, trials: all.trials.slice(0, cut)});
+  // A stopped check ends here: verdict() says so.
+  if (first.some(result => result.end.stopped)) return first;
+  if (first.some(result => result.end.timeout || result.end.steps)) return [...first, ...Array(orders).fill(first[0])];
+  return [...first, ...await ask('trials', {...all, trials: all.trials.slice(cut)})];
+}
+
 const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in REGISTER)
   .filter(name => !result.regs || signed(result.regs[REGISTER[name]]) !== BigInt(expect[name]));
 // The names in `expect.memory` whose numbers are not as they should be. The reply has them in the order
@@ -152,7 +165,8 @@ export function verdict(fix, source, results, model, size) {
     return {pass: false, phase, text: own?.text ?? USUAL[phase] ?? fix.general, usual: !own, more: own?.more,
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
-  if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
+  // A Stop may end any trial, and the trials after it are then missing.
+  if (results.length < trials(fix).trials.length || results.some(result => !result || result.end?.stopped)) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
   // What a project does not allow: the instruction that the learner builds there.
   for (const rule of [fix.without ?? []].flat()) if (new RegExp(rule.source, 'm').test(code(source))) return {pass: false, phase: 'without', text: rule.text};
   if ((first.end.steps || first.end.timeout) && !fix.expect.forever) return fail('endless');

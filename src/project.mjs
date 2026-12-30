@@ -3,7 +3,7 @@
 // its own goal, hints and check. The editor and the run stand in the step that the learner is
 // at, and go with the learner. Without a runtime the page stays as it is: text, all open.
 import {available, mountRunner} from './machine.mjs';
-import {advice, buildHint, trials, verdict} from './check.mjs';
+import {advice, buildHint, runTrials, verdict} from './check.mjs';
 import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
@@ -135,7 +135,7 @@ const quiet = (words, act) => {
 
 function mount() {
   const box = $('fix-feedback');
-  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, closes: true, on: {
+  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, threads: () => fix().threads ?? null, closes: true, on: {
     busy() { if (!bench || bench.busy) return; wait.textContent = ''; if (news()) enter(); },
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },
@@ -152,7 +152,7 @@ function mount() {
       const found = await modelled(result, ask);
       if (result.ran !== undefined || result.end.stopped) return;
       // A step with a goal on its size counts the bytes of the program that was built.
-      const outcome = verdict(fix(), code.value, await ask('trials', trials(fix())), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
+      const outcome = verdict(fix(), code.value, await runTrials(ask, fix()), found && summary(found.model, found.cut), bench.build?.code && size(bench.build.code));
       // A program that is changed after its step has passed does not take the pass away.
       const head = !outcome.pass ? record.passed !== null ? `Step ${record.stage + 1} is done, but this program does not pass its check.` : 'Not right yet.' : record.stage === last ? 'Your program is right.' : `Step ${record.stage + 1} done.`;
       feedback(box, outcome.pass, head, advice(told, outcome));

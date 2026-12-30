@@ -8,6 +8,7 @@ import {COURSE, PROJECT_STEPS, numbered} from '../content/course.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
 import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
+import {runTrials, trials, verdict} from '../src/check.mjs';
 
 const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
@@ -151,8 +152,9 @@ test('an answer uses only instructions that the learner has met', () => {
   for (const chapter of COURSE.chapters) {
     for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
     for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
-    // A project needs only what its part and the parts before have shown.
-    for (const project of COURSE.projects) if (COURSE.plan[project.part].chapters.at(-1).folder === chapter.folder) for (const step of project.steps) check(step, met);
+    // A project needs only what its part and the parts before have shown: checked at the last written chapter of its part.
+    const written = part => COURSE.plan[part].chapters.filter(({folder}) => COURSE.chapters.some(item => item.folder === folder)).at(-1)?.folder;
+    for (const project of COURSE.projects) if (written(project.part) === chapter.folder) for (const step of project.steps) check(step, met);
     // The challenges need only Chapter 1.
     if (chapter.number === 1) for (const unit of COURSE.playground.challenges) check(unit, new Set([...met, ...shown(unit)]));
   }
@@ -298,4 +300,17 @@ test('the data of an atomic instruction stands at an address that is a multiple 
   }
   assert.ok(programs.filter(([, source]) => /\b(amo\w+|lr|sc)\.[wd]\b/.test(source)).length > 30);
   for (const [where, source] of programs) assert.deepEqual(misaligned(source.replace(ENDING, '')), [], where);
+});
+
+// A Stop during the check of a program of threads ends any trial, and the trials after it never run.
+test('a check that was stopped says so, wherever it stopped', async () => {
+  const fix = COURSE.projects.find(project => project.steps.some(step => step.fix.threads)).steps[0].fix, all = trials(fix).trials.length;
+  const done = {end: {status: 0}, regs: [], memory: []}, stopped = {end: {stopped: true}};
+  let asked = 0;
+  const ask = async (name, {trials: list}) => { asked++; return list.map((_, i) => asked === 1 && i === 1 ? stopped : done); };
+  const results = await runTrials(ask, fix);
+  assert.equal(asked, 1, 'the orders are not asked for after a Stop');
+  assert.equal(verdict(fix, fix.program, results).phase, 'stopped');
+  assert.equal(verdict(fix, fix.program, [...Array(all - 1).fill(done), stopped]).phase, 'stopped');
+  assert.equal(verdict(fix, fix.program, Array(all - 3).fill(done)).phase, 'stopped');
 });

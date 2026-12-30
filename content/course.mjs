@@ -162,6 +162,7 @@ import twoNames from './whole-programs/practice.mjs';
 import statisticsProject from './projects/statistics.mjs';
 import greenhouseProject from './projects/greenhouse.mjs';
 import bikeProject from './projects/bike.mjs';
+import electionProject from './projects/election.mjs';
 import fiveStages from './pipelines/five-stages.mjs';
 import passOn from './pipelines/pass-on.mjs';
 import waitLoad from './pipelines/wait-load.mjs';
@@ -197,7 +198,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject],
+  projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject, electionProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',

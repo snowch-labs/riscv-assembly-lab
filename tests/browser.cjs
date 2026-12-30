@@ -2332,6 +2332,9 @@ const layout = () => {
         // The vector registers and the table of instructions show only in a step that names them.
         const shows = async name => await page.locator(`[data-${name}]`).count() > 0 && page.locator(`[data-${name}]`).isVisible();
         assert.deepEqual([await shows('vectors'), await shows('instructions')], [Boolean(fix.vectors), Boolean(fix.instructions)], step.id);
+        // A step of threads shows a box of registers for each thread, and a Step button for each.
+        assert.deepEqual([await shows('threads'), await page.locator('[data-step-button]').allTextContents()], [Boolean(fix.threads), fix.threads ? fix.threads.start.map((_, k) => `Step ${'ABCD'[k]}`) : ['Step']], step.id);
+        if (fix.threads) assert.equal(await page.locator('[data-threads] .thread-box').count(), fix.threads.start.length);
         if (fix.instructions === 'size') assert.match(await text(page, 'instructions'), /The instructions take \d+ bytes\./);
         assert.equal(await page.locator('[data-next-step]').isVisible(), false);
         // Three wrong programs, and then the answer.
@@ -2339,7 +2342,7 @@ const layout = () => {
           assert.equal(await page.locator('[data-answer] button').isVisible(), false);
           await write(page, mend(fix.program, change)); await press(page, 'run');
           assert.ok((await hint()).includes(plainText(words)), await hint());
-          const [card, box] = await Promise.all(['[data-registers-box]', '[data-fix-feedback]'].map(name => page.locator(name).boundingBox()));
+          const [card, box] = await Promise.all([fix.threads ? '[data-threads]' : '[data-registers-box]', '[data-fix-feedback]'].map(name => page.locator(name).boundingBox()));
           assert.ok(box.y >= card.y + card.height, `the result stands below what the program did, try ${n}`);
         }
         await page.click('[data-answer] button');
