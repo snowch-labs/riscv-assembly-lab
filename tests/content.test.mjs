@@ -254,15 +254,16 @@ test('the words about a run name the table of instructions only where the page h
 // On a real processor an atomic instruction at an address that is not a multiple of its size traps, and Linux
 // ends the program. The emulator runs it, so only the source can show it. Each label that an `la` puts in the
 // address register of an atomic instruction must follow a `.balign` of its size, with whole numbers between.
+// When another instruction makes that address, such as an `addi`, every label of the data must be so.
 function misaligned(source) {
   const sizes = new Map();
   for (const [, , width, register] of source.matchAll(/^\s*(?:\w+:\s*)?(amo\w+|lr|sc)\.([wd])\b[^\n#]*\(\s*(\w+)\s*\)/gm)) sizes.set(register, Math.max(sizes.get(register) ?? 0, width === 'd' ? 8 : 4));
   const BYTES = {'.byte': 1, '.half': 2, '.word': 4, '.dword': 8}, at = new Map();
-  let offset = null;
+  let offset = null, data = false;
   for (const line of source.split('\n').map(text => text.replace(/#.*/, '').trim())) {
-    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; continue; }
+    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; data = !/^\.text\b/.test(line); continue; }
     const [, label, rest = ''] = /^(?:(\w+):)?\s*(.*)$/.exec(line);
-    if (label) at.set(label, offset);
+    if (label && data) at.set(label, offset);
     const [, directive, args = ''] = /^(\.\w+)\s*(.*)$/.exec(rest) ?? [];
     if (!directive || offset === null && directive !== '.balign') continue;
     if (directive === '.balign') offset = {align: Number(args), bytes: 0};
@@ -270,9 +271,11 @@ function misaligned(source) {
     else if (directive === '.zero' || directive === '.space') offset.bytes += Number(args);
     else offset = null;
   }
-  return [...source.matchAll(/\bla\s+(\w+)\s*,\s*(\w+)/g)].filter(([, register]) => sizes.has(register))
-    .filter(([, register, label]) => { const place = at.get(label), size = sizes.get(register); return !place || place.align % size !== 0 || place.bytes % size !== 0; })
-    .map(([, , label]) => label);
+  const wrong = (label, size) => { const place = at.get(label); return !place || place.align % size !== 0 || place.bytes % size !== 0; };
+  const loaded = [...source.matchAll(/\bla\s+(\w+)\s*,\s*(\w+)/g)];
+  const found = loaded.filter(([, register, label]) => sizes.has(register) && wrong(label, sizes.get(register))).map(([, , label]) => label);
+  const made = Math.max(0, ...[...sizes].filter(([register]) => !loaded.some(([, name]) => name === register)).map(([, size]) => size));
+  return [...new Set([...found, ...(made ? [...at.keys()].filter(label => wrong(label, made)) : [])])];
 }
 
 test('the data of an atomic instruction stands at an address that is a multiple of its size', async () => {
@@ -280,6 +283,8 @@ test('the data of an atomic instruction stands at an address that is a multiple 
   assert.deepEqual(misaligned('.data\n.balign 8\nlock: .word 0\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
   assert.deepEqual(misaligned('.data\n.balign 8\nlock: .dword 0\ncount: .dword 0, 0\n.text\n    la t0, count\n    lr.d t1, (t0)\n'), []);
   assert.deepEqual(misaligned('.data\n.balign 4\ncount: .word 0\n.text\n    la t0, count\n    amoswap.w.aq t1, t1, (t0)\n'), []);
+  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .word 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 4\n    amoswap.d.rl x0, t1, (t2)\n'), ['new', 'done']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nnew: .dword 1\ndone: .dword 0\n.text\n    la t0, new\n    addi t2, t0, 8\n    amoswap.d.rl x0, t1, (t2)\n'), []);
   const {CALLS, trial} = await import('../content/manuals.mjs'), {ENDING} = await import('../content/system.mjs');
   const apply = (source, change) => change.reduce((text, [from, to]) => text.replace(from, () => to), source);
   const programs = [...CALLS.map(call => [call.id, trial(call)])];
