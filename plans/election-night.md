@@ -30,12 +30,19 @@ Tried on the pinned files, rebuilt in `.work/release6` from the offline archive 
 - A store to `.rodata` ends the program with signal 11, also from a thread. So step 4 starts with the board
   in `.rodata`, and the learner moves it.
 - **Orders.** Thread A has two ballots more, so in the orders of `ORDERS` it is still in its loop when B adds
-  its counts. A plain load, add and store of `yes`, or of `done`, then passed. The project adds 121 orders
-  (`fix.orders`): one thread goes ahead by 0 to 80 lines, then the threads take turns line by line. With them
-  both races are found. A check takes about 2 seconds.
+  its counts. A plain load, add and store of `yes`, or of `done`, then passed. The project adds 302 orders
+  (`fix.orders`): one thread runs 0 to 150 instructions and waits, and the other runs to its end first. So every
+  place where a thread can be stopped is tried: between a load and a store, before or after an add. They find the
+  lost updates, and in step 2 also the counts loaded before the add to `done` and the add to `done` before the
+  adds of the counts. A check runs about 330 trials, about 4 seconds in Node.
 - The page runs both threads on one processor, so a missing fence changes nothing that it can show. As in
-  Chapter 18, `fix.needs` asks for the fence with w, w before the add to `done` and the fence with r, r after
-  it. `amoadd.d.aqrl` also passes, though no page shows it.
+  Chapter 18, `fix.needs` asks for a fence with w, w between the adds of the counts and the add to `done`, and a
+  fence with r, r between that add and the loads (or `.rl` and `.aq` on that add). The add to `done` is found
+  by its address: the atomic instruction on the register that `la` gave the address of `done`, whatever form it
+  has (`amoadd.d`, `amoswap.d`, or `lr.d` and `sc.d`).
+- An atomic instruction at an address that is not a multiple of its size traps on a real processor, and Linux
+  does not mend it. The page runs it all the same. So step 4 also needs the counts at the start of `.data`, or
+  after an `.align 3`: a board moved above them fails with words that say why.
 
 ## The four steps
 

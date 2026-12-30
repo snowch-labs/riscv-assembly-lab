@@ -197,7 +197,6 @@ const BIKE_SHORT = ['# use vectors\n', '# use vectors\n.option rvc\n'];
 const BIKE_FITS = [BIKE_SHORT, ['    la t0, days\n    ld a0, 0(t0)\n    la t1, morning', '    la a1, days\n    ld a0, 0(a1)\n    la t1, morning'],
   ['    la t0, days\n    ld a0, 0(t0)\n    la t1, turns', '    la a1, days\n    ld a0, 0(a1)\n    la t1, turns'], ['    fcvt.l.d t4, ft3\n    la t0, week\n    sd t4, 0(t0)', '    fcvt.l.d a4, ft3\n    la a1, week\n    sd a4, 0(a1)'],
   ['vsetvli t0, a0', 'vsetvli a5, a0'], ['slli t4, t0, 2', 'slli t4, a5, 2'], ['sub a0, a0, t0', 'sub a0, a0, a5']];
-// The project of Part 4: parts of its program that an attempt changes.
 // The project of Part 6. Each step begins with the answer of the step before.
 const VOTE_LOOP = 'count:\n    beq s2, x0, counted\n    lbu t3, 0(t0)\n    bne t3, t5, not_yes\n    addi t1, t1, 1\nnot_yes:\n    bne t3, t6, next\n    addi t2, t2, 1\nnext:\n    addi t0, t0, 1\n    addi s2, s2, -1\n    j count\ncounted:\n';
 const VOTE_START = "la t0, votes\n    add t0, t0, s1\n    li t1, 0  # Yes\n    li t2, 0  # No\n    li t5, 'Y'\n    li t6, 'N'\n";
@@ -214,6 +213,7 @@ const VOTE_MOVE = [VOTE_BOARD, '.data\n' + VOTE_BOARD];
 const VOTE_DIGITS = (yes = [4, 5], no = [11, 12]) => `    la t4, board\n    li t5, 10\n    divu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[0]}(t4)\n    remu t6, t1, t5\n    addi t6, t6, 48\n    sb t6, ${yes[1]}(t4)\n    divu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[0]}(t4)\n    remu t6, t2, t5\n    addi t6, t6, 48\n    sb t6, ${no[1]}(t4)\n`;
 const VOTE_WRITE = `    li a0, 1\n    mv a1, t4\n    li a2, 14\n    li a7, ${WRITE}\n    ecall\n`;
 const VOTE_SHOW = (digits = VOTE_DIGITS(), move = [VOTE_MOVE]) => [...move, ['    ld t2, 0(t4)\n', '    ld t2, 0(t4)\n' + digits + VOTE_WRITE]];
+// The project of Part 4: parts of its program that an attempt changes.
 const HOT_LOOP = '    ld t2, 0(t0)\n    addi t0, t0, 8\n    add s1, s1, t2\n';
 const HOT_ROUND = 'loop:\n' + HOT_LOOP + '    addi t1, t1, -1\n    bne t1, x0, loop';
 const HOT_WARM = [['    li s1, 0\nloop:', '    li s1, 0\n    li t5, 24\n    li s2, 0\nloop:']];
@@ -2496,10 +2496,12 @@ export const ATTEMPTS = {
       [VOTE_LAST(VOTE_DONE.replace('    beq t3, x0, finish\n', '')), 'both threads wrote'],
       [VOTE_LAST(VOTE_DONE.replace('beq t3', 'bne t3')), 'Output shows A tie'],
       [VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
-      [VOTE_LAST(VOTE_DONE, ''), 'load both counts from memory'],
+      [VOTE_LAST(VOTE_DONE, ''), 'the last thread should load both counts from memory'],
       // The counts loaded before the add to `done`, and the add to `done` before the adds of the counts.
-      [[[VOTE_ADDS, VOTE_ADDS + VOTE_LOADS + VOTE_DONE + VOTE_WINNER]], 'load both counts from memory'],
+      [[[VOTE_ADDS, VOTE_ADDS + VOTE_LOADS + VOTE_DONE + VOTE_WINNER]], 'load both counts only after its add'],
       [[[VOTE_ADDS, '    la t4, done\n    li t3, 1\n    amoadd.d t3, t3, (t4)\n' + VOTE_ADDS + '    beq t3, x0, finish\n' + VOTE_LOADS + VOTE_WINNER]], 'add both counts to memory before its add to `done`'],
+      [[[VOTE_ADDS, '    la t4, done\n    li t3, 1\n    amoadd.d t3, t3, (t4)\n' + VOTE_ADDS.replaceAll('amoadd.d x0', 'amoadd.d t5') + '    beq t3, x0, finish\n' + VOTE_LOADS + VOTE_WINNER]], 'add both counts to memory before its add to `done`'],
+      [[...VOTE_LAST('    la t4, done\n    ld t3, 0(t4)\n    addi t5, t3, 1\n    sd t5, 0(t4)\n    beq t3, x0, finish\n'), ['amoadd.d x0, t1', 'amoadd.d t6, t1']], 'Two threads can load the same number', 'Let one `amoadd.d` line add 1 to `done`'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('blt t2, t1', 'blt t1, t2')), 'Output shows A tie, but the counts are 8 and 6'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS, VOTE_WINNER.replace('blt t1, t2', 'blt t2, t1')), 'Do the branches compare both counts from memory'],
       [VOTE_LAST(VOTE_DONE, VOTE_LOADS.replace('ld t1', 'ld t5').replace('ld t2', 'ld t1').replace('ld t5', 'ld t2')), 'Output shows No wins, but `yes` holds more'],
@@ -2513,6 +2515,7 @@ export const ATTEMPTS = {
     fault: {status: 0, out: 'Yes wins\n', phase: 'needs', hint: 'a fence with w, w between the adds'},
     right: [
       VOTE_FENCES,
+      [['amoadd.d x0, t1', 'amoadd.d t5, t1'], ['amoadd.d x0, t2', 'amoadd.d t5, t2'], ...VOTE_FENCES],
       [[VOTE_DONE, VOTE_DONE.replace('amoadd.d t3', 'amoadd.d.aqrl t3')]],
       [[VOTE_DONE, '    fence rw, rw\n' + VOTE_DONE + '    fence\n']],
       // Another add to `done` that passed step 2, with its fences.
@@ -2522,6 +2525,10 @@ export const ATTEMPTS = {
     wrong: [
       [[[VOTE_DONE, VOTE_DONE + '    fence r, r\n']], 'a fence with w, w between the adds'],
       [[[VOTE_DONE, '    fence w, w\n' + VOTE_DONE]], 'only after its add to `done` here'],
+      // Count adds that keep their old number, as in lesson 17.3, with fences in the wrong place.
+      [[['amoadd.d x0, t1', 'amoadd.d t5, t1'], ['amoadd.d x0, t2', 'amoadd.d t5, t2'], [VOTE_DONE, '    fence rw, rw\n' + VOTE_DONE]], 'only after its add to `done` here'],
+      [[['amoadd.d x0, t1', 'amoadd.d t5, t1'], ['amoadd.d x0, t2', 'amoadd.d t5, t2'], [VOTE_DONE, '    fence w, w\n    fence r, r\n' + VOTE_DONE]], 'only after its add to `done` here'],
+      [[['amoadd.d x0, t1', 'amoadd.d t5, t1'], ['amoadd.d x0, t2', 'amoadd.d.aq t5, t2'], [VOTE_DONE, '    fence w, w\n' + VOTE_DONE]], 'only after its add to `done` here'],
       [[[VOTE_DONE, '    fence w, w\n' + VOTE_DONE], [VOTE_LOADS, VOTE_LOADS + '    fence r, r\n']], 'only after its add to `done` here'],
       [[[VOTE_DONE, '    fence r, r\n' + VOTE_DONE + '    fence w, w\n']], 'a fence with w, w between the adds'],
       // A fence before the adds of the counts keeps nothing that the last thread needs.
@@ -2548,6 +2555,8 @@ export const ATTEMPTS = {
       [[VOTE_MOVE, ['finish:\n', 'finish:\n' + VOTE_DIGITS() + VOTE_WRITE.replace('mv a1, t4', 'la a1, board')]], 'Output shows the board twice'],
       [VOTE_SHOW("    la t4, board\n    li t6, '8'\n    sb t6, 5(t4)\n    li t6, '6'\n    sb t6, 12(t4)\n"), 'The page also tried counts of 10 and more'],
       [[...VOTE_SHOW(), ['    fence r, r\n', '']], 'only after its add to `done` here'],
+      [[[VOTE_BOARD, ''], ['.data\nyes:', '.data\n' + VOTE_BOARD + 'yes:'], VOTE_SHOW()[1]], 'a multiple of 8'],
+      [[...VOTE_SHOW(), ['li a2, 14', 'li a2, 15']], 'more bytes than the board come after it'],
       [[...VOTE_SHOW(), [`    li a7, ${WRITE}\n    ecall\nfinish:`, 'finish:']], 'the line after it does not show the winner'],
     ],
   },

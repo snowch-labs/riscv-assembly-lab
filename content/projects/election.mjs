@@ -125,7 +125,7 @@ const result = (ballots, {out = false, board = false} = {}) => {
     ...(out && {out: [...board ? [`Yes ${two(found.yes)}, No ${two(found.no)}`] : [], winner(found)].join('\n')})};
 };
 // Thread A has more ballots, so in the usual orders it is still counting while B adds its counts to memory.
-// In these orders one thread runs some lines and waits, and the other runs to its end first. So each
+// In these orders one thread runs some instructions and waits, and the other runs to its end first. So each
 // place where a thread can be stopped, between a load and a store or before an add, is tried.
 const STOP = [0, 1].flatMap(first => Array.from({length: 151}, (_, k) => ({name: `${'AB'[first]} runs ${k}, then ${'BA'[first]} to its end`,
   order: [...Array(k).fill(first), ...Array(1000).fill(1 - first)], turn: 1})));
@@ -138,11 +138,22 @@ const checks = (options, names) => ({
 });
 
 // What the page cannot show: a real processor needs fences around the add to `done`.
-// The add to `done` is the atomic instruction that keeps an old number: amoadd.d, amoswap.d, or lr.d and sc.d.
+// Patterns of the program, without its comments. The add to `done` is the atomic instruction on the
+// register that `la` gave the address of `done`: amoadd.d, amoswap.d, or lr.d and sc.d.
+const LINE = String.raw`[^\n]*\n`, ATOMIC = String.raw`(?:\w+:[ \t]*)?(?:amo\w+|lr|sc)\.d`, LA_DONE = String.raw`\bla[ \t]+(\w+)[ \t]*,[ \t]*done\b`;
+const NO_ATOMIC = String.raw`(?:(?![ \t]*${ATOMIC}\b)${LINE})*?`, NO_LOAD = String.raw`(?:(?![ \t]*(?:\w+:[ \t]*)?(?:l[dwhb]u?|amo\w+\.d|lr\.d|sc\.d)\b)${LINE})*?`;
+const ON = n => String.raw`[ \t]*${ATOMIC}(?:\.\w+)?[ \t]+[^\n]*\(\s*` + '\\' + n + String.raw`\s*\)`;
+const FENCE_W = String.raw`[ \t]*fence(?:[ \t]+[a-z]*w[a-z]*,[ \t]*[a-z]*w[a-z]*)?[ \t]*\n`, FENCE_R = String.raw`[ \t]*fence(?:[ \t]+[a-z]*r[a-z]*,[ \t]*[a-z]*r[a-z]*)?[ \t]*$`;
 const NEEDS = [
-  {source: String.raw`\bfence(?:[ \t]+[a-z]*w[a-z]*,[ \t]*[a-z]*w[a-z]*)?[ \t]*\n(?:(?![ \t]*(?:\w+:[ \t]*)?(?:amo\w+|lr|sc)\.d\b)(?![^\n]*\b(?:yes|no)\b)[^\n]*\n)*?[ \t]*(?:\w+:[ \t]*)?(?:amo\w+|lr|sc)\.d(?:\.\w+)?[ \t]+(?!x0\b|zero\b)\w+|\b(?:amo\w+|sc)\.d\.(?:aq)?rl[ \t]+(?!x0\b|zero\b)\w+`, text: 'The result is right on this page. A real processor needs a fence with w, w between the adds of the counts and the add to `done` here, or .rl on that add.'},
-  {source: String.raw`\b(?:amo\w+|lr|sc)\.d(?:\.\w+)?[ \t]+(?!x0\b|zero\b)\w+[^\n]*\n(?:(?![ \t]*(?:\w+:[ \t]*)?(?:l[dwhb]u?|amo\w+\.d|lr\.d|sc\.d)\b)[^\n]*\n)*?[ \t]*fence(?:[ \t]+[a-z]*r[a-z]*,[ \t]*[a-z]*r[a-z]*)?[ \t]*$|\b(?:amo\w+|lr)\.d\.aq(?:rl)?[ \t]+(?!x0\b|zero\b)\w+`, text: 'The last thread should load the counts only after its add to `done` here. A real processor needs a fence with r, r before the loads to keep that order, or .aq on that add.'},
+  {source: [String.raw`${LA_DONE}[^]*?\n${FENCE_W}${NO_ATOMIC}${ON(1)}`, String.raw`\n${FENCE_W}${NO_ATOMIC}[ \t]*${LA_DONE}${LINE}${NO_ATOMIC}${ON(2)}`,
+    String.raw`${LA_DONE}${LINE}${NO_ATOMIC}[ \t]*(?:\w+:[ \t]*)?(?:amo\w+|sc)\.d\.(?:aq)?rl[ \t]+[^\n]*\(\s*\3\s*\)`].join('|'),
+    text: 'The result is right on this page. A real processor needs a fence with w, w between the adds of the counts and the add to `done` here, or .rl on that add.'},
+  {source: [String.raw`${LA_DONE}[^]*?\n${ON(1)}${LINE}${NO_LOAD}${FENCE_R}`, String.raw`${LA_DONE}${LINE}${NO_ATOMIC}[ \t]*(?:\w+:[ \t]*)?(?:amo\w+|lr)\.d\.aq(?:rl)?[ \t]+[^\n]*\(\s*\2\s*\)`].join('|'),
+    text: 'The last thread should load the counts only after its add to `done` here. A real processor needs a fence with r, r before the loads to keep that order, or .aq on that add.'},
 ];
+// On a real processor an atomic instruction traps at an address that is not a multiple of its size. Nothing may stand before the counts.
+const ALIGNED = {source: String.raw`(?:^|\n)[ \t]*\.data[ \t]*\n[ \t]*yes[ \t]*:|\.(?:p2)?align[ \t]+[3-9][ \t]*\n[ \t]*yes[ \t]*:|\.balign[ \t]+(?:8|16|32|64)[ \t]*\n[ \t]*yes[ \t]*:`,
+  text: 'The page runs this, but a real processor would stop at the first `amoadd.d` and Linux would end the program. The counts must stand at an address that is a multiple of 8, so put the board after them.'};
 
 // Hints that steps 2 to 4 share. The lines of step 1 may break too, and the usual words for a crash would be untrue.
 const LATER = [
@@ -199,7 +210,7 @@ export default {
       {phase: 'memory', holds: {yes: [16]}, text: 'The memory at `yes` holds 16, but only 8 ballots are a Y. Step one thread through its loop, and watch when its Yes count grows.'},
       {phase: 'memory', holds: {yes: [10]}, text: 'The memory at `yes` holds 10, but only 8 ballots are a Y. Step one thread, and watch its Yes count from its first value, and what it adds to `yes` here.'},
       {phase: 'memory', holds: {no: [8]}, text: 'The memory at `no` holds 8, but only 6 ballots are an N. Step one thread, and watch its No count from its first value, and what it adds to `no` here.'},
-      {phase: 'memory', source: String.raw`^(?![^]*\b(?:amo\w+|sc)\.d\b)[^]*\bsd\b`, text: 'The counts are too small, because some votes got lost. The other thread can come between a load and a store of a count in memory, and the store of one thread writes over the other.',
+      {phase: 'memory', source: String.raw`^(?![^]*\b(?:amo\w+|sc)\.d\b)[^]*\bsd\b`, text: 'The counts are too small, because some votes got lost. A plain store of one thread can write over the count that the other thread stored in memory.',
         more: 'Let one `amoadd.d` line add a count to memory, in place of a load, an add and a store.'},
       {phase: 'memory', text: 'The counts are not right. Step one thread through its loop, and watch the byte that it loads and the counts that grow.'},
       {phase: 'again', text: OTHERS},
@@ -241,10 +252,12 @@ export default {
       {phase: 'memory', text: `Output is right, but the counts are not. ${COUNTS}`},
       {phase: 'again', holds: RIGHT, text: 'The result is right for these ballots only. The page also tried ballots where No wins, and a tie. Do the branches compare both counts from memory?'},
       {phase: 'again', text: OTHERS},
-      {phase: 'turns', source: String.raw`\b(?:amo\w+|sc)\.d(?:\.\w+)?[ \t]+(?!x0\b|zero\b)\w+[^]*\bamo\w+\.d(?:\.\w+)?[ \t]+(?:x0|zero)\b`, text: 'The result is right in one order of turns, but not in another. Each thread should add both counts to memory before its add to `done` here.'},
-      {phase: 'turns', source: String.raw`\b(?:amo\w+|sc)\.d(?:\.\w+)?[ \t]+(?!x0\b|zero\b)\w+`, text: 'The result is right in one order of turns, but not in another. Does the last thread load both counts from memory, after its add to `done` here?'},
-      {phase: 'turns', text: 'The result is right in one order of turns, but not in another. Two threads can load the same number from `done` before either of them stores.',
+      {phase: 'turns', source: String.raw`^(?![^]*${LA_DONE}[^]*?\n${ON(1)})`, text: 'The result is right in one order of turns, but not in another. Two threads can load the same number from `done` before either of them stores.',
         more: 'Let one `amoadd.d` line add 1 to `done` and give back the old number. Only the thread that gets 1 should write.'},
+      {phase: 'turns', source: String.raw`${LA_DONE}[^]*?\n${ON(1)}[^]*?\bla[ \t]+(\w+)[ \t]*,[ \t]*(?:yes|no)\b${LINE}${NO_LOAD}${ON(2)}`, text: 'The result is right in one order of turns, but not in another. Each thread should add both counts to memory before its add to `done` here.'},
+      {phase: 'turns', source: String.raw`\bla[ \t]+(\w+)[ \t]*,[ \t]*(?:yes|no)\b${LINE}${NO_ATOMIC}[ \t]*(?:\w+:[ \t]*)?l[dw][ \t]+[^\n]*\(\s*\1\s*\)[^]*?${LA_DONE}`, text: 'The result is right in one order of turns, but not in another. The last thread should load both counts only after its add to `done` here.'},
+      {phase: 'turns', source: String.raw`${LA_DONE}[^]*?\n${ON(1)}(?![^]*\bla[ \t]+\w+[ \t]*,[ \t]*(?:yes|no)\b)`, text: 'The result is right in one order of turns, but not in another. After its add to `done` here, the last thread should load both counts from memory.'},
+      {phase: 'turns', text: 'The result is right in one order of turns, but not in another. Step the threads in turns, and watch where one thread comes between two lines of the other.'},
     ],
     general: 'Output should show the result once. Step each thread past its add to `done` here, and watch the number that it gets back. Output should show exactly this:',
     answer: TWO,
@@ -299,7 +312,7 @@ export default {
     ],
     outline: ['the board where the program may change it', 'the Yes count divided by 10, and what is left over', 'each of them plus 48, stored at board + 4 and board + 5', 'the same for the No count, at board + 11 and board + 12', 'write the 14 bytes of the board, before the winner'],
     ...checks({out: true, board: true}, ['fewer', 'even', 'all']),
-    needs: NEEDS,
+    needs: [ALIGNED, ...NEEDS],
     hints: [
       {phase: 'crash', source: String.raw`\.section\s+\.rodata\b(?:(?!\n\s*(?:\.section\s+)?\.data\b)[^])*\n\s*board\s*:`, text: 'Linux ended the program at a store to the board. The board stands in `.rodata` here, which a program may only read. Where may a program change its data?',
         more: 'Put a line with `.data` above the line of the board, so that the program may change it.'},
@@ -310,6 +323,7 @@ export default {
       {phase: 'output', out: '(?:^|\\n)Yes [^\\n]*, No [^]*\\nYes [^\\n]*, No ', text: 'Output shows the board twice, so both threads wrote. Only the thread that gets 1 back from `done` here should write.'},
       {phase: 'output', out: '^(?:Yes wins|No wins|A tie)$', text: 'Output shows the winner, but not the board. Does the last thread write the 14 bytes of the board with a system call of its own, before the winner?'},
       {phase: 'output', out: '^(?!Yes 08, No 06\\n)Yes [^\\n]*, No [^\\n]*\\n', holds: RIGHT, text: 'The board does not show 08 and 06. Step the last thread through the lines that fill it, and watch its counts and each byte that it stores.'},
+      {phase: 'output', out: '^Yes 08, No 06\\n(?!(?:Yes wins|No wins|A tie)$)[^]+(?:Yes wins|No wins|A tie)$', text: 'The board is right, but more bytes than the board come after it. The write of the board should take its 14 bytes.'},
       {phase: 'output', out: '^Yes 08, No 06(?:\\n|$)', text: 'The board is right, but the line after it does not show the winner. Look at the registers that the write of the winner gets.'},
       {phase: 'output', holds: RIGHT, text: 'Output does not show the board and the winner, each on a line of its own. Step the last thread, and watch Output after each write.'},
       {phase: 'output', text: `Output does not show the board and the winner. ${COUNTS}`},
