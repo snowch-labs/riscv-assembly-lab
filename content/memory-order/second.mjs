@@ -21,6 +21,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 lock: .dword 0
 total: .dword 0
 .text

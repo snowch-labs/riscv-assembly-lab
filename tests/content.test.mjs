@@ -88,7 +88,8 @@ test('every lesson has all its parts', () => {
     assert.notEqual(fix.program, lesson.program);
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : chapter.folder === 'vectors' ? 22 : 21), `${where}: too long`);
+    // A program of threads may have one line more: its `.balign` keeps the data of an atomic instruction aligned.
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -248,4 +249,45 @@ test('the words about a run name the table of instructions only where the page h
   for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) {
     if (/number of each instruction/.test(unit.run ?? '')) assert.ok(unit.instructions, unit.id);
   }
+});
+
+// On a real processor an atomic instruction at an address that is not a multiple of its size traps, and Linux
+// ends the program. The emulator runs it, so only the source can show it. Each label that an `la` puts in the
+// address register of an atomic instruction must follow a `.balign` of its size, with whole numbers between.
+function misaligned(source) {
+  const sizes = new Map();
+  for (const [, , width, register] of source.matchAll(/^\s*(?:\w+:\s*)?(amo\w+|lr|sc)\.([wd])\b[^\n#]*\(\s*(\w+)\s*\)/gm)) sizes.set(register, Math.max(sizes.get(register) ?? 0, width === 'd' ? 8 : 4));
+  const BYTES = {'.byte': 1, '.half': 2, '.word': 4, '.dword': 8}, at = new Map();
+  let offset = null;
+  for (const line of source.split('\n').map(text => text.replace(/#.*/, '').trim())) {
+    if (/^\.(data|text|rodata|bss|section)\b/.test(line)) { offset = null; continue; }
+    const [, label, rest = ''] = /^(?:(\w+):)?\s*(.*)$/.exec(line);
+    if (label) at.set(label, offset);
+    const [, directive, args = ''] = /^(\.\w+)\s*(.*)$/.exec(rest) ?? [];
+    if (!directive || offset === null && directive !== '.balign') continue;
+    if (directive === '.balign') offset = {align: Number(args), bytes: 0};
+    else if (BYTES[directive]) offset.bytes += BYTES[directive] * args.split(',').length;
+    else if (directive === '.zero' || directive === '.space') offset.bytes += Number(args);
+    else offset = null;
+  }
+  return [...source.matchAll(/\bla\s+(\w+)\s*,\s*(\w+)/g)].filter(([, register]) => sizes.has(register))
+    .filter(([, register, label]) => { const place = at.get(label), size = sizes.get(register); return !place || place.align % size !== 0 || place.bytes % size !== 0; })
+    .map(([, , label]) => label);
+}
+
+test('the data of an atomic instruction stands at an address that is a multiple of its size', async () => {
+  assert.deepEqual(misaligned('.data\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nlock: .word 0\ncount: .dword 0\n.text\n    la t0, count\n    amoadd.d t1, t1, (t0)\n'), ['count']);
+  assert.deepEqual(misaligned('.data\n.balign 8\nlock: .dword 0\ncount: .dword 0, 0\n.text\n    la t0, count\n    lr.d t1, (t0)\n'), []);
+  assert.deepEqual(misaligned('.data\n.balign 4\ncount: .word 0\n.text\n    la t0, count\n    amoswap.w.aq t1, t1, (t0)\n'), []);
+  const {CALLS, trial} = await import('../content/manuals.mjs'), {ENDING} = await import('../content/system.mjs');
+  const apply = (source, change) => change.reduce((text, [from, to]) => text.replace(from, () => to), source);
+  const programs = [...CALLS.map(call => [call.id, trial(call)])];
+  for (const unit of units.filter(unit => unit.fix || unit.program)) {
+    const known = ATTEMPTS[unit.key] ?? {tries: [], right: []};
+    if (unit.program) programs.push([unit.key ?? unit.title, unit.program], ...(known.tries ?? []).map(({change}) => [`${unit.key}, a try`, apply(unit.program, change)]));
+    if (unit.fix) programs.push([unit.key, unit.fix.program], [`${unit.key}, the answer`, solved(unit.fix)], ...(known.right ?? []).map(change => [`${unit.key}, a right attempt`, apply(unit.fix.program, change)]));
+  }
+  assert.ok(programs.filter(([, source]) => /\b(amo\w+|lr|sc)\.[wd]\b/.test(source)).length > 30);
+  for (const [where, source] of programs) assert.deepEqual(misaligned(source.replace(ENDING, '')), [], where);
 });

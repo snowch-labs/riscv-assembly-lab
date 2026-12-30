@@ -18,6 +18,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 visitors:
     .dword 0
 .text

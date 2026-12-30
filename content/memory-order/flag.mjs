@@ -12,6 +12,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 data: .dword 0
 flag: .dword 0
 .text
@@ -33,9 +34,9 @@ ${ENDING}`,
   memory: true,
   threads: {start: [{regs: {a1: 42, a2: 1}}, {entry: 'reader'}], stores: 'wait', turns: ['A', 'A', 'A', 'A', {drain: 'A', label: 'flag'}, 'B', 'B', 'B']},
   question: {
-    line: 14,
+    line: 15,
     until: 'end',
-    text: 'Thread B finds 1 in `flag` here. Then it loads `data` into `t4` on line 14. What does `t4` of thread B hold?',
+    text: 'Thread B finds 1 in `flag` here. Then it loads `data` into `t4` on line 15. What does `t4` of thread B hold?',
     choices: [
       {value: 'A', label: '42, because thread A stored it first',
         mistake: 'Other threads see the stores in the order of the program',
@@ -70,6 +71,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 new: .dword 21
 temp: .dword 0
 ready: .dword 0

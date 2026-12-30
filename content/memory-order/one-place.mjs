@@ -12,6 +12,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 x: .dword 0
 .text
 .globl _start
@@ -32,7 +33,7 @@ ${ENDING}`,
   memory: true,
   threads: {start: [{regs: {a1: 1, a2: 2}}, {entry: 'reader'}], stores: 'wait', turns: ['A', 'A', 'A', {drain: 'A', index: 1}, 'B', 'B', 'B']},
   question: {
-    line: 13,
+    line: 14,
     until: 'end',
     text: 'The page tries to send the 2 to memory first. Then thread B loads the number twice, into `t3` and then into `t4` here. What do the two loads get?',
     choices: [
@@ -67,6 +68,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 last: .dword 2
 stage: .dword 0
 seen: .dword 0

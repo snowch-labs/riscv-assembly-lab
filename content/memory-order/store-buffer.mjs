@@ -11,6 +11,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 data: .dword 0
 .text
 .globl _start
@@ -30,9 +31,9 @@ ${ENDING}`,
   memory: true,
   threads: {start: [{regs: {a1: 42}}, {entry: 'reader'}], stores: 'wait', turns: 'AAAABB'},
   question: {
-    line: 12,
+    line: 13,
     until: 'end',
-    text: 'Thread A stores 42 in `data` and loads it back. Then thread B loads `data` on line 12. What does `t3` of thread B hold at the end?',
+    text: 'Thread A stores 42 in `data` and loads it back. Then thread B loads `data` on line 13. What does `t3` of thread B hold at the end?',
     choices: [
       {value: 'A', label: '42, as in thread A',
         mistake: 'A store reaches memory at once',
@@ -66,6 +67,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 new: .dword 25
 price: .dword 0
 seen: .dword 0

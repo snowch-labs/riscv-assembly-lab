@@ -11,6 +11,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 count:
     .dword 0
 .text
@@ -26,9 +27,9 @@ ${ENDING}`,
   memory: true,
   threads: {start: [{}, {}], turns: 'AABBAB'},
   question: {
-    line: 9,
+    line: 10,
     until: 'end',
-    text: 'Both threads run the `amoadd.d` on line 9, thread A first. What does `t2` of thread B hold at the end?',
+    text: 'Both threads run the `amoadd.d` on line 10, thread A first. What does `t2` of thread B hold at the end?',
     choices: [
       {value: 'A', label: '0, what `count` held at the start',
         mistake: 'Both threads read the number before either one adds',
@@ -51,8 +52,9 @@ ${ENDING}`,
     'Then the `amoadd.d` of thread B found 1 and stored 2. It put the 1 in the `t2` register of thread B.',
     'So `count` ends at 2 in every order. The number in `t2` tells each thread whether it came first or second.',
     'The letters amo stand for atomic memory operation. Atomic means that nothing can come between its parts.',
+    'An `amoadd.d` also needs an address that is a multiple of 8, as an `lr.d` does. The line with `.balign` and 8 keeps `count` at one.',
   ],
-  tries: ['Change the 1 on line 8 to 10. What do `count` and each `t2` hold now? Decide first, then run.'],
+  tries: ['Change the 1 on line 9 to 10. What do `count` and each `t2` hold now? Decide first, then run.'],
   takeaway: 'An `amoadd.d` adds to a number in memory with one instruction that no other thread can split. Its first register gets the number that was there before.',
   fix: {
     goal: ['Both threads add their own number in `a0` to the number `score` in memory. But the load, the add and the store can lose an update. Let one instruction do all three.', {list: [
@@ -62,6 +64,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 score:
     .dword 0
 .text

@@ -1254,8 +1254,8 @@ const layout = () => {
       await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
       const marks = () => page.locator('.thread-mark:not([hidden])').evaluateAll(nodes => nodes.map(node => [node.dataset.letter, node.parentElement.textContent.split('\n').length - 1]));
       await press(page, 'step-button="0"');
-      assert.match(await text(page, 'status'), /^Thread A ran line 7\. Now t0 of A holds \d+\. Next: A is at line 9, B is at line 7\.$/);
-      assert.deepEqual(await marks(), [['A', 9], ['B', 7]]);
+      assert.match(await text(page, 'status'), /^Thread A ran line 8\. Now t0 of A holds \d+\. Next: A is at line 10, B is at line 8\.$/);
+      assert.deepEqual(await marks(), [['A', 10], ['B', 8]]);
       await press(page, 'step-button="0"');
       assert.equal(await page.locator('.thread-box').first().locator('.thread-reserved').innerText(), 'Reserves count');
       await press(page, 'step-button="1"'); await press(page, 'step-button="1"');
@@ -1264,7 +1264,7 @@ const layout = () => {
       await press(page, 'step-button="0"'); await press(page, 'step-button="0"');
       assert.deepEqual(await page.locator('.thread-reserved').allInnerTexts(), ['Reserves nothing', 'Reserves nothing']);
       await press(page, 'step-button="1"'); await press(page, 'step-button="1"');
-      assert.match(await text(page, 'status'), /^Thread B ran line 11\. Now t2 of B holds 1\./);
+      assert.match(await text(page, 'status'), /^Thread B ran line 12\. Now t2 of B holds 1\./);
       // Start again: both threads from their first line.
       await press(page, 'restart');
       assert.equal(await text(page, 'status'), 'Step starts this program again from the first line of each thread.');
@@ -1273,7 +1273,7 @@ const layout = () => {
       await go('threads/lock/');
       await page.click('input[value="A"]', {force: true});
       await openStep(page, 'run'); await press(page, 'run');
-      assert.match(await text(page, 'status'), /stopped the program there\. Next: A is at line 14, B is at line 11\./);
+      assert.match(await text(page, 'status'), /stopped the program there\. Next: A is at line 15, B is at line 12\./);
       assert.equal(await page.locator('.thread-box').nth(1).locator('.register').nth(1).locator('dd').innerText().then(value => value.split('\n')[0]), '1');
       // The task is checked in many orders: as given, updates get lost.
       await go('threads/task/');

@@ -11,6 +11,7 @@ export default {
   ],
   program: asm`
 .data
+.balign 8
 lock: .dword 0
 count: .dword 0
 .text
@@ -34,8 +35,8 @@ ${ENDING}`,
   threads: {start: [{}, {}], turns: 'AAAAAABBB'},
   runTo: {label: 'Run until B tries the lock', done: 'Thread B has tried the lock'},
   question: {
-    line: 10,
-    text: 'Thread A has the lock, and it has loaded `count` from memory. Then thread B runs the `amoswap.d.aq` on line 10. What does thread B get in its `t2` register?',
+    line: 11,
+    text: 'Thread A has the lock, and it has loaded `count` from memory. Then thread B runs the `amoswap.d.aq` on line 11. What does thread B get in its `t2` register?',
     choices: [
       {value: 'A', label: '1', right: true,
         head: 'You chose A. Your guess is right.',
@@ -70,6 +71,7 @@ ${ENDING}`,
     ]}],
     program: asm`
 .data
+.balign 8
 lock: .dword 0
 total: .dword 0
 .text

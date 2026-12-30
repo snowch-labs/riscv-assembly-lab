@@ -19,6 +19,7 @@ export default {
     ]}],
     program: asm`
 .data
+.balign 8
 size: .dword 6, 4
 box: .dword 0, 0
 ready: .dword 0
