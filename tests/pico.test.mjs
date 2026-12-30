@@ -339,6 +339,22 @@ test('IRQ 21: a fall of pin 15 interrupts through PROC0_INTE1, meiea and mie, an
   again.run(100000, undefined, 5000); again.button = true;
   again.run(1000, undefined, 6000);
   assert.ok(again.x[8] > 100, String(again.x[8]));
+  // With MTIMECMP parked 2^32 ticks ahead, Step waits for the press instead of jumping on to the timer.
+  const parked = new Board((await built(PRESS.replace('    li s0, 0\n', `${TICK}    li t0, 0xd0000000
+    sw zero, 0x1bc(t0)
+    li t1, -1
+    sw t1, 0x1b8(t0)
+    li t1, 0x80
+    csrs mie, t1
+    li s0, 0
+`))).image);
+  let said = 'ran';
+  for (let n = 0; n < 100 && said === 'ran'; n++) said = parked.step(Infinity, true);
+  assert.equal(said, 'asleep');
+  assert.ok(parked.cycles < 1000, String(parked.cycles));
+  parked.button = true;
+  assert.equal(parked.step(Infinity, true), 'ran');
+  assert.equal(parked.cores[0].trap?.cause, 11);
 });
 
 const CORE1 = `    li s0, 0

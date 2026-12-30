@@ -559,9 +559,12 @@ export class Board {
   }
   // Whether core 0 can go on by itself: null if it can. 'waits' if core 1 runs on or a press could wake core 0, and
   // 'over' if nothing more can come.
+  // A timer further away than Run's 10 seconds counts as none while a press could wake core 0: a program may park
+  // MTIMECMP far ahead to wait for the button, and Step should wait for the press, not jump on 71 minutes.
   stuck() {
-    const [zero, one] = this.cores;
-    if (!(zero.end || zero.asleep && !this.busy(zero) && this.nextWake() === Infinity)) return null;
+    const [zero, one] = this.cores, soon = this.nextWake();
+    const waiting = zero.asleep && !this.busy(zero) && (soon === Infinity || soon > RUN_CYCLES && this.pressWakes(zero));
+    if (!(zero.end || waiting)) return null;
     return !one.rom && !one.end || zero.asleep && this.pressWakes(zero) ? 'waits' : 'over';
   }
   // Whether a press of the button could wake a sleeping core: `mie` bit 11, IRQ 21 in `meiea`, and a level or an edge of the
