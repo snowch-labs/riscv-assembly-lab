@@ -4043,7 +4043,7 @@ export const ATTEMPTS = {
     wrong: [
       [RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'comes again and again'],
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', ''), 'load it from MTIME'],
-      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', ''), 'The high half of MTIMECMP still holds 0xffffffff'],
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', ''), 'The high half of MTIMECMP holds 0xffffffff'],
       [RG_ONE_WITH('    csrs mie, t1\n', ''), 'No bit of `mie` is on'],
       [RG_ONE_WITH('    csrsi mstatus, 8 # MIE, bit 3\n', ''), 'Bit 3 of `mstatus` is off'],
       [RG_ONE_WITH('0x18(t0) # OUT_SET', '0x20(t0)'), 'The LED never comes on'],
@@ -4051,6 +4051,8 @@ export const ATTEMPTS = {
       [RG_ONE_WITH('    mret\n', ''), 'The handler has no `mret`'],
       [RG_ONE_WITH('li t1, 500000', 'li t1, 50000'), 'about 500000'],
       [[RG_ONE[0]], 'The handler is still empty'],
+      // A load from an address that is not a multiple of 4 faults, and its trap comes back to the handler.
+      [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b2(t0)\n'), 'holds an address, such as SIO'],
     ],
   },
   'projects/reaction-game/measure': {
@@ -4065,6 +4067,8 @@ export const ATTEMPTS = {
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sub s1, t1, s0\n', '')), 'subtract `s0` from it'],
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '')), 'store bit 25 at 0x20 past SIO'],
       [RG_TWO(RG_MEASURE), 'its bit in INTR1 stays on'],
+      // Without the address of INTR1, the clear stores through `t0`, which still holds `mcause`, and faults.
+      [RG_TWO(RG_CLEAR.replace('    li t0, 0x40028234 # INTR1\n', '') + RG_MEASURE), 'put an address in its register first'],
       [RG_TWO(undefined, RG_PINS.replace('    csrs 0xbe0, t1 # meiea\n', '')), 'IRQ 21, the interrupt of IO_BANK0'],
       [RG_TWO(undefined, RG_PINS.replace('    sw t1, 0(t0)\n', '')), 'No bit of pin 15 is on in PROC0_INTE1'],
       [RG_TWO().map(([a, b]) => [a, b.replace('beq t0, t1, light', 'bne t0, t1, light')]), 'went to the press\u2019s part'],
@@ -4096,6 +4100,7 @@ export const ATTEMPTS = {
       [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s2, -1', 'li s2, 0')]), 'Let it start at -1'],
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), 'should count the rounds'],
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '')), 'Only one round came'],
+      [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put an address in its register first'],
       [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    li t1, 500000\n')), 'from the MTIME of the press'],
     ],
   },

@@ -6,7 +6,7 @@
 // of the board (src/pico.mjs), as in chapters 23 and 24.
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP} from '../pico-interrupts/setup.mjs';
+import {FAULT, IRQ, SETUP} from '../pico-interrupts/setup.mjs';
 
 // Times in cycles of the board, about 48 MHz: a second is 48000000 cycles, and 1000000 ticks of MTIME.
 const S = seconds => Math.round(seconds * 48000000);
@@ -155,6 +155,14 @@ const LED_OFF = [
 // Every press counted as early, and the LED stayed on: `s0` was never set at the light.
 const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, changes: 1}, source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`,
   text: 'Every press counted as early, and the LED stayed on after the light. The timer\u2019s part should load MTIME into `s0` when it lights the LED.'};
+// A fault once `mtvec` is set: its trap goes to the handler again and again, and the board then looks like a wrong way.
+// A check looks at the registers first, so the hints of chapter 24 come in both phases. Step 1's handler has no
+// test of `mcause`, so its own words speak of any load or store, in the set-up or the handler.
+const FAULTS = ['registers', 'board'].flatMap(phase => FAULT.map(item => ({...item, phase})));
+const FAULTS_ONE = ['registers', 'board'].flatMap(phase => [
+  {phase, board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each load and store use a register that holds an address, such as SIO?'},
+  {phase, board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line after `csrw` put the handler\u2019s address in `mtvec` there.'},
+]);
 // The LED never came on, though the timer came: the store at OUT_SET did not light it.
 const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which is OUT_SET.'};
 // The timer should come once only: after it, MTIMECMP holds 0xffffffff.
@@ -208,6 +216,7 @@ export default {
       {phase: 'registers', source: String.raw`^(?![^]*\bcsrw\s+mtvec\b)`, text: 'The main program sets up nothing yet, so no interrupt comes, and the core sleeps for ever. Put the handler\u2019s address in `mtvec` and 500000 in MTIMECMP. Then turn on bit 7 of `mie` and bit 3 of `mstatus` too.'},
       ...EMPTY('The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end it with `mret` as its last line.'),
       ...SET_UP('registers', {timer: true}),
+      ...FAULTS_ONE,
       {phase: 'registers', ...ONCE},
       ...SET_UP('board', {timer: true}),
       ...LIGHT_HINTS,
@@ -215,7 +224,6 @@ export default {
       LED_ON,
       {phase: 'registers', wrong: ['s0'], source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`, text: 'The register `s0` should hold the time when the LED came on, about 500000. In the handler, load it from MTIME, at 0x1b0 past SIO.'},
       {phase: 'registers', wrong: ['s0'], text: 'The register `s0` should hold the time when the LED came on, about 500000. Is MTIMECMP 500000, and does the handler load MTIME into `s0` there?'},
-      {phase: 'board', board: {traps: {atLeast: 2}}, text: 'The handler ran more than once, though the timer comes once. A load or store that fails also traps to the handler. Look for a store to a wrong address in the main program.'},
       ...NO_VECTOR,
       CRASH,
     ],
@@ -250,6 +258,7 @@ export default {
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP('registers', {timer: true, pins: true}),
+      ...FAULTS,
       ...SET_UP('board', {timer: true, pins: true}),
       ...LIGHT_HINTS,
       ...NEVER,
@@ -299,6 +308,7 @@ export default {
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP('registers', {timer: true, pins: true}),
+      ...FAULTS,
       UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
       ...NEVER,
@@ -348,6 +358,7 @@ export default {
     again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP('registers', {timer: true, pins: true}),
+      ...FAULTS,
       UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
       ...NEVER,
