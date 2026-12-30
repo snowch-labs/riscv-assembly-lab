@@ -559,11 +559,12 @@ export class Board {
   }
   // Whether core 0 can go on by itself: null if it can. 'waits' if core 1 runs on or a press could wake core 0, and
   // 'over' if nothing more can come.
-  // A timer further away than Run's 10 seconds counts as none while a press could wake core 0: a program may park
-  // MTIMECMP far ahead to wait for the button, and Step should wait for the press, not jump on 71 minutes.
+  // A timer further away than Run's 10 seconds counts as none: a program may park MTIMECMP far ahead to wait for the
+  // button, and Step should wait for the press, not jump on 71 minutes. With MTIMECMPH far ahead too, MTIME is past
+  // 2^53 when it is due, where a step of one cycle no longer moves it, so a jump there would never end.
   stuck() {
-    const [zero, one] = this.cores, soon = this.nextWake();
-    const waiting = zero.asleep && !this.busy(zero) && (soon === Infinity || soon > RUN_CYCLES && this.pressWakes(zero));
+    const [zero, one] = this.cores;
+    const waiting = zero.asleep && !this.busy(zero) && this.nextWake() > RUN_CYCLES;
     if (!(zero.end || waiting)) return null;
     return !one.rom && !one.end || zero.asleep && this.pressWakes(zero) ? 'waits' : 'over';
   }
@@ -583,7 +584,9 @@ export class Board {
       // Core 0 waits for ever, or for the button, while core 1 may run on: a step stops there, and Run shows the rest.
       // It stops there only while something can still happen: core 1 runs, or a press could wake core 0. Otherwise the
       // board stays as it is for ever, and the step ends it, as in chapter 23.
-      if (hold && this.stuck() === 'waits') return 'asleep';
+      const stuck = hold && this.stuck();
+      if (stuck === 'waits') return 'asleep';
+      if (stuck === 'over') { this.end = {idle: true}; break; }
       if (this.busy(zero) || this.busy(this.cores[1])) this.cycle(); else this.wait(until);
     }
     // The step that leaves the board with nothing more to come ends it at once, as a jump to itself did in chapter 23.

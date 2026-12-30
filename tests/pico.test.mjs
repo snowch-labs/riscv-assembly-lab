@@ -355,6 +355,19 @@ test('IRQ 21: a fall of pin 15 interrupts through PROC0_INTE1, meiea and mie, an
   parked.button = true;
   assert.equal(parked.step(Infinity, true), 'ran');
   assert.equal(parked.cores[0].trap?.cause, 11);
+  // A timer alone with MTIMECMPH left at its reset value: no press can wake core 0, and Step ends the board.
+  const never = new Board((await built(`${TICK}    li t0, 0xd0000000
+    sw zero, 0x1b8(t0)
+    li t1, 0x80
+    csrs mie, t1
+sleep:
+    wfi
+    j sleep
+`)).image);
+  said = 'ran';
+  for (let n = 0; n < 100 && said === 'ran'; n++) said = never.step(Infinity, true);
+  assert.deepEqual([said, never.end], ['end', {idle: true}]);
+  assert.ok(never.cycles < 1000, String(never.cycles));
 });
 
 const CORE1 = `    li s0, 0
