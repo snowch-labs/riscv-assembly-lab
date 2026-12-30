@@ -3833,6 +3833,8 @@ export const ATTEMPTS = {
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a1)\n    mret\n']], 'Does each one go through `a0` there'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    addi a1, a1, 500\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
       // The handler waits half a second in a loop of its own.
+      // A word of the program in mtvec, not the handler's address.
+      [[['    la a0, flip\n', '    lw a0, flip\n']], 'The register `mtvec` should hold the address of the handler'],
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b0(a0)\n    li a2, 500000\n    add a1, a1, a2\nwait:\n    lw a3, 0x1b0(a0)\n    bltu a3, a1, wait\n    mret\n']], 'The handler still runs when the page stops'],
       // The example's handler pasted under the store at OUT_XOR: two flips in each interrupt.
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n']], 'changes the LED twice in one interrupt'],
@@ -3867,6 +3869,8 @@ export const ATTEMPTS = {
       [[['    li a1, 7 # the timer\n', '    li a1, 0x7\n']], 'takes the timer\u2019s interrupt', 'in place of 7'],
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    mret\ntimer:']], 'its bit in INTR1 stays on'],
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    srli s0, s0, 1 # halve it\n', '    srli s0, s0, 2\n']], 'more than twice as fast'],
+      // The timer's part stores in the high half of MTIMECMP: the LED flips once.
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x1b8(a0) # MTIMECMP\n', '    sw a1, 0x1bc(a0)\n']], 'The LED flips too seldom before the press'],
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
       // The press's part without its mret runs on into the timer's, which flips the LED at the press.
       [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    sw a1, 0(a0)\ntimer:']], 'The LED changes at the press'],
@@ -3926,6 +3930,8 @@ export const ATTEMPTS = {
       [T24('    beq t0, t1, timer\n', '    beq t1, t0, timer\n').map(([a, b]) => [a, b.replace('0x80000007', '7')]), 'takes one cause for the other'],
       [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x18(t0) # OUT_SET\n'), 'The LED changes only once'],
       [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x28(t0) # OUT_XOR\n    sw t1, 0x28(t0)\n'), 'changes the LED twice in one interrupt'],
+      // No test of the cause: each interrupt runs the button's part, then the timer's.
+      [T24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '').map(([a, b]) => [a, b.replace('    mret\ntimer:\n', '')]), 'The timer\u2019s interrupt also runs the button\u2019s part'],
       // Every interrupt to the timer's part, with INTR1 as an offset from IO_BANK0.
       [[[T24_YOURS, T24_HANDLER.replace('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    bltz t0, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
       // A blink time with one more 0: the LED changes 2 times, not once.

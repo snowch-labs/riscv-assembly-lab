@@ -102,6 +102,8 @@ export const WRONG_WAY = [
   {phase: 'board', board: {strayRet: true}, text: 'A part of the handler has no `mret` at its end, so it runs on into `setup.s` and goes back into the main program. End each part with `mret` there.'},
   {phase: 'board', board: {timerRunsOn: true}, text: 'The timer\u2019s interrupt moves MTIMECMP and then runs on into the button\u2019s part. Does the timer\u2019s part end with `mret` there?'},
   {phase: 'board', board: {timerTraps: {atLeast: 1}, timerMoves: false, timerClears: true}, text: 'The timer\u2019s interrupt runs the button\u2019s part: it clears INTR1 and never moves MTIMECMP. Look again at the branch after the test of `mcause` there.'},
+  // A handler with no test of the cause: the timer's interrupt runs both parts, so it moves MTIMECMP and clears INTR1.
+  {phase: 'board', board: {timerTraps: {atLeast: 1}, timerMoves: true, timerClears: true}, text: 'The timer\u2019s interrupt also runs the button\u2019s part, which clears INTR1. Read `mcause` first, and run that part only for 0x8000000b.'},
   {phase: 'board', board: {pinTraps: {atLeast: 1}, pinClears: false}, source: String.raw`0x40028234[^]*\bsw\s+\w+\s*,\s*0\(|\bsw\s+\w+\s*,\s*0x234\(`, text: 'A press never clears its bit in INTR1. Does the branch after the test of `mcause` send it to the button\u2019s part, and does that part store at 0x40028234?'},
 ];
 
