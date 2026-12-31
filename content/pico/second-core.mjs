@@ -71,7 +71,7 @@ export default {
   title: 'The second core',
   objective: 'Start core 1 with the six numbers that the boot ROM waits for, and let it flip the LED while core 0 sleeps.',
   intro: [
-    'For the curious. The RP2350 has two cores. At the start only core 0 runs your program. Core 1 waits in the boot ROM, the program that the chip keeps for its start.',
+    'For the curious. The Pico 2 has two cores. At the start only core 0 runs your program. Core 1 waits in the boot ROM, the program that the chip keeps for its start.',
     'SIO has two FIFOs between the cores, short for first in, first out. A core writes to the other\u2019s at 0xd0000054, and reads its own at 0xd0000058.',
     'The boot ROM of core 1 waits for six numbers: 0, 0, 1, a value for `mtvec` and then the stack and the address to start at. It sends each one back.',
     'After the first three numbers, a 0 makes core 1 start the sequence again. The function `send` in `fifo.s` sends one number and wakes core 1 to read it.',
@@ -100,7 +100,7 @@ ${FIFO}${SETUP}`,
     hints: [
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       ...['board', 'ended'].map(phase => ({phase, board: {core1: 'rom', unblocks: 0}, text: 'Core 1 sleeps in the boot ROM, so it never reads the numbers. After each store to FIFO_WR, run an `slt` with x0, x0 and x1 to wake it.',
-        more: 'Hazard3 takes that `slt` as `h3.unblock` for the other core. Core 1\u2019s boot ROM sleeps before each read of its FIFO, until core 0 runs one.'})),
+        more: 'The core takes that `slt` as `h3.unblock` for the other core. Core 1\u2019s boot ROM sleeps before each read of its FIFO, until core 0 runs one.'})),
       {phase: 'board', board: {core1: 'rom'}, source: String.raw`\.word\s+0\s*,\s*0\s*,\s*1\s*,\s*0\s*\n`, text: 'Core 1 still waits in the boot ROM. Its fourth number is the value for `mtvec` and it is 0. A 0 there makes core 1 start the sequence again.',
         more: 'In place of the last 0 of the first line `.word` put an address, such as `blinker` itself.'},
       {phase: 'board', board: {core1: 'rom'}, text: 'Core 1 still waits in the boot ROM. Core 0 should send 0, 0, 1, a value for `mtvec` and then the stack and the address of `blinker` in that order.'},

@@ -3610,6 +3610,8 @@ export const ATTEMPTS = {
       // A store through `t0`, which `setup` left at 0xd0000000.
       [[['    sw a1, 0(a0)', '    sw a1, 0(t0)']], 'without setting it'],
       [[['0xd0000018 # sets', '0xd0000020']], 'does not go on and off'],
+      // A wait too long for the page: one flip while it watches.
+      [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 7000000']], 'The LED changes once, and then not again'],
       [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 500']], 'so close together'],
       [[['0xd0000018 # sets', '0xd0000028'], ['    j again\n', 'end:\n    j end\n']], 'jump back to `again`'],
       [[['    j again\n', '    j pause\n']], 'only sets bits', 'Put 0xd0000028'],

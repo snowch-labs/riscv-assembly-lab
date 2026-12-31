@@ -1,6 +1,6 @@
 # Plan: the project of Part 7, "A reaction game"
 
-Part 7, "Without an operating system" (chapters 21 to 24), optional. File `content/projects/reaction.mjs`, id
+Part 7, "Without an operating system" (chapters 21 to 23), optional. Since issue 128, chapter 23 holds what chapters 23 and 24 had, and `plans/real-board.md` says how. File `content/projects/reaction.mjs`, id
 `reaction-game`, `part: 6`. It follows the rule for projects of tracker issue 82: one program, built in four
 checked steps, with less help than a lesson, and the answer after three wrong tries. The owner said on 2026-12-28
 that a plan needs no yes, and that the work goes live after the reviews.
@@ -9,7 +9,7 @@ that a plan needs no yes, and that the work goes live after the reviews.
 it. The board measures the time in between, in ticks of MTIME, about microseconds. A press before the light is too
 early. Then the game plays round after round, and keeps the best time.
 
-**It uses only** what Part 7 taught, on the Pico 2 of chapters 23 and 24: the set-up of chapter 24 (`setup.s`, with
+**It uses only** what Part 7 taught, on the Pico 2 of chapter 23: its given set-up (`setup.s`, with
 the LED, pin 15's pad and the tick), `mtvec`, MTIMECMP, `mie`, `mstatus`, `wfi`, `mret`, `mcause`, PROC0_INTE1,
 `meiea`, INTR1, MTIME, OUT_SET and OUT_CLR, and `bgeu` from Part 1. Core 1 is not needed.
 

@@ -6,7 +6,7 @@ import {SETUP_LED} from './setup.mjs';
 
 // A Pico 2 from above, with its USB socket at the top: the LED beside the socket, and the white BOOTSEL button below
 // it. The pins stand along both long sides.
-const BOARD = `<svg role="img" aria-labelledby="board-drawing-title" viewBox="0 0 300 400" width="300" height="400">
+const BOARD = `<svg role="img" aria-labelledby="board-drawing-title" viewBox="0 0 320 400" width="320" height="400">
 <title id="board-drawing-title">A Pico 2 from above. The USB socket is at the top. The small LED is to the left of the socket, and the white BOOTSEL button is below it.</title>
 <rect x="70" y="30" width="140" height="350" rx="8" fill="#2f6b4a"/>
 <rect x="115" y="14" width="50" height="30" rx="5" fill="#b8bcbd" stroke="currentColor" stroke-width="2"/>

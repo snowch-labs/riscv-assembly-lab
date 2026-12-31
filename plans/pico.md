@@ -1,5 +1,8 @@
 # Chapter 23: A real board
 
+**Replaced.** Issue 128 made chapters 23 and 24 one chapter, "Your programs on a real board". `plans/real-board.md`
+is its plan. This file stays as the record of the model and the facts it was built on.
+
 Part 7, "Without an operating system". Folder `pico`. Built on runtime-riscv v0.1.0-rc.6, which builds a
 program for the Raspberry Pi Pico 2 (`build` with `machine: 'pico2'`) and gives back its bytes (`image`), but does
 not run it.

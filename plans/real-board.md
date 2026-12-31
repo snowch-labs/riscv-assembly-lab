@@ -23,7 +23,7 @@ No assembly, no guess and no fix: a check that the board and the cable work. A p
 (`ready` in the lesson), with no Run, no Step and no board panel.
 
 - **Reuses:** the program of `pico/light-on` as the file, with the full `setup` of `content/pico/setup.mjs`
-  and the two stores that set the LED's bit and make pin 25 an output. The page builds it with the runtime
+  and one store that sets the LED's bit (the given `setup` makes pin 25 an output). The page builds it with the runtime
   (`src/get-ready.mjs`) and makes `light-on.uf2` with `src/uf2.mjs`, as the old panel did.
 - **New:** the four numbered steps of the mock (get the file, BOOTSEL, copy to RP2350, what you should see),
   the list "If it doesn't work", and a labelled drawing of the board (USB, LED, BOOTSEL) in SVG.
@@ -128,8 +128,9 @@ Each old address gets a small page that links on and refreshes to the new one (`
   No pin functions, pads or SIO. The table of stores shows each address and what a store there does, in
   the words of 23.2's table; any other store "changes another part of the chip".
 - The card "Try it on your Pico 2" shows once, after the fix passes, in the fix step: one download, the
-  steps of 23.1 in one line, "You should see: …" from the page's `board.see`, and "No board? You've finished
-  the lesson." It keeps the note that the course has not tried the files on a real board yet.
+  steps of 23.1 in one line, "You should see: …" from the page's `board.see`, and "No board? Then you have
+  finished here, because the board step is extra." It keeps the note that the course has not tried the file on a
+  real board yet.
 - The project "A reaction game" shows the card after its last step passes. Its words that name chapter 24
   or "Make the file for your board" point at 23.5 and the task instead.
 
