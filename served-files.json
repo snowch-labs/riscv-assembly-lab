@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "notices": ["LICENSE.txt", "app/shell/header-controls.LICENSE.txt"],
+  "notices": ["LICENSE.txt", "app/shell/header-controls.LICENSE.txt", "app/shell/README.txt"],
   "files": {
-    "LICENSE.txt": {"licence": "MIT", "origin": "course", "note": "build.mjs copies LICENSE here"},
+    "LICENSE.txt": {"licence": "MIT", "origin": "licence-text", "note": "build.mjs copies LICENSE here"},
     "**/*.html": {"licence": "MIT", "origin": "generated", "inputs": ["build.mjs", "layout.mjs", "content", "runtime-block.html"],
                   "note": "runtime-block.html is the pinned runtime release's list of its source files; the runtime's files are served from the runtime's own site, not from here"},
     "course.json": {"licence": "MIT", "origin": "generated", "inputs": ["build.mjs", "content"]},
@@ -15,7 +15,7 @@
     "app/*.js": {"licence": "MIT", "origin": "course"},
     "app/*.css": {"licence": "MIT", "origin": "course"},
     "app/icon.svg": {"licence": "MIT", "origin": "course"},
-    "app/shell/README.txt": {"licence": "MIT", "origin": "course", "note": "Written by shell.mjs import: where the shared files come from"},
+    "app/shell/README.txt": {"licence": "MIT", "origin": "licence-text", "note": "Written by shell.mjs import: where the shared files come from"},
     "app/shell/": {"licence": "MIT", "origin": "upstream",
                    "upstream": {"name": "course-and-lab-shared platform/shell/src", "revision": "e0f8a8fd91887ea1b0f9c7a7278b61728201c3fe",
                                 "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/e0f8a8fd91887ea1b0f9c7a7278b61728201c3fe/platform/shell/src"},
@@ -25,5 +25,9 @@
                                 "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/e0f8a8fd91887ea1b0f9c7a7278b61728201c3fe/platform/shell/src"},
                    "note": "Shared's header, MIT, with icons from Material Symbols Rounded by Google under Apache-2.0; the licence text is header-controls.LICENSE.txt"},
     "app/shell/header-controls.LICENSE.txt": {"licence": "Apache-2.0", "origin": "licence-text"}
+  },
+  "others_text": {
+    "**/*.html": [{"text": "The header's icons are Material Symbols by Google, under the Apache License 2.0.",
+                   "reason": "The credit line for the header icons, which the build puts on every page"}]
   }
 }
