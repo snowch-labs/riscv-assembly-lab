@@ -19,7 +19,7 @@ the LED, pin 15's pad and the tick), `mtvec`, MTIMECMP, `mie`, `mstatus`, `wfi`,
 |---|---|---|---|
 | 1 | Light after half a second (`light`) | `mtvec`, MTIMECMP at 500000, `mie` bit 7 and `mstatus`; a handler that lights the LED, keeps MTIME in `s0` and stores -1 at MTIMECMP | The LED came on once, one trap, `s0` about 500000, MTIMECMP back at 0xffffffff |
 | 2 | Measure the press (`measure`) | Pin 15's fall as IRQ 21; `mcause` chooses the part; the press clears INTR1, puts MTIME less `s0` in `s1`, turns the LED off | A press at 0.8 s: `s1` about 300000, the LED on and off once. Also a press at 1.2 s |
-| 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press, and a press after the fair one |
+| 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press, a press after the fair one, and two early presses |
 | 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME plus 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses, three early ones, one round only, and four rounds with the third slower |
 
 Each step's Run presses the button at the times of its check, and the panel The board shows the LED, MTIME and the
@@ -66,4 +66,6 @@ now last as in a fair game, within a millisecond. A slower round that counts as 
 The seventh review found more untrue hints. A wrong bit in PROC0_INTE1, or bit 11 of `mie` off beside bit 3, now
 gets a hint of its own. So do a signed branch, a copy into the wrong register, and a count after the early part's return.
 Steps 2 to 4 expect no fault, and step 4 presses twice before the first light.
+The eighth review found that a timer's part with the cause still in `t0` got the hint about the set-up. It now
+gets its own hint. Step 3 also presses twice early, and a test of `s0` that goes to the light has its own words.
 `tests/attempts.mjs` keeps the main cases for each step.

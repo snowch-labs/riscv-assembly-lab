@@ -188,6 +188,11 @@ const NO_PINS = ['registers', 'board'].map(phase => ({phase, board: {mie: {atLea
 const WRITES = (reg, what) => ({phase: 'registers', wrong: [reg],
   source: String.raw`\n[ \t]*(?!addi[ \t]+R[ \t]*,[ \t]*R[ \t]*,[ \t]*1\b|li[ \t]+R[ \t]*,[ \t]*(?:0|x0|zero)\b|s[bhw][ \t]|b[a-z]*[ \t])[a-z]+[ \t]+R[ \t]*,`.replaceAll('R', reg),
   text: `The register \`${reg}\` should only count ${what}, but another line writes it too. Which line other than the count puts a number into \`${reg}\` by mistake?`});
+// The timer's part loads or stores through `t0` before it puts SIO there, so `t0` still holds the cause. Step 1 passes
+// such a part, as `t0` still holds SIO from the main program there. Its fault comes once, and the press's part mends `t0`.
+const CAUSE_T0 = ['registers', 'board'].map(phase => ({phase, board: {faults: {atLeast: 1}},
+  source: String.raw`(?:\blight:|\bbne[ \t]+t0[ \t]*,[ \t]*t1[ \t]*,[ \t]*\w+)[ \t]*\n(?:(?![ \t]*(?:li|la|lui|mv|addi?|lw)[ \t]+t0\b)[^\n]*\n)*?[ \t]*[ls][bhw]u?[ \t]+\w+[ \t]*,[ \t]*-?\w*\(t0\)`,
+  text: 'In the timer\u2019s part, a load or store goes through `t0` while `t0` still holds the cause of the interrupt. Put SIO\u2019s address in it first, as the press\u2019s part does.'}));
 // A store of the set-up that faults once and then goes through: its trap runs the press's part, which loads SIO into
 // `t0`, and `mret` runs the store again. The program then passes by chance, so a step expects no fault at all.
 const FAULT_ONCE = ['registers', 'board'].map(phase => ({phase, board: {faults: {atLeast: 1, atMost: 9}},
@@ -316,6 +321,7 @@ export default {
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
       ...OTHER_PIN,
@@ -374,9 +380,12 @@ export default {
     settle: SETTLE,
     expect: {forever: true, s1: near(300000), s3: 1, board: {led: false, changes: 2, cmplow: 0xffffffff, masked: false, faults: 0}},
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}},
-      {name: 'after', button: [...press(0.8), ...press(1.2)], expect: {s1: near(300000), s3: 1, board: {led: false, changes: 2}}}],
+      {name: 'after', button: [...press(0.8), ...press(1.2)], expect: {s1: near(300000), s3: 1, board: {led: false, changes: 2}}},
+      // Two early presses: a count that puts 1 in `s3`, from 0 or from `s0`, is right for one only.
+      {name: 'twice', button: [...press(0.1), ...press(0.3), ...press(0.8)], expect: {s1: near(300000), s3: 2, board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
       ...OTHER_PIN,
@@ -387,6 +396,8 @@ export default {
       BLINK,
       ...RUNS_ON,
       ...INTO_EARLY,
+      // The test of `s0` goes to the timer's part: the early press lights the LED, and the timer never comes.
+      {phase: 'registers', wrong: ['s3'], source: String.raw`\b(?:beq\s+s0\s*,\s*(?:x0|zero)|beqz\s+s0)\s*,\s*light\b`, text: 'The test of `s0` goes to the part `light` at the early press, so the LED comes on then. Let that test go to the early part instead.'},
       LATE_TEST,
       UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
@@ -405,6 +416,7 @@ export default {
       SOON_EARLY,
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold about 300000, from the press at 0.8 seconds. Does the fair press still subtract `s0` from MTIME, while the early one leaves it alone?'},
       {phase: 'board', board: {changes: {atMost: 1}}, text: 'The LED did not go on and off once. An early press should not change the LED, and should not stop the timer from lighting it.'},
+      {phase: 'again', fails: ['twice'], text: 'Your program is right with one early press. With two before the light, `s3` should be 2. Does the early part add 1 to `s3` itself?'},
       {phase: 'again', fails: ['after'], text: 'Your program is right with an early press. The page also pressed again after the fair press, while the LED was off. That press should only add 1 to `s3` and change nothing else. Does `s0` go back to 0 at the fair press? Does the early part end with `mret` as its last line?'},
       {phase: 'again', text: 'Your program is right with an early press. Without one, `s3` should stay 0 and `s1` should be about 300000. Does `s3` start at 0, and is a press counted only while `s0` is 0?'},
       ...BUTTON('board'),
@@ -450,6 +462,7 @@ export default {
       {name: 'early presses', button: [...press(0.1), ...press(0.3), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4)], expect: {s1: near(400000), s2: near(200000), s3: 3, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
       ...OTHER_PIN,
@@ -474,6 +487,7 @@ export default {
       {phase: 'registers', wrong: ['s4'], board: {mie: 0x800}, text: 'Only one round came, because bit 7 of `mie` is off after the light. Let the timer\u2019s part store -1 at MTIMECMP instead, and leave `mie` as it is.'},
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME plus 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
+      {phase: 'registers', wrong: ['s4'], source: String.raw`\bli\s+s4\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s4` should start at 0 in the main program, so that it counts only the rounds.'},
       WRITES('s4', 'the rounds'),
       {phase: 'registers', wrong: ['s4'], text: 'The register `s4` should hold 3, one for each fair press. Does it start at 0, and does only a fair press add 1?'},
       {phase: 'registers', wrong: ['s1'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},

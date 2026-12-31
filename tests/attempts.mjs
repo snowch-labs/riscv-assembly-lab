@@ -4102,6 +4102,10 @@ export const ATTEMPTS = {
       [RG_TWO(undefined, RG_PINS.replace('    li t1, 1 << 30 # pin 15 falls\n', '')), 'Another pin\u2019s interrupt comes again and again'],
       // The set-up stores at MTIMECMP through `t0`, which holds the handler's address: one fault, whose trap runs the press's part.
       [[...RG_TWO(), ['    li t0, 0xd0000000 # SIO\n    sw x0, 0x1bc(t0)', '    sw x0, 0x1bc(t0)']], 'faults once'],
+      // The timer's part without SIO in `t0`, as step 1 allows: `t0` holds the cause, and the store faults once.
+      [[...RG_TWO(), ['light:\n    li t0, 0xd0000000 # SIO\n', 'light:\n']], 'while `t0` still holds the cause'],
+      // The same with the timer's part first, under `bne t0, t1, press`.
+      [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    li t0, 0xd0000000 # SIO\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'while `t0` still holds the cause'],
       // 0x88 in place of 0x880: bit 3 of `mie` on, and bit 11 off.
       [RG_TWO().map(([from, to]) => [from, to.replace('0x880 # timer and pins', '0x88')]), 'Bit 11 of `mie` is off'],
       // The timer's part, last in the handler, with no `mret`: it runs on into `setup`.
@@ -4137,6 +4141,10 @@ export const ATTEMPTS = {
       [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
       // `s0` never goes back to 0: a press after the fair one counts as fair too.
       [[...RG_EARLY('    beq s0, x0, early\n'), ['    li s0, 0\n    mret\nearly:', '    mret\nearly:']], 'Does `s0` go back to 0 at the fair press?'],
+      // The early part puts 1 in `s3` from `s0`, which is 0 there: right for one early press only.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('addi s3, s3, 1', 'addi s3, s0, 1')]), 'With two before the light'],
+      // The test of `s0` goes to `light`: the early press lights the LED, and nothing counts it.
+      [RG_EARLY('    beq s0, x0, light\n'), 'goes to the part `light` at the early press'],
       // The count after the `mret` of the early part never runs.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    mret\n    addi s3, s3, 1\n')]), '`mret` goes back before the count'],
     ],
@@ -4159,6 +4167,7 @@ export const ATTEMPTS = {
       // `s3` set from `s4`, not counted: right while each early press follows one more round, as before.
       [[...RG_FOUR(), ['addi s3, s3, 1', 'addi s3, s4, 1']], 'pressed before the first light'],
       [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s2, -1', 'li s2, 0')]), 'Let it start at -1'],
+      [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s4, 0', 'li s4, 1')]), 'should start at 0'],
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), 'should count the rounds'],
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '')), 'Only one round came'],
       [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put the right address in its register'],
