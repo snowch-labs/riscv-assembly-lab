@@ -252,7 +252,7 @@ ${board.time ? '<p class="small" data-board-time></p>\n' : ''}${board.cores ? '<
 const boardCard = (board, file, ready) => board?.see ? `<section class="board-card" aria-labelledby="board-card-title">
 <h3 id="board-card-title">Try it on your Pico 2</h3>
 <p>Your program passed, so it is ready for the board.</p>
-<p><button type="button" data-board-file>Download ${esc(file)}.uf2</button></p>
+<p><button type="button" class="board-file" data-board-file>Download ${esc(file)}.uf2</button></p>
 <p class="small" data-board-file-words role="status"></p>
 <p>Copy it to the board as in <a href="${ready.href}">${esc(ready.number)}</a>: hold BOOTSEL, plug in, and copy the file onto the drive RP2350.</p>
 <p><strong>You should see:</strong> ${rich(board.see)}</p>
@@ -278,7 +278,7 @@ ${blocks(unit.intro)}
 <div class="ready">
 <ol class="ready-steps">
 ${step(1, `<p>Get the file for the board.</p>
-<p class="needs-runtime"><button type="button" data-board-file>Download ${esc(unit.file)}.uf2</button></p>
+<p class="needs-runtime"><button type="button" class="board-file" data-board-file>Download ${esc(unit.file)}.uf2</button></p>
 <p class="no-runtime">Programs cannot run here yet, so the page cannot make the file yet.</p>
 <p class="small" data-board-file-words role="status"></p>`)}
 ${unit.steps.map((text, i) => step(i + 2, `<p>${rich(text)}</p>`)).join('\n')}
