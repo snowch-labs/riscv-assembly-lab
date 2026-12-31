@@ -404,6 +404,8 @@ export default {
       ...LED_OFF.filter(item => item.phase === 'board' || item.source),
       ...BUTTON('registers'),
       ...AGAIN,
+      // A timer's part that stopped the timer through bit 7 of `mie`, as step 1 allows: no light can come again.
+      {phase: 'registers', wrong: ['s4'], board: {mie: 0x800}, text: 'Only one round came, because bit 7 of `mie` is off after the light. Let the timer\u2019s part store -1 at MTIMECMP instead, and leave `mie` as it is.'},
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME and 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
       {phase: 'registers', wrong: ['s4'], text: 'The register `s4` should hold 3, one for each fair press. Does it start at 0, and does only a fair press add 1?'},

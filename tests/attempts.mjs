@@ -4119,6 +4119,8 @@ export const ATTEMPTS = {
       [[RG_MORE, ['    li s0, 0\n    mret\nearly:', RG_ROUND + '    mret\nearly:']], 'pressed before the first light'],
       [[...RG_FOUR(), ['    beq s0, x0, early\n', '']], 'pressed before the first light'],
       [[...RG_FOUR(), ['    li t1, 500000\n', '']], 'The first light should still come at half a second'],
+      // The timer's part stops the timer through `mie`, which step 1 allows. Step 4 needs it on.
+      [[...RG_FOUR(), ['    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, 0x80\n    csrc mie, t1\n']], 'bit 7 of `mie` is off after the light'],
     ],
   },
 };
