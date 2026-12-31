@@ -1,0 +1,18 @@
+{
+"format": 1,
+"sha256": {
+"LICENCES.md": "6714cad6fec6cbc07fab6330ff2369b7885de95feacf5cc69b4cf52c2cc6886a",
+"NOTICE.md": "19dcf9c811e449569865c0a6ac21ee26f33a307bea84c6b173cb901ca264e950",
+"index.json": "089e0784841583245be5a562a0b17699c014ec31e1d5623465f7c6f18975d202",
+"licences/GPL-1.0.txt": "d77d235e41d54594865151f4751e835c5a82322b0e87ace266567c3391a4b912",
+"licences/Linux-man-pages-copyleft.txt": "e7241c6405f8ad70943bcdb0fd83cb79fb25eec601ecf311acc9c72f19794d5a",
+"licences/debian/manpages_6.03-2.copyright.txt": "85c1d047609708481a2c1ce4e8a8735c9dd8b5d87cbf3be28c96d181e85ba4d3",
+"pages/clone.2.html": "d04aea8f63a44e3579c4662b283e705b28c9685ffc46c65a79929264e4423a8d",
+"pages/wait4.2.html": "e3c858316cde155fbe6790892fc2bd6c4f6341ab02fe01a5bb98def9e9aa215c",
+"pages/write.2.html": "1e5817e95e530a27e3e22464d708ffc01cb8c590d02835661efca59d88017122",
+"search.json": "b41465d59d5548178a0170dc829e2496aac29213478dcbfddde8701c9ab035b7",
+"source/manpages-6.03-2/installed/usr/share/man/man2/clone.2": "f2e5f1a802a6db48ace80da69264584f38599cc60ea34869c109d3347844966e",
+"source/manpages-6.03-2/installed/usr/share/man/man2/wait4.2": "a38c5327fb0e1b317703fd296c0cdd5b24b62436b3acb85f42f0b0742acb1606",
+"source/manpages-6.03-2/installed/usr/share/man/man2/write.2": "ee221fd79ffea1a0201149010babf2048ab9e9619107b94a75cfd5d03a3a51e0"
+}
+}

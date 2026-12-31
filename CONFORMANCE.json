@@ -18,12 +18,12 @@
   "several-files": true,
   "part-projects": true,
   "write-it-yourself": false,
-  "ships-references": false
+  "ships-references": true
  },
  "answers": {
   "CAL-1": {
    "verdict": "partly",
-   "evidence": "The course's shell (shell.json) is shared e0f8a8f of 2026-12-26. Shared's main at 5c592c3 has newer shell changes, among them the quiet start (#122), several files (#104) and the offline panel (#140); they are not compared or ported yet",
+   "evidence": "The course's shell (shell.json) is shared 5c592c3, whose shell files are the same as at f5872ec, the revision CONFORMANCE.json pins. It was imported in pull request 102 for the manual reader. That brings in the quiet start (#122), several files (#104), the offline panel (#140) and the reader (#120, #142, #145); only the reader is used on purpose, and the rest were not compared with the course's own parts",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/94"
   },
   "CDG-1": {
@@ -247,9 +247,8 @@
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "CDG-47": {
-   "verdict": "needs-person",
-   "evidence": "The course ships no manual; content/manuals.mjs holds the course's own words and links. Whether any quoted text needs a licence check was not reviewed",
-   "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
+   "verdict": "meets",
+   "evidence": "The course ships three Linux man pages, write(2), clone(2) and wait4(2) from man-pages 6.03 as Debian 12 packages them, in manuals/. Their licences were read in each page's own header before shipping (manuals/pages.json, LICENCES.md): Linux-man-pages-copyleft for write and wait4, GPL-1.0-or-later for clone. The rest of the Manuals panel is the course's own words with links; the RISC-V manuals and the assembler manual are links only."
   },
   "CDG-48": {
    "verdict": "needs-person",
@@ -263,7 +262,7 @@
   },
   "CDG-50": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: Code runner, Manuals and Settings are in the header."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: Code runner, Manuals and Settings are in the header."
   },
   "CDG-51": {
    "verdict": "needs-person",
@@ -508,7 +507,7 @@
   },
   "CDG-167": {
    "verdict": "needs-person",
-   "evidence": "The Manuals panel (content/manuals.mjs) has an entry in the course's own words with a link to the official manual for each instruction; whether the first chapters have it as a short reference was not reviewed",
+   "evidence": "The Manuals panel (content/manuals.mjs) has an entry in the course's own words for each instruction and service. write, clone and wait4 open their shipped page (manuals/); every other entry links to its official manual. Whether the first chapters have it as a short reference was not reviewed",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "CDG-168": {
@@ -679,7 +678,7 @@
   },
   "HC-1": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand; it checks the home link and the one-row header from 320 px. layout.mjs puts the mark and \"RISC-V Assembly\" in the home link on every page."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1; it checks the home link and the one-row header from 320 px. layout.mjs puts the mark and \"RISC-V Assembly\" in the home link on every page."
   },
   "HC-2": {
    "verdict": "does-not-meet",
@@ -688,19 +687,19 @@
   },
   "HC-3": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: Code runner control with its terminal icon. The shared header-controls.mjs at e0f8a8f."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: Code runner control with its terminal icon. The shared header-controls.mjs at 5c592c3."
   },
   "HC-4": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand. src/header.mjs mounts the shared Manuals control in the header."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1. src/header.mjs mounts the shared Manuals control in the header."
   },
   "HC-5": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: one Settings control with a gear icon; no separate Offline, App status or Theme control."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: one Settings control with a gear icon; no separate Offline, App status or Theme control."
   },
   "HC-6": {
    "verdict": "meets",
-   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"Settings keeps a theme, goes back to the device's, and offers to save the course\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand."
+   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"Settings keeps a theme, goes back to the device's, and offers to save the course\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1."
   },
   "HC-7": {
    "verdict": "meets",
@@ -727,20 +726,20 @@
   },
   "HC-12": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: icons, targets and labels. The icons are the bundled Material Symbols Rounded in header-controls.mjs."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: icons, targets and labels. The icons are the bundled Material Symbols Rounded in header-controls.mjs."
   },
   "HC-13": {
    "verdict": "needs-person",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand at 320, 390, 820 and 1440 px; the label rule at 900 px was not checked separately",
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1 at 320, 390, 820 and 1440 px; the label rule at 900 px was not checked separately",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "HC-14": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: 48 px targets. every page check of tests/browser.cjs checks targets at 320, 390, 820 and 1280 px."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: 48 px targets. every page check of tests/browser.cjs checks targets at 320, 390, 820 and 1280 px."
   },
   "HC-15": {
    "verdict": "needs-person",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand checks names; the Settings name with its badge status was not checked in each state",
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1 checks names; the Settings name with its badge status was not checked in each state",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "HC-16": {
@@ -775,7 +774,7 @@
   },
   "HC-22": {
    "verdict": "meets",
-   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"text at 200% still fits, at 320, 390 and 1280 px\"; \"a device with a wider font still gets a header of one row\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: one-row header at every width."
+   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"text at 200% still fits, at 320, 390 and 1280 px\"; \"a device with a wider font still gets a header of one row\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: one-row header at every width."
   },
   "HC-23": {
    "verdict": "needs-person",
@@ -788,7 +787,7 @@
   },
   "HC-25": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: opening the runner panel does not start the environment."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: opening the runner panel does not start the environment."
   },
   "HC-26": {
    "verdict": "needs-person",
@@ -827,11 +826,11 @@
   },
   "HC-33": {
    "verdict": "meets",
-   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"Settings keeps a theme, goes back to the device's, and offers to save the course\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand: persistence across a reload."
+   "evidence": "tests/browser.cjs in CI (verify.yml, without a runtime): \"Settings keeps a theme, goes back to the device's, and offers to save the course\" passed. Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1: persistence across a reload."
   },
   "HC-34": {
    "verdict": "meets",
-   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at e0f8a8f, the course's shell revision) passed on the live site on 2026-12-30, run by hand. It printed PASS. The course's CI does not run it yet."
+   "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 5c592c3, the course's shell revision) passed on 2026-12-31, run by hand on a local build of this branch (node serve.mjs), on the home page and lesson 1.1. It printed PASS. The course's CI does not run it yet."
   },
   "HC-35": {
    "verdict": "needs-person",
@@ -915,7 +914,7 @@
   },
   "LC-1": {
    "verdict": "meets",
-   "evidence": "served-files.json lists every served file with origin and licence; shell.json pins each shared file's SHA-256 at e0f8a8f; runtime.json pins the runtime release, commit and inventory SHA-256."
+   "evidence": "served-files.json lists every served file with origin and licence, and the manual set by its checksums.json (manual_sets); shell.json pins each shared file's SHA-256 at 5c592c3; runtime.json pins the runtime release, commit and inventory SHA-256."
   },
   "LC-2": {
    "verdict": "meets",
@@ -950,7 +949,7 @@
   },
   "LC-27": {
    "verdict": "partly",
-   "evidence": "The licence job of verify.yml calls shared's course-licence-check.yml at f5872ec01cd70eba0784598d1ecb4143b902467d on every pull request and push to main. deploy.yml runs only after Verify passed (workflow_run conclusion success), and deploy.py gate needs the licence check run too, for a deploy started by hand. callers.py passes, with its note on workflow_dispatch. Two gaps: the deploy builds the site again at the same commit rather than publishing the checked artifact (the build is deterministic, and the reviewer confirms the bytes match while runtime.json pins a release); and while runtime.json pins no release the deploy publishes the offline page, which no job checks and which would fail the check, since it serves no notice. The course is pinned today, so that path is not in use. At that commit the check also reads every file given as the course's own for others' licence marks and copied text; served-files.json names one exception, the header icon credit.",
+   "evidence": "The licence job of verify.yml calls shared's course-licence-check.yml at f5872ec01cd70eba0784598d1ecb4143b902467d on every pull request and push to main. deploy.yml runs only after Verify passed (workflow_run conclusion success), and deploy.py gate needs the licence check run too, for a deploy started by hand. callers.py passes, with its note on workflow_dispatch. Two gaps: the deploy builds the site again at the same commit rather than publishing the checked artifact (the build is deterministic, and the reviewer confirms the bytes match while runtime.json pins a release); and while runtime.json pins no release the deploy publishes the offline page, which no job checks and which would fail the check, since it serves no notice. The course is pinned today, so that path is not in use. At that commit the check also reads every file given as the course's own for others' licence marks and copied text; served-files.json names one exception, the header icon credit. The manual set's pages ship under their own licences, clone(2) under GPL-1.0-or-later: their source is not a source entry of served-files.json but the set's own committed source/, covered by manual_sets and the manual set tool's check (LC-7), which the licence check runs.",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/98"
   },
   "LCR-1": {
@@ -1072,7 +1071,7 @@
   },
   "OU-1": {
    "verdict": "needs-person",
-   "evidence": "Covered only in part, so a reviewer confirms the rest. tests/browser.cjs on the live site with the pinned runtime (run locally on 2026-12-30 with HOSTED set, or in the deploy's live job): \"only a learner who saved the course with an older version is offered the new one after a run\" passed. The shared course-copy.mjs at e0f8a8f handles a course of small pages.",
+   "evidence": "Covered only in part, so a reviewer confirms the rest. tests/browser.cjs with the pinned runtime (run locally on 2026-12-31 with the shell at 5c592c3 and the pinned runtime release runtime-riscv-v0.1.0-rc.6 (RISCV_RELEASE, every file checked against its inventory SHA-256): all 573 checks passed, 528 in one run and the 45 that its time limit cut off in a second run; tests/offline.cjs passed too): \"only a learner who saved the course with an older version is offered the new one after a run\" passed. The shared course-copy.mjs at 5c592c3 handles a course of small pages.",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "OU-2": {
@@ -1086,7 +1085,7 @@
   },
   "OU-4": {
    "verdict": "needs-person",
-   "evidence": "The shared shell's course-copy.mjs and course-worker.js at e0f8a8f; not checked against this course in this review",
+   "evidence": "The shared shell's course-copy.mjs and course-worker.js at 5c592c3; not checked against this course in this review",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "OU-5": {
@@ -1119,7 +1118,7 @@
   },
   "OU-11": {
    "verdict": "needs-person",
-   "evidence": "The shared course-copy.mjs at e0f8a8f; not checked against this course",
+   "evidence": "The shared course-copy.mjs at 5c592c3; not checked against this course",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "OU-12": {
@@ -1186,7 +1185,7 @@
   },
   "RP-4": {
    "verdict": "needs-person",
-   "evidence": "The course uses the shared header, Code runner and offline parts at e0f8a8f",
+   "evidence": "The course uses the shared header, Code runner and offline parts at 5c592c3",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "RP-5": {
@@ -1204,7 +1203,7 @@
   },
   "RRC-3": {
    "verdict": "needs-person",
-   "evidence": "The service worker is the shared course-worker.js at e0f8a8f; not checked here that it passes runtime and source requests through without storing them",
+   "evidence": "The service worker is the shared course-worker.js at 5c592c3; not checked here that it passes runtime and source requests through without storing them",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "RRC-4": {
@@ -1419,13 +1418,91 @@
   },
   "SE-32": {
    "verdict": "needs-person",
-   "evidence": "tests/browser.cjs \"nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more\" covers part of it. The quiet start of shared's shell (shared #122) is newer than the course's shell (e0f8a8f); Save-Data was not checked",
+   "evidence": "tests/browser.cjs \"nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more\" covers part of it; it passed with the shell at 5c592c3 and the pinned runtime (run locally on 2026-12-31 with the shell at 5c592c3 and the pinned runtime release runtime-riscv-v0.1.0-rc.6 (RISCV_RELEASE, every file checked against its inventory SHA-256)). The shell's quiet start (#122) is shared's; whether the course uses it as the rule asks was not checked, nor Save-Data",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/94"
   },
   "SE-33": {
    "verdict": "needs-person",
    "evidence": "Not observed in a browser in this review, and no browser check of the course covers it",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
+  },
+  "HC-42": {
+   "verdict": "meets",
+   "evidence": "src/header.mjs gives mountManuals the set in manuals/ (built with shared's platform/manuals at 5c592c3, the course's shell revision: write(2), clone(2) and wait4(2) from manpages-dev 6.03-2, Debian 12), with keepAll off. The entries write, clone and wait4 of content/manuals.mjs name a page and a part of it; their buttons read \"Read write(2) at DESCRIPTION\", \"Read clone(2) at The child termination signal\" and \"Read wait4(2) at DESCRIPTION\" and open the page whole in the panel, with the notice block at its end. They leave out their man7.org link, as the rule allows; exit keeps its link, because _exit(2) is not in the set (the tool takes no page id that starts with _). tests/browser.cjs \"Manuals: write(2), clone(2) and wait4(2) each open in the panel at their part ...\" opens each of the three pages from its entry at 390 and 1280 px in both themes, and checks the buttons, the links, that the named part is marked and at the top of the panel, and that the notice ends each page; tests/site.test.mjs checks that every page and part an entry names is in manuals/index.json and that the set is served as committed. The set is in course-files.json (build.mjs lists every served file), so a saved copy has it. tests/offline.cjs saves the course, stops the server, and opens clone(2) from its entry in the Manuals panel: the page opens at its part with its notice at the end. It passed on 2026-12-31, run locally with the pinned runtime release (runtime-riscv-v0.1.0-rc.6, every file checked against its inventory SHA-256)."
+  },
+  "OU-20": {
+   "verdict": "partly",
+   "evidence": "The shared panel at 5c592c3 reads, once the lesson page is idle and the course copy has listed its files, the pages that the lesson's entries name (keepManualPages in src/shell/manual-reader.mjs), with index.json, and nothing else of the set; keepAll is off (src/header.mjs). Shared's tests/manual-reader-browser.test.mjs checks that behaviour. This course's tests do not check it: the course copy lists its files only with a runtime pin, and the browser tests in CI run without one.",
+   "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
+  },
+  "LC-4": {
+   "verdict": "meets",
+   "evidence": "manuals/pages.json records, for each page, the licence read from the page's own SPDX header line and the evidence strings that the build looks for in the page and in the manpages source package's LICENSES/ file; render.py stops if one is missing. LICENCES.md shows each page's licence beside what debian/copyright says; they agree (Linux-man-pages-copyleft for write and wait4, GPL-1+ for clone)."
+  },
+  "LC-5": {
+   "verdict": "meets",
+   "evidence": "Each page in manuals/pages/ ends with its notice block: the page's original header verbatim (its copyright lines and authors), the licence linked to its text in licences/ (and, for Linux-man-pages-copyleft, reproduced in the block), the package and version (manpages-dev 6.03-2, Debian 12), links to the unmodified source in source/ and online, and the dated note \"Converted from the original manual page to HTML on 2026-12-31: anchors and links added; text unchanged.\" check.py checks each of them."
+  },
+  "LC-6": {
+   "verdict": "meets",
+   "evidence": "mandoc 1.14.6-1+b1 (pinned in packages.lock) converts each page; render.py stops when adding ids and links changes the text, and build.sh runs check.py --reconvert, which converts the committed sources again and compares the text."
+  },
+  "LC-7": {
+   "verdict": "meets",
+   "evidence": "manuals/source/manpages-6.03-2/ holds each page's roff exactly as the .deb installs it, linked from the notice block. check.py fails when one is missing."
+  },
+  "LC-8": {
+   "verdict": "meets",
+   "evidence": "manuals/licences/ holds the Linux-man-pages-copyleft and GPL-1.0 texts and Debian's copyright file for manpages 6.03-2; NOTICE.md lists every page with its licence; LICENCES.md is the licence review."
+  },
+  "LC-9": {
+   "verdict": "meets",
+   "evidence": "Each of the three pages names its licence by an SPDX line whose text is in the manpages source package, and no Debian patch touches them (debian/patches of manpages 6.03-2). No page was left out for its licence. _exit(2), under Linux-man-pages-copyleft, is not in the set only because shared's tool takes no page id that starts with _; its entry keeps its link (content/manuals.mjs says why)."
+  },
+  "LC-10": {
+   "verdict": "meets",
+   "evidence": "verify.yml runs shared's platform/manuals/check.py at the course's shell revision on the committed manuals/ on every pull request and push. It fails on a missing notice, licence text, committed source or line in NOTICE.md or LICENCES.md. The licence job runs it again on the served set (manual_sets in served-files.json)."
+  },
+  "LC-11": {
+   "verdict": "not-applicable",
+   "evidence": "No page in manuals/ is under the GFDL: the set is three Linux man-pages project pages under Linux-man-pages-copyleft and GPL-1.0-or-later (LICENCES.md). check.py would fail on one without an approval record."
+  },
+  "LC-13": {
+   "verdict": "not-applicable",
+   "evidence": "The course ships no page from Python's documentation; manuals/ holds only Linux man-pages project pages (pages.json)."
+  },
+  "LC-14": {
+   "verdict": "meets",
+   "evidence": "manuals/ was built with shared's platform/manuals at 5c592c3, the course's shell revision (build.sh, Docker), on 2026-12-31: \"3 pages OK\". verify.yml runs that revision's check.py on the committed set, and the licence job runs check.py at f5872ec on the served set (manual_sets in served-files.json); both passed locally on 2026-12-31."
+  },
+  "LC-19": {
+   "verdict": "meets",
+   "evidence": "Each page's notice block has its original header verbatim, with its copyright lines and the dated notes of earlier changes it holds, and the note \"Converted from the original manual page to HTML on 2026-12-31: anchors and links added; text unchanged.\" (LC-5). check.py compares the header in the notice with the committed page's."
+  },
+  "LC-20": {
+   "verdict": "not-applicable",
+   "evidence": "The course ships no GNU manual."
+  },
+  "LC-21": {
+   "verdict": "not-applicable",
+   "evidence": "The course ships no RFC."
+  },
+  "LC-22": {
+   "verdict": "not-applicable",
+   "evidence": "The course ships only Linux man-pages project pages, which LC-19 covers, and no other project's manual (manuals/pages.json). The RISC-V and assembler manuals are links only."
+  },
+  "LC-23": {
+   "verdict": "meets",
+   "evidence": "No vendor manual ships: manuals/ holds only Linux man-pages project pages. The RISC-V ISA manual and the assembler manual are links only, and the Manuals entries are in the course's own words."
+  },
+  "LC-24": {
+   "verdict": "needs-person",
+   "evidence": "The shared reader at 5c592c3 shows each page with its notice block, as the page's own fragment (LC-5), and refuses a page without one. Its licence review is shared's and C Foundry's (c-foundry pull request 133); this course's use of it has not had its own review yet.",
+   "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
+  },
+  "LC-26": {
+   "verdict": "not-applicable",
+   "evidence": "No page in manuals/ has a diagram or a citation: the three man pages are text, and pages.json declares no drawing tool."
   }
  }
 }

@@ -371,8 +371,13 @@ def block(pin, rows):
 
 def site_pages():
     """Every page. Each lesson, and any other page that comes to have a program,
-    starts the runtime by itself. So none is left out by what its HTML looks like."""
-    pages = sorted(SITE.rglob('*.html'))
+    starts the runtime by itself. So none is left out by what its HTML looks like.
+    The manual set's pages are not pages of the course: they are fragments that the
+    Manuals panel shows inside a page, and each ends with its own licence notice. They
+    start nothing. Only the files that the set's checksums.json lists are left out."""
+    listed = SITE / 'manuals/checksums.json'
+    fragments = {SITE / 'manuals' / name for name in json.loads(listed.read_text())['sha256']} if listed.exists() else set()
+    pages = sorted(page for page in SITE.rglob('*.html') if page not in fragments)
     require(len(pages) > 1, 'site/ holds no page')
     return pages
 
