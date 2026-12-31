@@ -16,11 +16,11 @@ const count = number => number.toLocaleString('en-GB');
 const hex = value => '0x' + (value >>> 0).toString(16);
 // What a store does, in the words of lesson 23.2's table, by its address. Any other store is the set-up's.
 const STORES = {0xd0000010: 'writes the output bits', 0xd0000018: 'sets output bits', 0xd0000020: 'clears output bits', 0xd0000028: 'flips output bits',
-  0xd00001b0: 'MTIME', 0xd00001b4: 'MTIME, high half', 0xd00001b8: 'MTIMECMP', 0xd00001bc: 'MTIMECMP, high half', 0x40028234: 'clears a press, in INTR1', 0x4002824c: 'lets pins interrupt, in PROC0_INTE1',
-  0xd0000054: 'to the FIFO of the other core'};
-export const storeDoes = address => STORES[address >>> 0] ?? 'gets the chip ready, as in setup';
+  0xd00001b0: 'sets MTIME', 0xd00001b4: 'sets the high half of MTIME', 0xd00001b8: 'sets MTIMECMP', 0xd00001bc: 'sets the high half of MTIMECMP', 0x40028234: 'clears a press',
+  0x4002824c: 'lets a press interrupt', 0xd0000054: 'sends a number to the other core'};
+export const storeDoes = address => STORES[address >>> 0] ?? 'changes another part of the chip';
 // A store in a sentence: "It stored 0x2000000 at 0xd0000028, which flips output bits."
-export const storeWords = ({address, value}) => `It stored ${hex(value)} at ${hex(address)}: ${storeDoes(address)}.`;
+export const storeWords = ({address, value}) => `It stored ${hex(value)} at ${hex(address)}, which ${storeDoes(address)}.`;
 // A time on the board, from a number of seconds: about 2.5 seconds, about 40 milliseconds.
 // A number of a unit, with the singular for 1: about 1 millisecond, about 3 microseconds.
 const unit = (n, name) => `about ${n} ${name}${n === 1 ? '' : 's'}`;
@@ -63,7 +63,7 @@ export function mountBoard(box, {image, name = 'program'}) {
     draw(last);
   });
   ui.file?.addEventListener('click', () => {
-    const made = image() ? uf2(image()) : {error: 'Choose Run and check first. The file is made from the program that ran last, and this one has changed since.'};
+    const made = image() ? uf2(image()) : {error: 'Choose Run and check once more. The file is made from the program that passed, and this page has not checked one since it opened.'};
     if (made.error) { ui.note.textContent = made.error; return; }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([made.bytes], {type: 'application/octet-stream'}));

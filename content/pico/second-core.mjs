@@ -81,7 +81,7 @@ export default {
   hex: true,
   board: {time: true, cores: true, see: 'The green LED glows dimly, because core 1 flips it about a thousand times a second. Core 0 sleeps meanwhile.'},
   fix: {
-    goal: ['Core 1 should start at `blinker` and blink the LED each millisecond. Now it never starts. Mend the numbers that core 0 sends.'],
+    goal: ['Core 1 should start at `blinker` and flip the LED each millisecond, so fast that on a board it glows dimly. Now core 1 never starts. Mend the numbers that core 0 sends.'],
     program: asm`
 #file main.s
 .text
@@ -105,7 +105,7 @@ ${FIFO}${SETUP}`,
         more: 'In place of the last 0 of the first line `.word` put an address, such as `blinker` itself.'},
       {phase: 'board', board: {core1: 'rom'}, text: 'Core 1 still waits in the boot ROM. Core 0 should send 0, 0, 1, a value for `mtvec` and then the stack and the address of `blinker` in that order.'},
       {phase: 'board', board: {core1Faults: {atLeast: 1}}, text: 'Core 1 faulted at an address with no program, and its trap went to the address in `mtvec` instead. Send the stack fifth, then the address of `blinker` as the sixth number.'},
-      {phase: 'board', board: {changes: {atMost: 2}}, text: 'Core 1 runs, but the LED does not blink. Core 1 should start at `blinker` and its loop there flips bit 25 each 1000 ticks of MTIME.'},
+      {phase: 'board', board: {changes: {atMost: 2}}, text: 'Core 1 runs, but the LED hardly changes. Core 1 should start at `blinker` and its loop there flips bit 25 each 1000 ticks of MTIME.'},
       {phase: 'ended', board: {core1: 'rom'}, text: 'Core 0 sleeps, and core 1 still waits in the boot ROM for the rest of its six numbers. Core 0 should send 0, 0, 1, a value for `mtvec` and then the stack and the address of `blinker` last.'},
       {phase: 'ended', board: {core1: 'stopped'}, text: 'Core 1 came to a loop that does nothing, and core 0 sleeps, so nothing runs any more. The loop of core 1 should flip the LED and wait for MTIME again and again.'},
       {phase: 'crash', board: {core1: 'rom'}, text: 'Core 0 stopped at a fault, while core 1 still waits in the boot ROM. Choose Run: the page marks the line, and says what is at its address.'},
@@ -113,6 +113,6 @@ ${FIFO}${SETUP}`,
     ],
     general: 'After the first three numbers, a 0 makes core 1 start again. So the value for `mtvec` should be an address, such as `blinker` itself.',
     solution: {change: [['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n']], why: 'With an address for `mtvec` in place of 0, core 1 takes all six numbers and starts at `blinker` to blink the LED.'},
-    pass: 'Core 1 starts at `blinker` and blinks the LED, while core 0 sleeps.',
+    pass: 'Core 1 starts at `blinker` and flips the LED each millisecond, while core 0 sleeps.',
   },
 };

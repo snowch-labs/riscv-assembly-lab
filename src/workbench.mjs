@@ -156,7 +156,9 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presse
   // The model of the Pico 2 runs what the runtime built for it, and the panel "The board" shows it.
   // `buttonPin()` names the pin of the button, when it is not 15.
   const model = pico({button: () => panel?.held(), buttonPin, presses});
-  const panel = ui.board ? mountBoard(ui.board, {image: () => built === joined() ? model.image : null, name}) : null;
+  // The card's file is made from the build that passed its check last, not from whatever ran since.
+  let passedImage = null;
+  const panel = ui.board ? mountBoard(ui.board, {image: () => passedImage, name}) : null;
   // What a step did to the board: the store that it made, and the LED.
   function boardWords(result, before) {
     const board = result.board;
@@ -955,6 +957,8 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presse
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
     swap,
+    // The program in the editor passed its check: its build is the one for the card's file.
+    keepFile() { if (built === joined() && model.image) passedImage = model.image; },
     forget() { kept.clear(); tried.clear(); missed = null; },
   };
 }

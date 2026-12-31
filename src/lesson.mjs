@@ -232,7 +232,7 @@ function mount() {
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
         redo.parentNode.hidden = !outcome.pass;
-        if (outcome.pass) { record.done = true; save(); }
+        if (outcome.pass) { record.done = true; bench.keepFile(); save(); }
         else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
       } else if (asGiven() && question.until === 'crash') { if (result.crash) answered(result.crash.past ? 'Ran past its last line' : machine === 'bare' ? 'The machine stopped at a fault' : 'The system stopped the program'); }

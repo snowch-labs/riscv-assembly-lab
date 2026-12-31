@@ -1488,7 +1488,7 @@ const layout = () => {
       await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
       let said = '';
       for (let i = 0; i < 60 && !said.includes('0xd0000028'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
-      assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028: flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
+      assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028, which flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
       await context.close();
     });
     await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for', async () => {
@@ -1513,10 +1513,15 @@ const layout = () => {
       assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
       assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
       assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file blinking.uf2 is in your downloads.');
-      // After a change, the file waits for a check of the new program.
-      await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 2000000'));
+      // After a change, the file is still the program that passed. A Run of the example does not change it either.
+      await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 30'));
+      const [again] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
+      assert.deepEqual(require('node:fs').readFileSync(await again.path()), bytes);
+      // Opened again, the page has checked nothing yet, so it asks for a check first.
+      await go('pico/blinking/');
+      await openStep(page, 'fix');
       await page.click('[data-board-file]');
-      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check first\./);
+      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check once more\./);
       await context.close();
     });
     await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
@@ -1552,7 +1557,7 @@ const layout = () => {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
           await page.setViewportSize({width, height: height(width)});
-          for (const address of ['pico/board-timer/', 'pico/second-core/']) {
+          for (const address of ['pico/board-timer/', 'pico/second-core/', 'pico/pause/']) {
             await go(address);
             if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
             await press(page, 'run');

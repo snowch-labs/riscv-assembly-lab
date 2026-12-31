@@ -291,7 +291,7 @@ ${step(unit.steps.length + 2, `<p><strong>What you should see</strong></p>\n<p>$
 ${blocks(unit.trouble)}
 <details>
 <summary>The program in the file</summary>
-<p>You do not need to read it. Its main file sets the LED’s bit, as 23.3 does, and the rest is the given set-up.</p>
+<p>You do not need to read it. Its main file sets the LED’s bit with one store, and the rest is the given set-up.</p>
 ${plain(unit.program)}
 </details>
 <p class="small">The course has not tried this file on a real board yet.</p>
