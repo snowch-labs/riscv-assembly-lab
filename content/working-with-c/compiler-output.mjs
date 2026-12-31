@@ -10,7 +10,7 @@ export default {
   objective: 'Use the rule for an `int` in a 64-bit register to choose the instruction that adds.',
   intro: [
     'C code and assembly work together by the calling convention. The values come in `a0` and `a1` and so on. The answer goes back in `a0` too.',
-    'In C an `int` has 32 bits. The convention keeps it in a 64-bit register as 32 bits, with the leftmost one copied above them. The lines of `add` do what the C in the comment does. This page runs no C compiler.',
+    'In C an `int` has 32 bits. The convention keeps it in a 64-bit register as 32 bits, with its leftmost bit copied into the upper 32 bits. The lines of `add` do what the C in the comment does. This page runs no C compiler.',
   ],
   program: asm`
 .text
@@ -55,12 +55,13 @@ add:
   run: 'Choose Run. The page then shows what each register holds.',
   follow: 'Choose Step until the program ends. Watch `a0` when the line with `addw` runs.',
   why: [
-    'The C code adds two values of type `int` and an `int` has 32 bits. So the sum needs `addw` and not `add` here.',
+    'The C code adds two values of type `int` and an `int` has 32 bits. So the function uses `addw` and not `add` for the sum.',
     'The instruction `addw` works with the lower 32 bits only. The number 2147483647 is the largest signed number of 32 bits, so one more wraps round to -2147483648.',
     'In C itself such a sum of two values of type `int` has no defined result, so C programs keep their sums in range.',
     {head: 'The whole register'},
     'After `addw` the upper 32 bits of the register copy the leftmost bit of the 32. So all 64 bits of `a0` stand for -2147483648 too.',
     'The calling convention asks for this form. A function that gets an `int` in a register can trust that the upper 32 bits copy the leftmost bit.',
+    'The instruction `addw` gives this form for every sum, but `add` does not when the sum does not fit.',
     'A `long` has 64 bits, so a sum of two of them uses `add` instead. The type in the C code sets the instruction.',
     {head: 'On your own computer'},
     ...ownComputer('add.c'),

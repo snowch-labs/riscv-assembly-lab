@@ -67,7 +67,7 @@ more:  # C: twice(x) + x
     'Line 18 stores the old number of `s0` on the stack, and line 23 loads it back. The function `more` keeps the agreement itself.',
     'A function that C code calls can change the a registers and the t registers. Such a function may use an s register only if it stores the old number first and loads that number back before `ret` runs.',
     {head: 'On your own computer'},
-    ...ownComputer('more.c'),
+    ...ownComputer('more.c', 'long twice(long x);\nlong more(long x)\n{ return twice(x) + x; }'),
   ],
   tries: ['Use `t0` in place of `s0` on lines 12 and 13. What does `t1` hold now? Decide first, then run the program.'],
   takeaway: 'C code trusts the agreement: a function that C code calls leaves every s register as it was.',

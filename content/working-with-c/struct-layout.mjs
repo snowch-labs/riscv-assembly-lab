@@ -67,7 +67,7 @@ get_count:
     'These empty bytes are called padding. Data for a C function needs the same padding, or the function reads the wrong bytes.',
     STRUCT_BYTES,
     {head: 'On your own computer'},
-    ...ownComputer('item.c'),
+    ...ownComputer('item.c', 'struct item { char kind;\n  long count; };\nlong get_count(\n  struct item *p)\n{ return p->count; }'),
   ],
   tries: ['Add a line with `.zero` and the number 7 after line 3. What does `t1` hold now? Decide first, then run the program.'],
   takeaway: 'In a C struct each value starts at a distance that its size divides, so empty bytes can stand between the values.',
