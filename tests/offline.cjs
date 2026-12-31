@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The course without a connection: a learner saves the course in Settings, and then the
-// server is gone. Every page opens, also one never seen, and a program runs. Work goes to
-// a file and comes back.
+// server is gone. Every page opens, also one never seen, a program runs, and a manual page
+// opens in the Manuals panel. Work goes to a file and comes back.
 //   RISCV_RELEASE=DIR node tests/offline.cjs    DIR is as in serve.mjs. BROWSER=firefox or webkit
 //   HOSTED=ADDRESS node tests/offline.cjs    the published site. The browser is offline instead of the server
 const assert = require('node:assert/strict');
@@ -64,6 +64,19 @@ const PORT = Number(process.env.PORT ?? 8371);
       assert.equal(answer.status(), 200, name);
       await page.locator('main h1').waitFor({state: 'attached'});
     }
+    // A manual page from the saved copy: clone(2), which no page has opened before, opens whole at its part,
+    // with its notice at the end.
+    await page.goto(course + 'address-translation/own-copy/');
+    await page.waitForSelector('article[data-ready]');
+    await page.click('#manuals-open');
+    await page.locator('#manuals-dialog details[data-call="clone"] > summary').click();
+    await page.click('#manuals-dialog [data-read-page="clone.2"]');
+    const manual = page.locator('#manuals-dialog article.man-page[data-page="clone.2"]');
+    await manual.locator('#licence-notice').waitFor();
+    assert.ok(await manual.evaluate(node => node.lastElementChild.id === 'licence-notice' && node.querySelector('#the-child-termination-signal').classList.contains('is-target')));
+    await shot('manual');
+    await page.keyboard.press('Escape');
+
     // A program runs in the playground.
     await page.goto(course + 'playground/');
     await page.waitForSelector('[data-playground][data-ready]');

@@ -114,8 +114,42 @@ never shows a new page with old styles. `course-files.json` lists every file for
 | `src/lesson.mjs`, `src/check.mjs`, `src/messages.mjs` | The guess and the program to fix, the check, and plain words for errors |
 | `src/playground.mjs`, `src/programs.mjs` | The playground page, and the learner's own programs, kept in the browser |
 | `runtime_pin.py`, `deploy.py` | The checks of the pinned release, and of a deploy |
+| `manuals/` | The manual pages that the Manuals panel opens, built by the shared tool (see Manual pages) |
 | `served-files.json` | Every file of the built site, with its licence and where it comes from. Shared's licence check reads it |
 | `CONFORMANCE.json` | The course's answers to the shared project's rules, at the shared revision it names |
+
+## Manual pages
+
+Three entries of the Manuals panel open a manual page in the panel, to read without a connection:
+write, clone and wait4 open write(2), clone(2) and wait4(2). The pages are in `manuals/`. They come
+from the Linux man-pages project, version 6.03, as Debian 12 ships them in `manpages-dev`. Each page
+ends with its licence, its authors and a link to its unmodified source, which is in the same folder.
+`page` and `anchor` in `content/manuals.mjs` say which page and which part of it an entry opens, and
+the button names that part, as in "Read clone(2) at The child termination signal". These entries
+have no link to man7.org, which has the newer man-pages 6.20.
+
+exit keeps its link to man7.org. Its page is _exit(2), and the shared tool takes no page whose name
+starts with `_`. The RISC-V manuals and the assembler manual stay links only.
+
+A lesson keeps its own pages for use without a connection: the panel reads them once the page is
+idle. It does not fetch the rest of the set (`keepAll` is off in `src/header.mjs`).
+
+`manuals/pages.json` lists the pages and where each licence was read. `manuals/packages.lock` pins
+the Debian packages and the converter by version and SHA-256. The shared project's
+[`platform/manuals`](https://github.com/snowch-labs/course-and-lab-shared/tree/main/platform/manuals)
+builds the set from them. Use it at the revision that `shell.json` names, as CI does. To build it again, which needs Docker,
+with a checkout of that project at that revision in `.work/shared`:
+
+```sh
+sh .work/shared/platform/manuals/build.sh manuals
+rm -rf manuals/out
+python3 .work/shared/platform/manuals/check.py manuals
+```
+
+To add a page, add it to `pages.json` with the licence read from its own header, build, and give
+its entry `page` and `anchor`. CI runs `check.py` on every pull request. It fails when a page lacks
+its notice, its licence text or its source. `tests/site.test.mjs` fails when an entry names a page
+or a part that the set does not have.
 
 ## Take the course offline
 

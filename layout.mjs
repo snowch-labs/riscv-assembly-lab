@@ -21,7 +21,7 @@ const blocks = items => items.map(item => typeof item === 'string' ? `<p>${rich(
 const WARNINGS = '<p>Use trusted code only. Keep secrets out of the guest, the small computer that runs your programs here.</p>\n';
 // It stands beside every program to mend or write, so nothing moves when a hint comes. Its place is kept until the header's script is there.
 const LOOK_UP = '<p class="look-up" data-look-up>Need to look something up? <button type="button" class="lesson-quiet" data-open-manuals>Open Manuals</button></p>';
-const SHELL = ['app-status.css', 'code-runner.css', 'manuals.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
+const SHELL = ['app-status.css', 'code-runner.css', 'manuals.css', 'manual-reader.css', 'runtime-recovery.css', 'course-parts.css', 'calculator.css'];
 const REPORT = 'https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern';
 const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.kind === 'task';
@@ -82,7 +82,7 @@ export const offlinePage = course => `<!doctype html>
 `;
 
 // Where a page of the board's chapter runs: on the board alone, on the page alone, or on the page and then the board.
-const where = unit => !unit.machine || unit.machine !== 'pico2' ? '' : ` <span class="board-where">${unit.ready ? 'On your board, about 5 minutes.' : unit.board?.see ? 'On the page, then on your board.' : 'On the page only.'}</span>`;
+const where = unit => unit.machine !== 'pico2' ? '' : ` <span class="board-where">${unit.ready ? 'On your board, about 5 minutes.' : unit.board?.see ? 'On the page, then on your board.' : 'On the page only.'}</span>`;
 const list = (chapter, base) => `<ol class="lessons">
 ${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}${where(unit)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
 </ol>

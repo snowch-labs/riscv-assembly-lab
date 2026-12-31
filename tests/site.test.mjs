@@ -23,6 +23,8 @@ const MOVED = new Set(Object.keys(COURSE.moved).map(from => path.join(from, 'ind
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 await build(out);
 const files = fs.readdirSync(out, {recursive: true, withFileTypes: true}).filter(item => item.isFile()).map(item => path.join(item.parentPath, item.name));
+// The manual pages are fragments that the Manuals panel shows, not pages of the course.
+const coursePage = name => name.endsWith('.html') && !path.relative(out, name).startsWith('manuals/');
 test.after(() => fs.rmSync(out, {recursive: true, force: true}));
 
 test('no runtime file is in the site or the repository', () => {
@@ -31,7 +33,7 @@ test('no runtime file is in the site or the repository', () => {
   for (const name of [...files, ...kept]) assert.ok(!/\.(wasm|gz|iso|bin|elf|o)$|(^|\/)(worker|engine|vm|rvemu)\.mjs$/.test(name), name);
 });
 test('every page says that programs cannot run yet, and asks nothing of other sites', () => {
-  const pages = files.filter(name => name.endsWith('.html'));
+  const pages = files.filter(coursePage);
   assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
@@ -43,7 +45,7 @@ test('every page says that programs cannot run yet, and asks nothing of other si
 test('every page has its own Source and licences: the two warnings first, then the runtime\'s block, and the link in the header', async () => {
   const site = path.join(out, 'pinned'), block = '<div data-runtime="a-release">The files of a release</div>\n';
   await build(site, {pin: {runtimes: [{tag: 'a-release'}]}, block});
-  const pages = fs.readdirSync(site, {recursive: true}).filter(name => name.endsWith('.html'));
+  const pages = fs.readdirSync(site, {recursive: true}).filter(name => name.endsWith('.html') && !name.startsWith('manuals/'));
   assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(path.join(site, name), 'utf8'), [section] = /(?<=<section id="source-and-licences"[^>]*>\n)[^]*?(?=<\/section>)/.exec(text) ?? [''];
@@ -196,7 +198,7 @@ test('the part of Settings that saves the course has this course\'s words, and n
 });
 test('every page names its styles and scripts with one version, and the list for saving names every file', () => {
   const marks = new Set();
-  for (const name of files.filter(name => name.endsWith('.html'))) {
+  for (const name of files.filter(coursePage)) {
     const rows = [...fs.readFileSync(name, 'utf8').matchAll(/<(?:link rel="stylesheet" href|script(?: type="module")? src)="([^"]+)"/g)];
     assert.ok(rows.length >= 7, name);
     for (const [, address] of rows) marks.add(/\?v=([0-9a-f]{12})$/.exec(address)?.[1]);
@@ -211,4 +213,17 @@ test('every page names its styles and scripts with one version, and the list for
 
 test('a done mark carries over only from an old address that leads to the same page', () => {
   for (const [from, to] of Object.entries(CARRIED)) assert.equal(COURSE.moved[from], to, from);
+});
+test('the manual set is served as it is committed, and each entry with a page names a page and a part of it that the set has', async () => {
+  const root = new URL('..', import.meta.url).pathname, committed = fs.readdirSync(path.join(root, 'manuals'), {recursive: true}).filter(name => fs.statSync(path.join(root, 'manuals', name)).isFile()).sort();
+  assert.deepEqual(files.map(name => path.relative(out, name)).filter(name => name.startsWith('manuals/')).map(name => name.slice('manuals/'.length)).sort(), committed);
+  for (const name of committed) assert.ok(fs.readFileSync(path.join(root, 'manuals', name)).equals(fs.readFileSync(path.join(out, 'manuals', name))), name);
+  const index = JSON.parse(fs.readFileSync(path.join(root, 'manuals/index.json'))), {CALLS} = await import('../content/manuals.mjs');
+  const anchors = Object.fromEntries(index.pages.map(page => [page.id, new Set(page.anchors.map(({id}) => id))]));
+  const withPage = CALLS.filter(call => call.page);
+  assert.deepEqual(withPage.map(({id}) => id), ['write', 'clone', 'wait4']);
+  for (const {id, page, anchor, docs} of withPage) {
+    assert.ok(anchors[page]?.has(anchor), `${id}: the set has no ${page} at ${anchor}`);
+    assert.equal(docs, undefined, `${id}: an entry with a page in the set does not link man7.org`);
+  }
 });

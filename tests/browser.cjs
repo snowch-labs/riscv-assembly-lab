@@ -2764,6 +2764,58 @@ const layout = () => {
       await context.close();
     }
   });
+  await check('Manuals: write(2), clone(2) and wait4(2) each open in the panel at their part, whole, with their licence at the end; exit links to man7.org', async () => {
+    const PAGES = [['write', 'write.2', 'description', 'Read write(2) at DESCRIPTION', /Linux-man-pages-copyleft[^]*Copyright \(C\) 1992 Drew Eckhardt/],
+      ['clone', 'clone.2', 'the-child-termination-signal', 'Read clone(2) at The child termination signal', /GPL-1\.0-or-later[^]*Copyright \(c\) 1992 Drew Eckhardt/],
+      ['wait4', 'wait4.2', 'description', 'Read wait4(2) at DESCRIPTION', /Linux-man-pages-copyleft[^]*Copyright \(c\) 1993 by Thomas Koenig/]];
+    for (const width of [390, 1280]) for (const colorScheme of ['light', 'dark']) {
+      const {page, context, errors, go} = await open(live ?? plain, {viewport: {width, height: height(width)}, colorScheme, deviceScaleFactor: 2});
+      const panel = page.locator('#manuals-dialog');
+      await go('address-translation/own-copy/'); await page.click('#manuals-open');
+      const reads = await panel.locator('[data-read-page]').evaluateAll(nodes => nodes.map(node => [node.dataset.readPage, node.textContent.trim()]));
+      assert.deepEqual(reads, PAGES.map(([, id, , words]) => [id, words]));
+      const links = await panel.locator('a[href*="man7.org"]').evaluateAll(nodes => nodes.map(node => node.href));
+      assert.ok(links.includes('https://man7.org/linux/man-pages/man2/_exit.2.html'), 'exit keeps its link');
+      assert.ok(!links.some(href => /\/(write|clone|wait4)\.2\.html/.test(href)), 'a page in the set has no man7.org link');
+      for (const [call, id, anchor, , notice] of PAGES) {
+        // A learner opens the entry first: its button is inside it.
+        const entry = panel.locator(`details[data-call="${call}"]`);
+        if (!await entry.evaluate(node => node.open)) await entry.locator('> summary').click();
+        if (shots && call === 'clone') await page.screenshot({path: path.join(shots, `reader-entry-${width}-${colorScheme}.png`)});
+        await panel.locator(`[data-read-page="${id}"]`).click();
+        const article = panel.locator(`article.man-page[data-page="${id}"]`);
+        await article.locator('#licence-notice').waitFor();
+        // The page opens at its part: the part is marked, and its top is at the top of what the panel shows.
+        const part = await article.evaluate((node, anchor) => {
+          const target = [...node.querySelectorAll('[id]')].find(one => one.id === anchor), box = target.getBoundingClientRect();
+          let scroller = target.parentElement;
+          while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+          const view = scroller.getBoundingClientRect(), seen = document.elementFromPoint(box.left + 4, box.top + 4);
+          return {marked: target.classList.contains('is-target'), seen: target.contains(seen), from: (box.top - view.top) / view.height};
+        }, anchor);
+        assert.ok(part.marked, `${id}: ${anchor} is marked`);
+        // Nothing covers its first line, and it is in the top third of what the panel shows.
+        assert.ok(part.seen && part.from >= 0 && part.from < 1 / 3, `${id}: ${anchor} is at the top of the panel (${part.seen}, ${part.from})`);
+        if (shots && id === 'clone.2') await page.screenshot({path: path.join(shots, `reader-clone-${width}-${colorScheme}.png`)});
+        assert.ok(await article.evaluate(node => node.lastElementChild.id === 'licence-notice' && node.lastElementChild.checkVisibility()), `${id}: the notice ends the page`);
+        assert.match(await article.locator('#licence-notice').innerText(), notice);
+        assert.match(await article.locator('#licence-notice').innerText(), /Converted from the original manual page to HTML[^]*on 2026-12-31/);
+        assert.ok(await panel.evaluate(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth + 0.5; }), 'the panel is in view');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no sideways scrolling');
+        if (shots && id === 'clone.2') {
+          // The start of the notice, with the licence link, and its end, with the source links and the dated note.
+          await article.locator('#licence-notice').evaluate(node => node.scrollIntoView({block: 'start'}));
+          await page.screenshot({path: path.join(shots, `reader-notice-start-${width}-${colorScheme}.png`)});
+          await article.locator('#licence-notice > :last-child').evaluate(node => node.scrollIntoView({block: 'end'}));
+          await page.screenshot({path: path.join(shots, `reader-notice-end-${width}-${colorScheme}.png`)});
+        }
+        await panel.locator('[data-manuals-back]').click();
+      }
+      await page.keyboard.press('Escape');
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
   if (live) await check('playground: the calculator leaves Run, Step and the registers in view', async () => {
     for (const viewport of [{width: 820, height: 1180}, {width: 1024, height: 768}, {width: 1280, height: 800}, {width: 1440, height: 900}]) {
       const {page, context, go} = await open(live, {viewport});

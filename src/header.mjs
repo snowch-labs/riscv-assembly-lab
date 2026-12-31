@@ -17,7 +17,11 @@ import {REFERENCE} from './manuals-data.mjs';
 mountHeaderControls({themeKey: 'riscv-assembly:theme'});
 // A task and a practice page begin with an almost empty program, so they list what their chapter uses.
 const lesson = document.querySelector('article[data-lesson]')?.dataset.lesson ?? '';
-mountManuals({appId: 'riscv-assembly-lab', reference: REFERENCE, headerTargets: ['.header-actions'], getRoute: () => lesson, text: {
+// The manual pages the course ships (manuals/, built with shared's platform/manuals): an entry with a page
+// opens it whole in the panel, with its licence at the end. A lesson keeps its own pages for use without a
+// connection, read once the page is idle; keepAll stays off, so the rest of the set is not fetched unasked.
+mountManuals({appId: 'riscv-assembly-lab', reference: REFERENCE, headerTargets: ['.header-actions'], getRoute: () => lesson,
+  set: {url: new URL('../manuals/', import.meta.url), keepAll: false}, text: {
   which: 'Which instructions', here: document.querySelector('[data-lesson] [data-step]') ? 'In this lesson' : lesson.startsWith('projects/') ? 'For this project' : 'In this chapter', search: 'Search all instructions',
   found: count => count === 1 ? '1 entry found.' : `${count} entries found.`, none: 'Nothing found.',
 }});

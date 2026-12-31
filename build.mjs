@@ -56,6 +56,9 @@ export async function build(out, {pin, block} = pinned()) {
   const course = {...COURSE, block};
   fs.cpSync(path.join(root, 'src'), path.join(out, 'app'), {recursive: true});
   write('app/manuals-data.mjs', `export const REFERENCE = ${JSON.stringify(REFERENCE)};\n`);
+  // The manual pages that the Manuals panel opens, as shared's platform/manuals built them. They are
+  // served as they are committed: the licence check compares them with manuals/checksums.json.
+  fs.cpSync(path.join(root, 'manuals'), path.join(out, 'manuals'), {recursive: true});
   write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
   write('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')));
   write('index.html', homePage(course));
@@ -83,7 +86,7 @@ export async function build(out, {pin, block} = pinned()) {
   const sums = createHash('sha256');
   for (const name of names()) if (/\.(css|m?js)$/.test(name)) sums.update(name).update(createHash('sha256').update(read(name)).digest());
   const mark = sums.digest('hex').slice(0, 12);
-  for (const name of names()) if (name.endsWith('.html')) write(name, String(read(name)).replace(/(<link rel="stylesheet" href="|<script(?: type="module")? src=")([^"?]+)"/g, `$1$2?v=${mark}"`));
+  for (const name of names()) if (name.endsWith('.html') && !name.startsWith('manuals/')) write(name, String(read(name)).replace(/(<link rel="stylesheet" href="|<script(?: type="module")? src=")([^"?]+)"/g, `$1$2?v=${mark}"`));
   // For the course without a connection: the worker, which serves only its own folder, and the list
   // of every file with its SHA-256. An empty or test pin has no list, because nothing can be saved then.
   write('sw.js', "self.COURSE_ID = 'riscv-assembly-lab';\nimportScripts('app/shell/course-worker.js');\n");
