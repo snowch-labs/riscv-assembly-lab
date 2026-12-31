@@ -2659,6 +2659,29 @@ const layout = () => {
       await context.close();
     }
   });
+  await check('Manuals: write(2), clone(2) and wait4(2) open in the panel, whole, with their licence at the end; exit links to man7.org', async () => {
+    for (const width of [390, 1280]) for (const colorScheme of ['light', 'dark']) {
+      const {page, context, errors, go} = await open(live ?? plain, {viewport: {width, height: height(width)}, colorScheme, deviceScaleFactor: 2});
+      const panel = page.locator('#manuals-dialog');
+      await go('address-translation/own-copy/'); await page.click('#manuals-open');
+      const reads = await panel.locator('[data-read-page]').evaluateAll(nodes => nodes.map(node => [node.dataset.readPage, node.textContent.trim()]));
+      assert.deepEqual(reads, [['write.2', 'Read write(2) at DESCRIPTION'], ['clone.2', 'Read clone(2) at The child termination signal'], ['wait4.2', 'Read wait4(2) at DESCRIPTION']]);
+      const links = await panel.locator('a[href*="man7.org"]').evaluateAll(nodes => nodes.map(node => node.href));
+      assert.ok(links.includes('https://man7.org/linux/man-pages/man2/_exit.2.html'), 'exit keeps its link');
+      assert.ok(!links.some(href => /\/(write|clone|wait4)\.2\.html/.test(href)), 'a page in the set has no man7.org link');
+      await panel.locator('[data-read-page="clone.2"]').click();
+      const article = panel.locator('article.man-page[data-page="clone.2"]');
+      await article.locator('#licence-notice').waitFor();
+      assert.ok(await article.evaluate(node => node.lastElementChild.id === 'licence-notice' && node.lastElementChild.checkVisibility()), 'the notice ends the page');
+      assert.match(await article.locator('#licence-notice').innerText(), /GPL-1\.0-or-later[^]*Copyright \(c\) 1992 Drew Eckhardt/);
+      assert.ok(await panel.evaluate(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth + 0.5; }), 'the panel is in view');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no sideways scrolling');
+      if (shots) await page.screenshot({path: path.join(shots, `reader-clone-${width}-${colorScheme}.png`)});
+      await page.keyboard.press('Escape');
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
   if (live) await check('playground: the calculator leaves Run, Step and the registers in view', async () => {
     for (const viewport of [{width: 820, height: 1180}, {width: 1024, height: 768}, {width: 1280, height: 800}, {width: 1440, height: 900}]) {
       const {page, context, go} = await open(live, {viewport});

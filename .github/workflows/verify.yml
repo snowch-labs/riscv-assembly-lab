@@ -29,6 +29,9 @@ jobs:
         run: for f in *.mjs src/*.mjs src/*.js src/shell/*.mjs content/*.mjs content/*/*.mjs tests/*.mjs tests/*.cjs; do node --check "$f" || exit 1; done
       - name: Check that the shared project's files are unchanged
         run: node shell.mjs check .work/shared
+      # The manual pages: each has its notice, licence text and source (LC-10, LC-14).
+      - name: Check the manual set
+        run: python3 -B .work/shared/platform/manuals/check.py manuals
       # The tests that run programs need the files of a runtime release, so they are skipped
       # here, and say so. README.md says how to run them. A deploy does every lesson on the
       # live site.
