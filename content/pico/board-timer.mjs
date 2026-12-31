@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
-import {CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
+import {CRASH, IRQ, PIN, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
 
 // The part of main.s that sets up the timer's interrupt, with the handler at `label` and the registers `a` and `b`.
 export const TIMER = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
     csrw mtvec, ${a}
     li ${a}, 0xd0000000 # SIO
-    sw x0, 0x1bc(${a}) # MTIMECMPH
+    sw x0, 0x1bc(${a}) # high half
     li ${b}, 500000
     sw ${b}, 0x1b8(${a}) # MTIMECMP
     li ${b}, 0x80 # timer, bit 7
@@ -20,11 +19,11 @@ sleep:
 
 export default {
   id: 'board-timer',
-  title: 'The board\u2019s timer interrupts',
-  objective: 'Let the timer of the RP2350 interrupt the core, and blink the LED from the handler while the core sleeps.',
+  title: 'Blink on a timer interrupt',
+  objective: 'Let the board\u2019s timer interrupt the core, and blink the LED from the handler while the core sleeps.',
   intro: [
-    'Chapter 22 let a timer interrupt the emulator. The RP2350 has the same machine registers, and its timer is SIO\u2019s.',
-    'Each core has its own MTIMECMP, for machine time compare. When MTIME reaches it, the timer\u2019s interrupt comes. The low half is at 0xd00001b8 and the high half 4 bytes on. Both halves start at the largest number, 0xffffffff. So a program puts 0 in the high half first.',
+    'Chapter 22 let a timer interrupt a program. The cores of the Pico 2 have the same machine registers, and the board has MTIME and MTIMECMP too.',
+    'Once `setup` has run, MTIME counts about a million ticks a second. MTIMECMP is at 0xd00001b8, and its high half 4 bytes on. When MTIME reaches it, the timer\u2019s interrupt comes.',
   ],
   program: asm`
 #file main.s
@@ -36,7 +35,7 @@ ${TIMER('tick')}.balign 4
 tick:
     li t0, 0xd0000000 # SIO
     li t1, 1 << 25 # pin 25
-    sw t1, 0x28(t0) # OUT_XOR
+    sw t1, 0x28(t0) # flips
     lw t1, 0x1b8(t0) # MTIMECMP
     li t2, 500000
     add t1, t1, t2
@@ -48,7 +47,7 @@ ${SETUP}`,
   registers: ['t1', 't2'],
   hex: true,
   endless: true,
-  board: {time: true},
+  board: {time: true, see: 'The green LED blinks about once a second: on for half a second, then off for half a second.'},
   csrs: ['mtvec', 'mepc', 'mcause', 'mie', 'mip', 'mstatus', 'mtime', 'mtimecmp'],
   runTo: {line: 19, file: 'main.s', label: 'Run to line 19'},
   question: {
@@ -73,7 +72,8 @@ ${SETUP}`,
   follow: 'Choose Step until the set-up has run and the core sleeps in its `wfi` on line 15. The next Step waits for the timer, and then the handler runs.',
   why: [
     'Lines 5 and 6 put the handler\u2019s address in `mtvec` for traps. The low 2 bits of `mtvec` choose its mode, so line 17 makes that address a multiple of 4.',
-    'Lines 8 and 10 set MTIMECMP to 500000 ticks, about half a second. Line 12 sets bit 7 of `mie` for the timer, and line 13 sets bit 3 of `mstatus` for all interrupts.',
+    'Both halves of MTIMECMP start at 0xffffffff, so line 8 puts 0 in the high half. Line 10 sets the low half to 500000 ticks, about half a second.',
+    'Line 12 sets bit 7 of `mie` for the timer, and line 13 sets bit 3 of `mstatus` for all interrupts.',
     'Line 15, `wfi` for wait for interrupt, lets the core sleep. When the interrupt comes, the core goes to the handler, and `mepc` keeps line 16.',
     {head: 'The next tick'},
     'The handler flips the LED. Then it moves MTIMECMP on by 500000, so that the timer is no longer due. Its `mret` goes back to line 16.',
@@ -94,7 +94,7 @@ ${TIMER('flip', 'a0', 'a1')}.balign 4
 flip:
     li a0, 0xd0000000 # SIO
     li a1, 1 << 25 # pin 25
-    sw a1, 0x28(a0) # OUT_XOR
+    sw a1, 0x28(a0) # flips
     mret
 ${SETUP}`,
     registers: ['a0', 'a1'],
@@ -117,7 +117,7 @@ ${SETUP}`,
       CRASH,
     ],
     general: 'Before its `mret` the handler should load MTIMECMP, add 500000 and store it back. Then the next interrupt comes half a second later.',
-    solution: {change: [['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']], why: 'The handler moves MTIMECMP on by 500000, so the timer is no longer due until half a second later.'},
+    solution: {change: [['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']], why: 'The handler moves MTIMECMP on by 500000, so the timer is no longer due until half a second later.'},
     pass: 'The LED blinks: each interrupt flips it, and moves the next one half a second on.',
   },
 };

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // The panel "The board", for a program that runs on the model of the Pico 2 (pico.mjs): the LED on pin 25, the
-// button on pin 15, which the learner can hold, the last stores to the board's registers, and the file for a real
-// board. A state from the model has `board`: {led, button, steps, changes, writes, led25, buttonPin, input, on}.
+// button on pin 15, which the learner can hold, and the last stores to the board. After a passed check, the card "Try
+// it on your Pico 2" makes the file for a real board. A state from the model has `board`: {led, button, steps, changes,
+// writes, led25, buttonPin, input, on}. The words are plain: they name only what chapter 23 shows the learner, the
+// addresses of its table and MTIME, and never a part of the chip that the given `setup` gets ready.
 import {uf2} from './uf2.mjs';
 
 const node = (name, className, text) => {
@@ -11,17 +13,22 @@ const node = (name, className, text) => {
   return made;
 };
 const count = number => number.toLocaleString('en-GB');
-// What a store does at a copy of the registers of RESETS, IO_BANK0 or PADS_BANK0.
-const ALIAS = {CLR: 'clears bits', SET: 'sets bits', XOR: 'flips bits'};
 const hex = value => '0x' + (value >>> 0).toString(16);
+// What a store does, in the words of lesson 23.2's table, by its address. Any other store changes another part of the chip.
+const STORES = {0xd0000010: 'writes the output bits', 0xd0000018: 'sets output bits', 0xd0000020: 'clears output bits', 0xd0000028: 'flips output bits',
+  0xd00001b0: 'sets MTIME', 0xd00001b4: 'sets the high half of MTIME', 0xd00001b8: 'sets MTIMECMP', 0xd00001bc: 'sets the high half of MTIMECMP', 0x40028234: 'clears a press',
+  0x4002824c: 'lets a press interrupt', 0xd0000054: 'sends a number to the other core'};
+export const storeDoes = address => STORES[address >>> 0] ?? 'changes another part of the chip';
+// A store in a sentence: "It stored 0x2000000 at 0xd0000028, which flips output bits."
+export const storeWords = ({address, value}) => `It stored ${hex(value)} at ${hex(address)}, which ${storeDoes(address)}.`;
 // A time on the board, from a number of seconds: about 2.5 seconds, about 40 milliseconds.
 // A number of a unit, with the singular for 1: about 1 millisecond, about 3 microseconds.
 const unit = (n, name) => `about ${n} ${name}${n === 1 ? '' : 's'}`;
 export const about = seconds => seconds >= 1 ? unit(+seconds.toFixed(1), 'second') : seconds >= 0.001 ? unit(Math.round(seconds * 1000), 'millisecond') : unit(Math.max(1, Math.round(seconds * 1e6)), 'microsecond');
-// The words for MTIME, and for core 1, from a state's `board` (chapter 24). A tick is about a microsecond.
+// The words for MTIME, and for core 1, from a state's `board`. A tick is about a microsecond.
 export function timeWords(board) {
-  if (!board) return 'MTIME counts the ticks of the RISC-V cores, once a program starts the tick.';
-  if (!board.ticking) return board.mtime ? `MTIME holds ${count(board.mtime)}, but it no longer counts.` : 'The tick is not started, so MTIME stays 0.';
+  if (!board) return 'MTIME counts about a million ticks a second, once setup has run.';
+  if (!board.ticking) return board.mtime ? `MTIME holds ${count(board.mtime)}, but it no longer counts.` : 'MTIME stays 0, because the set-up has not started it.';
   // A tick is `board.tick` cycles of clk_sys, about 48 MHz: 48 with RISCV_CYCLES at 12, a microsecond.
   // No time for 0 ticks, and the singular for 1.
   if (!board.mtime) return 'MTIME: 0 ticks so far.';
@@ -34,22 +41,20 @@ export function coreWords(board) {
   if (one.end) return 'Core 1 stays in a loop that does nothing.';
   return one.asleep ? `Core 1 sleeps in its wfi instruction${one.line ? `, at line ${one.line}${one.file ? ` of ${one.file}` : ''}` : ''}.` : `Core 1 runs${one.line ? `: its next line is line ${one.line}${one.file ? ` of ${one.file}` : ''}` : ''}.`;
 }
-// Why pin 25 does not light the LED, from what the program wrote. The first missing piece, in the order of the set-up.
-export function whyDark(pin) {
-  if (pin.reset) return 'IO_BANK0 or PADS_BANK0 is held in reset';
-  if (pin.func !== 5) return 'pin 25\u2019s function is not SIO (5)';
-  if (pin.iso) return 'pin 25\u2019s pad is still cut off (ISO)';
-  if (pin.od) return 'pin 25\u2019s pad has its output turned off (OD)';
-  if (!pin.oe) return 'pin 25 is not an output';
-  if (!pin.out) return 'pin 25\u2019s output is 0';
-  return '';
+// Why the LED is dark, in plain words. The given `setup` gets the pin ready: a pin that is not ready means that the set-up
+// did not run as given (reset, the function, the pad, the output). Otherwise the LED's output bit is 0: not yet set, or
+// cleared again, as `changes` (the LED's changes so far) tells.
+export function whyDark(pin, changes = 0) {
+  if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready yet';
+  return changes ? 'the program switched it off' : 'the program hasn\u2019t switched it on yet';
 }
 
-// Finds the panel's parts in `box` and keeps them up to date. `image()` gives the image of the last build, or null
-// when the program in the editor has changed since. `name` is the name of the file.
-export function mountBoard(box, {image, name = 'program', pin: pinOf = () => 15}) {
+// Finds the panel's parts in `box` and keeps them up to date, and the card's button for the file in the page.
+// `image()` gives the image of the build that last passed its check, or null before one has. `name` is the name of the file.
+export function mountBoard(box, {image, name = 'program'}) {
   const part = id => box.querySelector(`[data-board-${id}]`);
-  const ui = {time: part('time'), core1: part('core1'), led: part('led'), words: part('led-words'), button: part('button'), reads: part('reads'), count: part('count'), writes: part('writes'), file: part('file'), note: part('file-words')};
+  const ui = {time: part('time'), core1: part('core1'), led: part('led'), words: part('led-words'), button: part('button'), reads: part('reads'), count: part('count'), writes: part('writes'),
+    file: document.querySelector('[data-board-file]'), note: document.querySelector('[data-board-file-words]')};
   let held = false, last = null;
   if (ui.button) ui.button.addEventListener('click', () => {
     held = !held;
@@ -58,26 +63,25 @@ export function mountBoard(box, {image, name = 'program', pin: pinOf = () => 15}
     draw(last);
   });
   ui.file?.addEventListener('click', () => {
-    const made = image() ? uf2(image()) : {error: 'Choose Run first. The file is made from the program that ran last, and this one has changed since.'};
+    const made = image() ? uf2(image()) : {error: 'Choose Run and check once more. The file is made from the program that passed, and this page has not checked one since it opened.'};
     if (made.error) { ui.note.textContent = made.error; return; }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([made.bytes], {type: 'application/octet-stream'}));
     link.download = `${name}.uf2`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    ui.note.textContent = `The file ${name}.uf2 is in your downloads. Hold the board\u2019s BOOTSEL button while you plug it in, and copy the file to the drive RP2350 that appears. The file follows the format of the Pico SDK, Raspberry Pi\u2019s own kit for programs on the board. The course has not tried it on a board yet.`;
+    ui.note.textContent = `The file ${name}.uf2 is in your downloads.`;
   });
   // The LED and what pin 15 reads, for a state, or as before the first run.
   function draw(state) {
     last = state;
     const board = state?.board, on = Boolean(board?.led);
     ui.led.classList.toggle('is-on', on);
-    const why = board && !on ? whyDark(board.led25) : '';
-    ui.words.textContent = !board ? 'The LED on pin 25 is off. Nothing has run yet.' : on ? 'The LED on pin 25 is on.' : `The LED on pin 25 is off: ${why || 'nothing has switched it on'}.`;
+    ui.words.textContent = !board ? 'The LED is off. Nothing has run yet.' : on ? 'The LED is on.' : `The LED is off: ${whyDark(board.led25, board.changes)}.`;
     // A pin that nothing pulls floats: on a board it may read either number. The model reads 0.
-    const input = board?.input, pin = board?.buttonPin ?? pinOf();
-    if (ui.reads) ui.reads.textContent = !board ? `The button joins pin ${pin} to ground while you hold it.` : input.ie && !input.iso && input.float && !board.button
-      ? `Pin ${pin} floats: nothing pulls it up or down. The model read ${input.reads}, but a board may read 0 or 1.` : `Pin ${pin} read ${input.reads} at the end.`;
+    const input = board?.input;
+    if (ui.reads) ui.reads.textContent = !board ? 'The button reads 1 while it is free, and 0 while you hold it.' : input.ie && !input.iso && input.float && !board.button
+      ? `Nothing pulls the button\u2019s pin up. The model read ${input.reads}, but a board may read 0 or 1.` : `The button read ${input.reads} at the end.`;
     // Other pins that SIO drives to 1, such as an LED that the learner wired to the board.
     const others = Array.from({length: 30}, (_, n) => n).filter(n => n !== 25 && (board?.on ?? 0) >>> n & 1);
     if (board && others.length) ui.words.textContent += ` Pin ${others.join(' and pin ')} ${others.length > 1 ? 'are' : 'is'} on, at 1.`;
@@ -93,18 +97,16 @@ export function mountBoard(box, {image, name = 'program', pin: pinOf = () => 15}
   function drawWrites(writes, timed) {
     ui.writes.hidden = !writes.length;
     if (!writes.length) return;
-    const title = node('h4', '', 'The last stores to the board\u2019s registers'), table = node('table'), head = node('tr'), wrap = node('div', 'rounds-box');
+    const title = node('h4', '', 'The last stores to the board'), table = node('table'), head = node('tr'), wrap = node('div', 'rounds-box');
     title.id = 'board-writes-title';
     table.setAttribute('aria-labelledby', title.id);
-    for (const text of [timed ? 'Cycle' : 'Instruction', 'Register', 'Value']) { const cell = node('th', '', text); cell.scope = 'col'; head.append(cell); }
+    for (const text of [timed ? 'Cycle' : 'Instruction', 'Address', 'Value']) { const cell = node('th', '', text); cell.scope = 'col'; head.append(cell); }
     table.append(head);
-    for (const {step, cycle, core, name, value} of writes.slice(-6)) {
-      const row = node('tr'), first = node('th', '', count(timed ? cycle + 1 : step)), cell = node('td', 'board-register'), [, part, own, alias] = /^(\S+) (\S+)(?: \((\w+)\))?$/.exec(name) ?? [, '', name];
+    for (const {step, cycle, core, address, value} of writes.slice(-6)) {
+      const row = node('tr'), first = node('th', '', count(timed ? cycle + 1 : step)), cell = node('td', 'board-register');
       first.scope = 'row';
-      // The name of the register breaks after an underscore, and the part of the chip and what the store does stand under it.
-      const words = node('code');
-      own.split(/(?<=_)/).forEach((piece, i) => { if (i) words.append(document.createElement('wbr')); words.append(piece); });
-      cell.append(words, node('span', 'board-part', [part, ALIAS[alias], core ? 'from core 1' : ''].filter(Boolean).join(', ')));
+      // What the store does stands under its address.
+      cell.append(node('code', '', hex(address)), node('span', 'board-part', [storeDoes(address), core ? 'from core 1' : ''].filter(Boolean).join(', ')));
       row.append(first, cell, node('td', '', hex(value)));
       table.append(row);
     }

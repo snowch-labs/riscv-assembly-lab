@@ -3,10 +3,10 @@ import {asm} from '../system.mjs';
 
 export default {
   id: 'thirty-two-bits',
-  title: 'Registers of 32 bits',
-  objective: 'Say what a register of the Pico 2 holds after a sum that does not fit in 32 bits.',
+  title: 'What changes on the board',
+  objective: 'Say what a register of the Pico 2 holds after a sum that does not fit in 32 bits, and find the LED and the button.',
   intro: [
-    'The Raspberry Pi Pico 2 is a small board with an RP2350 chip on it. Its two RISC-V cores are smaller than the processor so far: each register holds 32 bits, not 64.',
+    'The Pico 2 has two RISC-V cores, smaller than the processor so far: each register holds 32 bits, not 64.',
     'The page runs your program on a model of the board. Nothing turns a board off, so a program for it ends in a loop that jumps to itself.',
   ],
   program: asm`
@@ -23,7 +23,6 @@ stop:
   stepIn: 'why',
   registers: ['t0', 't1', 't2'],
   hex: true,
-  board: true,
   question: {
     line: 6, until: 'end',
     text: 'Line 6 adds two billion and two billion. What does `t2` hold when the program has come to its loop?',
@@ -50,9 +49,22 @@ stop:
     'Line 8 jumps to itself, so the program goes round there for ever. The page sees that the loop changes nothing, and stops the program there.',
     {head: 'Loads and stores of 32 bits'},
     'A register is 4 bytes on this board, so `lw` and `sw` move a whole register. The board has no instructions that load or store 8 bytes at all.',
+    {head: 'The LED and the button are bits'},
+    'On the board, the LED and the button are bits at fixed addresses. A load or a store there reaches them, as with any word in memory.',
+    'The LED is bit 25 of the output bits. Three addresses change those bits, each with a store of a mask. The button is bit 15 of the input bits.',
+    {table: {head: ['Address', 'What a load or a store there does'], rows: [
+      ['0xd0000004', 'A load gives the input bits. Bit 15 is the button: 1 while it is free, 0 while it is held.'],
+      ['0xd0000018', 'A store sets the output bits that are 1 in the mask. Bit 25 switches the LED on.'],
+      ['0xd0000020', 'A store clears the output bits that are 1 in the mask. Bit 25 switches the LED off.'],
+      ['0xd0000028', 'A store flips the output bits that are 1 in the mask. Bit 25 switches the LED over.'],
+    ]}},
+    'All four addresses are in a part of the chip called SIO, which starts at 0xd0000000. A program may keep that address in a register, and reach the others past it.',
+    {head: 'A given set-up'},
+    'Before the LED or the button works, the chip needs its pins set up. Each program that uses them does that in a second file, called `setup.s` here.',
+    'You call `setup` first, and leave it as it is. The rest of the chapter is loops, masks and interrupts that you know already.',
   ],
   tries: ['Change both numbers to 1000000000, and run the program again. What does `t2` hold now, and why does it fit?'],
-  takeaway: 'A register of the Pico 2 holds 32 bits. A sum keeps its low 32 bits, and bit 31 is the sign.',
+  takeaway: 'A register of the Pico 2 holds 32 bits, and bit 31 is the sign. The LED is bit 25 of the output bits, and the button is bit 15 of the inputs.',
   fix: {
     goal: [
       'The product of `a0` and `a1` needs more than 32 bits. Put its low 32 bits in `a2` as they are, and its high 32 bits in `a3` as an unsigned number.',

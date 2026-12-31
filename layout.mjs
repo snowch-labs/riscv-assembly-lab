@@ -27,7 +27,7 @@ const units = chapter => [...chapter.lessons, chapter.task].filter(Boolean);
 const isTask = unit => unit.kind === 'task';
 const name = unit => isTask(unit) ? `Chapter task: ${unit.title}` : unit.kind === 'lesson' ? `${unit.number} ${unit.title}` : `More practice: ${unit.title}`;
 
-function page(course, {title, up, body, script, main}) {
+function page(course, {title, up, body, script, main, head = ''}) {
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -35,12 +35,12 @@ function page(course, {title, up, body, script, main}) {
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${esc(title)}</title>
-<link rel="icon" href="${up}app/icon.svg" type="image/svg+xml">
+${head}<link rel="icon" href="${up}app/icon.svg" type="image/svg+xml">
 ${SHELL.map(file => `<link rel="stylesheet" href="${up}app/shell/${file}">`).join('\n')}
 <link rel="stylesheet" href="${up}app/riscv.css">
 <script src="${up}app/theme.js"></script>
 <script type="module" src="${up}app/header.mjs"></script>
-<script type="module" src="${up}app/${script}"></script>
+${script === 'header.mjs' ? '' : `<script type="module" src="${up}app/${script}"></script>`}
 <a class="skip" href="#main">Skip to the content</a>
 <header class="site-header">
 <a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span>${esc(course.name)}</span></a>
@@ -81,8 +81,10 @@ export const offlinePage = course => `<!doctype html>
 </html>
 `;
 
+// Where a page of the board's chapter runs: on the board alone, on the page alone, or on the page and then the board.
+const where = unit => unit.machine !== 'pico2' ? '' : ` <span class="board-where">${unit.ready ? 'On your board, about 5 minutes.' : unit.board?.see ? 'On the page, then on your board.' : 'On the page only.'}</span>`;
 const list = (chapter, base) => `<ol class="lessons">
-${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
+${units(chapter).map(unit => `<li data-lesson="${unit.key}"><a href="${base}${unit.folder}/"><span class="tick" aria-hidden="true"></span><span class="n">${isTask(unit) ? 'Task' : unit.number}</span><span class="what"><span class="name">${esc(unit.title)}</span> <span class="objective">${rich(unit.objective)}${where(unit)}</span></span><span class="state" data-state></span></a></li>`).join('\n')}
 </ol>
 <ul class="extras">
 ${[[chapter.practice, 'More practice: '], [chapter.second, 'More practice: '], [chapter.extra, '']].filter(([unit]) => unit).map(([unit, before]) => `<li><a href="${base}${unit.folder}/">${before}${esc(unit.title)}</a> <span class="objective">${rich(unit.objective)}</span></li>`).join('\n')}
@@ -201,7 +203,7 @@ ${more.map(({title, text, link}) => `<h2>${esc(title)}</h2>\n<p>${esc(text)}</p>
 export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${chapter.number}: ${chapter.title} · ${course.name}`, up: '../', script: 'home.mjs', body: `<p class="place"><a href="../">Contents</a></p>
 <h1>Chapter ${chapter.number}: ${esc(chapter.title)}</h1>
 <p class="lead">${rich(chapter.lead)}</p>
-<p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
+${chapter.boxes ? `<div class="chapter-boxes">\n${chapter.boxes.map(box => `<p><strong>${esc(box.head)}</strong> ${rich(box.text)}</p>`).join('\n')}\n</div>\n` : ''}<p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
 ${list(chapter, '')}`});
 
 // The editor's name: a program of several files has the name of each file on its tab.
@@ -238,19 +240,74 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 
 // The panel "The board", for a page whose programs run on the model of the Pico 2 (src/board.mjs fills it in).
 // With `button` the learner can hold the button on pin 15. With `time` it shows MTIME, and with `cores` what core 1 does
-// (chapter 24). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
+// (chapter 23). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
 const boardPanel = board => `<div class="board" data-board><h3 id="board-title">The board</h3>
 <p class="board-led"><span class="led" data-board-led aria-hidden="true"></span><span data-board-led-words></span></p>
 ${board.time ? '<p class="small" data-board-time></p>\n' : ''}${board.cores ? '<p class="small" data-board-core1></p>\n' : ''}${board.button ? '<p class="board-button"><button type="button" class="hold-button" data-board-button aria-pressed="false">Hold the button</button> <span data-board-reads></span></p>\n' : ''}<p class="small" data-board-count hidden></p>
-<div class="rounds board-writes" data-board-writes hidden></div>
-<p class="board-file"><button type="button" data-board-file>Make the file for your board</button></p>
-<p class="small" data-board-file-words role="status">A Raspberry Pi Pico 2 takes a program as a file in the UF2 format, copied to it over USB. The page makes the file from the program that ran last. The file follows the format of the Pico SDK, Raspberry Pi’s own kit for programs on the board. The course has not tried it on a board yet.</p></div>
+<div class="rounds board-writes" data-board-writes hidden></div></div>
 `;
+
+// The card "Try it on your Pico 2", once a page's program has passed: one file, and what the board should show. Only a
+// page with `board.see` has it. `file` is the name of the file, and `ready` the page that shows how to copy it.
+const boardCard = (board, file, ready) => board?.see ? `<section class="board-card" aria-labelledby="board-card-title">
+<h3 id="board-card-title">Try it on your Pico 2</h3>
+<p>Your program passed, so it is ready for the board.</p>
+<p><button type="button" class="board-file" data-board-file>Download ${esc(file)}.uf2</button></p>
+<p class="small" data-board-file-words role="status"></p>
+<p>Copy it to the board as in <a href="${ready.href}">${esc(ready.number)}</a>: hold BOOTSEL, plug in, and copy the file onto the drive RP2350.</p>
+<p><strong>You should see:</strong> ${rich(board.see)}</p>
+<p class="small">The course has not tried this file on a real board yet. No board? Then you have finished here, because the board step is extra.</p>
+</section>
+` : '';
+// The page that shows how to get a file onto the board, for the card's link, from the root of the site.
+const readyPage = course => course.chapters.flatMap(chapter => chapter.lessons.filter(unit => unit.ready).map(unit => ({href: `${chapter.folder}/${unit.folder}/`, number: unit.number})))[0];
 
 // A Step button for each thread of a program of threads.
 const threadButtons = ({start}) => start.map((_, k) => `<button type="button" class="step-button" data-step-button="${k}">Step ${'ABCD'[k]}</button>`).join('');
 
+// A lesson with no program to change (`ready`): how to put a file that the page builds onto the board, and what to look for.
+function readyLessonPage(course, chapter, unit) {
+  const all = units(chapter), at = all.indexOf(unit), after = all[at + 1], before = all[at - 1];
+  const step = (n, body, className = '') => `<li class="ready-step${className}"><span class="ready-number" aria-hidden="true">${n}</span><div>${body}</div></li>`;
+  return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'get-ready.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Lesson ${at + 1} of ${chapter.lessons.length}</span></p>
+<article data-lesson="${unit.key}" data-board-ready>
+<h1 aria-describedby="place">${esc(name(unit))}</h1>
+<div class="intro">
+${blocks(unit.intro)}
+</div>
+<div class="ready">
+<ol class="ready-steps">
+${step(1, `<p>Get the file for the board.</p>
+<p class="needs-runtime"><button type="button" class="board-file" data-board-file>Download ${esc(unit.file)}.uf2</button></p>
+<p class="no-runtime">Programs cannot run here yet, so the page cannot make the file yet.</p>
+<p class="small" data-board-file-words role="status"></p>`)}
+${unit.steps.map((text, i) => step(i + 2, `<p>${rich(text)}</p>`)).join('\n')}
+${step(unit.steps.length + 2, `<p><strong>What you should see</strong></p>\n<p>${rich(unit.see)}</p>`, ' ready-see')}
+</ol>
+<figure class="ready-picture">${unit.picture.svg}
+<figcaption>${rich(unit.picture.caption)}</figcaption></figure>
+</div>
+<h2>If it doesn’t work</h2>
+${blocks(unit.trouble)}
+<details>
+<summary>The program in the file</summary>
+<p>You do not need to read it. Its main file sets the LED’s bit with one store, and the rest is the given set-up.</p>
+${plain(unit.program)}
+</details>
+<p class="small">The course has not tried this file on a real board yet.</p>
+<script type="application/json" data-ready-data>${JSON.stringify({key: unit.key, file: unit.file, program: unit.program}).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="../${after.folder}/" rel="next">Next: ${esc(name(after))}</a></nav>`});
+}
+
+// A page that moved: it links on, and the browser goes there by itself. It names only where it goes. `to` is relative
+// to the old page, and `up` leads from there to the root of the site.
+export const movedPage = (course, {to, up, title}) => page(course, {title: `${title} · ${course.name}`, up, script: 'header.mjs',
+  head: `<meta http-equiv="refresh" content="0; url=${esc(to)}">\n<meta name="robots" content="noindex">\n`, body: `<h1>This page has moved</h1>
+<p><a class="button primary" href="${esc(to)}">Go to ${esc(title)}</a></p>`});
+
 export function lessonPage(course, chapter, unit) {
+  if (unit.ready) return readyLessonPage(course, chapter, unit);
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question), threaded = Boolean(unit.threads || fix?.threads);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
@@ -276,7 +333,8 @@ ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p class="edit-note" data-storage role="status"></p>
 </section>`;
   const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
-  const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
+  const ready = readyPage(course), card = boardCard(unit.board, unit.folder, ready && {...ready, href: `../../${ready.href}`});
+  const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}${card}</div>`;
   const form = lesson ? `<div class="lesson-form is-steps${unit.stepIn ? ' steps-later' : ''}">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
@@ -384,7 +442,7 @@ ${run}
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 <p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
 </div>
-<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a>${boardCard(project.board, project.id, readyPage(course) && {...readyPage(course), href: `${up}${readyPage(course).href}`})}</div>
 </div>
 <script type="application/json" data-lesson-data>${JSON.stringify({key, machine: project.machine, memory: project.memory, steps: steps.map(({registers, model, presses, csrs, fix}) => ({registers, model, presses, csrs, fix}))}).replace(/</g, '\\u003c')}</script>
 </article>

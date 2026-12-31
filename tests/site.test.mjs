@@ -8,6 +8,7 @@ import path from 'node:path';
 import {build, offline, pinned, rehearsal} from '../build.mjs';
 import {plan, progress} from '../src/home.mjs';
 import {label} from '../src/machine.mjs';
+import {MOVED as CARRIED} from '../src/records.mjs';
 import {text as saveWords} from '../src/save-words.mjs';
 import {readCourseFiles} from '../src/shell/course-files.mjs';
 import {defaultRuntimeText, wholeCourseText} from '../src/shell/runtime-offline.mjs';
@@ -15,7 +16,9 @@ import {COURSE} from '../content/course.mjs';
 import {contents} from '../layout.mjs';
 
 // The home page, the page that says how the course works, and for each chapter its own page and one for each unit. Then the playground.
-const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3 + COURSE.projects.length);
+const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3 + COURSE.projects.length + Object.keys(COURSE.moved).length);
+// The pages at old addresses, which lead on to new ones.
+const MOVED = new Set(Object.keys(COURSE.moved).map(from => path.join(from, 'index.html')));
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 await build(out);
@@ -34,7 +37,7 @@ test('every page says that programs cannot run yet, and asks nothing of other si
   assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
-    if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
+    if (!name.includes('on-linux') && !MOVED.has(path.relative(out, name))) assert.match(text, /[Pp]rograms cannot run here yet/, name);
     for (const [, address] of text.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(address), address);
     assert.ok(!/ style="|<style|onclick=/.test(text), name);
   }
@@ -206,6 +209,10 @@ test('every page names its styles and scripts with one version, and the list for
   assert.deepEqual(list.files.map(({path}) => path).sort(), files.map(name => path.relative(out, name)).filter(name => !['sw.js', 'course-files.json'].includes(name)).sort());
   // The worker keeps this course's files under the name that Settings uses.
   assert.match(fs.readFileSync(path.join(out, 'sw.js'), 'utf8'), /^self\.COURSE_ID = 'riscv-assembly-lab';\nimportScripts\('app\/shell\/course-worker\.js'\);\n$/);
+});
+
+test('a done mark carries over only from an old address that leads to the same page', () => {
+  for (const [from, to] of Object.entries(CARRIED)) assert.equal(COURSE.moved[from], to, from);
 });
 test('the manual set is served as it is committed, and each entry with a page names a page and a part of it that the set has', async () => {
   const root = new URL('..', import.meta.url).pathname, committed = fs.readdirSync(path.join(root, 'manuals'), {recursive: true}).filter(name => fs.statSync(path.join(root, 'manuals', name)).isFile()).sort();

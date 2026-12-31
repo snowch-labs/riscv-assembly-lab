@@ -1,5 +1,8 @@
 # Chapter 24: Reacting on a real board
 
+**Replaced.** Issue 128 made chapters 23 and 24 one chapter, "Your programs on a real board". `plans/real-board.md`
+is its plan. This file stays as the record of the model and the facts it was built on.
+
 Part 7, "Without an operating system". Folder `pico-interrupts`. Built on chapter 23 ("A real board", folder
 `pico`), its model of the board (`src/pico.mjs`) and its file for the board (`src/uf2.mjs`). Runtime-riscv
 v0.1.0-rc.6 builds each program for the Pico 2 (`machine: 'pico2'`); the page's model runs it.

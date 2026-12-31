@@ -7,7 +7,10 @@ import {mountHeaderControls} from './shell/header-controls.mjs';
 import {mountManuals} from './shell/manuals.mjs';
 import {mountWorkFile} from './shell/work-file.mjs';
 import {KEY as PROGRAMS, join} from './programs.mjs';
-import {isWork} from './records.mjs';
+import {carryDone, isWork} from './records.mjs';
+
+// Before any page reads its done marks.
+carryDone();
 // build.mjs writes this file from content/manuals.mjs.
 import {REFERENCE} from './manuals-data.mjs';
 

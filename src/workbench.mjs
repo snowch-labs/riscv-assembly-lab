@@ -23,7 +23,7 @@ import {drawVectors, vectorWords} from './vectors.mjs';
 import {drawTraps} from './traps.mjs';
 import {drawCsrs, trapWords} from './csrs.mjs';
 import {pico} from './pico.mjs';
-import {about, mountBoard} from './board.mjs';
+import {about, mountBoard, storeWords} from './board.mjs';
 import {drawPages} from './pages.mjs';
 import {instructions, size} from './instructions.mjs';
 import {drawModel} from './model-view.mjs';
@@ -156,13 +156,15 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presse
   // The model of the Pico 2 runs what the runtime built for it, and the panel "The board" shows it.
   // `buttonPin()` names the pin of the button, when it is not 15.
   const model = pico({button: () => panel?.held(), buttonPin, presses});
-  const panel = ui.board ? mountBoard(ui.board, {image: () => built === joined() ? model.image : null, name, pin: () => buttonPin() || 15}) : null;
+  // The card's file is made from the build that passed its check last, not from whatever ran since.
+  let passedImage = null;
+  const panel = ui.board ? mountBoard(ui.board, {image: () => passedImage, name}) : null;
   // What a step did to the board: the store that it made, and the LED.
   function boardWords(result, before) {
     const board = result.board;
     if (!board) return '';
     const store = board.writes.findLast(write => write.step === board.steps && !write.core) ?? null;
-    const words = store ? `It stored 0x${(store.value >>> 0).toString(16)} in ${store.name}. ` : '';
+    const words = store ? `${storeWords(store)} ` : '';
     return words + (before && board.led !== before.led ? `The LED is ${board.led ? 'on' : 'off'} now. ` : '');
   }
   let lastBoard = null;
@@ -955,6 +957,8 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presse
     get result() { return ui.box.hidden ? ui.registers ?? ui.status : ui.box; },
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
     swap,
+    // The program in the editor passed its check: its build is the one for the card's file.
+    keepFile() { if (built === joined() && model.image) passedImage = model.image; },
     forget() { kept.clear(); tried.clear(); missed = null; },
   };
 }

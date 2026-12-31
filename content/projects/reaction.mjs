@@ -3,10 +3,9 @@
 // the button as fast as they can. The program measures the time in ticks of MTIME, about microseconds. It counts the
 // presses that come too early, and then plays round after round and keeps the best time. One program goes through
 // all the steps: each step begins with the program that passed the step before. The programs run on the page's model
-// of the board (src/pico.mjs), as in chapters 23 and 24.
+// of the board (src/pico.mjs), as in chapter 23.
 import {asm} from '../system.mjs';
-import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {FAULT, IRQ, SETUP} from '../pico-interrupts/setup.mjs';
+import {BUTTON, CRASH, FAULT, IRQ, PIN, SETUP} from '../pico/setup.mjs';
 
 // Times in cycles of the board, about 48 MHz: a second is 48000000 cycles, and 1000000 ticks of MTIME.
 const S = seconds => Math.round(seconds * 48000000);
@@ -38,7 +37,7 @@ const VECTOR = `    la t0, handler
 `;
 // The light is due at 500000 ticks, about half a second.
 const DUE = `    li t0, 0xd0000000 # SIO
-    sw x0, 0x1bc(t0) # MTIMECMPH
+    sw x0, 0x1bc(t0) # high half
     li t1, 500000
     sw t1, 0x1b8(t0) # MTIMECMP
 `;
@@ -56,10 +55,10 @@ const SLEEP = `sleep:
     wfi
     j sleep
 `;
-// The timer's part: the LED on, the time in s0, and the timer off. With MTIMECMPH at 0, 0xffffffff is more than an hour away.
+// The timer's part: the LED on, the time in s0, and the timer off. With the high half of MTIMECMP at 0, 0xffffffff is more than an hour away.
 const LIGHT = `    li t0, 0xd0000000 # SIO
     li t1, 1 << 25 # pin 25
-    sw t1, 0x18(t0) # OUT_SET
+    sw t1, 0x18(t0) # sets
     lw s0, 0x1b0(t0) # MTIME
     li t1, -1
     sw t1, 0x1b8(t0) # MTIMECMP
@@ -82,7 +81,7 @@ const MEASURE = `    li t0, 0xd0000000 # SIO
     lw t1, 0x1b0(t0) # MTIME
     sub s1, t1, s0
     li t2, 1 << 25 # pin 25
-    sw t2, 0x20(t0) # OUT_CLR
+    sw t2, 0x20(t0) # clears
     li s0, 0
 `;
 const ROUND = `    addi s4, s4, 1
@@ -142,21 +141,21 @@ const AGAIN = ['registers', 'board'].flatMap(phase => [
     text: 'The press\u2019s interrupt comes again and again, so its bit in INTR1 stays on. Does the press reach its own part, and does that part clear bit 30 of INTR1?'},
 ]);
 const LIGHT_HINTS = [
-  {phase: 'registers', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which is OUT_SET.'},
-  {phase: 'board', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which is OUT_SET.'},
+  {phase: 'registers', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which sets output bits.'},
+  {phase: 'board', board: {led: false, changes: 0}, source: String.raw`^(?![^]*0x18\()`, text: 'The LED never comes on. In the timer\u2019s part, store bit 25 at 0x18 past SIO, which sets output bits.'},
 ];
 // The LED stays on after the press.
 const LED_OFF = [
-  {phase: 'board', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
-  {phase: 'board', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at OUT_CLR, 0x20 past SIO?'},
-  {phase: 'registers', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which is OUT_CLR.'},
-  {phase: 'registers', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at OUT_CLR, 0x20 past SIO?'},
+  {phase: 'board', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which clears output bits.'},
+  {phase: 'board', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at 0x20 past SIO?'},
+  {phase: 'registers', board: {led: true, changes: 1}, source: String.raw`^(?![^]*0x20\()`, text: 'The LED stays on after the press. In the press\u2019s part, store bit 25 at 0x20 past SIO, which clears output bits.'},
+  {phase: 'registers', board: {led: true, changes: 1}, text: 'The LED stays on after the press. Does the handler go to `light` only for 0x80000007, and does the press\u2019s part store bit 25 at 0x20 past SIO?'},
 ];
 // Every press counted as early, and the LED stayed on: `s0` was never set at the light.
 const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, changes: 1}, source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`,
   text: 'Every press counted as early, and the LED stayed on after the light. The timer\u2019s part should load MTIME into `s0` when it lights the LED.'};
 // A fault once `mtvec` is set: its trap goes to the handler again and again, and the board then looks like a wrong way.
-// A check looks at the registers first, so the hints of chapter 24 come in both phases. Step 1's handler has no
+// A check looks at the registers first, so the hints of the interrupts come in both phases. Step 1's handler has no
 // test of `mcause`, so its own words speak of any load or store, in the set-up or the handler.
 const FAULTS = ['registers', 'board'].flatMap(phase => FAULT.map(item => ({...item, phase})));
 // A store can fault once, through a register that still holds the handler's address. The handler then puts SIO in `t0`,
@@ -176,7 +175,7 @@ const SOON = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atLeast: S
 // In step 3 such a light makes the press at 0.2 seconds look fair, and it turns the LED off after 0.2 s at most.
 const SOON_EARLY = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atMost: S(0.25)}},
   text: 'The LED came on long before half a second, so the press at 0.2 seconds counted as fair. Does the main program store 500000 at MTIMECMP, at 0x1b8 past SIO?'};
-// Bit 31 of PROC0_INTE1 is the rise of pin 15, as a program of chapter 24 had it. Then the press is measured when the
+// Bit 31 of PROC0_INTE1 is the rise of pin 15, as a program might have it. Then the press is measured when the
 // button is let go, or, with the clear still on bit 30, the rise comes again and again. A right program has no bit 31.
 const RISE = ['registers', 'board'].map(phase => ({phase, source: String.raw`0x4002824c[^\n]*\n(?:[^\n]*\n)?\s*li\s+\w+\s*,\s*(?:1\s*<<\s*31|0x80000000|-2147483648)\b`,
   text: 'Bit 31 of PROC0_INTE1 is for a rise of pin 15, and bit 30 for a fall. The press is the fall, so use bit 30 in PROC0_INTE1 and in INTR1.'}));
@@ -242,8 +241,8 @@ const BLINK = {phase: 'registers', board: {litLongest: {atMost: S(0.01)}}, text:
 // Step 1: the timer never came, though `mie` is not 0, as with 8 in place of 0x80.
 const NEVER_ONE = ['registers', 'board'].map(phase => ({phase, board: {changes: 0, timerTraps: 0},
   text: 'The LED never comes on, because the timer\u2019s interrupt never came. Look again at the set-up of MTIMECMP and `mie` in the main program.'}));
-// The LED never came on, though the timer came: the store at OUT_SET did not light it.
-const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which is OUT_SET.'};
+// The LED never came on, though the timer came: the store at 0xd0000018 did not light it.
+const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which sets output bits.'};
 // The timer should come once only: after it, MTIMECMP holds 0xffffffff.
 const ONCE = {board: {cmplow: {atMost: 0xfffffffe}, timerTraps: {atLeast: 2}}, text: 'The timer\u2019s interrupt comes again and again, because MTIME is still past MTIMECMP after `mret` each time. In the timer\u2019s part, store 0xffffffff at MTIMECMP, from `li` with -1 first.'};
 // The timer comes again and again in the last step, where MTIMECMP moves on: the timer's part no longer stores -1 there.
@@ -255,11 +254,11 @@ export default {
   title: 'A reaction game',
   objective: 'Build a reaction game for the Pico 2 from the timer\u2019s interrupt and the button\u2019s.',
   machine: 'pico2',
-  board: {time: true, button: true},
+  board: {time: true, button: true, see: 'With a push button from GP15 to GND, the green LED lights after a wait. Press the button as soon as you see it, and the next round begins.'},
   intro: [
     'How fast can you react? In this game the LED lights after a wait, and you press the button as soon as you see it. The board measures the time in between.',
-    'You build the program in four steps, with what Part 7 taught: the tick, the timer\u2019s interrupt and the button\u2019s. The main program only sets them up and sleeps. The handler does the rest.',
-    'The page runs your program on its model of the board, and presses the button at set times. With Make the file for your board you can play the game on a Pico 2, with a button from pin 15 to ground. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
+    'You build the program in four steps, with what Part 7 taught: the timer\u2019s interrupt, and one handler for two causes. The given `setup` starts the clock of MTIME. The main program sets up the interrupts and sleeps, and the handler does the rest.',
+    'The page runs your program on its model of the board, and presses the button at set times. Once the project is done, you can play the game on a Pico 2, with a button from GP15 to GND. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
   ],
   finished: {
     text: 'Your finished game lights the LED half a second after the start, and again half a second after each press. It measures each reaction in ticks of MTIME, about microseconds, and keeps the best. A press before the light counts as too early.',
@@ -271,7 +270,7 @@ export default {
     registers: ['s0', 's1'],
     csrs: ['mtvec', 'mcause', 'mie', 'mtime', 'mtimecmp'],
     goal: [
-      'The program begins as in chapter 24. Its function `setup` lets pin 25 light the LED, makes pin 15 an input with its pull-up, and starts the tick. MTIME then counts about a million ticks a second.',
+      'The program begins as in lesson {board-timer}. Its given function `setup` gets the LED and the button ready, and starts the clock of MTIME. MTIME then counts about a million ticks a second.',
       'Let the timer light the LED once, at 500000 ticks:',
       {list: [
         'In the main program, put the handler\u2019s address in `mtvec` with `la` first. Then put 0 in the high half of MTIMECMP, and 500000 in its low half.',
@@ -282,9 +281,9 @@ export default {
     ],
     help: [
       'Lesson {board-timer} sets up the timer\u2019s interrupt. Here the handler stores -1 at MTIMECMP instead of moving it on.',
-      'Bit 25 at 0xd0000018, which is OUT_SET, turns the LED on and leaves it on.',
+      'Bit 25 at 0xd0000018, which sets output bits, turns the LED on and leaves it on.',
     ],
-    outline: ['the handler\u2019s address in mtvec', '0 in MTIMECMPH, 500000 in MTIMECMP', '0x80 into mie, and bit 3 of mstatus', 'in the handler: bit 25 at OUT_SET', 'MTIME into s0', '-1 into MTIMECMP', 'mret'],
+    outline: ['the handler\u2019s address in mtvec', '0 in the high half of MTIMECMP, 500000 in MTIMECMP', '0x80 into mie, and bit 3 of mstatus', 'in the handler: bit 25 at 0xd0000018', 'MTIME into s0', '-1 into MTIMECMP', 'mret'],
     program: GIVEN,
     answer: ONE_ANSWER,
     why: 'The timer\u2019s interrupt comes once, at 500000 ticks, and the handler lights the LED, keeps the time in `s0` and moves MTIMECMP far away.',
@@ -312,7 +311,7 @@ export default {
       CRASH,
     ],
     needs: [LOADS],
-    general: 'The main program sets up the timer for 500000 ticks. The handler stores bit 25 at OUT_SET and loads MTIME into `s0` then. It stores -1 at MTIMECMP and ends with `mret` as its last line.',
+    general: 'The main program sets up the timer for 500000 ticks. The handler stores bit 25 at 0xd0000018 and loads MTIME into `s0` then. It stores -1 at MTIMECMP and ends with `mret` as its last line.',
     pass: 'The LED comes on at about half a second, and `s0` holds the time.',
   }, {
     id: 'measure',
@@ -323,17 +322,18 @@ export default {
     goal: [
       'Now the button. When pin 15 falls after the light, the handler should measure the reaction. That is MTIME at the press, less the time in `s0` at the light, into `s1` as ticks.',
       {list: [
-        'Let pin 15\u2019s fall interrupt core 0. That needs bit 30 of PROC0_INTE1, IRQ 21 in `meiea` at 0xbe0, and bit 11 of `mie` as well.',
+        'Let pin 15\u2019s fall interrupt core 0. Store bit 30 at PROC0_INTE1, 0x4002824c. Set IRQ 21 in `meiea` with 0x00200001 at 0xbe0, and bit 11 of `mie` as well.',
         'At the start of the handler, read `mcause` into a register. The timer\u2019s cause is 0x80000007. For that cause, go to the timer\u2019s part, now under a label `light` of its own.',
-        'For the press, clear bit 30 of INTR1 first. Then put the reaction in `s1` and turn the LED off at OUT_CLR, 0x20 past SIO. Last, set `s0` back to 0.',
+        'For the press, clear bit 30 of INTR1 first. Then put the reaction in `s1` and turn the LED off at 0x20 past SIO. Last, set `s0` back to 0.',
       ]},
       'The page presses the button at 0.8 seconds. So `s1` should hold about 300000, a reaction of 0.3 seconds.',
     ],
     help: [
-      'Lesson {which-interrupt} has one handler for both interrupts. Its main program sets up the pin\u2019s interrupt as you need it here.',
+      'The task of chapter 23 has one handler for both interrupts. It reads `mcause` first, and each part ends with `mret` there.',
+      'The assembler knows `meiea` only by its number. So write `csrs` with 0xbe0 and a register that holds 0x00200001.',
       'The reaction is a subtraction. Use `sub` with MTIME first and `s0` second.',
     ],
-    outline: ['bit 30 into PROC0_INTE1, 0x00200001 into meiea', '0x880 into mie', 'handler: mcause into t0, go to light for 0x80000007', 'bit 30 of INTR1 cleared', 'MTIME less s0, into s1', 'bit 25 at OUT_CLR, 0 in s0', 'mret', 'light: the part from step 1'],
+    outline: ['bit 30 into PROC0_INTE1, 0x00200001 into meiea', '0x880 into mie', 'handler: mcause into t0, go to light for 0x80000007', 'bit 30 of INTR1 cleared', 'MTIME less s0, into s1', 'bit 25 at 0xd0000020, 0 in s0', 'mret', 'light: the part from step 1'],
     program: ONE_ANSWER,
     answer: TWO_ANSWER,
     why: 'The press comes as IRQ 21, so `mcause` tells it from the timer, and its part subtracts the time of the light from MTIME.',
@@ -375,7 +375,7 @@ export default {
       CRASH,
     ],
     needs: [LOADS],
-    general: 'The press comes with 0x8000000b in `mcause` instead. Its part clears bit 30 of INTR1 and puts MTIME less `s0` into `s1` then. It turns the LED off at OUT_CLR and puts 0 in `s0` last.',
+    general: 'The press comes with 0x8000000b in `mcause` instead. Its part clears bit 30 of INTR1 and puts MTIME less `s0` into `s1` then. It turns the LED off at 0xd0000020 and puts 0 in `s0` last.',
     pass: 'The LED went off at the press, and `s1` holds the reaction.',
   }, {
     id: 'too-early',
@@ -550,6 +550,6 @@ export default {
     ],
     needs: [LOADS],
     general: 'After each fair press, add 1 to `s4` for the round. Copy `s1` to `s2` if it is smaller, then store MTIME plus 500000 at MTIMECMP.',
-    pass: 'Your game plays round after round and keeps the best time. Make the file for your board, and try it on a Pico 2.',
+    pass: 'Your game plays round after round and keeps the best time. Try it on your Pico 2 with the card below.',
   }],
 };

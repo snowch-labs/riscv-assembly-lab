@@ -158,7 +158,7 @@ function mount() {
       const head = !outcome.pass ? record.passed !== null ? `Step ${record.stage + 1} is done, but this program does not pass its check.` : 'Not right yet.' : record.stage === last ? 'Your program is right.' : `Step ${record.stage + 1} done.`;
       feedback(box, outcome.pass, head, advice(told, outcome));
       box.hidden = false;
-      if (outcome.pass) { record.passed = code.value; if (record.stage === last) record.done = true; save(); }
+      if (outcome.pass) { record.passed = code.value; if (record.stage === last) { record.done = true; bench.keepFile(); } save(); }
       else if (outcome.phase !== 'stopped') miss(code.value);
       draw();
     },

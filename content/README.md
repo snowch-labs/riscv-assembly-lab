@@ -26,7 +26,7 @@ address of each page and in the name of the saved work, and a chapter may move l
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
 numbers come from that. `plan.mjs` must have a chapter with the same folder at the same place, or
 the build stops. The planned chapter on the home page then becomes a link. A lesson's name is used once in the whole course, and the build
-stops if it is used again. The task of every chapter is called `task`.
+stops if it is used again. The task of every chapter is called `task`. Chapter 23's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs.
 
 ## How to change the plan
 
@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Reacting on a real board may have 87: its programs also set up interrupts and have a handler, and the second core's lesson has a third file `fifo.s`. The phone still shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. Your programs on a real board may have 87, because each program has a second file `setup.s` that gets the chip ready, and some set up interrupts and have a handler. The phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -264,16 +264,22 @@ traps, and Linux ends the program, but the emulator runs it. So the data of a pr
 
 ## Programs for a real board
 
-The chapter "A real board" has `machine: 'pico2'` in `course.mjs`. Its programs are for the RISC-V cores of a
-Raspberry Pi Pico 2. The runtime builds them, but cannot run them, so the page runs what it built on a model of
+The chapter "Your programs on a real board" has `machine: 'pico2'` in `course.mjs`. Its programs are for the
+RISC-V cores of a Raspberry Pi Pico 2. The chapter teaches no new assembly: the set-up of the chip is a given
+function `setup` in a second file, which a program calls first and leaves as it is (`content/pico/setup.mjs`).
+Its hints and the panel name no part of the chip that `setup` gets ready. The runtime builds them, but cannot run them, so the page runs what it built on a model of
 the board, `src/pico.mjs`. The model has registers of 32 bits, flash and SRAM, and the parts of the RP2350 that
 switch a pin. A program ends in a loop that jumps to itself, such as `stop: j stop`, and the model stops there
 as if the program had ended. It counts instructions, not time. Run stops a program that goes on for ever after
-1,000,000 instructions.
+1,000,000 instructions. A wait that counts a register down by 1 and branches back while it is not 0 runs at once,
+with the same steps and time as round by round, so a check can wait millions of rounds, as a blink that a board
+shows needs.
 
 | Field | What it holds |
 | --- | --- |
-| `board` | The lesson shows the panel The board: the LED on pin 25, the last stores to the chip's registers, and a button that makes the UF2 file for a real board. With `{button: true}` it also has a button on pin 15 that the learner holds |
+| `ready` | A lesson with no guess and no fix, such as 23.1: steps to put a file on the board (`steps`, `see`, `trouble`, `picture`), and `program`, which the page builds into the file `file`.uf2. It counts as done once it is opened |
+| `board` | Only for a page whose program uses the LED or the button. The page shows the panel The board: the LED, and the last stores to the board, by address. With `{button: true}` it also has a button on pin 15 that the learner holds |
+| `board.see` | What a real board shows with the program that passed. Once the check passes, the card "Try it on your Pico 2" offers the file and says this |
 | `fix.button` | The presses of a check: `[[3000, true], [6000, false]]` holds the button from instruction 3,000 and lets it go at 6,000. An entry of `again` can have its own |
 | `fix.buttonPin` | The pin of the button in the program to mend, when it is not 15 |
 | `fix.maxSteps` | How many instructions a check runs, if not 20,000. A check with presses of the button runs until `settle` after the last press (or as long as the time between the last two), and stops sooner when it has run `maxSteps` instructions |
@@ -286,9 +292,9 @@ PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`
 `pue`, `pde` and `float` with the pin's number after them. The phase `ended` is for a program with `expect.forever`
 that came to its loop at the end. Chapter 23 is the model.
 
-### Time, interrupts and the second core (chapter 24)
+### Time, interrupts and the second core
 
-The model also has what the chapter "Reacting on a real board" needs. One instruction is one cycle of `clk_sys`,
+The model also has what the timer, the interrupts and the second core need. One instruction is one cycle of `clk_sys`,
 about 48 MHz after the boot ROM, and `clk_ref` is a quarter of that. SIO's MTIME counts the ticks of TICKS'
 RISC-V tick generator once a program starts it; with 12 cycles of `clk_ref` a tick is about a microsecond. It has
 traps as Hazard3 takes them (`mtvec`, `mepc`, `mcause`, `mstatus`, `mret`), the timer's interrupt from each core's
@@ -296,14 +302,14 @@ MTIMECMP, IO_BANK0's interrupts (IRQ 21) through Hazard3's `meiea` and `meipa`, 
 anything, the time goes on at once to the next interrupt that can come. Core 1 waits in the boot ROM until core 0
 sends it 0, 0, 1, `mtvec`, the stack and the address to start at through SIO's FIFO, and then the two cores run in
 turn, an instruction each. Core 1 reads each number only after core 0 runs `h3.unblock` (an `slt` with x0, x0 and x1), as on the chip. Run stops after 1,000,000 instructions of both cores, or after 10 seconds of the
-board's time. With `board.presses` it stops 1 second after the last press instead, or when the instructions run out. A trap while `mtvec` is 0 still stops the model, so chapter 23 runs as before.
+board's time. With `board.presses` it stops 1 second after the last press instead, or when the instructions run out. A trap while `mtvec` is 0 still stops the model.
 
 | Field | What it holds |
 | --- | --- |
 | `board.time` | The panel also says what MTIME holds, and about how long that is |
 | `board.cores` | The panel also says what core 1 does: it waits in the boot ROM, runs (and at which line), sleeps, or stopped |
 | `board.presses` | The presses that Run makes: `[[9600000, true], [19200000, false]]` holds the button from cycle 9,600,000, about 0.2 seconds, and lets it go at 0.4 seconds. Run to a line presses it at the same times. In the program to mend, Run presses as the check does (`fix.button`). Step uses the button of the panel instead; a core that only the button could wake waits for it, and that ends the walk through step 3 |
-| `fix.button` | In chapter 24 the times are cycles, as for `presses`. In chapter 23 cycles and instructions are the same |
+| `fix.button` | The times are cycles, as for `presses`. Without time, cycles and instructions are the same |
 | `fix.settle` | How long a check with presses watches after the last change of the button, in cycles |
 | `csrs` | As in chapter 22, the panel Machine registers. On the board the registers have 32 bits, and `mie` and `mip` show bit 11 too |
 
