@@ -4041,6 +4041,7 @@ export const ATTEMPTS = {
       RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li t2, 0xd00001b0\n    lw s0, 0(t2)\n'),
       // -1 in other forms, and a store through the whole address.
       RG_ONE_WITH('    li t1, -1\n', '    li t1, 0xFFFFFFFF\n'),
+      RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw t2, 0x1b0(t0)\n    addi s0, t2, 0\n'),
       RG_ONE_WITH('    li t1, -1\n', '    addi t1, x0, -1\n'),
       RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, -1\n    li t2, 0xd00001b8\n    sw t1, 0(t2)\n'),
     ],
@@ -4147,6 +4148,10 @@ export const ATTEMPTS = {
       [[...RG_FOUR(), ['    li t1, -1\n', '']], 'store -1 at MTIMECMP each time it lights the LED'],
       // `s4` counts the lights, not the fair presses: right for three rounds, but not for one.
       [[...RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), ['    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b0(t0) # MTIME\n    addi s4, s4, 1\n']], 'Does only a fair press add 1 to `s4` there?'],
+      // The label `slower` below the next light's wait: after a slower round, the wait is 1 << 25 ticks.
+      [RG_FOUR(RG_ROUND.replace('slower:\n    li t2, 500000\n', '    li t2, 500000\nslower:\n')), 'With a round slower than the best'],
+      // A wait of 400000: the lights come at other times, and the hint asks about the next light.
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 400000\n')), 'Does the next light come 500000 ticks after the press'],
       // The lights come on time, but `s0` goes back to 0 before the subtraction.
       [[...RG_FOUR(), ['    sub s1, t1, s0\n', '    li s0, 0\n    sub s1, t1, s0\n']], 'before `s0` goes back to 0'],
       // The timer's part stops the timer through `mie` in place of -1 at MTIMECMP. Step 4 needs `mie` on.

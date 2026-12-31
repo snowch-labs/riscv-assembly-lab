@@ -183,7 +183,7 @@ const RISE = ['registers', 'board'].map(phase => ({phase, source: String.raw`0x4
 // should end at 0xffffffff. In step 4 a press moves MTIMECMP on, so a trial with one press watches until after the next light.
 const STOP_TEXT = 'The timer\u2019s part should store -1 at MTIMECMP, so that the timer never comes again by itself. Put -1 in a register with `li` first.';
 const STOPPED = {phase: 'board', board: {cmplow: {atMost: 0xfffffffe}}, text: STOP_TEXT};
-const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b))`,
+const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b)|addi[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b)\w+[ \t]*,[ \t]*0\b)`,
   text: 'The register `s0` should hold the time read from MTIME at the light, not a number written in. Load it with `lw` from 0x1b0 past SIO.'};
 // The early part with no `mret`: it runs on into the timer's part below it, which lights the LED at the early press.
 const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: String.raw`\bearly:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
@@ -422,6 +422,8 @@ export default {
     again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}},
       // One press, and the page watches until after the next light: MTIMECMP should then hold -1 again.
       {name: 'one round', button: [...press(0.8), [S(1.5), false]], expect: {s1: near(300000), s2: near(300000), s3: 0, s4: 1, board: {led: true, changes: 3, cmplow: 0xffffffff}}},
+      // A round slower than the best, then another: the next light must come after a slower round too.
+      {name: 'slower round', button: [...press(0.9), ...press(1.6), ...press(2.4), ...press(3.0)], expect: {s1: near(100000), s2: near(100000), s3: 0, s4: 4, board: {led: false, changes: 8}}},
       {name: 'early presses', button: [...press(0.2), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4)], expect: {s1: near(400000), s2: near(200000), s3: 2, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP_FAULT,
@@ -447,7 +449,7 @@ export default {
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME plus 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
       {phase: 'registers', wrong: ['s4'], text: 'The register `s4` should hold 3, one for each fair press. Does it start at 0, and does only a fair press add 1?'},
-      {phase: 'registers', wrong: ['s1'], board: {changes: 6}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},
+      {phase: 'registers', wrong: ['s1'], board: {changes: 6, litShortest: {atLeast: S(0.15)}, litLongest: {atMost: S(0.45)}}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold the last reaction, about 400000. Does the next light come 500000 ticks after the press, from the MTIME of the press?'},
       {phase: 'registers', wrong: ['s3'], source: String.raw`\bli\s+s3\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s3` should start at 0 in the main program, so that it counts only the early presses.'},
       {phase: 'registers', wrong: ['s3'], text: 'The register `s3` should still be 0, as no press came before its light. Does each light come 500000 ticks after the press before it?'},
@@ -455,6 +457,7 @@ export default {
       {phase: 'registers', wrong: ['s2'], source: String.raw`\bbgeu\s+s2\s*,\s*s1\b`, text: 'The register `s2` keeps the slowest time, not the best. Copy `s1` to `s2` only when it is smaller. So the `bgeu` tests `s1` first.'},
       {phase: 'registers', wrong: ['s2'], text: 'The register `s2` should hold the best time, about 200000. After each reaction, copy `s1` to `s2` only when it is smaller.'},
       {phase: 'board', board: {changes: {atMost: 5}}, text: 'The LED did not go on and off three times. After a fair press, store MTIME plus 500000 at MTIMECMP.'},
+      {phase: 'again', fails: ['slower round'], text: 'Your program is right for these presses. With a round slower than the best before another round, the next light did not come in time. Set the next light after every fair press, the best or not.'},
       {phase: 'again', fails: ['best last'], text: 'Your program is right for these presses. With other ones, the best time in `s2` was wrong. In every round, copy `s1` to `s2` whenever it is smaller.'},
       {phase: 'again', fails: ['one round'], text: 'Your program is right for these presses. With one press only, the page watched until after the next light. Then `s4` should be 1, and MTIMECMP should hold -1 again. Does only a fair press add 1 to `s4` there? The timer\u2019s part should store -1 at MTIMECMP each time it lights the LED.'},
       {phase: 'again', fails: ['early presses'], text: 'Your program is right for these presses. The page also pressed before the first light, and again between a fair press and the next light. Each such press should only add 1 to `s3` and change nothing else. The first light should still come at half a second.'},

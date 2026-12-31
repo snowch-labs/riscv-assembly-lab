@@ -57,4 +57,7 @@ light. A branch over the early part no longer counts as a part without `mret`.
 The fourth review found three more. A timer's part with no `mret` above the press's part now says so. Step 4
 tells a wrong count of rounds from a missing -1, and a wrong `s1` with lights on time from a late light. Step 3
 adds a press after the fair one, so `s0` has to go back to 0.
+The fifth review found that step 4 passed a game that stopped after a round slower than the best. Step 4 now
+adds four rounds, the third of them slower. The hint for a wrong `s1` with lights on time now checks how long each
+light lasted.
 `tests/attempts.mjs` keeps the main cases for each step.
