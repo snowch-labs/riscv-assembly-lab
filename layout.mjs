@@ -334,7 +334,7 @@ ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p 
 </section>`;
   const run = runCard(unit, {order: order.map(button).join(''), sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
   const ready = readyPage(course), card = boardCard(unit.board, unit.folder, ready && {...ready, href: `../../${ready.href}`});
-  const done = `<div class="lesson-done" data-done hidden>${card}<p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
+  const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}${card}</div>`;
   const form = lesson ? `<div class="lesson-form is-steps${unit.stepIn ? ' steps-later' : ''}">
 <ol class="steps">
 ${step('read', 'Read the program and guess', `${program}
@@ -442,7 +442,7 @@ ${run}
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 <p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
 </div>
-<div class="lesson-done" data-done hidden>${boardCard(project.board, project.id, readyPage(course) && {...readyPage(course), href: `${up}${readyPage(course).href}`})}<p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a>${boardCard(project.board, project.id, readyPage(course) && {...readyPage(course), href: `${up}${readyPage(course).href}`})}</div>
 </div>
 <script type="application/json" data-lesson-data>${JSON.stringify({key, machine: project.machine, memory: project.memory, steps: steps.map(({registers, model, presses, csrs, fix}) => ({registers, model, presses, csrs, fix}))}).replace(/</g, '\\u003c')}</script>
 </article>
