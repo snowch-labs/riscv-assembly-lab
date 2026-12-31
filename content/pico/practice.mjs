@@ -1,86 +1,105 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
-import {CRASH, ENDLESS, RELEASE} from './setup.mjs';
+import {BUTTON, CAUSE, CRASH, FAULT, IRQ, PIN, SETUP_PRESS as SETUP, STORM, WRONG_WAY} from './setup.mjs';
+
+// Presses at 0.5 and 3 seconds, each held for a tenth of a second.
+const PRESSES = [[24000000, true], [28800000, false], [144000000, true], [148800000, false]];
 
 export default {
-  id: 'any-pin',
-  title: 'A function for any pin',
-  objective: 'Write one function that gets any pin ready as an output and sets it to 1, from the pin\u2019s number.',
+  id: 'practice',
+  title: 'A light for a second',
+  objective: 'Light the LED at a press of the button, and let the timer put it out a second later.',
   intro: [
-    'Each pin has its own registers, at addresses that follow from its number. So one function can get any pin ready from its number in `a0` alone.',
+    'A light in a hall stays on for a while after someone presses its button. Here the button\u2019s interrupt lights the LED and sets the timer, and the timer\u2019s interrupt puts it out.',
+    'As in the task, the given `setup` lets a press interrupt, with cause 11. A handler clears each press with a store of bit 30 at INTR1, 0x40028234.',
   ],
   action: 'run',
-  registers: ['a0', 't0', 't1'],
+  registers: ['t0', 't1'],
   hex: true,
-  board: true,
+  board: {time: true, button: true, presses: PRESSES, see: 'With a push button from GP15 to GND, a press lights the green LED, and it goes out about a second later.'},
+  csrs: ['mcause', 'mie', 'mip', 'mtime', 'mtimecmp'],
   fix: {
     goal: [
-      'Write the function `output` in the file `pins.s` of this program. It gets the pin in `a0` ready, and makes it an output that shows 1. With `sll` the 1 of a bit moves left by a number in a register. For pin n:',
+      'At each press, the LED should come on, and go off 1000000 ticks later, about a second. Write the handler:',
       {list: [
-        'Its control register in IO_BANK0 is at 0x40028004 + 8 \u00d7 n. Store 5 there, for SIO.',
-        'Its pad is at 4 + 4 \u00d7 n in PADS_BANK0. Clear ISO, 0x100, through the copy at 0x4003b000.',
-        'Its bit in SIO\u2019s registers is 1 shifted left n places. Set it at 0xd0000018 and at 0xd0000038.',
+        'For the button, with `mcause` at 0x8000000b: set bit 25 at 0xd0000018, put MTIME plus 1000000 in MTIMECMP, and clear bit 30 of INTR1.',
+        'For the timer, with `mcause` at 0x80000007: clear bit 25 at 0xd0000020, and put 0xffffffff in MTIMECMP so that the timer waits for the next press.',
+        'End each part with `mret` to go back.',
       ]},
-      'The main program calls `output` for pin 25, so the LED comes on. The page also tries pin 16.',
+      'The main program has put 0 in the high half of MTIMECMP. The page presses the button twice.',
     ],
     program: asm`
 #file main.s
 .text
 .globl _start
 _start:
-    call release
-    li a0, 25
-    call output
-stop:
-    j stop
-#file pins.s
-# Make pin a0 an output that
-# shows 1.
-.text
-.globl output
-output:
-    # Your code here
-    ret
-#file setup.s
-# Release the parts of the pins.
-.text
-.globl release
-release:
-${RELEASE}    ret
-`,
-    registers: ['a0', 't0', 't1'],
-    maxSteps: 20000,
-    expect: {board: {on: 1 << 25}},
-    again: [{name: 'pin 16', register: 'a0', from: 25, to: 16, expect: {board: {on: 1 << 16}}}],
+    call setup
+    la t0, handler
+    csrw mtvec, t0
+    li t0, 0xd0000000 # SIO
+    sw x0, 0x1bc(t0) # MTIMECMPH
+    li t1, 0x880 # timer, press
+    csrs mie, t1
+    csrsi mstatus, 8 # MIE, bit 3
+sleep:
+    wfi
+    j sleep
+.balign 4
+handler:
+    # Your handler here
+${SETUP}`,
+    registers: ['t0', 't1'],
+    button: PRESSES,
+    settle: 96000000,
+    maxSteps: 40000,
+    expect: {forever: true, board: {strayRet: false, cmplow: 0xffffffff, window0: 0, window1: 1, window2: 1, window3: 1, window4: 1, litShortest: {atLeast: 46000000}, litLongest: {atMost: 50000000}}},
     hints: [
-      {phase: 'board', board: {on: 0, sio25: false}, text: 'Pin 25\u2019s function is not SIO yet. Store 5 at 0x40028004 + 8 \u00d7 n, which is 0x400280cc for pin 25.',
-        more: 'Shift `a0` left by 3 to get 8 \u00d7 n, and add it to 0x40028004 in another register. Store 5 at the sum.'},
-      {phase: 'board', board: {on: 0, iso25: true}, text: 'Pin 25\u2019s pad still cuts it off. Store 0x100 at 0x4003b004 + 4 \u00d7 n, the copy of the pad that clears bits.',
-        more: 'Shift `a0` left by 2 to get 4 \u00d7 n, and add it to 0x4003b004. Store 0x100 at the sum.'},
-      {phase: 'board', board: {on: 0, oe25: false}, text: 'Pin 25 is ready, but bit 25 of OE is 0. Set bit n at 0xd0000038, with a 1 that moves left by the pin\u2019s number as it came in.'},
-      {phase: 'board', board: {on: 0}, text: 'Pin 25 is an output, but it shows 0. Set bit n at 0xd0000018 too. With `sll` the 1 moves left by the number in `a0` as it is.'},
-      {phase: 'board', board: {on: {atLeast: 1}}, text: 'A pin is on, but not pin 25. The main program should pass 25 in `a0` to the function, which should use that number as it came in.'},
-      {phase: 'again', text: 'The function works for pin 25 only. Work out each address and the bit from the number in `a0` and not from 25.'},
-      ENDLESS,
+      {phase: 'board', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
+      {phase: 'crash', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
+      PIN.reset, PIN.sio, PIN.iso, PIN.oe,
+      ...IRQ({timer: true, pins: true, given: true, armed: false}),
+      ...BUTTON('board'),
+      ...FAULT,
+      CAUSE,
+      ...WRONG_WAY,
+      ...STORM('Each time the timer comes, its part should put 0xffffffff in MTIMECMP, so that the timer waits for the next press.'),
+      {phase: 'board', board: {window1: 0}, text: 'The LED does not come on at the press. For `mcause` 0x8000000b the handler should store bit 25 at 0xd0000018, and clear bit 30 of INTR1.'},
+      {phase: 'board', board: {litShortest: {atMost: 480000}, traps: {atMost: 2}}, text: 'The LED goes off at once, in the same interrupt as the press. Does the button\u2019s part end with `mret` before the timer\u2019s part?'},
+      {phase: 'board', board: {litShortest: {atMost: 480000}, twice: false}, text: 'The LED goes off at once, because the timer comes just after the press. At the press, MTIMECMP should be MTIME plus 1000000.'},
+      {phase: 'board', board: {litShortest: {atMost: 45999999}}, text: 'The LED goes off too soon. At the press, load MTIME from 0xd00001b0, add 1000000, and store that at MTIMECMP, 0xd00001b8.'},
+      {phase: 'board', board: {window1: {atLeast: 2}}, text: 'The LED changes more than once during a press. Clear bit 30 of INTR1 in the button\u2019s part, and set MTIMECMP a second on from MTIME.'},
+      // A time too long for the page: the timer is not due yet when the check stops.
+      {phase: 'board', board: {window2: 0, timerTraps: 0, cmplow: {atMost: 0xfffffffe}}, text: 'The LED stays on too long, so the timer is not due yet when the page stops. At the press, MTIMECMP should be MTIME plus 1000000, about a second.'},
+      {phase: 'board', board: {window2: 0}, text: 'The LED never goes off. Put MTIME plus 1000000 in MTIMECMP at the press, and clear bit 25 at 0xd0000020 when the timer comes.'},
+      {phase: 'board', board: {litLongest: {atLeast: 50000001}}, text: 'The LED stays on too long. At the press, MTIMECMP should be MTIME plus 1000000, about a second.'},
+      {phase: 'board', board: {window2: {atLeast: 2}}, text: 'The LED goes on and off again after it went off. In the timer\u2019s part, put 0xffffffff in MTIMECMP, so that the timer waits for the next press.'},
+      {phase: 'board', board: {window0: 0, window1: 1, window2: 1, window3: 1, window4: 1}, text: 'The LED is right, but MTIMECMP does not end at 0xffffffff. The timer\u2019s part should put 0xffffffff there, so that the timer waits for the next press.'},
+      {phase: 'board', text: 'At each press the LED should come on, and go off a second later. Tell the two causes apart by `mcause` and its top bit.'},
       CRASH,
     ],
-    general: 'For pin n the function stores 5 at 0x40028004 + 8 \u00d7 n, and 0x100 at 0x4003b004 + 4 \u00d7 n. It sets bit n at 0xd0000018 and 0xd0000038.',
-    solution: {change: [['    # Your code here\n', `    li t0, 0x40028004 # CTRL 0
-    slli t1, a0, 3
-    add t0, t0, t1
-    li t1, 5
-    sw t1, 0(t0)
-    li t0, 0x4003b004 # pad 0
-    slli t1, a0, 2
-    add t0, t0, t1
-    li t1, 0x100 # ISO
-    sw t1, 0(t0)
+    general: 'The button\u2019s part sets the LED, sets MTIMECMP to MTIME plus 1000000 and clears INTR1. The timer\u2019s part clears the LED and puts 0xffffffff in MTIMECMP.',
+    solution: {change: [['    # Your handler here\n', `    csrr t0, mcause
+    li t1, 0x80000007 # the timer
+    beq t0, t1, timer
     li t0, 0xd0000000 # SIO
-    li t1, 1
-    sll t1, t1, a0
+    li t1, 1 << 25 # pin 25
     sw t1, 0x18(t0) # OUT_SET
-    sw t1, 0x38(t0) # OE_SET
-`]], why: 'Each address and the bit come from the number in `a0` alone, so the same lines get any pin ready.'},
-    pass: 'The function gets any pin ready from its number. The LED is on, and pin 16 worked too.',
+    lw t1, 0x1b0(t0) # MTIME
+    li t2, 1000000
+    add t1, t1, t2
+    sw t1, 0x1b8(t0) # MTIMECMP
+    li t0, 0x40028234 # INTR1
+    li t1, 1 << 30 # pin 15 fell
+    sw t1, 0(t0)
+    mret
+timer:
+    li t0, 0xd0000000 # SIO
+    li t1, 1 << 25 # pin 25
+    sw t1, 0x20(t0) # OUT_CLR
+    li t1, -1
+    sw t1, 0x1b8(t0) # MTIMECMP
+    mret
+`]], why: 'A press lights the LED and sets the timer a second on, and the timer puts the LED out and waits for the next press.'},
+    pass: 'The LED comes on at each press, and goes off about a second later.',
   },
 };

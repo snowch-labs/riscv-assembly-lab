@@ -116,6 +116,19 @@ test('a jump to itself ends the program, and a fault stops it with its cause', (
   }
 });
 
+test('a wait that counts down runs at once, and leaves the board as each round in turn would', () => {
+  class OneByOne extends Board { skipWait() { return false; } }
+  // li t0, 1000 ; addi t0, t0, -1 ; bne t0, x0, -4 ; j .   and the same with a2 and compressed instructions:
+  // li a2, 500 ; c.addi a2, -1 ; c.bnez a2, -2 ; c.j . ; c.nop
+  for (const words of [[0x3e800293, 0xfff28293, 0xfe029ee3, 0x0000006f], [0x1f400613, 0xfe7d167d, 0x0001a001]]) for (const limit of [1000000, 7, 600]) {
+    const [fast, slow] = [Board, OneByOne].map(Kind => { const board = new Kind(image(words)); board.run(limit); return board; });
+    assert.deepEqual([Array.from(fast.x), fast.steps, fast.cycles, fast.ran, fast.end], [Array.from(slow.x), slow.steps, slow.cycles, slow.ran, slow.end], `${words[0].toString(16)}, ${limit}`);
+  }
+  // A time limit too: the wait stops where one round at a time would.
+  const [fast, slow] = [Board, OneByOne].map(Kind => { const board = new Kind(image([0x3e800293, 0xfff28293, 0xfe029ee3, 0x0000006f])); board.run(1000000, undefined, 501); return board; });
+  assert.deepEqual([fast.x[5], fast.cycles], [slow.x[5], slow.cycles]);
+});
+
 test('the file for a board: UF2 blocks for the RISC-V cores, after the block that the boot ROM ignores', () => {
   const {bytes} = uf2(image([0x0000006f]));
   const view = new DataView(bytes.buffer), word = (block, at) => view.getUint32(block * 512 + at, true);

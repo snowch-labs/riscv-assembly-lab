@@ -26,8 +26,6 @@ const FENCE_LEFT = [['    sd x0, 0(t0)  # free the lock\n', '    fence r, w\n   
 const FENCE_WW = [['    sd x0, 0(t0)  # free the lock\n', '    fence w, w\n    sd x0, 0(t0)\n']];
 
 // Chapter 16: the task's loop, and its inside with vectors. `vec` changes one part of that inside.
-// The function of the practice "A function for any pin", for the pin in a0.
-const PIN = () => '    li t0, 0x40028004 # CTRL 0\n    slli t1, a0, 3\n    add t0, t0, t1\n    li t1, 5\n    sw t1, 0(t0)\n    li t0, 0x4003b004 # pad 0\n    slli t1, a0, 2\n    add t0, t0, t1\n    li t1, 0x100 # ISO\n    sw t1, 0(t0)\n    li t0, 0xd0000000 # SIO\n    li t1, 1\n    sll t1, t1, a0\n    sw t1, 0x18(t0) # OUT_SET\n    sw t1, 0x38(t0) # OE_SET\n';
 const OLD = '    # One pair in each round\n    lw t4, 0(t1)\n    lw t5, 0(t2)\n    add t4, t4, t5\n    sw t4, 0(t3)\n    addi t1, t1, 4\n    addi t2, t2, 4\n    addi t3, t3, 4\n    addi a0, a0, -1\n';
 const vec = ({e = 'e32', load = 'vle32.v', store = 'vse32.v', shift = 2, sub = '    sub a0, a0, t6\n'} = {}) => `    vsetvli t6, a0, ${e}\n    ${load} v1, (t1)\n    ${load} v2, (t2)\n    vadd.vv v3, v1, v2\n    ${store} v3, (t3)\n    slli t4, t6, ${shift}\n    add t1, t1, t4\n    add t2, t2, t4\n    add t3, t3, t4\n${sub}`;
 const VEC = vec();
@@ -343,6 +341,8 @@ const RG_FLAT = ([from, to]) => [from, to.replace(/^[ \t]+/gm, '')];
 const RG_TOO = ([from, to]) => [from, to.replace(/\bearly(?=:|\n)/g, 'too_early')];
 // The goal names the timer's part `light` but a learner may call it `timer` as a lesson of this part does.
 const RG_TIMER = change => [...change, ['beq t0, t1, light', 'beq t0, t1, timer'], ['\nlight:', '\ntimer:']];
+// The loop of lesson 23.4 to mend, and the lines that mend it.
+const FOLLOW = '    bne a2, x0, loop\n    sw a1, 0(a3)\n    j loop\n', FOLLOW_FIXED = '    bne a2, x0, free\n    sw a1, 0(a3)\n    j loop\nfree:\n    sw a1, 0(a4)\n    j loop\n';
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -3598,94 +3598,44 @@ export const ATTEMPTS = {
       [[['stop:\n    j stop\n', '']], 'Keep the loop at `stop`'],
     ],
   },
-  'pico/light-on': {
-    example: {status: 0, board: {led: true}},
-    tries: [{change: [['    sw t1, 0x18(t0) # OUT_SET\n    sw t1, 0x38(t0) # OE_SET\n', '    sw t1, 0x38(t0) # OE_SET\n    sw t1, 0x18(t0) # OUT_SET\n']], status: 0, board: {led: true}}],
-    fault: {phase: 'board', hint: 'which clears bits'},
-    right: [[['0x20(a0)', '0x18(a0) # OUT_SET']], [['0x20(a0)', '0x10(a0)']], [['0x20(a0)', '0x28(a0)']]],
-    wrong: [
-      [[['li a1, 1 << 25 # pin 25', 'li a1, 1 << 24'], ['    sw a1, 0x20(a0)', '    sw a1, 0x18(a0)']], 'the bit of another pin'],
-      // Two lines of the example: `t0` is set, but `t1` holds what the set-up left there.
-      [[['    sw a1, 0x20(a0)', '    li t0, 0xd0000000\n    sw t1, 0x18(t0)']], 'stores `t1` without setting it'],
-      [[['li a1, 1 << 25 # pin 25', 'li a1, 25'], ['    sw a1, 0x20(a0)', '    sw a1, 0x18(a0)']], 'holds the number 25'],
-      [[['0x20(a0)', '0x18(a1)']], 'says what is at its address'],
-      [[['    sw a1, 0x38(a0)\n', '']], 'not an output now'],
-      [[['0x38(a0)', '0x30(a0)']], 'which clears bits', 'Make the second `sw` store at 0x18'],
-      // A line of the example, copied: its registers hold what the set-up left there.
-      [[['    sw a1, 0x20(a0)', '    sw t1, 0x18(t0) # OUT_SET']], 'without setting it'],
-    ],
-  },
-  'pico/pin-setup': {
-    example: {status: 0, board: {led: false}},
-    tries: [{change: [['    ret\n', '    li t0, 0x4003b000\n    li t1, 0x100\n    sw t1, 0x68(t0)\n    ret\n']], status: 0, board: {led: true}}],
-    fault: {phase: 'board', hint: 'which is the pad of pin 25'},
-    right: [[['0x68(a4) # GPIO16', '0x44(a4) # GPIO16']], [['    li a4, 0x4003b000 # clear\n    li a5, 0x100 # ISO\n    sw a5, 0x68(a4) # GPIO16', '    li a4, 0x40038000\n    li a5, 0x16\n    sw a5, 0x44(a4)']]],
-    wrong: [
-      [[['0x68(a4) # GPIO16', '0x64(a4)']], 'at 4 \u00d7 16 + 4 past 0x4003b000'],
-      [[['0x68(a4) # GPIO16', '0x44(a5)']], 'says what is at its address'],
-      [[['0x68(a4) # GPIO16', '0x44(a4)'], ['0x84(a4) # GPIO16_CTRL', '0xcc(a4)']], 'at 8 \u00d7 16 + 4'],
-      // The release written at the copy that sets bits: it holds both parts in reset, and the wait never ends.
-      [[['0x68(a4) # GPIO16', '0x44(a4)'], ['0x40023000 # clear', '0x40022000']], 'until bits 6 and 9 are both 1'],
-      [[['li a5, 0x100 # ISO', 'li a5, 0x80']], 'which is the pad of pin 25', 'Work it out for pin 16'],
-    ],
-  },
-  'pico/blink': {
+  'pico/blinking': {
     example: {endless: true},
     tries: [{change: [['    li t2, 3', '    li t2, 4']], endless: true}],
-    fault: {phase: 'board', hint: 'which only sets bits'},
-    right: [[['0x18(a0) # OUT_SET', '0x28(a0) # OUT_XOR']], [['0x18(a0) # OUT_SET', '0x28(a0)'], ['li a2, 50000', 'li a2, 500000']],
-      [['again:\n    sw a1, 0x18(a0) # OUT_SET\n    li a2, 50000\npause:\n    addi a2, a2, -1\n    bne a2, x0, pause\n    j again\n', 'again:\n    sw a1, 0x18(a0)\n    li a2, 50000\non:\n    addi a2, a2, -1\n    bne a2, x0, on\n    sw a1, 0x20(a0)\n    li a2, 50000\noff:\n    addi a2, a2, -1\n    bne a2, x0, off\n    j again\n']]],
+    fault: {phase: 'board', hint: 'only sets bits'},
+    right: [[['0xd0000018 # sets', '0xd0000028 # flips']], [['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 1500000']],
+      // On, a wait, off, a wait: two stores in place of one that flips.
+      [['again:\n    sw a1, 0(a0)\n    li a2, 3000000\npause:\n    addi a2, a2, -1\n    bne a2, x0, pause\n    j again\n', 'again:\n    sw a1, 0(a0)\n    li a2, 3000000\non:\n    addi a2, a2, -1\n    bne a2, x0, on\n    sw a1, 8(a0)\n    li a2, 3000000\noff:\n    addi a2, a2, -1\n    bne a2, x0, off\n    j again\n']]],
     wrong: [
-      [[['0x18(a0) # OUT_SET', '0x28(a0)'], ['li a2, 50000', 'li a2, 800000']], 'changes only twice'],
-      [[['0x18(a0) # OUT_SET', '0x28(a0)'], ['li a2, 50000', 'li a2, 2000000']], 'at most 600000 rounds'],
-      [[['    sw a1, 0x18(a0) # OUT_SET', '    li t0, 0xd0000000\n    sw t1, 0x28(t0)']], 'stores `t1` without setting it'],
-      [[['0x18(a0) # OUT_SET', '0x20(a0)']], 'does not go on and off'],
-      [[['0x18(a0) # OUT_SET', '0x28(a0)'], ['li a2, 50000', 'li a2, 500']], 'come too close together'],
-      [[['0x18(a0) # OUT_SET', '0x28(a0)'], ['    j again\n', 'end:\n    j end\n']], 'should jump back to the label `again`'],
-      [[['    j again\n', '    j pause\n']], 'which only sets bits', 'store at 0x28'],
-      [[['    sw a1, 0x18(a0) # OUT_SET', '    sw t1, 0x28(t0) # OUT_XOR']], 'without setting it'],
+      [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 4000000']], 'changes only twice'],
+      // A store through `t0`, which `setup` left at 0xd0000000.
+      [[['    sw a1, 0(a0)', '    sw a1, 0(t0)']], 'without setting it'],
+      [[['0xd0000018 # sets', '0xd0000020']], 'does not go on and off'],
+      [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 500']], 'so close together'],
+      [[['0xd0000018 # sets', '0xd0000028'], ['    j again\n', 'end:\n    j end\n']], 'jump back to `again`'],
+      [[['    j again\n', '    j pause\n']], 'only sets bits', 'Put 0xd0000028'],
     ],
   },
-  'pico/button': {
-    example: {regs: {t1: 1}, status: 0},
-    tries: [{change: [], regs: {t1: 1}, status: 0}],
-    fault: {phase: 'registers', hint: 'but the button is on pin 14'},
-    right: [[['    srli a1, a1, 15\n', '    srli a1, a1, 14\n']], [['    lw a1, 4(a0) # GPIO_IN\n    srli a1, a1, 15\n    andi a1, a1, 1\n', '    lw a1, 4(a0)\n    li t0, 1 << 14\n    and a1, a1, t0\n    srli a1, a1, 14\n']]],
-    wrong: [
-      [[['    srli a1, a1, 15\n', '    srli a1, a1, 13\n']], 'not bit 14 of the inputs'],
-      [[['    srli a1, a1, 15\n', '    srli a1, a1, 14\n'], ['li a5, 0x48 # IE, PUE', 'li a5, 0x44']], 'pulls the pin down'],
-      [[['    srli a1, a1, 15\n', '    srli a1, a1, 14\n'], ['li a5, 0x48 # IE, PUE', 'li a5, 0x40']], 'up or down'],
-      [[['    srli a1, a1, 15\n', '    srli a1, a1, 14\n'], ['li a5, 0x48 # IE, PUE', 'li a5, 0x08']], 'lets no input in'],
-      [[['    srli a1, a1, 15\n', '    srli a1, a1, 14\n'], ['    andi a1, a1, 1\n', '    andi a1, a1, 1\n    li a1, 1\n']], 'even while the button is held'],
-      [[['    andi a1, a1, 1\n', '    andi a1, a1, 3\n']], 'but the button is on pin 14', 'Shift by 14'],
-    ],
-  },
-  'pico/task': {
-    fault: {phase: 'ended', hint: 'reads the button only once'},
-    right: [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t0)\n    j wait\nfree:\n    sw t1, 0x20(t0)\nwait:\n    li t3, 2000\npause:\n    addi t3, t3, -1\n    bne t3, x0, pause\n    j loop\n']], [['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t0)\n    j wait\nfree:\n    sw t1, 0x20(t0)\nwait:\n    li t3, 50000\npause:\n    addi t3, t3, -1\n    bne t3, x0, pause\n    j loop\n']], [['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x10(t0)\n    j loop\nfree:\n    sw t1, 0x20(t0)\n    j loop\n']], [['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    li t3, 1 << 15\n    and t2, t2, t3\n    beq t2, x0, held\n    sw t1, 0x20(t0)\n    j loop\nheld:\n    sw t1, 0x18(t0)\n    j loop\n']]],
+  'pico/follow-button': {
+    example: {endless: true},
+    tries: [],
+    fault: {phase: 'board', hint: 'never goes off again'},
+    right: [[[FOLLOW, FOLLOW_FIXED]],
+      // Held first: the branch goes to the store that sets.
+      [[FOLLOW, '    beq a2, x0, held\n    sw a1, 0(a4)\n    j loop\nheld:\n    sw a1, 0(a3)\n    j loop\n']],
+      // A short wait between two reads, as a board may want.
+      [[FOLLOW, FOLLOW_FIXED.replace('free:\n    sw a1, 0(a4)\n    j loop\n', 'free:\n    sw a1, 0(a4)\n    li a5, 2000\nrest:\n    addi a5, a5, -1\n    bne a5, x0, rest\n    j loop\n')]]],
     wrong: [
       // A fault only while the button is held: Run with the button free does not reach it.
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t2)\n    j loop\nfree:\n    sw t1, 0x20(t0)\n    j loop\n']], 'perhaps only while the page held the button'],
+      [[[FOLLOW, FOLLOW_FIXED.replace('sw a1, 0(a3)', 'sw a1, 0(a2)')]], 'perhaps only while the page held the button'],
       // A wait longer than the page holds the button.
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t0)\n    j wait\nfree:\n    sw t1, 0x20(t0)\nwait:\n    li t3, 500000\npause:\n    addi t3, t3, -1\n    bne t3, x0, pause\n    j loop\n']], 'make the wait shorter'],
+      [[[FOLLOW, FOLLOW_FIXED.replace('free:\n    sw a1, 0(a4)\n    j loop\n', 'free:\n    sw a1, 0(a4)\n    li a5, 500000\nrest:\n    addi a5, a5, -1\n    bne a5, x0, rest\n    j loop\n')]], 'make the wait shorter'],
       // The LED flips while the button is held: it changes far more often than the button.
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x28(t0)\n    j loop\nfree:\n    sw t1, 0x20(t0)\n    j loop\n']], 'more often than the button'],
-      // It reads the button again and again with a branch of one register, and then stops at its end.
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bnez t2, loop\n    sw t1, 0x18(t0)\nstop:\n    j stop\n']], 'The button can change at any time'],
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, loop\n    sw t1, 0x18(t0)\n    j loop\n']], 'never goes off again'],
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    beq t2, x0, free\n    sw t1, 0x18(t0)\n    j loop\nfree:\n    sw t1, 0x20(t0)\n    j loop\n']], 'is the branch the right way round'],
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 4(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t0)\nfree:\nstop:\n    j stop\n']], 'reads the button only once'],
-      [[['loop:\n    # Your loop here\nstop:\n    j stop\n', 'loop:\n    lw t2, 8(t0)\n    srli t2, t2, 15\n    andi t2, t2, 1\n    bne t2, x0, free\n    sw t1, 0x18(t0)\n    j loop\nfree:\n    sw t1, 0x20(t0)\n    j loop\n']], 'stopped at a fault'],
-    ],
-  },
-  'pico/any-pin': {
-    fault: {phase: 'board', hint: 'function is not SIO yet'},
-    right: [[['    # Your code here\n', PIN()]], [['    # Your code here\n', PIN().replace('    sw t1, 0x18(t0) # OUT_SET\n    sw t1, 0x38(t0) # OE_SET\n', '    sw t1, 0x38(t0)\n    sw t1, 0x18(t0)\n')]]],
-    wrong: [
-      [[['    # Your code here\n', PIN().replace('    sw t1, 0(t0)\n    li t0, 0xd0000000', '    li t0, 0xd0000000')]], 'pad still cuts it off', 'Shift `a0` left by 2'],
-      [[['    # Your code here\n', PIN().replace('    sw t1, 0x38(t0) # OE_SET\n', '')]], 'bit 25 of OE is 0'],
-      [[['    # Your code here\n', PIN().replace('    li t1, 1\n    sll t1, t1, a0\n', '    li t1, 1 << 25\n')]], 'works for pin 25 only'],
-      [[['    # Your code here\n', PIN().replace('    slli t1, a0, 3\n', '    slli t1, a0, 2\n')]], 'not SIO yet', 'Shift `a0` left by 3'],
+      [[[FOLLOW, FOLLOW_FIXED], ['0xd0000018 # sets', '0xd0000028']], 'more often than the button'],
+      [[[FOLLOW, FOLLOW_FIXED.replace('bne a2, x0, free', 'beq a2, x0, free')]], 'Is the branch the right way round'],
+      // Each way stops in a loop that does nothing.
+      [[[FOLLOW, '    bne a2, x0, free\n    sw a1, 0(a3)\nstop:\n    j stop\nfree:\n    sw a1, 0(a4)\n    j stop\n']], 'stops reading the button'],
+      [[[FOLLOW, FOLLOW_FIXED], ['0xd0000004 # inputs', '0xd0000014']], 'stopped at a fault'],
+      [[['sw a1, 0(a3)', 'sw a1, 0(a4)']], 'never comes on'],
     ],
   },
   'address-translation/real-address': {
@@ -3827,24 +3777,7 @@ export const ATTEMPTS = {
       [[['    # Put 1 in a1 if the entry\n    # has V, W and U, else 0.\n', '    li a1, 0\n    andi t0, a0, 20\n    li t1, 20\n    bne t0, t1, done\n    li a1, 1\ndone:\n']], 'allows nothing'],
     ],
   },
-  'pico-interrupts/board-tick': {
-    example: {endless: true},
-    tries: [{change: [['    li t2, 1000 # next flip', '    li t2, 2000 # next flip'], ['    addi t2, t2, 1000', '    addi t2, t2, 2000']], endless: true}],
-    fault: {phase: 'board', hint: 'MTIME stays 0'},
-    right: [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0) # CTRL\n']],
-      [['    li a0, 0x40108000 # TICKS\n', '    li a0, 0x40108000 # TICKS\n    li a1, 1\n    sw a1, 0x3c(a0)\n']],
-      [['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li t0, 0x4010803c\n    li t1, 1\n    sw t1, 0(t0)\n']]],
-    wrong: [
-      [[['    li a2, 1000 # next flip\n', '    li a2, 1000 # next flip\n    li a3, 1\n    sw a3, 0x3c(a0)\n']], 'The program stopped at a fault'],
-      [[['    li a1, 12\n', '    li a1, 24\n'], ['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is slower than it should be'],
-      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    addi a2, a2, 1000', '    addi a2, a2, 500']], 'flips too often'],
-      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    j again\n', '    j until\n']], 'changes too seldom'],
-      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 0\n    sw a1, 0x3c(a0)\n']], 'The tick is still off'],
-      // The store at CTRL before the one at CYCLES, with the same 1: each tick is 1 cycle.
-      [[['    li a1, 12\n', '    li a1, 12\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is faster than it should be'],
-    ],
-  },
-  'pico-interrupts/board-timer': {
+  'pico/board-timer': {
     example: {endless: true},
     tries: [],
     fault: {phase: 'board', hint: 'MTIMECMP stays where it is'},
@@ -3868,45 +3801,7 @@ export const ATTEMPTS = {
       [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n']], 'changes the LED twice in one interrupt'],
     ],
   },
-  'pico-interrupts/button-interrupt': {
-    example: {},
-    tries: [{change: [['    sw t1, 0(t0)\n    mret\n', '    mret\n']], crash: false}],
-    fault: {phase: 'board', hint: 'flips when the button is let go'},
-    right: [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30 # pin 15 falls\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30 # pin 15 fell\n']],
-      [['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 0x40000000\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, -1\n']]],
-    wrong: [
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30 # pin 15 falls\n']], 'flips more than once for a press'],
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 0\n']], 'No bit of pin 15 is on'],
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x18(a0)\n']], 'should flip once at each press'],
-      // Pin 15 low, a level that no store to INTR1 clears.
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 28\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 29\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
-      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
-    ],
-  },
-  'pico-interrupts/which-interrupt': {
-    example: {endless: true},
-    tries: [],
-    fault: {phase: 'board', hint: 'takes the timer\u2019s interrupt for the button\u2019s'},
-    right: [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n']],
-      [['    li a1, 7 # the timer\n    beq a0, a1, timer\n', '    bgez a0, timer\n    andi a0, a0, 0xff\n    li a1, 7\n    beq a0, a1, timer\n']]],
-    wrong: [
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x8000000b\n']], 'The timer\u2019s interrupt runs the button\u2019s part'],
-      [[['    li a1, 7 # the timer\n    beq a0, a1, timer\n', '    li a1, 0x80000007 # the timer\n    bne a0, a1, timer\n']], 'The timer\u2019s interrupt runs the button\u2019s part'],
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007\n'], ['    srli s0, s0, 1 # halve it\n', '    slli s0, s0, 1\n']], 'twice as fast'],
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x7\n']], 'takes the timer\u2019s interrupt', 'in place of 7'],
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    mret\ntimer:']], 'its bit in INTR1 stays on'],
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    srli s0, s0, 1 # halve it\n', '    srli s0, s0, 2\n']], 'more than twice as fast'],
-      // The timer's part stores in the high half of MTIMECMP: the LED flips once.
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x1b8(a0) # MTIMECMP\n', '    sw a1, 0x1bc(a0)\n']], 'The LED flips too seldom before the press'],
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
-      // The press's part without its mret runs on into the timer's, which flips the LED at the press.
-      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    sw a1, 0(a0)\ntimer:']], 'The LED changes at the press'],
-    ],
-  },
-  'pico-interrupts/second-core': {
-    example: {endless: true},
-    tries: [],
+  'pico/second-core': {
     fault: {phase: 'board', hint: 'A 0 there makes core 1 start the sequence again'},
     right: [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n']],
       [['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, 0x10000000\n']]],
@@ -3921,7 +3816,7 @@ export const ATTEMPTS = {
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    .word 0x20081000, blinker\n', '    .word blinker, 0x20081000\n']], 'Core 1 faulted at an address with no program'],
     ],
   },
-  'pico-interrupts/task': {
+  'pico/pause': {
     fault: {phase: 'board', hint: 'The handler is still empty'},
     right: [
       T24('', ''),
@@ -3991,7 +3886,7 @@ export const ATTEMPTS = {
       [T24('    li t1, 0x80000007 # the timer\n', '    bltz t0, irq\nirq:\n    li t1, 7\n'), 'takes one cause for the other'],
     ],
   },
-  'pico-interrupts/practice': {
+  'pico/practice': {
     fault: {phase: 'board', hint: 'The handler is still empty'},
     right: [
       P24('', ''),

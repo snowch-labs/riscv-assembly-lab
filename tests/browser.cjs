@@ -53,6 +53,8 @@ async function check(name, task) {
 // The editor of a program of several files shows one file. Its value in the page is the whole program, with a
 // line #file before each file. Playwright reads and fills the field from a world of its own, which sees one file.
 const code = page => page.evaluate(() => document.querySelector('[data-code]').value);
+// A program with the changes of an answer: [[from, to], ...].
+const changed = (source, change) => change.reduce((text, [from, to]) => { assert.ok(text.includes(from), from); return text.replace(from, () => to); }, source);
 const write = (page, text) => page.evaluate(text => { const field = document.querySelector('[data-code]'); field.focus(); field.value = text; field.dispatchEvent(new Event('input', {bubbles: true})); }, text);
 const contrast = () => {
   const parse = text => (text.match(/[\d.]+/g) ?? []).map(Number), found = [];
@@ -82,7 +84,7 @@ const layout = () => {
 
 (async () => {
   const {COURSE} = await import('../content/course.mjs');
-  const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons, item.task, item.practice, item.second].filter(Boolean));
+  const chapter = COURSE.chapters[0], units = COURSE.chapters.flatMap(item => [...item.lessons.filter(unit => !unit.ready), item.task, item.practice, item.second].filter(Boolean));
   const pages = ['', `${COURSE.how.folder}/`, ...COURSE.chapters.map(item => `${item.folder}/`), ...units.map(unit => `${unit.key}/`), `${chapter.extra.key}/`, ...COURSE.projects.map(project => `${project.key}/`), 'playground/'];
   await launch();
   const plain = hosted ?? await serve(PORT), live = hosted ?? (release ? await serve(PORT + 1, ['--release', release]) : null);
@@ -536,7 +538,7 @@ const layout = () => {
       await page.waitForSelector('[data-done]:not([hidden])');
       assert.ok((await text(page, 'fix-feedback')).includes(plainText(unit.fix.pass)));
       await rest(page);
-      if (unit.id === 'task') {
+      if (unit.kind === 'task') {
         const next = COURSE.chapters[COURSE.chapters.findIndex(item => item.task?.key === unit.key) + 1];
         assert.deepEqual(await page.locator('[data-done] a').allInnerTexts(), ['Next: more practice (optional)', ...next ? [`Or go on to Chapter ${next.number}`] : []]);
       }
@@ -1442,18 +1444,20 @@ const layout = () => {
       assert.match(await page.locator('[data-registers]').innerText(), /0x2004000/);
       await context.close();
     });
-    await check('Chapter 23: the panel The board shows the LED, the button and the stores, makes the file for a board, and fits at every width', async () => {
+    await check('Chapter 23: the panel The board speaks plainly, shows only where the LED or the button is used, and fits at every width', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
           await page.setViewportSize({width, height: height(width)});
-          await go('pico/light-on/');
+          await go('pico/follow-button/');
           if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
           await press(page, 'run');
-          // Run to line 7: the output bit is set, but pin 25 is no output yet.
-          assert.match(await page.locator('[data-board-led-words]').innerText(), /^The LED on pin 25 is off: pin 25 is not an output\.$/, `at ${width}`);
-          assert.deepEqual(await page.locator('[data-board-writes] tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / ')))),
-            [['Instruction', 'Register', 'Value'], ['5', 'RESET / RESETS, clears bits', '0x240'], ['12', 'GPIO25_CTRL / IO_BANK0', '0x5'], ['15', 'GPIO25 / PADS_BANK0, clears bits', '0x100'], ['19', 'GPIO_OUT_SET / SIO', '0x2000000']], `at ${width}`);
+          // Nobody holds the button: the loop clears the LED each time round.
+          assert.equal(await page.locator('[data-board-led-words]').innerText(), 'The LED is off: the program hasn\u2019t switched it on yet.', `at ${width}`);
+          const rows = await page.locator('[data-board-writes] tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / '))));
+          assert.deepEqual(rows[0], ['Instruction', 'Address', 'Value'], `at ${width}`);
+          assert.deepEqual(rows.at(-1).slice(1), ['0xd0000020 / clears output bits', '0x2000000'], `at ${width}`);
+          assert.equal(await page.locator('[data-board-file]').count(), 0, 'no file before the fix passes');
           const {wide, small, twice, unnamed} = await page.evaluate(layout);
           assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
           assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
@@ -1462,74 +1466,123 @@ const layout = () => {
         await context.close();
       }
       const {page, context, go} = await open(live);
-      // Step in step 3: the store at OE_SET turns the LED on, and the words say so.
-      await go('pico/light-on/');
+      // No word of the chip's set-up on any page of the chapter.
+      for (const unit of [...COURSE.chapters.find(({folder}) => folder === 'pico').lessons, ...['pause', 'practice'].map(folder => ({key: `pico/${folder}`}))]) {
+        await go(`${unit.key}/`);
+        const board = page.locator('[data-board]');
+        if (await board.count()) assert.doesNotMatch(await board.innerText(), /IO_BANK0|PADS|ISO|SIO|GPIO|function is not/, unit.key);
+      }
+      // A page that uses neither the LED nor the button has no panel and no file.
+      await go('pico/thirty-two-bits/');
+      assert.equal(await page.locator('[data-board], [data-board-file]').count(), 0);
+      // Held, the button reads 0, and the LED is on.
+      await go('pico/follow-button/');
+      await openStep(page, 'run');
+      await page.click('[data-board-button]');
+      assert.equal(await page.locator('[data-board-button]').getAttribute('aria-pressed'), 'true');
+      await press(page, 'run');
+      assert.equal(await page.locator('[data-board-reads]').innerText(), 'The button read 0 at the end.');
+      assert.equal(await page.locator('[data-board-led-words]').innerText(), 'The LED is on.');
+      // Step names the address of each store, and what a store there does.
+      await go('pico/blinking/');
       await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
-      for (let i = 0; i < 20; i++) await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /^Line 8 of main\.s ran\. It stored 0x2000000 in SIO GPIO_OE_SET\. The LED is on now\. Next is line 10 of main\.s: j stop$/);
-      assert.ok(await page.locator('[data-board-led]').evaluate(node => node.classList.contains('is-on')));
+      let said = '';
+      for (let i = 0; i < 60 && !said.includes('0xd0000028'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028: flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
+      await context.close();
+    });
+    await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for', async () => {
+      const {page, context, go} = await open(live);
+      const unit = COURSE.chapters.find(({folder}) => folder === 'pico').lessons.find(({id}) => id === 'blinking');
+      await go('pico/blinking/');
+      await openStep(page, 'fix');
+      const card = page.locator('.board-card');
+      assert.equal(await card.isVisible(), false);
+      await write(page, changed(unit.fix.program, unit.fix.solution.change));
+      await press(page, 'run');
+      await page.waitForSelector('[data-done]:not([hidden])', {timeout: 120000});
+      assert.ok(await card.isVisible());
+      assert.equal(await card.locator('button').count(), 1);
+      assert.match(await card.innerText(), /You should see: The green LED next to the USB socket blinks about four times a second/);
+      if (shots) for (const width of [390, 1280]) { await page.setViewportSize({width, height: height(width)}); await card.scrollIntoViewIfNeeded(); await card.screenshot({path: path.join(shots, `board-card-${width}.png`)}); }
       // The file for a board: UF2 blocks of 512 bytes, the first one ignored, then the program for the RISC-V cores of an RP2350.
       const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
-      assert.equal(download.suggestedFilename(), 'light-on.uf2');
+      assert.equal(download.suggestedFilename(), 'blinking.uf2');
       const bytes = require('node:fs').readFileSync(await download.path()), word = (block, at) => bytes.readUInt32LE(block * 512 + at);
       assert.equal(bytes.length % 512, 0);
       assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
       assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
-      assert.match(await page.locator('[data-board-file-words]').innerText(), /^The file light-on\.uf2 is in your downloads\./);
-      // After a change, the file waits for a run of the new program.
-      await write(page, (await code(page)).replace('li t1, 1 << 25', 'li t1, 1 << 24'));
+      assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file blinking.uf2 is in your downloads.');
+      // After a change, the file waits for a check of the new program.
+      await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 2000000'));
       await page.click('[data-board-file]');
-      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run first\./);
-      // The button: free, pin 15 reads 1. Held, it reads 0.
-      await go('pico/button/');
-      await openStep(page, 'run'); await press(page, 'run');
-      assert.match(await page.locator('[data-registers]').innerText(), /t1\s+1\b/);
-      await page.click('[data-board-button]');
-      assert.equal(await page.locator('[data-board-button]').getAttribute('aria-pressed'), 'true');
-      await press(page, 'run');
-      assert.match(await page.locator('[data-registers]').innerText(), /t1\s+0\b/);
-      assert.match(await page.locator('[data-board-reads]').innerText(), /^Pin 15 read 0 at the end\.$/);
+      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check first\./);
       await context.close();
     });
-    await check('Chapter 24: the panel The board shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
-      for (const colorScheme of ['light', 'dark']) {
-        const {page, context, errors, go} = await open(live, {colorScheme});
-        for (const width of WIDTHS) {
-          await page.setViewportSize({width, height: height(width)});
-          // Run presses the button twice: the LED changes twice, and the count gives the time on the board.
-          await go('pico-interrupts/button-interrupt/');
-          if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
-          await press(page, 'run');
-          assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed 2 times in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/, `at ${width}`);
-          assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds?)\.$/, `at ${width}`);
-          assert.equal(await page.locator('[data-board-writes] th').first().innerText(), 'Cycle', `at ${width}`);
-          const {wide, small, twice, unnamed} = await page.evaluate(layout);
-          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
-          assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
-        }
+    await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
+      for (const width of [390, 1280]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}});
+        await go('pico/get-ready/');
+        assert.equal(await page.locator('[data-run], [data-step-button], [data-code], [data-choices]').count(), 0);
+        const {wide, small, twice, unnamed} = await page.evaluate(layout);
+        assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+        assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        if (shots) await page.screenshot({path: path.join(shots, `lesson-23.1-${width}.png`), fullPage: true});
+        const [download] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-board-file]')]);
+        assert.equal(download.suggestedFilename(), 'light-on.uf2');
+        const bytes = require('node:fs').readFileSync(await download.path());
+        assert.equal(bytes.length % 512, 0);
+        assert.equal(bytes.readUInt32LE(512 + 28), 0xe48bff5a, 'for the RISC-V cores of an RP2350');
+        assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file light-on.uf2 is in your downloads.');
+        // The lesson is done once it is opened: there is nothing on the page to check.
+        await go('pico/');
+        assert.equal(await page.locator('[data-lesson="pico/get-ready"] [data-state]').innerText(), 'Done');
         assert.deepEqual(errors, []);
         await context.close();
       }
+      if (shots) for (const width of [390, 1280]) {
+        const {page, context, go} = await open(live, {viewport: {width, height: height(width)}});
+        await go('pico/blinking/');
+        await page.screenshot({path: path.join(shots, `lesson-23.3-${width}.png`), fullPage: true});
+        await context.close();
+      }
+    });
+    await check('Chapter 23: the panel shows the time, core 1 and Run\u2019s presses, and Step waits for the button', async () => {
       const {page, context, go} = await open(live);
+      // The timer's interrupt: the count gives the time on the board, and the stores go by the cycle.
+      await go('pico/board-timer/');
+      await openStep(page, 'run'); await press(page, 'run');
+      assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed [\d,]+ times in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/);
+      assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds?)\.$/);
+      assert.equal(await page.locator('[data-board-writes] th').first().innerText(), 'Cycle');
       // Step: core 0 comes to sleep in its wfi, and only the button can wake it. Held, the next Step takes the interrupt.
-      await go('pico-interrupts/button-interrupt/');
-      await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
+      await go('pico/practice/');
       let said = '';
-      for (let i = 0; i < 60 && !said.startsWith('Core 0 sleeps'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
-      assert.match(said, /^Core 0 sleeps in its wfi until an interrupt comes\. Only the button could bring one now: change it in the panel, and choose Step again\. Next is line 17 of main\.s: j sleep$/);
+      for (let i = 0; i < 80 && !said.startsWith('Core 0 sleeps'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      assert.match(said, /^Core 0 sleeps in its wfi until an interrupt comes\. Only the button could bring one now: change it in the panel, and choose Step again\. Next is line \d+ of main\.s: j sleep$/);
       await press(page, 'step-button');
       assert.equal(await text(page, 'status'), said, 'without the button the core sleeps on');
       await page.click('[data-board-button]');
       await press(page, 'step-button');
-      assert.match(await text(page, 'status'), /interrupt .*came before line 17 of main\.s could run\./);
+      assert.match(await text(page, 'status'), /interrupt .*came before line \d+ of main\.s could run\./);
       assert.match(await page.locator('[data-csrs]').innerText(), /mcause\s+top bit and 11\s+was 0\s+an interrupt from a pin/);
-      // Core 1: before Run it waits in the boot ROM; after Run it blinks the LED, and its stores say so.
-      await go('pico-interrupts/second-core/');
+      // Core 1: before Run it waits in the boot ROM; after the right numbers it blinks the LED, and its stores say so.
+      const second = COURSE.chapters.find(({folder}) => folder === 'pico').second;
+      await go('pico/second-core/');
       assert.equal(await page.locator('[data-board-core1]').innerText(), 'Core 1 waits in the boot ROM until core 0 starts it.');
-      await openStep(page, 'run'); await press(page, 'run');
-      assert.match(await page.locator('[data-board-core1]').innerText(), /^Core 1 runs: its next line is line \d+ of main\.s\.$/);
+      await write(page, changed(second.fix.program, second.fix.solution.change));
+      await press(page, 'run');
+      await page.waitForSelector('[data-done]:not([hidden])');
+      assert.match(await page.locator('[data-board-core1]').innerText(), /^Core 1 (runs: its next line is line \d+ of main\.s|sleeps)/);
       assert.match(await page.locator('[data-board-writes]').innerText(), /from core 1/);
-      assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed [\d,]+ times in about/);
+      await context.close();
+    });
+    await check('Chapter 23: each old address of the board\u2019s pages leads to its new page', async () => {
+      const {page, context} = await open(plain);
+      for (const [from, to] of Object.entries(COURSE.moved)) {
+        await page.goto(`${plain}${from}/`);
+        await page.waitForURL(`${plain}${to}/`);
+      }
       await context.close();
     });
     await check('on paper every step is open', async () => {

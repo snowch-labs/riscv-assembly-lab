@@ -8,13 +8,13 @@ const hex = value => '0x' + value.toString(16);
 // What the cause in mcause means, by its low bits. The top bit says whether it was an interrupt.
 const CAUSES = {0: 'a jump to an address that is not a multiple of 4', 1: 'a jump to an address with no instructions', 2: 'an instruction that cannot run',
   4: 'a load from an address that is not a multiple of its size', 5: 'a load fault', 6: 'a store to an address that is not a multiple of its size', 7: 'a store fault', 11: 'an `ecall`'};
-// 11 is an interrupt from outside the core. On the Pico 2 in chapter 24 that is IO_BANK0's, from a pin.
+// 11 is an interrupt from outside the core. On the Pico 2 in chapter 23 that is IO_BANK0's, from a pin.
 const INTERRUPTS = {7: 'the timer\u2019s interrupt', 11: 'an interrupt from a pin'};
 export const causeOf = (cause, interrupt) => (interrupt ? INTERRUPTS : CAUSES)[cause] ?? (interrupt ? `interrupt ${cause}` : `cause ${cause}`);
 const bit = (value, number) => (value >> BigInt(number)) & 1n ? 'on' : 'off';
 
 // The words for one register: the value, and what it means for the program. `where` names the line of an address.
-// `board` is true for the Pico 2 (chapter 24): its registers have 32 bits, and mie and mip show bit 11 too.
+// `board` is true for the Pico 2 (chapter 23): its registers have 32 bits, and mie and mip show bit 11 too.
 export function shown(name, value, where = () => '', board = false) {
   const at = where(value);
   switch (name) {

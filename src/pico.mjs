@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// A model of a Raspberry Pi Pico 2 that runs in the page (Part 7, chapter "A real board"). The runtime builds a
+// A model of a Raspberry Pi Pico 2 that runs in the page (Part 7, chapter "Your programs on a real board"). The runtime builds a
 // program for the board's RISC-V cores (`machine: 'pico2'`) and gives back its bytes, but it cannot run them.
 // So this file runs those bytes: an RV32 processor with the instructions that the assembler makes for the board
 // (RV32IMC with Zcb, Zba, Zbb and Zbs, and the machine registers that a program reads), the flash and the SRAM, and
@@ -7,7 +7,7 @@
 // those of the RP2350 datasheet and the Pico SDK's hardware_regs. The green LED of the Pico 2 is on pin 25. A
 // button, wired from pin 15 to ground (or another pin that a page names), is the page's own.
 //
-// Chapter 24 adds time, traps, interrupts and the second core. Time: one instruction is one cycle of clk_sys, which
+// It also has time, traps, interrupts and the second core. Time: one instruction is one cycle of clk_sys, which
 // the boot ROM leaves at about 48 MHz, with clk_ref at a quarter of that (pico-bootrom-rp2350, varm_boot_path.c).
 // SIO's MTIME counts the ticks of the RISC-V tick generator in TICKS, which a program starts. Traps follow Hazard3:
 // mtvec, mepc, mcause, mstatus and mret; a trap while mtvec is 0 stops the model, as before. Interrupts: the timer
@@ -764,10 +764,36 @@ export class Board {
   run(steps, after, until = RUN_CYCLES) {
     const limit = this.ran + steps;
     while (!this.end && this.ran < limit && this.cycles < until) {
+      if (!after && this.skipWait(limit, until)) continue;
       if (this.busy(this.cores[0]) || this.busy(this.cores[1])) this.cycle(); else this.wait(until);
       after?.();
     }
     return this.end;
+  }
+  // A wait that counts a register down: `addi r, r, -1` and then `bne r, x0` back to it, either of them compressed or not.
+  // Round after round it changes only that register, so while core 1 has nothing to do and no interrupt can come, run()
+  // goes past all its rounds but the last at once: the register, the steps and the time are as after each round in turn.
+  // A wait of millions of rounds, such as a blink that a board shows, then takes no longer to check than a short one.
+  skipWait(limit, until) {
+    const [zero, one] = this.cores;
+    if (zero.end || zero.asleep || zero.handling || zero.rom || !(one.end || one.rom && !this.busy(one))) return false;
+    this.use(zero);
+    if (this.csr.mstatus & 8) return false;
+    let first, second;
+    try { first = this.fetch(this.pc); second = this.fetch(this.pc + ((first & 3) === 3 ? 4 : 2)); } catch { return false; }
+    const wide = (first & 3) === 3, r = (first >> 7) & 31, length = wide ? 4 : 2;
+    if (!r || (wide ? (first & 0xfff0707f) !== 0xfff00013 || ((first >> 15) & 31) !== r : (first & 0xf07f) !== 0x107d)) return false;
+    const back = (second & 3) === 3
+      ? (second & 0x707f) === 0x1063 && ((second >> 15) & 31) === r && !((second >> 20) & 31) && (((second >> 31) << 12) | ((second << 4) & 0x800) | ((second >> 20) & 0x7e0) | ((second >> 7) & 0x1e)) === -length
+      : (second & 0xe003) === 0xe001 && 8 + ((second >> 7) & 7) === r && sext(((second >> 4) & 0x100) | ((second << 1) & 0xc0) | ((second << 3) & 0x20) | ((second >> 7) & 0x18) | ((second >> 2) & 6), 9) === -length;
+    if (!back) return false;
+    // Rounds still to go, with the register as it is now: 0 goes round 2^32 times. The last round runs one by one.
+    const rounds = (this.x[r] >>> 0) || TWO32, skip = Math.min(rounds - 1, Math.floor((limit - this.ran) / 2) - 1, Math.floor((until - this.cycles) / 2) - 1);
+    if (!(skip >= 1)) return false;
+    this.x[r] = (this.x[r] - skip) | 0;
+    this.steps += 2 * skip; this.ran += 2 * skip;
+    this.pass(2 * skip);
+    return true;
   }
   // A fault with no handler stops the board. `core` and `pc` say where.
   stop(error) {
@@ -814,7 +840,7 @@ export function facts(board, events, windows = []) {
       [`ie${n}`]: pin.ie, [`pue${n}`]: pin.pue, [`pde${n}`]: pin.pde, [`float${n}`]: pin.float});
   }
   if (events) all.follows = events.every(Boolean);
-  // Chapter 24: the time, core 1, and the changes of the LED between the changes of the button: window0, window1 and so on.
+  // The time, core 1, and the changes of the LED between the changes of the button: window0, window1 and so on.
   Object.assign(all, {ticking: Boolean(board.counts()), mtime: board.mtime, core1: board.cores[1].rom ? 'rom' : board.cores[1].end ? 'stopped' : 'running',
     mtvec: board.cores[0].csr.mtvec >>> 0, mtvecLow: board.cores[0].csr.mtvec & 3, mie: board.cores[0].csr.mie,
     // Whether the program ever set bit 3 of mstatus (a handler runs with it off), and whether a trap came from an address with no program.

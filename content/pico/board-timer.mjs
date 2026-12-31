@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
-import {CRASH, PIN} from '../pico/setup.mjs';
-import {IRQ, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
+import {CRASH, IRQ, PIN, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
 
 // The part of main.s that sets up the timer's interrupt, with the handler at `label` and the registers `a` and `b`.
 export const TIMER = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
@@ -20,11 +19,11 @@ sleep:
 
 export default {
   id: 'board-timer',
-  title: 'The board\u2019s timer interrupts',
-  objective: 'Let the timer of the RP2350 interrupt the core, and blink the LED from the handler while the core sleeps.',
+  title: 'Blink on a timer interrupt',
+  objective: 'Let the board\u2019s timer interrupt the core, and blink the LED from the handler while the core sleeps.',
   intro: [
-    'Chapter 22 let a timer interrupt the emulator. The RP2350 has the same machine registers, and its timer is SIO\u2019s.',
-    'Each core has its own MTIMECMP, for machine time compare. When MTIME reaches it, the timer\u2019s interrupt comes. The low half is at 0xd00001b8 and the high half 4 bytes on. Both halves start at the largest number, 0xffffffff. So a program puts 0 in the high half first.',
+    'Chapter 22 let a timer interrupt a program. The cores of the Pico 2 have the same machine registers, and the board has MTIME and MTIMECMP too.',
+    'Once `setup` has run, MTIME counts about a million ticks a second. MTIMECMP is at 0xd00001b8, and its high half 4 bytes on. When MTIME reaches it, the timer\u2019s interrupt comes.',
   ],
   program: asm`
 #file main.s
@@ -48,7 +47,7 @@ ${SETUP}`,
   registers: ['t1', 't2'],
   hex: true,
   endless: true,
-  board: {time: true},
+  board: {time: true, see: 'The green LED blinks about once a second: on for half a second, then off for half a second.'},
   csrs: ['mtvec', 'mepc', 'mcause', 'mie', 'mip', 'mstatus', 'mtime', 'mtimecmp'],
   runTo: {line: 19, file: 'main.s', label: 'Run to line 19'},
   question: {
@@ -73,7 +72,8 @@ ${SETUP}`,
   follow: 'Choose Step until the set-up has run and the core sleeps in its `wfi` on line 15. The next Step waits for the timer, and then the handler runs.',
   why: [
     'Lines 5 and 6 put the handler\u2019s address in `mtvec` for traps. The low 2 bits of `mtvec` choose its mode, so line 17 makes that address a multiple of 4.',
-    'Lines 8 and 10 set MTIMECMP to 500000 ticks, about half a second. Line 12 sets bit 7 of `mie` for the timer, and line 13 sets bit 3 of `mstatus` for all interrupts.',
+    'Both halves of MTIMECMP start at 0xffffffff, so line 8 puts 0 in the high half. Line 10 sets the low half to 500000 ticks, about half a second.',
+    'Line 12 sets bit 7 of `mie` for the timer, and line 13 sets bit 3 of `mstatus` for all interrupts.',
     'Line 15, `wfi` for wait for interrupt, lets the core sleep. When the interrupt comes, the core goes to the handler, and `mepc` keeps line 16.',
     {head: 'The next tick'},
     'The handler flips the LED. Then it moves MTIMECMP on by 500000, so that the timer is no longer due. Its `mret` goes back to line 16.',
@@ -104,6 +104,7 @@ ${SETUP}`,
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
       // Before the shared hints, whose hint for the high half is more general.
       {phase: 'board', board: {cmphigh: 0xffffffff}, text: 'The high half of MTIMECMP still holds 0xffffffff, so the timer is never due. Keep the store of `x0` at 0x1bc past SIO.'},
+      {phase: 'board', board: {cmphigh: {atLeast: 1}}, text: 'The high half of MTIMECMP is not 0, so the timer is not due for a very long time. Only `x0` should go there, at 0x1bc past SIO.'},
       // A fault in the handler: its trap comes back to the handler again and again, and looks like a storm.
       {phase: 'board', board: {lost: false, faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each one go through `a0` there, with the right offset after 0xd0000000?'},
       {phase: 'board', board: {lost: false, faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line of the handler before its `mret` there.'},

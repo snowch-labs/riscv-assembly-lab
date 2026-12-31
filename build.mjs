@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {COURSE} from './content/course.mjs';
 import {REFERENCE} from './content/manuals.mjs';
 import {LIST, listCourseFiles} from './src/shell/course-files.mjs';
-import {chapterPage, contents, extraPage, homePage, howPage, lessonPage, playgroundPage, projectPage} from './layout.mjs';
+import {chapterPage, contents, extraPage, homePage, howPage, lessonPage, movedPage, playgroundPage, projectPage} from './layout.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +35,15 @@ export function rehearsal(release) {
     {cwd: root, env: {...process.env, RUNTIME_PIN: file}, encoding: 'utf8'});
   fs.writeFileSync(file, JSON.stringify(pin));
   return {pin, block: check('block'), check, version: report.version, done: () => fs.rmSync(folder, {recursive: true, force: true})};
+}
+
+// The name of the page that an old address leads to: a chapter, or a page of one.
+export function movedTitle(course, to) {
+  const [folder, page] = to.split('/'), chapter = course.chapters.find(item => item.folder === folder);
+  const unit = page && [...chapter?.lessons ?? [], chapter?.task, chapter?.practice, chapter?.second].find(item => item?.folder === page);
+  if (!chapter || page && !unit) throw Error(`An old address leads to ${to}, where there is no page.`);
+  if (!unit) return `Chapter ${chapter.number}: ${chapter.title}`;
+  return unit.kind === 'lesson' ? `${unit.number} ${unit.title}` : unit.kind === 'task' ? `Chapter task: ${unit.title}` : `More practice: ${unit.title}`;
 }
 
 export async function build(out, {pin, block} = pinned()) {
@@ -61,6 +70,13 @@ export async function build(out, {pin, block} = pinned()) {
     if (chapter.extra) write(`${chapter.folder}/${chapter.extra.folder}/index.html`, extraPage(course, chapter, chapter.extra));
   }
   for (const project of course.projects) write(`${project.key}/index.html`, projectPage(course, project));
+  // A page that moved keeps its old address: a page there links on to the new one. It must not stand where a page is.
+  for (const [from, to] of Object.entries(course.moved ?? {})) {
+    const title = movedTitle(course, to);
+    if (fs.existsSync(path.join(out, from, 'index.html'))) throw Error(`The old address ${from} has a page of its own.`);
+    const up = '../'.repeat(from.split('/').length);
+    write(`${from}/index.html`, movedPage(course, {to: `${up}${to}/`, up, title}));
+  }
   // Each page names its styles and scripts with the version of all of them. Without that, a browser
   // may show a new page with styles that it still has from before.
   const names = () => fs.readdirSync(out, {recursive: true}).filter(name => fs.statSync(path.join(out, name)).isFile()).sort(), read = name => fs.readFileSync(path.join(out, name));

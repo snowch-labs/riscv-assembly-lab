@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
 import {asm} from '../system.mjs';
-import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {CAUSE, FAULT, IRQ, SETUP, STORM, TWICE, WRONG_WAY} from './setup.mjs';
+import {BUTTON, CAUSE, CRASH, FAULT, IRQ, PIN, SETUP_PRESS as SETUP, STORM, TWICE, WRONG_WAY} from './setup.mjs';
 
 // Presses of the button, in cycles of about 48 MHz: at 1.3 and 3.3 seconds, each held for a tenth of a second.
 const PRESSES = [[62400000, true], [67200000, false], [158400000, true], [163200000, false]];
 
 export default {
-  id: 'task',
+  id: 'pause',
   title: 'A blink you can pause',
   objective: 'Write one handler for the timer and the button: the timer blinks the LED, and each press pauses or resumes the blink.',
   intro: [
     'Here you put the chapter together. The main program sets up both interrupts and sleeps. The register `s0` is 0 while the blink runs, and 1 while it is paused.',
+    'The given `setup` also lets a press of the button interrupt, with cause 11. A handler clears each press with a store of bit 30 at INTR1, 0x40028234.',
   ],
   action: 'run',
   registers: ['s0'],
   hex: true,
-  board: {time: true, button: true, presses: PRESSES},
+  board: {time: true, button: true, presses: PRESSES, see: 'With a push button from GP15 to GND, the green LED blinks about twice a second. A press stops the blink, and the next press starts it again.'},
   csrs: ['mepc', 'mcause', 'mie', 'mip', 'mtime', 'mtimecmp'],
   fix: {
     goal: [
@@ -41,12 +41,7 @@ _start:
     sw x0, 0x1bc(t0) # MTIMECMPH
     li t1, 250000
     sw t1, 0x1b8(t0) # MTIMECMP
-    li t0, 0x4002824c # INTE1
-    li t1, 1 << 30 # pin 15 falls
-    sw t1, 0(t0)
-    li t1, 0x00200001 # IRQ 21
-    csrs 0xbe0, t1 # meiea
-    li t1, 0x880 # timer and pins
+    li t1, 0x880 # timer, press
     csrs mie, t1
     csrsi mstatus, 8 # MIE, bit 3
 sleep:
@@ -65,7 +60,7 @@ ${SETUP}`,
       {phase: 'board', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
       {phase: 'crash', source: String.raw`handler:\s*#file`, text: 'The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end each part with `mret` there.'},
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
-      ...IRQ({timer: true, pins: true}),
+      ...IRQ({timer: true, pins: true, given: true}),
       ...BUTTON('board'),
       ...FAULT,
       CAUSE,

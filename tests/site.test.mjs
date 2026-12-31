@@ -15,7 +15,9 @@ import {COURSE} from '../content/course.mjs';
 import {contents} from '../layout.mjs';
 
 // The home page, the page that says how the course works, and for each chapter its own page and one for each unit. Then the playground.
-const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3 + COURSE.projects.length);
+const PAGES = COURSE.chapters.reduce((sum, chapter) => sum + 1 + chapter.lessons.length + [chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean).length, 3 + COURSE.projects.length + Object.keys(COURSE.moved).length);
+// The pages at old addresses, which lead on to new ones.
+const MOVED = new Set(Object.keys(COURSE.moved).map(from => path.join(from, 'index.html')));
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'riscv-site-test-'));
 await build(out);
@@ -32,7 +34,7 @@ test('every page says that programs cannot run yet, and asks nothing of other si
   assert.equal(pages.length, PAGES);
   for (const name of pages) {
     const text = fs.readFileSync(name, 'utf8');
-    if (!name.includes('on-linux')) assert.match(text, /[Pp]rograms cannot run here yet/, name);
+    if (!name.includes('on-linux') && !MOVED.has(path.relative(out, name))) assert.match(text, /[Pp]rograms cannot run here yet/, name);
     for (const [, address] of text.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(address), address);
     assert.ok(!/ style="|<style|onclick=/.test(text), name);
   }

@@ -3,10 +3,9 @@
 // the button as fast as they can. The program measures the time in ticks of MTIME, about microseconds. It counts the
 // presses that come too early, and then plays round after round and keeps the best time. One program goes through
 // all the steps: each step begins with the program that passed the step before. The programs run on the page's model
-// of the board (src/pico.mjs), as in chapters 23 and 24.
+// of the board (src/pico.mjs), as in chapter 23.
 import {asm} from '../system.mjs';
-import {BUTTON, CRASH, PIN} from '../pico/setup.mjs';
-import {FAULT, IRQ, SETUP} from '../pico-interrupts/setup.mjs';
+import {BUTTON, CRASH, FAULT, IRQ, PIN, SETUP} from '../pico/setup.mjs';
 
 // Times in cycles of the board, about 48 MHz: a second is 48000000 cycles, and 1000000 ticks of MTIME.
 const S = seconds => Math.round(seconds * 48000000);
@@ -156,7 +155,7 @@ const LED_OFF = [
 const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, changes: 1}, source: String.raw`^(?![^]*\blw\s+s0\s*,\s*0x1b0\()`,
   text: 'Every press counted as early, and the LED stayed on after the light. The timer\u2019s part should load MTIME into `s0` when it lights the LED.'};
 // A fault once `mtvec` is set: its trap goes to the handler again and again, and the board then looks like a wrong way.
-// A check looks at the registers first, so the hints of chapter 24 come in both phases. Step 1's handler has no
+// A check looks at the registers first, so the hints of the interrupts come in both phases. Step 1's handler has no
 // test of `mcause`, so its own words speak of any load or store, in the set-up or the handler.
 const FAULTS = ['registers', 'board'].flatMap(phase => FAULT.map(item => ({...item, phase})));
 // A store can fault once, through a register that still holds the handler's address. The handler then puts SIO in `t0`,
@@ -176,7 +175,7 @@ const SOON = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atLeast: S
 // In step 3 such a light makes the press at 0.2 seconds look fair, and it turns the LED off after 0.2 s at most.
 const SOON_EARLY = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atMost: S(0.25)}},
   text: 'The LED came on long before half a second, so the press at 0.2 seconds counted as fair. Does the main program store 500000 at MTIMECMP, at 0x1b8 past SIO?'};
-// Bit 31 of PROC0_INTE1 is the rise of pin 15, as a program of chapter 24 had it. Then the press is measured when the
+// Bit 31 of PROC0_INTE1 is the rise of pin 15, as a program might have it. Then the press is measured when the
 // button is let go, or, with the clear still on bit 30, the rise comes again and again. A right program has no bit 31.
 const RISE = ['registers', 'board'].map(phase => ({phase, source: String.raw`0x4002824c[^\n]*\n(?:[^\n]*\n)?\s*li\s+\w+\s*,\s*(?:1\s*<<\s*31|0x80000000|-2147483648)\b`,
   text: 'Bit 31 of PROC0_INTE1 is for a rise of pin 15, and bit 30 for a fall. The press is the fall, so use bit 30 in PROC0_INTE1 and in INTR1.'}));
@@ -255,11 +254,11 @@ export default {
   title: 'A reaction game',
   objective: 'Build a reaction game for the Pico 2 from the timer\u2019s interrupt and the button\u2019s.',
   machine: 'pico2',
-  board: {time: true, button: true},
+  board: {time: true, button: true, see: 'With a push button from GP15 to GND, the green LED lights after a wait. Press the button as soon as you see it, and the next round begins.'},
   intro: [
     'How fast can you react? In this game the LED lights after a wait, and you press the button as soon as you see it. The board measures the time in between.',
     'You build the program in four steps, with what Part 7 taught: the tick, the timer\u2019s interrupt and the button\u2019s. The main program only sets them up and sleeps. The handler does the rest.',
-    'The page runs your program on its model of the board, and presses the button at set times. With Make the file for your board you can play the game on a Pico 2, with a button from pin 15 to ground. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
+    'The page runs your program on its model of the board, and presses the button at set times. Once the project is done, you can play the game on a Pico 2, with a button from GP15 to GND. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
   ],
   finished: {
     text: 'Your finished game lights the LED half a second after the start, and again half a second after each press. It measures each reaction in ticks of MTIME, about microseconds, and keeps the best. A press before the light counts as too early.',
@@ -271,7 +270,7 @@ export default {
     registers: ['s0', 's1'],
     csrs: ['mtvec', 'mcause', 'mie', 'mtime', 'mtimecmp'],
     goal: [
-      'The program begins as in chapter 24. Its function `setup` lets pin 25 light the LED, makes pin 15 an input with its pull-up, and starts the tick. MTIME then counts about a million ticks a second.',
+      'The program begins as in lesson {board-timer}. Its given function `setup` gets the LED and the button ready, and starts the clock of MTIME. MTIME then counts about a million ticks a second.',
       'Let the timer light the LED once, at 500000 ticks:',
       {list: [
         'In the main program, put the handler\u2019s address in `mtvec` with `la` first. Then put 0 in the high half of MTIMECMP, and 500000 in its low half.',
@@ -330,7 +329,7 @@ export default {
       'The page presses the button at 0.8 seconds. So `s1` should hold about 300000, a reaction of 0.3 seconds.',
     ],
     help: [
-      'Lesson {which-interrupt} has one handler for both interrupts. Its main program sets up the pin\u2019s interrupt as you need it here.',
+      'The task of chapter 23 has one handler for both interrupts. The end of its `setup.s` sets up the pin\u2019s interrupt as you need it here.',
       'The reaction is a subtraction. Use `sub` with MTIME first and `s0` second.',
     ],
     outline: ['bit 30 into PROC0_INTE1, 0x00200001 into meiea', '0x880 into mie', 'handler: mcause into t0, go to light for 0x80000007', 'bit 30 of INTR1 cleared', 'MTIME less s0, into s1', 'bit 25 at OUT_CLR, 0 in s0', 'mret', 'light: the part from step 1'],
@@ -550,6 +549,6 @@ export default {
     ],
     needs: [LOADS],
     general: 'After each fair press, add 1 to `s4` for the round. Copy `s1` to `s2` if it is smaller, then store MTIME plus 500000 at MTIMECMP.',
-    pass: 'Your game plays round after round and keeps the best time. Make the file for your board, and try it on a Pico 2.',
+    pass: 'Your game plays round after round and keeps the best time. Try it on your Pico 2 with the card below.',
   }],
 };

@@ -21,7 +21,7 @@ import {runTurns, withStores} from '../src/threads.mjs';
 import {pico} from '../src/pico.mjs';
 
 const folder = process.env.RISCV_RELEASE;
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons.filter(unit => !unit.ready), chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges];
 const log = [];
 const note = (id, kind, name, text) => log.push([id, kind, name.replace(/\s*\n\s*/g, ' / '), text].join('\t'));
 

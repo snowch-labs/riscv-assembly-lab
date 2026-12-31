@@ -167,7 +167,7 @@ export const trial = ({example, data = '', set = '', before = '', rest = '', who
   : (group === VECTOR ? '.option arch, +v\n' : '') + (data ? `.data\n${data}\n` : '') + (id === '.equ' ? `${example}\n` : '') + (id === '.text' || id === '.globl' ? '.text\n.globl _start\n_start:\n' : `.text\n.globl _start\n_start:\n${indent(set)}${indent(before)}${group === FILE && id !== '.insn' ? '' : id === 'ecall' || id === 'exit' ? '' : indent(example)}${indent(rest)}`) + ENDING;
 
 export const CALLS = entries.map(entry => ({manual: entry.docs.startsWith(ISA) ? 'RISC-V' : 'Assembler', find: RegExp(`^\\s*(?:\\w+:\\s*)?${entry.id.replace('.', '\\.')}(?=\\s|$)`, 'm'), ...entry}));
-const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean).map(unit => ({...unit, chapter})));
+const units = COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(unit => unit && !unit.ready).map(unit => ({...unit, chapter})));
 // The lines of code that a lesson shows: its programs, and the code in its text before the fix. Not the solution, and
 // not the hints: a list that has an instruction more than the page would give the answer away.
 const quoted = value => [...JSON.stringify(value ?? '').matchAll(/`([^`]+)`/g)].map(([, code]) => code.replace(/\\"/g, '"')).join('\n');
@@ -176,7 +176,7 @@ const numbered = unit => unit.number ? `lesson ${unit.number}` : unit.kind === '
 const first = ({find}) => units.find(unit => find.test(lines(unit))) ?? units.find(unit => find.test(solved(unit.fix) ?? ''));
 for (const call of CALLS) if (!first(call)) throw new Error(`No lesson uses ${call.id}.`);
 // A task and a practice page begin with an almost empty program, so they list what the chapter's lessons show.
-const chapterOf = unit => unit.number ? [unit] : [...unit.chapter.lessons, unit];
+const chapterOf = unit => unit.number ? [unit] : [...unit.chapter.lessons.filter(item => !item.ready), unit];
 // What a project does not allow is not in its list.
 const refused = (key, id) => COURSE.projects.some(project => project.key === key && project.steps.some(({fix}) => fix.without && new RegExp(fix.without.source).test(`${id} `)));
 export const REFERENCE = {

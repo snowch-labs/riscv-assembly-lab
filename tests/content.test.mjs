@@ -10,7 +10,7 @@ import {answerTo, missed, solved} from '../src/answer.mjs';
 import {ATTEMPTS} from './attempts.mjs';
 import {runTrials, trials, verdict} from '../src/check.mjs';
 
-const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
+const units = [...COURSE.chapters.flatMap(chapter => [...chapter.lessons.filter(unit => !unit.ready), chapter.task, chapter.practice, chapter.second, chapter.extra].filter(Boolean)), {title: 'Playground', program: COURSE.playground.blank}, ...PROJECT_STEPS, ...COURSE.playground.challenges];
 // Every piece of text in a lesson: [where, text]. Programs and patterns are not text.
 const SKIP = new Set(['svg', 'program', 'blank', 'change', 'code', 'output', 'source', 'message', 'out', 'mistake', 'folder', 'id', 'file', 'from', 'register', 'registers', 'phase', 'action', 'answer', 'value', 'expect', 'regs', 'name', 'key', 'kind', 'number', 'set', 'holds', 'memory']);
 function* texts(item, where) {
@@ -60,7 +60,7 @@ test('a phone shows every program line whole', () => {
 });
 
 test('every lesson has all its parts', () => {
-  for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons) {
+  for (const chapter of COURSE.chapters) for (const lesson of chapter.lessons.filter(unit => !unit.ready)) {
     const {question, fix} = lesson, where = lesson.key;
     for (const part of ['title', 'objective', 'intro', 'program', 'action', 'question', 'run', 'why', 'tries', 'takeaway', 'fix']) assert.ok(lesson[part]?.length ?? lesson[part], `${where}: ${part}`);
     // One flow in every lesson: Run marks the guess in step 2, and Step shows why in step 3.
@@ -90,7 +90,7 @@ test('every lesson has all its parts', () => {
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
     // A program of threads may have one line more: its `.balign` keeps the data of an atomic instruction aligned.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : chapter.folder === 'pico-interrupts' ? 88 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 88 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }
@@ -117,7 +117,7 @@ test('a hint names its pattern as text', () => {
 // A learner may have added a line above.
 test('a hint names an instruction and not the number of a line', () => {
   // A project's steps too.
-  for (const {key: id, fix} of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS]) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
+  for (const {key: id, fix} of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons.filter(unit => !unit.ready), chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS]) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
 });
 
 test('a goal shows what Output should show as a block, and never in a sentence', () => {
@@ -151,7 +151,7 @@ test('an answer uses only instructions that the learner has met', () => {
     for (const op of ops(solved(unit.fix))) assert.ok(known.has(op), `${unit.key}: ${op} is new`);
   };
   for (const chapter of COURSE.chapters) {
-    for (const unit of [...chapter.lessons, chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
+    for (const unit of [...chapter.lessons.filter(unit => !unit.ready), chapter.task].filter(Boolean)) { for (const op of shown(unit)) met.add(op); check(unit, met); }
     for (const unit of [chapter.practice, chapter.second].filter(Boolean)) check(unit, new Set([...met, ...shown(unit)]));
     // A project needs only what its part and the parts before have shown: checked at the last written chapter of its part.
     const written = part => COURSE.plan[part].chapters.filter(({folder}) => COURSE.chapters.some(item => item.folder === folder)).at(-1)?.folder;
@@ -234,11 +234,11 @@ test('Manuals: every entry is whole, and knows each instruction that the course 
     for (const text of [what, note]) assert.ok(text.split(/(?<=[.:])\s/).every(line => line.split(' ').length <= 20), `${id}: ${text}`);
   }
   const known = new Set(CALLS.map(({id}) => id));
-  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges])
+  for (const unit of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons.filter(unit => !unit.ready), chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS, ...COURSE.playground.challenges])
     for (const [, word] of `${unit.program ?? ''}\n${unit.fix.program}\n${solved(unit.fix)}`.matchAll(/^\s*(?:\w+:[ \t]*)?(\.?[a-z][a-z0-9.]*)(?=\s|$)/gm))
       assert.ok(known.has(word), `${unit.key ?? unit.id}: ${word} is not in content/manuals.mjs`);
   // Every lesson lists what its own program uses.
-  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) assert.deepEqual(REFERENCE.lessons[unit.key], CALLS.filter(({find}) => find.test(lines(unit))).map(({id}) => id), unit.key);
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons.filter(unit => !unit.ready))) assert.deepEqual(REFERENCE.lessons[unit.key], CALLS.filter(({find}) => find.test(lines(unit))).map(({id}) => id), unit.key);
 });
 
 test('a program goes to the playground with the part of the lesson that it stands in', () => {
@@ -249,7 +249,7 @@ test('a program goes to the playground with the part of the lesson that it stand
 });
 
 test('the words about a run name the table of instructions only where the page has it', () => {
-  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons)) {
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons.filter(unit => !unit.ready))) {
     if (/number of each instruction/.test(unit.run ?? '')) assert.ok(unit.instructions, unit.id);
   }
 });
