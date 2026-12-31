@@ -14,7 +14,7 @@ const node = (name, className, text) => {
 };
 const count = number => number.toLocaleString('en-GB');
 const hex = value => '0x' + (value >>> 0).toString(16);
-// What a store does, in the words of lesson 23.2's table, by its address. Any other store is the set-up's.
+// What a store does, in the words of lesson 23.2's table, by its address. Any other store changes another part of the chip.
 const STORES = {0xd0000010: 'writes the output bits', 0xd0000018: 'sets output bits', 0xd0000020: 'clears output bits', 0xd0000028: 'flips output bits',
   0xd00001b0: 'sets MTIME', 0xd00001b4: 'sets the high half of MTIME', 0xd00001b8: 'sets MTIMECMP', 0xd00001bc: 'sets the high half of MTIMECMP', 0x40028234: 'clears a press',
   0x4002824c: 'lets a press interrupt', 0xd0000054: 'sends a number to the other core'};
@@ -42,15 +42,15 @@ export function coreWords(board) {
   return one.asleep ? `Core 1 sleeps in its wfi instruction${one.line ? `, at line ${one.line}${one.file ? ` of ${one.file}` : ''}` : ''}.` : `Core 1 runs${one.line ? `: its next line is line ${one.line}${one.file ? ` of ${one.file}` : ''}` : ''}.`;
 }
 // Why the LED is dark, in plain words. The given `setup` gets the pin ready: a pin that is not ready means that the set-up
-// did not run as given (reset, the function, the pad, the output). Otherwise the LED's output bit is 0.
-export function whyDark(pin) {
+// did not run as given (reset, the function, the pad, the output). Otherwise the LED's output bit is 0: not yet set, or
+// cleared again, as `changes` (the LED's changes so far) tells.
+export function whyDark(pin, changes = 0) {
   if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready yet';
-  return 'the program hasn\u2019t switched it on yet';
+  return changes ? 'the program switched it off' : 'the program hasn\u2019t switched it on yet';
 }
 
 // Finds the panel's parts in `box` and keeps them up to date, and the card's button for the file in the page.
-// `image()` gives the image of the last build, or null when the program in the editor has changed since. `name` is the
-// name of the file.
+// `image()` gives the image of the build that last passed its check, or null before one has. `name` is the name of the file.
 export function mountBoard(box, {image, name = 'program'}) {
   const part = id => box.querySelector(`[data-board-${id}]`);
   const ui = {time: part('time'), core1: part('core1'), led: part('led'), words: part('led-words'), button: part('button'), reads: part('reads'), count: part('count'), writes: part('writes'),
@@ -77,7 +77,7 @@ export function mountBoard(box, {image, name = 'program'}) {
     last = state;
     const board = state?.board, on = Boolean(board?.led);
     ui.led.classList.toggle('is-on', on);
-    ui.words.textContent = !board ? 'The LED is off. Nothing has run yet.' : on ? 'The LED is on.' : `The LED is off: ${whyDark(board.led25)}.`;
+    ui.words.textContent = !board ? 'The LED is off. Nothing has run yet.' : on ? 'The LED is on.' : `The LED is off: ${whyDark(board.led25, board.changes)}.`;
     // A pin that nothing pulls floats: on a board it may read either number. The model reads 0.
     const input = board?.input;
     if (ui.reads) ui.reads.textContent = !board ? 'The button reads 1 while it is free, and 0 while you hold it.' : input.ie && !input.iso && input.float && !board.button

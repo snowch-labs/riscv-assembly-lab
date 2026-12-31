@@ -3949,10 +3949,10 @@ export const ATTEMPTS = {
     wrong: [
       [RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'comes again and again'],
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', ''), 'load it from MTIME'],
-      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', ''), 'The high half of MTIMECMP holds 0xffffffff'],
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # high half\n', ''), 'The high half of MTIMECMP holds 0xffffffff'],
       [RG_ONE_WITH('    csrs mie, t1\n', ''), 'No bit of `mie` is on'],
       [RG_ONE_WITH('    csrsi mstatus, 8 # MIE, bit 3\n', ''), 'Bit 3 of `mstatus` is off'],
-      [RG_ONE_WITH('0x18(t0) # OUT_SET', '0x20(t0)'), 'The LED never comes on'],
+      [RG_ONE_WITH('0x18(t0) # sets', '0x20(t0)'), 'The LED never comes on'],
       [RG_ONE_WITH('    la t0, handler\n    csrw mtvec, t0\n', ''), 'The register `mtvec` holds 0'],
       [RG_ONE_WITH('    mret\n', ''), 'The handler has no `mret`'],
       // A jump back to `sleep` in place of `mret`: bit 3 of `mstatus` stays off.
@@ -3962,7 +3962,7 @@ export const ATTEMPTS = {
       // A load from an address that is not a multiple of 4 faults, and its trap comes back to the handler.
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b2(t0)\n'), 'holds an address, such as SIO'],
       // A store of the set-up through `t1`, which holds 1 from `setup`: it faults before `csrsi`, again and again.
-      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # high half\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
       // No SIO in `t0` after the handler's address. The store at MTIMECMPH faults once, and the handler puts SIO in `t0` for the return.
       [RG_ONE_WITH('    li t0, 0xd0000000 # SIO\n    sw x0', '    sw x0'), 'faults once, and its trap runs the handler'],
       // `t0` in place of `t1` for 500000. The store at MTIMECMP then faults once in the same way.
@@ -3985,13 +3985,13 @@ export const ATTEMPTS = {
     fault: {phase: 'registers', hint: 'Bit 11 of `mie` is off'},
     right: [
       RG_TWO(),
-      RG_TWO(RG_CLEAR + RG_MEASURE.replace('sw t2, 0x20(t0) # OUT_CLR', 'sw t2, 0x28(t0)')),
+      RG_TWO(RG_CLEAR + RG_MEASURE.replace('sw t2, 0x20(t0) # clears', 'sw t2, 0x28(t0)')),
       RG_TWO(RG_MEASURE + RG_CLEAR),
     ],
     wrong: [
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('sub s1, t1, s0', 'sub s1, s0, t1')), 'the wrong way round'],
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sub s1, t1, s0\n', '')), 'subtract `s0` from it'],
-      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '')), 'store bit 25 at 0x20 past SIO'],
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sw t2, 0x20(t0) # clears\n', '')), 'store bit 25 at 0x20 past SIO'],
       [RG_TWO(RG_MEASURE), 'its bit in INTR1 stays on'],
       // Without the address of INTR1, the clear stores through `t0`, which still holds `mcause`, and faults.
       [RG_TWO(RG_CLEAR.replace('    li t0, 0x40028234 # INTR1\n', '') + RG_MEASURE), 'put the right address in its register'],
@@ -4061,7 +4061,7 @@ export const ATTEMPTS = {
       // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
-      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '') + '    mret\n']], 'The LED stays on after the press'],
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE.replace('    sw t2, 0x20(t0) # clears\n', '') + '    mret\n']], 'The LED stays on after the press'],
       // The test at the end of the press's part, after `s0` went back to 0.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + RG_MEASURE + '    beq s0, x0, early\n    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'comes after `s0` goes back to 0'],
       [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
@@ -4137,7 +4137,7 @@ export const ATTEMPTS = {
       // The count under the test of the best time: a slower round is not counted.
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n    bgeu s1, s2, slower\n', '    bgeu s1, s2, slower\n    addi s4, s4, 1\n')), 'skips the count after a slower round'],
       // The LED turned off through `t1`, as the timer's part lights it, which is right in step 2. Then `t1` no longer holds MTIME.
-      [[...RG_FOUR(), ['    li t2, 1 << 25 # pin 25\n    sw t2, 0x20(t0) # OUT_CLR\n', '    li t1, 1 << 25 # pin 25\n    sw t1, 0x20(t0) # OUT_CLR\n']], 'let no line between write over the register of MTIME'],
+      [[...RG_FOUR(), ['    li t2, 1 << 25 # pin 25\n    sw t2, 0x20(t0) # clears\n', '    li t1, 1 << 25 # pin 25\n    sw t1, 0x20(t0) # clears\n']], 'let no line between write over the register of MTIME'],
       [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 5000000\n')), 'Store MTIME of the press plus 500000'],
       // The test of `s0` after the subtraction: an early press after the last fair one writes `s1`.
       [[...RG_FOUR(), ['    beq s0, x0, early\n    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    sub s1, t1, s0\n', '    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    sub s1, t1, s0\n    beq s0, x0, early\n']], 'pressed before the first light'],

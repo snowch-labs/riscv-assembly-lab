@@ -1489,6 +1489,10 @@ const layout = () => {
       let said = '';
       for (let i = 0; i < 60 && !said.includes('0xd0000028'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
       assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028, which flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
+      // The next flip puts it off again, and the panel says that the program did.
+      for (let i = 0; i < 20 && !said.includes('The LED is off now'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      assert.match(said, /which flips output bits\. The LED is off now\./);
+      assert.equal(await page.locator('[data-board-led-words]').innerText(), 'The LED is off: the program switched it off.');
       await context.close();
     });
     await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {

@@ -16,7 +16,7 @@ export default {
   action: 'run',
   registers: ['s0'],
   hex: true,
-  board: {time: true, button: true, presses: PRESSES, see: 'With a push button from GP15 to GND, the green LED blinks about twice a second. A press stops the blink, and the next press starts it again.'},
+  board: {time: true, button: true, presses: PRESSES, see: 'With a push button from GP15 to GND, the green LED blinks about twice a second. A press stops the blink, and the next press starts it again. A real button may bounce, so now and then a press seems to do nothing.'},
   csrs: ['mepc', 'mcause', 'mie', 'mip', 'mtime', 'mtimecmp'],
   fix: {
     goal: [
