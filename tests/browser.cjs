@@ -1526,15 +1526,17 @@ const layout = () => {
         assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
         assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
         assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file blinking.uf2 is in your downloads.');
-        // A change that fails its check after the pass: the file is still the program that passed.
+        // A change that fails its check after the pass: the card stays, and its file is still the program that passed.
         await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 30'));
         await press(page, 'run');
         await page.waitForFunction(() => /Not right yet/.test(document.querySelector('[data-fix-feedback]')?.textContent ?? ''), null, {timeout: 120000});
+        await page.waitForSelector('.board-card [data-board-file]:visible', {timeout: 30000});
         const [again] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
         assert.deepEqual(require('node:fs').readFileSync(await again.path()), bytes);
         // Opened again, the page has checked nothing yet, so it asks for a check first.
+        // The page comes back at its fix step, which is open already.
         await go('pico/blinking/');
-        await openStep(page, 'fix');
+        if (!await page.locator('[data-board-file]').isVisible()) await openStep(page, 'fix');
         await page.click('[data-board-file]');
         assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check once more\./);
         assert.deepEqual(errors, []);
