@@ -136,8 +136,8 @@ idle. It does not fetch the rest of the set (`keepAll` is off in `src/header.mjs
 
 `manuals/pages.json` lists the pages and where each licence was read. `manuals/packages.lock` pins
 the Debian packages and the converter by version and SHA-256. The shared project's
-[`platform/manuals`](https://github.com/snowch-labs/course-and-lab-shared/tree/5c592c3203b780a92cd124c715d201206cff48d7/platform/manuals),
-at the revision in `shell.json`, builds the set from them. To build it again, which needs Docker,
+[`platform/manuals`](https://github.com/snowch-labs/course-and-lab-shared/tree/main/platform/manuals)
+builds the set from them. Use it at the revision that `shell.json` names, as CI does. To build it again, which needs Docker,
 with a checkout of that project at that revision in `.work/shared`:
 
 ```sh
