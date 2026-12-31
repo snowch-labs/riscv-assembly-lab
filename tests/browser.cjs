@@ -2669,6 +2669,9 @@ const layout = () => {
       const links = await panel.locator('a[href*="man7.org"]').evaluateAll(nodes => nodes.map(node => node.href));
       assert.ok(links.includes('https://man7.org/linux/man-pages/man2/_exit.2.html'), 'exit keeps its link');
       assert.ok(!links.some(href => /\/(write|clone|wait4)\.2\.html/.test(href)), 'a page in the set has no man7.org link');
+      // A learner opens the entry first: its button is inside it.
+      await panel.locator('details[data-call="clone"] > summary').click();
+      if (shots) await page.screenshot({path: path.join(shots, `reader-entry-${width}-${colorScheme}.png`)});
       await panel.locator('[data-read-page="clone.2"]').click();
       const article = panel.locator('article.man-page[data-page="clone.2"]');
       await article.locator('#licence-notice').waitFor();
@@ -2677,6 +2680,7 @@ const layout = () => {
       assert.ok(await panel.evaluate(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth + 0.5; }), 'the panel is in view');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no sideways scrolling');
       if (shots) await page.screenshot({path: path.join(shots, `reader-clone-${width}-${colorScheme}.png`)});
+      if (shots) { await article.locator('#licence-notice').scrollIntoViewIfNeeded(); await page.screenshot({path: path.join(shots, `reader-notice-${width}-${colorScheme}.png`)}); }
       await page.keyboard.press('Escape');
       assert.deepEqual(errors, []);
       await context.close();
