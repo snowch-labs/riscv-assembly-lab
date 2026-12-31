@@ -1487,7 +1487,7 @@ const layout = () => {
       await go('pico/blinking/');
       await openStep(page, 'run'); await press(page, 'run'); await rest(page); await next(page, 'why');
       let said = '';
-      for (let i = 0; i < 60 && !said.includes('0xd0000028'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
+      for (let i = 0; i < 60 && !said.includes('It stored 0x2000000 at 0xd0000028'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
       assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028, which flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
       // The next flip puts it off again, and the panel says that the program did.
       for (let i = 0; i < 20 && !said.includes('The LED is off now'); i++) { await press(page, 'step-button'); said = await text(page, 'status'); }
@@ -1591,7 +1591,8 @@ const layout = () => {
       // The timer's interrupt: the count gives the time on the board, and the stores go by the cycle.
       await go('pico/board-timer/');
       await openStep(page, 'run'); await press(page, 'run');
-      assert.match(await page.locator('[data-board-count]').innerText(), /^The LED changed [\d,]+ times in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/);
+      // Run stops after the handler's first line, so the LED has not changed yet: the count gives the time on the board.
+      assert.match(await page.locator('[data-board-count]').innerText(), /^The LED did not change in about [\d.]+ (seconds?|milliseconds) on the board \([\d,]+ instructions of core 0\)\.$/);
       assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME: [\d,]+ ticks, about [\d.]+ (seconds?|milliseconds?)\.$/);
       assert.equal(await page.locator('[data-board-writes] th').first().innerText(), 'Cycle');
       // Step: core 0 comes to sleep in its wfi, and only the button can wake it. Held, the next Step takes the interrupt.
