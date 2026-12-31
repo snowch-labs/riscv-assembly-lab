@@ -4062,6 +4062,10 @@ export const ATTEMPTS = {
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b2(t0)\n'), 'holds an address, such as SIO'],
       // A store of the set-up through `t1`, which holds 1 from `setup`: it faults before `csrsi`, again and again.
       [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
+      // No SIO in `t0` after the handler's address. The store at MTIMECMPH faults once, and the handler puts SIO in `t0` for the return.
+      [RG_ONE_WITH('    li t0, 0xd0000000 # SIO\n    sw x0', '    sw x0'), 'faults once, and its trap runs the handler'],
+      // `t0` in place of `t1` for 500000. The store at MTIMECMP then faults once in the same way.
+      [RG_ONE_WITH('    li t1, 500000\n', '    li t0, 500000\n'), 'faults once, and its trap runs the handler'],
       // A number written in passes the model's check, but is not the time of the light.
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li s0, 500000\n'), 'not a number written in'],
       // 8 in place of 0x80: bit 3 of `mie` is on, but not the timer's bit 7.

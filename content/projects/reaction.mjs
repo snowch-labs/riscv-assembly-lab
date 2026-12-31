@@ -159,7 +159,10 @@ const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, chang
 // A check looks at the registers first, so the hints of chapter 24 come in both phases. Step 1's handler has no
 // test of `mcause`, so its own words speak of any load or store, in the set-up or the handler.
 const FAULTS = ['registers', 'board'].flatMap(phase => FAULT.map(item => ({...item, phase})));
+// A store can fault once, through a register that still holds the handler's address. The handler then puts SIO in `t0`,
+// and the return runs the store again. So the trap does not come again and again.
 const FAULTS_ONE = ['registers', 'board'].flatMap(phase => [
+  {phase, board: {faults: {atLeast: 1, atMost: 9}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults once, and its trap runs the handler as if the timer came. Does each load and store use a register that holds an address, such as SIO?'},
   {phase, board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each load and store use a register that holds an address, such as SIO?'},
   {phase, board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line that runs once `mtvec` holds the handler\u2019s address.'},
 ]);
