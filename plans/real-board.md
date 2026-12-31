@@ -49,7 +49,7 @@ Four steps, on the model only ("Page only"): no board panel, no download.
 - **Changes:** as in the mock, the program keeps the flip register's address in `t0` and stores at `0(t0)`.
   The fix's wait is 3000000 rounds, so that the passed program blinks about four times a second on a board
   (6000003 instructions at about 48 MHz). So the check runs up to 13,000,000 instructions, and the gap is at
-  least 2,400,000. The example keeps a wait of 3, so that Step and the panel show each flip.
+  least 5,000,000. The example keeps a wait of 3, so that Step and the panel show each flip.
 - **Moves to `setup`:** making pin 25 an output (`OE_SET`).
 - **New id:** the fix program changed, so old saved work must not load here.
 - **Card:** `blinking.uf2`; "the green LED next to the USB socket blinks about four times a second".

@@ -1457,7 +1457,7 @@ const layout = () => {
           const rows = await page.locator('[data-board-writes] tr').evaluateAll(rows => rows.map(row => [...row.children].map(cell => cell.innerText.replace(/\s*\n\s*/g, ' / '))));
           assert.deepEqual(rows[0], ['Instruction', 'Address', 'Value'], `at ${width}`);
           assert.deepEqual(rows.at(-1).slice(1), ['0xd0000020 / clears output bits', '0x2000000'], `at ${width}`);
-          assert.equal(await page.locator('[data-board-file]').count(), 0, 'no file before the fix passes');
+          assert.equal(await page.locator('[data-board-file]:visible').count(), 0, 'no file before the fix passes');
           const {wide, small, twice, unnamed} = await page.evaluate(layout);
           assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
           assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);

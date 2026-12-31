@@ -302,7 +302,7 @@ const T24 = (from, to) => [[T24_YOURS, T24_HANDLER.replace(from, to)]];
 const P24_HANDLER = '    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # sets\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\ntimer:\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x20(t0) # clears\n    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n';
 const P24 = (from, to) => [[T24_YOURS, P24_HANDLER.replace(from, to)]];
 // The handler with its last `mret`, the timer's, in place of `to`.
-// The cause with its top bit masked off, then compared with 7: right, as in 24.4.
+// The cause with its top bit masked off, then compared with 7: right, as the chapter task allows.
 const MASKED = ['    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    andi t0, t0, 0xff\n    li t1, 7\n    beq t0, t1, timer\n'];
 // The handler with the timer's part first: `bne` to the button's part, or `beq` with the button's cause.
 const timerFirst = (handler, test = '    li t1, 0x80000007 # the timer\n    bne t0, t1, button\n') => {
@@ -3786,7 +3786,7 @@ export const ATTEMPTS = {
     right: [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']],
       [['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b0(a0) # MTIME\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']]],
     wrong: [
-      // Without the store of 0 in the high half: 24.2's own words, before the shared hint.
+      // Without the store of 0 in the high half: the page's own words, before the shared hint.
       [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n'], ['    sw x0, 0x1bc(a0) # high half\n', '']], 'Keep the store of `x0` at 0x1bc'],
       [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0)\n    li a2, 250000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
       [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0)\n    li a2, 1000000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too seldom'],
@@ -3811,7 +3811,7 @@ export const ATTEMPTS = {
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 2, blinker\n']], 'Core 1 still waits in the boot ROM. Core 0 should send'],
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 0, 1\n']], 'still waits in the boot ROM for the rest'],
       // No h3.unblock after the store: core 1 sleeps in the boot ROM and never reads the FIFO.
-      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    slt x0, x0, x1 # h3.unblock\n', '']], 'run an `slt` with x0, x0 and x1 to wake it', 'Hazard3 takes that `slt` as `h3.unblock`'],
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    slt x0, x0, x1 # h3.unblock\n', '']], 'run an `slt` with x0, x0 and x1 to wake it', 'The core takes that `slt` as `h3.unblock`'],
       // A fault of core 0 in fifo.s, before core 1 leaves the boot ROM.
       [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    sw a0, 0x54(t0) # FIFO_WR\n', '    sw a0, 0x5c(t0)\n']], 'Core 0 stopped at a fault'],
       // The stack and the address to start at in the wrong order: core 1 faults in SRAM, and its trap goes to `blinker`.
