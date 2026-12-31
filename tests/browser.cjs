@@ -540,9 +540,10 @@ const layout = () => {
       await rest(page);
       if (unit.kind === 'task') {
         const next = COURSE.chapters[COURSE.chapters.findIndex(item => item.task?.key === unit.key) + 1];
-        assert.deepEqual(await page.locator('[data-done] a').allInnerTexts(), ['Next: more practice (optional)', ...next ? [`Or go on to Chapter ${next.number}`] : []]);
+        // The done block's own links, not the card's.
+        assert.deepEqual(await page.locator('[data-done] > a').allInnerTexts(), ['Next: more practice (optional)', ...next ? [`Or go on to Chapter ${next.number}`] : []]);
       }
-      if (unit.question) { assert.match(await main(page), /^Next: /); assert.ok(await inView(page, '[data-done] a')); assert.ok(await inView(page, '[data-fix-feedback]')); }
+      if (unit.question) { assert.match(await main(page), /^Next: /); assert.ok(await inView(page, '[data-done] > a')); assert.ok(await inView(page, '[data-fix-feedback]')); }
       // A reload brings the work, the step and the done mark back.
       await go(`${unit.key}/`);
       assert.equal(await code(page), source);

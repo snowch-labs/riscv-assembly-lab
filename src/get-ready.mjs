@@ -7,7 +7,7 @@ import {program} from './files.mjs';
 import {read, write} from './records.mjs';
 import {uf2} from './uf2.mjs';
 
-const article = document.querySelector('[data-ready]'), data = JSON.parse(article.querySelector('[data-ready-data]').textContent);
+const article = document.querySelector('[data-board-ready]'), data = JSON.parse(article.querySelector('[data-ready-data]').textContent);
 const button = article.querySelector('[data-board-file]'), words = article.querySelector('[data-board-file-words]');
 write(data.key, {...read(data.key), done: true});
 const canRun = Boolean(await available());

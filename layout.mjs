@@ -270,7 +270,7 @@ function readyLessonPage(course, chapter, unit) {
   const all = units(chapter), at = all.indexOf(unit), after = all[at + 1], before = all[at - 1];
   const step = (n, body, className = '') => `<li class="ready-step${className}"><span class="ready-number" aria-hidden="true">${n}</span><div>${body}</div></li>`;
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'get-ready.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Lesson ${at + 1} of ${chapter.lessons.length}</span></p>
-<article data-lesson="${unit.key}" data-ready>
+<article data-lesson="${unit.key}" data-board-ready>
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
 <div class="intro">
 ${blocks(unit.intro)}

@@ -92,7 +92,7 @@ ${SETUP_LED}`,
     hints: [
       {phase: 'board', source: UNSET_T0, text: 'A store in the main program takes its address from `t0` without setting it. The function `setup` changed that register. In this program, `a0` holds the address.'},
       PIN.reset, PIN.sio, PIN.iso, PIN.oe,
-      {phase: 'board', board: {changes: 1}, source: String.raw`^(?![^]*\bs[bhw]\s+\w+\s*,\s*(?:[1-9]\d*|0x[0-9a-f]*[1-9a-f][0-9a-f]*)\(\s*a0\s*\))(?=[^]*\bli\s+a0\s*,\s*0xd0000018\b)`, text: 'The LED comes on once and stays on. The address in `a0` only sets bits, so a second store changes nothing. Which address flips them?',
+      {phase: 'board', board: {changes: 1}, source: String.raw`^(?![^]*\bs[bhw]\s+\w+\s*,\s*(?:[1-9]\d*|0x[0-9a-f]*[1-9a-f][0-9a-f]*)\(\s*a0\s*\))(?=[^]*\bli\s+a0\s*,\s*0xd0000018\b)(?=[^]*\bsw\s+\w+\s*,\s*0\(\s*a0\s*\))`, text: 'The LED comes on once and stays on. The address in `a0` only sets bits, so a second store changes nothing. Which address flips them?',
         more: 'Put 0xd0000028 in `a0` in place of 0xd0000018. A store there flips bit 25 each time.'},
       {phase: 'board', board: {changes: 1}, text: 'The LED changes once, and then not again while the page watches, for 13,000,000 instructions. Each time round, a store should flip bit 25 at 0xd0000028, and the wait should be 3000000 rounds or fewer.'},
       {phase: 'board', board: {changes: 2}, text: 'The LED changes only twice while the page watches, for 13,000,000 instructions. Each time round, a store should flip bit 25, and the wait should be 3000000 rounds or fewer.'},
