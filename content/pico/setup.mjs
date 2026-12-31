@@ -97,6 +97,8 @@ export const CRASH = {phase: 'crash', text: 'The program stopped at a fault. Cho
 // a part that stores through a register still holding INTR1's address can turn PROC0_INTE1 off after a press.
 // `given`: the press's interrupt is set up in the given `setup` (SETUP_PRESS), so its hints name no part of the chip.
 const both = hint => [{...hint, phase: 'ended'}, {...hint, phase: 'board'}];
+// A program whose `setup.s` no longer has the press's lines as given.
+const GIVEN_PRESS = String.raw`^(?![^]*\bli\s+t0\s*,\s*0x40028000[^\n]*\n\s*li\s+t1\s*,\s*1\s*<<\s*30[^\n]*\n\s*sw\s+t1\s*,\s*0x24c\(\s*t0\s*\))`;
 export function IRQ({timer = false, pins = false, armed = true, given = false} = {}) {
   return [
     {phase: 'board', board: {traps: 0}, source: String.raw`^(?![^]*\bwfi\b)`, text: 'The main program goes round without any `wfi` in its loop. A board would still take the interrupts, but the page runs only so many instructions. Let the core sleep with `wfi` in its loop.'},
@@ -124,8 +126,10 @@ export function IRQ({timer = false, pins = false, armed = true, given = false} =
       // A level of pin 15 (bits 28 and 29) brings an interrupt for as long as it lasts, and no store to INTR1 clears it.
       ...both({board: {level15: true}, text: given ? `The press\u2019s interrupt comes for as long as the button is held, so the given \`setup\` was changed. ${KEEP}` : 'A level bit of PROC0_INTE1, 28 or 29, brings an interrupt for as long as pin 15 stays low or high. No store to INTR1 clears it, so use bit 30, the fall of the pin.'}),
       ...both({board: {mie: timer ? 0x80 : {atMost: 0x7ff}, pinTraps: 0}, text: 'Bit 11 of `mie` is off, so a pin\u2019s interrupt cannot wake the core or reach the handler. Set it with 0x800.'}),
-      // With the press's set-up given, a wrong bit there can let another pin interrupt again and again, so no count of traps is asked for.
-      ...both({board: given ? {inte15: false} : {inte15: false, pinTraps: 0}, text: given ? `The given \`setup\` no longer lets a press interrupt as it should. ${KEEP}` : 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
+      // With the press's set-up given, a wrong bit there can let another pin interrupt again and again, so no count of traps is
+      // asked for. The hint holds only while the given lines are not there as given: a handler that stores through a register
+      // still holding INTR1's address can turn PROC0_INTE1 off too, and that is the handler's fault.
+      ...both({board: given ? {inte15: false} : {inte15: false, pinTraps: 0}, ...(given && {source: GIVEN_PRESS}), text: given ? `The given \`setup\` no longer lets a press interrupt as it should. ${KEEP}` : 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
       ...both({board: {meiea21: false, pinTraps: 0}, text: given ? `A press brings no interrupt, because the given \`setup\` no longer lets it. ${KEEP}` : 'IRQ 21, the interrupt of IO_BANK0, is not on in `meiea` at 0xbe0. The number 0x00200001 chooses the IRQs 16 to 31, and sets the bit of 21 among them.'}),
     ] : []),
     {phase: 'ended', text: `The core sleeps in its \`wfi\` for ever, because no interrupt can come to wake it. Look again at the set-up of ${timer && pins ? (given ? 'MTIMECMP and `mie` in it' : 'MTIMECMP, PROC0_INTE1 and `mie` in it') : timer ? 'MTIMECMP and `mie` in it' : 'PROC0_INTE1, `meiea` and `mie` in it'}.`},
