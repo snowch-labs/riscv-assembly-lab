@@ -1071,7 +1071,7 @@
   },
   "OU-1": {
    "verdict": "needs-person",
-   "evidence": "Covered only in part, so a reviewer confirms the rest. tests/browser.cjs on the live site with the pinned runtime (run locally on 2026-12-30 with HOSTED set, with the shell at e0f8a8f; not run again with 5c592c3): \"only a learner who saved the course with an older version is offered the new one after a run\" passed. The shared course-copy.mjs at 5c592c3 handles a course of small pages.",
+   "evidence": "Covered only in part, so a reviewer confirms the rest. tests/browser.cjs with the pinned runtime (run locally on 2026-12-31 with the shell at 5c592c3 and the pinned runtime release runtime-riscv-v0.1.0-rc.6 (RISCV_RELEASE, every file checked against its inventory SHA-256): all 573 checks passed, 528 in one run and the 45 that its time limit cut off in a second run; tests/offline.cjs passed too): \"only a learner who saved the course with an older version is offered the new one after a run\" passed. The shared course-copy.mjs at 5c592c3 handles a course of small pages.",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/93"
   },
   "OU-2": {
@@ -1418,7 +1418,7 @@
   },
   "SE-32": {
    "verdict": "needs-person",
-   "evidence": "tests/browser.cjs \"nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more\" covers part of it. The course's shell is now 5c592c3, which has shared's quiet start (#122); whether the course uses it as the rule asks was not checked, nor Save-Data",
+   "evidence": "tests/browser.cjs \"nothing of the runtime loads before the introduction is closed. After that the page opens its frame early, and no more\" covers part of it; it passed with the shell at 5c592c3 and the pinned runtime (run locally on 2026-12-31 with the shell at 5c592c3 and the pinned runtime release runtime-riscv-v0.1.0-rc.6 (RISCV_RELEASE, every file checked against its inventory SHA-256)). The shell's quiet start (#122) is shared's; whether the course uses it as the rule asks was not checked, nor Save-Data",
    "issue": "https://github.com/snowch-labs/riscv-assembly-lab/issues/94"
   },
   "SE-33": {
