@@ -9,7 +9,7 @@
 // million a second. A fall of pin 15 brings IRQ 21 to core 0 (bit 30 of PROC0_INTE1, and IRQ 21 in `meiea`).
 
 // Releases IO_BANK0 (bit 6) and PADS_BANK0 (bit 9) from reset, and waits until both are out of it. The boot ROM has
-// done that already on a boot from flash, so only the shortest set-up, for 23.1's file, does it again, as the SDK does.
+// done that already on a boot from flash, so only the set-up of the LED alone, for 23.1 and 23.3, does it again, as the SDK does.
 export const RELEASE = `    # Out of reset: IO_BANK0 and
     # PADS_BANK0 (bits 6 and 9)
     li t0, 0x40023000 # clear

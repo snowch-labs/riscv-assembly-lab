@@ -37,7 +37,7 @@ _start:
     la t0, handler
     csrw mtvec, t0
     li t0, 0xd0000000 # SIO
-    sw x0, 0x1bc(t0) # MTIMECMPH
+    sw x0, 0x1bc(t0) # high half
     li t1, 0x880 # timer, press
     csrs mie, t1
     csrsi mstatus, 8 # MIE, bit 3
@@ -83,7 +83,7 @@ ${SETUP}`,
     beq t0, t1, timer
     li t0, 0xd0000000 # SIO
     li t1, 1 << 25 # pin 25
-    sw t1, 0x18(t0) # OUT_SET
+    sw t1, 0x18(t0) # sets
     lw t1, 0x1b0(t0) # MTIME
     li t2, 1000000
     add t1, t1, t2
@@ -95,7 +95,7 @@ ${SETUP}`,
 timer:
     li t0, 0xd0000000 # SIO
     li t1, 1 << 25 # pin 25
-    sw t1, 0x20(t0) # OUT_CLR
+    sw t1, 0x20(t0) # clears
     li t1, -1
     sw t1, 0x1b8(t0) # MTIMECMP
     mret

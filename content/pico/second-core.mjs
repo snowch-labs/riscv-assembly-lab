@@ -58,7 +58,7 @@ ${label}:
     li ${b}, 1 << 25 # pin 25
     li ${c}, 1000
 flip:
-    sw ${b}, 0x28(${a}) # OUT_XOR
+    sw ${b}, 0x28(${a}) # flips
 wait:
     lw ${d}, 0x1b0(${a}) # MTIME
     bltu ${d}, ${c}, wait
@@ -69,7 +69,7 @@ wait:
 export default {
   id: 'second-core',
   title: 'The second core',
-  objective: 'Start core 1 with the six numbers that the boot ROM waits for, and let it blink the LED while core 0 sleeps. For the curious.',
+  objective: 'Start core 1 with the six numbers that the boot ROM waits for, and let it flip the LED while core 0 sleeps.',
   intro: [
     'For the curious. The RP2350 has two cores. At the start only core 0 runs your program. Core 1 waits in the boot ROM, the program that the chip keeps for its start.',
     'SIO has two FIFOs between the cores, short for first in, first out. A core writes to the other\u2019s at 0xd0000054, and reads its own at 0xd0000058.',
@@ -112,7 +112,7 @@ ${FIFO}${SETUP}`,
       {phase: 'crash', text: 'The board stopped at a fault. Choose Run: the page marks the line, and says what is at its address. Core 1 should start at `blinker` with the stack at 0x20081000.'},
     ],
     general: 'After the first three numbers, a 0 makes core 1 start again. So the value for `mtvec` should be an address, such as `blinker` itself.',
-    solution: {change: [['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n']], why: 'With an address for `mtvec` in place of 0, core 1 takes all six numbers and starts at `blinker` to blink the LED.'},
+    solution: {change: [['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n']], why: 'With an address for `mtvec` in place of 0, core 1 takes all six numbers and starts at `blinker` to flip the LED.'},
     pass: 'Core 1 starts at `blinker` and flips the LED each millisecond, while core 0 sleeps.',
   },
 };

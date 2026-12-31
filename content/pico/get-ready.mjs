@@ -7,15 +7,15 @@ import {SETUP_LED} from './setup.mjs';
 // A Pico 2 from above, with its USB socket at the top: the LED beside the socket, and the white BOOTSEL button below
 // it. The pins stand along both long sides.
 const BOARD = `<svg role="img" aria-labelledby="board-drawing-title" viewBox="0 0 300 400" width="300" height="400">
-<title id="board-drawing-title">A Pico 2 from above. The USB socket is at the top. The small LED is beside the socket, and the white BOOTSEL button is below it.</title>
+<title id="board-drawing-title">A Pico 2 from above. The USB socket is at the top. The small LED is to the left of the socket, and the white BOOTSEL button is below it.</title>
 <rect x="70" y="30" width="140" height="350" rx="8" fill="#2f6b4a"/>
 <rect x="115" y="14" width="50" height="30" rx="5" fill="#b8bcbd" stroke="currentColor" stroke-width="2"/>
-<circle cx="185" cy="62" r="7" fill="#7ee08f" stroke="currentColor" stroke-width="2"/>
+<circle cx="100" cy="58" r="7" fill="#7ee08f" stroke="currentColor" stroke-width="2"/>
 <rect x="120" y="92" width="40" height="26" rx="5" fill="#ffffff" stroke="currentColor" stroke-width="2"/>
 <rect x="105" y="170" width="70" height="70" rx="4" fill="#1b2a2e"/>
 <g fill="#d9b44a">${Array.from({length: 20}, (_, i) => `<circle cx="82" cy="${48 + i * 17}" r="4"/><circle cx="198" cy="${48 + i * 17}" r="4"/>`).join('')}</g>
-<g stroke="currentColor" stroke-width="1.5"><line x1="165" y1="26" x2="228" y2="26"/><line x1="192" y1="62" x2="228" y2="62"/><line x1="160" y1="105" x2="228" y2="105"/></g>
-<g fill="currentColor" font-size="15" font-family="system-ui, sans-serif"><text x="232" y="31">USB</text><text x="232" y="67">LED</text><text x="232" y="110">BOOTSEL</text></g>
+<g stroke="currentColor" stroke-width="1.5"><line x1="165" y1="26" x2="228" y2="26"/><line x1="93" y1="58" x2="48" y2="58"/><line x1="160" y1="105" x2="228" y2="105"/></g>
+<g fill="currentColor" font-size="15" font-family="system-ui, sans-serif"><text x="232" y="31">USB</text><text x="12" y="63">LED</text><text x="232" y="110">BOOTSEL</text></g>
 </svg>`;
 
 export default {

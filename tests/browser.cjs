@@ -1491,38 +1491,51 @@ const layout = () => {
       assert.match(said, /^Line 8 of main\.s ran\. It stored 0x2000000 at 0xd0000028, which flips output bits\. The LED is on now\. Next is line 9 of main\.s: li t2, 3$/);
       await context.close();
     });
-    await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for', async () => {
-      const {page, context, go} = await open(live);
+    await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {
       const unit = COURSE.chapters.find(({folder}) => folder === 'pico').lessons.find(({id}) => id === 'blinking');
-      await go('pico/blinking/');
-      await openStep(page, 'fix');
-      const card = page.locator('.board-card');
-      assert.equal(await card.isVisible(), false);
-      await write(page, changed(unit.fix.program, unit.fix.solution.change));
-      await press(page, 'run');
-      await page.waitForSelector('[data-done]:not([hidden])', {timeout: 120000});
-      assert.ok(await card.isVisible());
-      assert.equal(await card.locator('button').count(), 1);
-      assert.match(await card.innerText(), /You should see: The green LED next to the USB socket blinks about four times a second/);
-      if (shots) for (const width of [390, 1280]) { await page.setViewportSize({width, height: height(width)}); await card.scrollIntoViewIfNeeded(); await card.screenshot({path: path.join(shots, `board-card-${width}.png`)}); }
-      // The file for a board: UF2 blocks of 512 bytes, the first one ignored, then the program for the RISC-V cores of an RP2350.
-      const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
-      assert.equal(download.suggestedFilename(), 'blinking.uf2');
-      const bytes = require('node:fs').readFileSync(await download.path()), word = (block, at) => bytes.readUInt32LE(block * 512 + at);
-      assert.equal(bytes.length % 512, 0);
-      assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
-      assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
-      assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file blinking.uf2 is in your downloads.');
-      // After a change, the file is still the program that passed. A Run of the example does not change it either.
-      await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 30'));
-      const [again] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
-      assert.deepEqual(require('node:fs').readFileSync(await again.path()), bytes);
-      // Opened again, the page has checked nothing yet, so it asks for a check first.
-      await go('pico/blinking/');
-      await openStep(page, 'fix');
-      await page.click('[data-board-file]');
-      assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check once more\./);
-      await context.close();
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        await go('pico/blinking/');
+        await openStep(page, 'fix');
+        const card = page.locator('.board-card');
+        assert.equal(await card.isVisible(), false);
+        await write(page, changed(unit.fix.program, unit.fix.solution.change));
+        await press(page, 'run');
+        await page.waitForSelector('[data-done]:not([hidden])', {timeout: 120000});
+        assert.ok(await card.isVisible());
+        assert.equal(await card.locator('button').count(), 1);
+        assert.match(await card.innerText(), /You should see: The green LED next to the USB socket blinks about four times a second/);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          await card.scrollIntoViewIfNeeded();
+          const {wide, small, twice, unnamed} = await page.evaluate(layout);
+          assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `${colorScheme} at ${width}`);
+          assert.deepEqual(await page.evaluate(contrast), [], `${colorScheme} at ${width}`);
+          if (shots && colorScheme === 'light' && [390, 1280].includes(width)) await card.screenshot({path: path.join(shots, `board-card-${width}.png`)});
+        }
+        if (colorScheme === 'dark') { assert.deepEqual(errors, []); await context.close(); continue; }
+        // The file for a board: UF2 blocks of 512 bytes, the first one ignored, then the program for the RISC-V cores of an RP2350.
+        const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
+        assert.equal(download.suggestedFilename(), 'blinking.uf2');
+        const bytes = require('node:fs').readFileSync(await download.path()), word = (block, at) => bytes.readUInt32LE(block * 512 + at);
+        assert.equal(bytes.length % 512, 0);
+        assert.deepEqual([word(0, 0), word(0, 4), word(0, 12), word(0, 28), word(1, 12), word(1, 28), word(1, 508)], [0x0A324655, 0x9E5D5157, 0x10ffff00, 0xe48bff57, 0x10000000, 0xe48bff5a, 0x0AB16F30]);
+        assert.ok(bytes.includes(Buffer.from([0xd3, 0xde, 0xff, 0xff, 0x42, 0x01, 0x01, 0x11])), 'the block that the boot ROM looks for');
+        assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file blinking.uf2 is in your downloads.');
+        // A change that fails its check after the pass: the file is still the program that passed.
+        await write(page, (await code(page)).replace('li a2, 3000000', 'li a2, 30'));
+        await press(page, 'run');
+        await page.waitForFunction(() => /Not right yet/.test(document.querySelector('[data-fix-feedback]')?.textContent ?? ''), null, {timeout: 120000});
+        const [again] = await Promise.all([page.waitForEvent('download'), page.click('[data-board-file]')]);
+        assert.deepEqual(require('node:fs').readFileSync(await again.path()), bytes);
+        // Opened again, the page has checked nothing yet, so it asks for a check first.
+        await go('pico/blinking/');
+        await openStep(page, 'fix');
+        await page.click('[data-board-file]');
+        assert.match(await page.locator('[data-board-file-words]').innerText(), /^Choose Run and check once more\./);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
     });
     await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
       for (const [width, colorScheme] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
@@ -1609,6 +1622,11 @@ const layout = () => {
       await page.evaluate(() => localStorage.setItem('riscv-assembly:lesson:pico-interrupts/board-timer', '{"done":true}'));
       await page.goto(`${plain}pico/`);
       assert.equal(await page.locator('[data-lesson="pico/board-timer"] [data-state]').innerText(), 'Done');
+      // It carries over once: the old record loses it, so a learner who starts the page again keeps that choice.
+      assert.equal(await page.evaluate(() => localStorage.getItem('riscv-assembly:lesson:pico-interrupts/board-timer')), null);
+      await page.evaluate(() => localStorage.removeItem('riscv-assembly:lesson:pico/board-timer'));
+      await page.goto(`${plain}pico/`);
+      assert.notEqual(await page.locator('[data-lesson="pico/board-timer"] [data-state]').innerText(), 'Done');
       await context.close();
     });
     await check('on paper every step is open', async () => {

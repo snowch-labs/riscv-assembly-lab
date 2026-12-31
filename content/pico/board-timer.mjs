@@ -6,7 +6,7 @@ import {CRASH, IRQ, PIN, SETUP_TICK as SETUP, TWICE} from './setup.mjs';
 export const TIMER = (label, a = 't0', b = 't1') => `    la ${a}, ${label}
     csrw mtvec, ${a}
     li ${a}, 0xd0000000 # SIO
-    sw x0, 0x1bc(${a}) # MTIMECMPH
+    sw x0, 0x1bc(${a}) # high half
     li ${b}, 500000
     sw ${b}, 0x1b8(${a}) # MTIMECMP
     li ${b}, 0x80 # timer, bit 7
@@ -35,7 +35,7 @@ ${TIMER('tick')}.balign 4
 tick:
     li t0, 0xd0000000 # SIO
     li t1, 1 << 25 # pin 25
-    sw t1, 0x28(t0) # OUT_XOR
+    sw t1, 0x28(t0) # flips
     lw t1, 0x1b8(t0) # MTIMECMP
     li t2, 500000
     add t1, t1, t2
@@ -94,7 +94,7 @@ ${TIMER('flip', 'a0', 'a1')}.balign 4
 flip:
     li a0, 0xd0000000 # SIO
     li a1, 1 << 25 # pin 25
-    sw a1, 0x28(a0) # OUT_XOR
+    sw a1, 0x28(a0) # flips
     mret
 ${SETUP}`,
     registers: ['a0', 'a1'],
@@ -118,7 +118,7 @@ ${SETUP}`,
       CRASH,
     ],
     general: 'Before its `mret` the handler should load MTIMECMP, add 500000 and store it back. Then the next interrupt comes half a second later.',
-    solution: {change: [['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']], why: 'The handler moves MTIMECMP on by 500000, so the timer is no longer due until half a second later.'},
+    solution: {change: [['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']], why: 'The handler moves MTIMECMP on by 500000, so the timer is no longer due until half a second later.'},
     pass: 'The LED blinks: each interrupt flips it, and moves the next one half a second on.',
   },
 };

@@ -81,7 +81,7 @@ Four steps, on the model only ("Page only"): no board panel, no download.
   keeps `mtvec`, MTIMECMP, `mie` and `mstatus`. The handler still clears the press: a store of bit 30 at
   0x40028234, which the goal names. The hints of that set-up say "keep `setup` as it is given".
 - **New id:** `pico/task` held the old task, so its saved work must not load here.
-- **Card:** "the LED blinks four times a second; a press of your button stops it, and the next press starts it".
+- **Card:** "the green LED blinks about twice a second. A press stops the blink, and the next press starts it again".
 
 ### More practice: A light for a second (`practice`)
 
@@ -93,7 +93,7 @@ Four steps, on the model only ("Page only"): no board panel, no download.
 - **Reuses:** the fix of `pico-interrupts/second-core`, its checks, hints and attempts, as a practice page
   "for the curious". Its intro keeps what the boot ROM of core 1 waits for, since the fix needs it.
 - **Dropped:** its question and why (a practice page has none).
-- **Card:** "the LED blinks while core 0 sleeps".
+- **Card:** "the green LED glows dimly, because core 1 flips it about a thousand times a second".
 
 ## Dropped pages, and where their addresses go
 
@@ -121,9 +121,12 @@ Each old address gets a small page that links on and refreshes to the new one (`
 
 - `layout.mjs`: the panel "The board" shows only where a page has `board` (it uses the LED or the button):
   23.3, 23.4, 23.5, the task, both practice pages and the project. It loses "Make the file for your board".
+- `src/pico.mjs`: a count-down wait (`addi r, r, -1`, then `bne r, x0` back to it) runs at once while no interrupt can
+  come, with the same steps, time and register as round by round. So 23.3 checks a wait of millions of rounds quickly.
+- The card's file is the build that passed its check. Done marks of the four pages that only changed folder carry over once.
 - `src/board.mjs`: plain words. A dark LED says "The LED is off: the program hasn't switched it on yet."
   No pin functions, pads or SIO. The table of stores shows each address and what a store there does, in
-  the words of 23.2's table; other stores are "part of `setup`".
+  the words of 23.2's table; any other store "changes another part of the chip".
 - The card "Try it on your Pico 2" shows once, after the fix passes, in the fix step: one download, the
   steps of 23.1 in one line, "You should see: …" from the page's `board.see`, and "No board? You've finished
   the lesson." It keeps the note that the course has not tried the files on a real board yet.

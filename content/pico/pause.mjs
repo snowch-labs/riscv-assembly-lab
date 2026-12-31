@@ -38,7 +38,7 @@ _start:
     la t0, handler
     csrw mtvec, t0
     li t0, 0xd0000000 # SIO
-    sw x0, 0x1bc(t0) # MTIMECMPH
+    sw x0, 0x1bc(t0) # high half
     li t1, 250000
     sw t1, 0x1b8(t0) # MTIMECMP
     li t1, 0x880 # timer, press
@@ -68,7 +68,7 @@ ${SETUP}`,
       ...STORM('Each time the timer comes, its part should move MTIMECMP on by 250000, paused or not.'),
       TWICE,
       {phase: 'board', board: {window0: 0}, text: 'The LED never flips before the first press. For the timer\u2019s interrupt, with `mcause` at 0x80000007, flip bit 25 at 0xd0000028 while `s0` is 0.'},
-      {phase: 'board', board: {window0: 1, changes: 1, timerTraps: {atLeast: 6}}, text: 'The LED changes only once, though the timer comes again and again. Its part should flip bit 25 with a store at 0xd0000028, OUT_XOR.'},
+      {phase: 'board', board: {window0: 1, changes: 1, timerTraps: {atLeast: 6}}, text: 'The LED changes only once, though the timer comes again and again. Its part should flip bit 25 with a store at 0xd0000028.'},
       {phase: 'board', board: {window0: {atLeast: 1, atMost: 3}}, text: 'The LED flips too seldom before the first press. Each time the timer comes, move MTIMECMP on by 250000 from where it was.'},
       // A button's part that also changes the LED: a change at the first press, none while paused. Before the gap's
       // hint, since a change at the press comes soon after a tick.
@@ -97,7 +97,7 @@ timer:
     li t0, 0xd0000000 # SIO
     bne s0, x0, later
     li t1, 1 << 25 # pin 25
-    sw t1, 0x28(t0) # OUT_XOR
+    sw t1, 0x28(t0) # flips
 later:
     lw t1, 0x1b8(t0) # MTIMECMP
     li t2, 250000

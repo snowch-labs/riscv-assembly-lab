@@ -8,6 +8,7 @@ import path from 'node:path';
 import {build, offline, pinned, rehearsal} from '../build.mjs';
 import {plan, progress} from '../src/home.mjs';
 import {label} from '../src/machine.mjs';
+import {MOVED as CARRIED} from '../src/records.mjs';
 import {text as saveWords} from '../src/save-words.mjs';
 import {readCourseFiles} from '../src/shell/course-files.mjs';
 import {defaultRuntimeText, wholeCourseText} from '../src/shell/runtime-offline.mjs';
@@ -206,4 +207,8 @@ test('every page names its styles and scripts with one version, and the list for
   assert.deepEqual(list.files.map(({path}) => path).sort(), files.map(name => path.relative(out, name)).filter(name => !['sw.js', 'course-files.json'].includes(name)).sort());
   // The worker keeps this course's files under the name that Settings uses.
   assert.match(fs.readFileSync(path.join(out, 'sw.js'), 'utf8'), /^self\.COURSE_ID = 'riscv-assembly-lab';\nimportScripts\('app\/shell\/course-worker\.js'\);\n$/);
+});
+
+test('a done mark carries over only from an old address that leads to the same page', () => {
+  for (const [from, to] of Object.entries(CARRIED)) assert.equal(COURSE.moved[from], to, from);
 });
