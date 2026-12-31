@@ -75,8 +75,19 @@ async function check(engine, fix, source, rules, machine) {
   return {...verdict(fix, source, results, model, size(build.code)), first: results[0], model, size: size(build.code)};
 }
 
+// 23.1 has no check of its own: its page builds the file for the board. That program lights the LED and stays in its loop.
+test('the file that the board\u2019s first lesson builds lights the LED', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async () => {
+  const real = await open(folder), board = pico().over((name, data) => real[name](data));
+  for (const unit of COURSE.chapters.flatMap(chapter => chapter.lessons.filter(item => item.ready))) {
+    const build = await board('build', program(unit.program, 'pico2'));
+    assert.ok(build.ok && build.image, build.out);
+    const ran = await board('run', {});
+    assert.deepEqual([ran.board.led, ran.end.idle], [true, true], unit.key);
+  }
+});
+
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
-  // The presses of the button that Run makes on a page of chapter 24, for the page that is tested.
+  // The presses of the button that Run makes on a page of chapter 23, for the page that is tested.
   let presses = null;
   const real = await open(folder), board = pico({presses: () => presses}).over((name, data) => real[name](data));
   // A program for the Pico 2 is built by the runtime and runs on the page's model of the board, as on the page.

@@ -196,7 +196,7 @@ const layout = () => {
     // Every part is in one list, also the parts with nothing to read yet.
     const last = page.locator('main > details.home-part').last();
     await last.locator('summary').click();
-    assert.match(await last.ariaSnapshot(), /Chapter 24[^]*Reacting on a real board/);
+    assert.match(await last.ariaSnapshot(), /Chapter 23[^]*Your programs on a real board/);
     await page.locator('main details.home-part').evaluateAll(all => all.forEach(part => { part.open = true; }));
     // A part with a chapter that is not written yet says that it is planned.
     const waiting = COURSE.plan.findIndex(part => part.chapters.some(({folder}) => !COURSE.chapters.some(item => item.folder === folder)));
@@ -1520,14 +1520,14 @@ const layout = () => {
       await context.close();
     });
     await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
-      for (const width of [390, 1280]) {
-        const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}});
+      for (const [width, colorScheme] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
+        const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}, colorScheme});
         await go('pico/get-ready/');
         assert.equal(await page.locator('[data-run], [data-step-button], [data-code], [data-choices]').count(), 0);
         const {wide, small, twice, unnamed} = await page.evaluate(layout);
         assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
         assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
-        if (shots) await page.screenshot({path: path.join(shots, `lesson-23.1-${width}.png`), fullPage: true});
+        if (shots && colorScheme === 'light') await page.screenshot({path: path.join(shots, `lesson-23.1-${width}.png`), fullPage: true});
         const [download] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-board-file]')]);
         assert.equal(download.suggestedFilename(), 'light-on.uf2');
         const bytes = require('node:fs').readFileSync(await download.path());
@@ -1547,7 +1547,24 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('Chapter 23: the panel shows the time, core 1 and Run\u2019s presses, and Step waits for the button', async () => {
+    await check('Chapter 23: the panel shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of WIDTHS) {
+          await page.setViewportSize({width, height: height(width)});
+          for (const address of ['pico/board-timer/', 'pico/second-core/']) {
+            await go(address);
+            if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+            await press(page, 'run');
+            assert.match(await page.locator('[data-board-time]').innerText(), /^MTIME/, `${address} at ${width}`);
+            const {wide, small, twice, unnamed} = await page.evaluate(layout);
+            assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `${address} at ${width}`);
+            assert.deepEqual(await page.evaluate(contrast), [], `${address} at ${width}`);
+          }
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
       const {page, context, go} = await open(live);
       // The timer's interrupt: the count gives the time on the board, and the stores go by the cycle.
       await go('pico/board-timer/');
@@ -1583,6 +1600,10 @@ const layout = () => {
         await page.goto(`${plain}${from}/`);
         await page.waitForURL(`${plain}${to}/`);
       }
+      // A page that only moved to another folder keeps its done mark.
+      await page.evaluate(() => localStorage.setItem('riscv-assembly:lesson:pico-interrupts/board-timer', '{"done":true}'));
+      await page.goto(`${plain}pico/`);
+      assert.equal(await page.locator('[data-lesson="pico/board-timer"] [data-state]').innerText(), 'Done');
       await context.close();
     });
     await check('on paper every step is open', async () => {

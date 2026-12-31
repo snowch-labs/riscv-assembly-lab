@@ -24,3 +24,9 @@ export function works() {
 export function write(id, record) {
   try { localStorage.setItem(PREFIX + id, JSON.stringify(record)); return true; } catch { return false; }
 }
+// Pages that moved to another folder keep their done mark: the key of saved work holds the folder. Only the mark goes
+// along, since the program on the new page may differ. The old record stays as it was.
+const MOVED = {'pico-interrupts/board-timer': 'pico/board-timer', 'pico-interrupts/task': 'pico/pause', 'pico-interrupts/practice': 'pico/practice', 'pico-interrupts/second-core': 'pico/second-core'};
+export function carryDone() {
+  for (const [from, to] of Object.entries(MOVED)) if (read(from).done === true && read(to).done !== true) write(to, {...read(to), done: true});
+}

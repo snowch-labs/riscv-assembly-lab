@@ -40,7 +40,7 @@ ${SHELL.map(file => `<link rel="stylesheet" href="${up}app/shell/${file}">`).joi
 <link rel="stylesheet" href="${up}app/riscv.css">
 <script src="${up}app/theme.js"></script>
 <script type="module" src="${up}app/header.mjs"></script>
-<script type="module" src="${up}app/${script}"></script>
+${script === 'header.mjs' ? '' : `<script type="module" src="${up}app/${script}"></script>`}
 <a class="skip" href="#main">Skip to the content</a>
 <header class="site-header">
 <a class="brand" href="${up || './'}"><span aria-hidden="true">${esc(course.mark)}</span> <span>${esc(course.name)}</span></a>
@@ -291,7 +291,7 @@ ${step(unit.steps.length + 2, `<p><strong>What you should see</strong></p>\n<p>$
 ${blocks(unit.trouble)}
 <details>
 <summary>The program in the file</summary>
-<p>You do not need to read it yet. The next lessons show each part.</p>
+<p>You do not need to read it. Its main file sets the LED’s bit, as 23.3 does, and the rest is the given set-up.</p>
 ${plain(unit.program)}
 </details>
 <p class="small">The course has not tried this file on a real board yet.</p>

@@ -782,7 +782,7 @@ export class Board {
     let first, second;
     try { first = this.fetch(this.pc); second = this.fetch(this.pc + ((first & 3) === 3 ? 4 : 2)); } catch { return false; }
     const wide = (first & 3) === 3, r = (first >> 7) & 31, length = wide ? 4 : 2;
-    if (!r || (wide ? (first & 0xfff0707f) !== 0xfff00013 || ((first >> 15) & 31) !== r : (first & 0xf07f) !== 0x107d)) return false;
+    if (!r || (wide ? (first & 0xfff0707f) >>> 0 !== 0xfff00013 || ((first >> 15) & 31) !== r : (first & 0xf07f) !== 0x107d)) return false;
     const back = (second & 3) === 3
       ? (second & 0x707f) === 0x1063 && ((second >> 15) & 31) === r && !((second >> 20) & 31) && (((second >> 31) << 12) | ((second << 4) & 0x800) | ((second >> 20) & 0x7e0) | ((second >> 7) & 0x1e)) === -length
       : (second & 0xe003) === 0xe001 && 8 + ((second >> 7) & 7) === r && sext(((second >> 4) & 0x100) | ((second << 1) & 0xc0) | ((second << 3) & 0x20) | ((second >> 7) & 0x18) | ((second >> 2) & 6), 9) === -length;

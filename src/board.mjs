@@ -16,7 +16,7 @@ const count = number => number.toLocaleString('en-GB');
 const hex = value => '0x' + (value >>> 0).toString(16);
 // What a store does, in the words of lesson 23.2's table, by its address. Any other store is the set-up's.
 const STORES = {0xd0000010: 'writes the output bits', 0xd0000018: 'sets output bits', 0xd0000020: 'clears output bits', 0xd0000028: 'flips output bits',
-  0xd00001b0: 'MTIME', 0xd00001b4: 'MTIME, high half', 0xd00001b8: 'MTIMECMP', 0xd00001bc: 'MTIMECMP, high half', 0x40028234: 'clears a press, in INTR1',
+  0xd00001b0: 'MTIME', 0xd00001b4: 'MTIME, high half', 0xd00001b8: 'MTIMECMP', 0xd00001bc: 'MTIMECMP, high half', 0x40028234: 'clears a press, in INTR1', 0x4002824c: 'lets pins interrupt, in PROC0_INTE1',
   0xd0000054: 'to the FIFO of the other core'};
 export const storeDoes = address => STORES[address >>> 0] ?? 'gets the chip ready, as in setup';
 // A store in a sentence: "It stored 0x2000000 at 0xd0000028, which flips output bits."
@@ -44,7 +44,7 @@ export function coreWords(board) {
 // Why the LED is dark, in plain words. The given `setup` gets the pin ready: a pin that is not ready means that the set-up
 // did not run as given (reset, the function, the pad, the output). Otherwise the LED's output bit is 0.
 export function whyDark(pin) {
-  if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready, so keep setup as it was given';
+  if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready yet';
   return 'the program hasn\u2019t switched it on yet';
 }
 

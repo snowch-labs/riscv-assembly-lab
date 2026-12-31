@@ -257,7 +257,7 @@ export default {
   board: {time: true, button: true, see: 'With a push button from GP15 to GND, the green LED lights after a wait. Press the button as soon as you see it, and the next round begins.'},
   intro: [
     'How fast can you react? In this game the LED lights after a wait, and you press the button as soon as you see it. The board measures the time in between.',
-    'You build the program in four steps, with what Part 7 taught: the tick, the timer\u2019s interrupt and the button\u2019s. The main program only sets them up and sleeps. The handler does the rest.',
+    'You build the program in four steps, with what Part 7 taught: the timer\u2019s interrupt, and one handler for two causes. The given `setup` starts the clock of MTIME. The main program sets up the interrupts and sleeps, and the handler does the rest.',
     'The page runs your program on its model of the board, and presses the button at set times. Once the project is done, you can play the game on a Pico 2, with a button from GP15 to GND. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
   ],
   finished: {
@@ -322,14 +322,14 @@ export default {
     goal: [
       'Now the button. When pin 15 falls after the light, the handler should measure the reaction. That is MTIME at the press, less the time in `s0` at the light, into `s1` as ticks.',
       {list: [
-        'Let pin 15\u2019s fall interrupt core 0. That needs bit 30 of PROC0_INTE1, IRQ 21 in `meiea` at 0xbe0, and bit 11 of `mie` as well.',
+        'Let pin 15\u2019s fall interrupt core 0. Store bit 30 at PROC0_INTE1, 0x4002824c. Set IRQ 21 in `meiea` with 0x00200001 at 0xbe0, and bit 11 of `mie` as well.',
         'At the start of the handler, read `mcause` into a register. The timer\u2019s cause is 0x80000007. For that cause, go to the timer\u2019s part, now under a label `light` of its own.',
         'For the press, clear bit 30 of INTR1 first. Then put the reaction in `s1` and turn the LED off at OUT_CLR, 0x20 past SIO. Last, set `s0` back to 0.',
       ]},
       'The page presses the button at 0.8 seconds. So `s1` should hold about 300000, a reaction of 0.3 seconds.',
     ],
     help: [
-      'The task of chapter 23 has one handler for both interrupts. The end of its `setup.s` sets up the pin\u2019s interrupt as you need it here.',
+      'The assembler knows `meiea` only by its number. So write `csrs` with 0xbe0 and a register that holds 0x00200001.',
       'The reaction is a subtraction. Use `sub` with MTIME first and `s0` second.',
     ],
     outline: ['bit 30 into PROC0_INTE1, 0x00200001 into meiea', '0x880 into mie', 'handler: mcause into t0, go to light for 0x80000007', 'bit 30 of INTR1 cleared', 'MTIME less s0, into s1', 'bit 25 at OUT_CLR, 0 in s0', 'mret', 'light: the part from step 1'],

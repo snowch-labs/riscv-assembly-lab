@@ -295,7 +295,7 @@ const BEAT = (save = ['ra', 'a0', 't0', 't1', 't2'], body = `    la t0, sent
     sd t2, 0(t0)
 `) => ['    # Your handler here\n', `    addi sp, sp, -48\n${save.map((name, i) => `    sd ${name}, ${i * 8}(sp)\n`).join('')}${body}${save.map((name, i) => `    ld ${name}, ${i * 8}(sp)\n`).reverse().join('')}    addi sp, sp, 48\n`];
 
-// The task and the practice of chapter 24: parts of their programs that an attempt changes.
+// The task and the practice page of chapter 23: parts of their programs that an attempt changes.
 const T24_YOURS = '    # Your handler here\n';
 const T24_HANDLER = '    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n    xori s0, s0, 1 # flip s0\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\ntimer:\n    li t0, 0xd0000000 # SIO\n    bne s0, x0, later\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\nlater:\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 250000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n';
 const T24 = (from, to) => [[T24_YOURS, T24_HANDLER.replace(from, to)]];
