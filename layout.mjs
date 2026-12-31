@@ -287,7 +287,7 @@ ${step(unit.steps.length + 2, `<p><strong>What you should see</strong></p>\n<p>$
 <figure class="ready-picture">${unit.picture.svg}
 <figcaption>${rich(unit.picture.caption)}</figcaption></figure>
 </div>
-<h2>If it doesn't work</h2>
+<h2>If it doesn’t work</h2>
 ${blocks(unit.trouble)}
 <details>
 <summary>The program in the file</summary>

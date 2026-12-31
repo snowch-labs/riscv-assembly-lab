@@ -117,13 +117,15 @@ export function IRQ({timer = false, pins = false, armed = true, given = false} =
       ...both({board: {tickCycles: {atLeast: 1, atMost: 11}}, text: `MTIME counts faster than it should, so the times are too short. ${KEEP}`}),
       ...both({board: {tickCycles: {atLeast: 13}}, text: `MTIME counts slower than it should, so the times are too long. ${KEEP}`}),
       ...both({board: {cmphigh: 0xffffffff}, text: 'The high half of MTIMECMP holds 0xffffffff, so the timer is never due. It should hold 0, at 0x1bc past SIO, and only the low half at 0x1b8 should change.'}),
+      ...both({board: {cmphigh: {atLeast: 1}}, text: 'The high half of MTIMECMP is not 0, so the timer is not due for a very long time. Only `x0` should go there, at 0x1bc past SIO.'}),
       ...armed ? both({board: {cmplow: 0xffffffff, timerTraps: 0}, text: 'The low half of MTIMECMP holds 0xffffffff, so the timer is not due for more than an hour. Store the time of the first interrupt there, at 0x1b8 past SIO.'}) : [],
     ] : []),
     ...(pins ? [
       // A level of pin 15 (bits 28 and 29) brings an interrupt for as long as it lasts, and no store to INTR1 clears it.
       ...both({board: {level15: true}, text: given ? `The press\u2019s interrupt comes for as long as the button is held, so the given \`setup\` was changed. ${KEEP}` : 'A level bit of PROC0_INTE1, 28 or 29, brings an interrupt for as long as pin 15 stays low or high. No store to INTR1 clears it, so use bit 30, the fall of the pin.'}),
       ...both({board: {mie: timer ? 0x80 : {atMost: 0x7ff}, pinTraps: 0}, text: 'Bit 11 of `mie` is off, so a pin\u2019s interrupt cannot wake the core or reach the handler. Set it with 0x800.'}),
-      ...both({board: {inte15: false, pinTraps: 0}, text: given ? `A press brings no interrupt, because the given \`setup\` no longer lets it. ${KEEP}` : 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
+      // With the press's set-up given, a wrong bit there can let another pin interrupt again and again, so no count of traps is asked for.
+      ...both({board: given ? {inte15: false} : {inte15: false, pinTraps: 0}, text: given ? `The given \`setup\` no longer lets a press interrupt as it should. ${KEEP}` : 'No bit of pin 15 is on in PROC0_INTE1, at 0x4002824c, so a press brings no interrupt. Its fall is bit 30.'}),
       ...both({board: {meiea21: false, pinTraps: 0}, text: given ? `A press brings no interrupt, because the given \`setup\` no longer lets it. ${KEEP}` : 'IRQ 21, the interrupt of IO_BANK0, is not on in `meiea` at 0xbe0. The number 0x00200001 chooses the IRQs 16 to 31, and sets the bit of 21 among them.'}),
     ] : []),
     {phase: 'ended', text: `The core sleeps in its \`wfi\` for ever, because no interrupt can come to wake it. Look again at the set-up of ${timer && pins ? (given ? 'MTIMECMP and `mie` in it' : 'MTIMECMP, PROC0_INTE1 and `mie` in it') : timer ? 'MTIMECMP and `mie` in it' : 'PROC0_INTE1, `meiea` and `mie` in it'}.`},

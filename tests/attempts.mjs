@@ -3610,6 +3610,8 @@ export const ATTEMPTS = {
       // A store through `t0`, which `setup` left at 0xd0000000.
       [[['    sw a1, 0(a0)', '    sw a1, 0(t0)']], 'without setting it'],
       [[['0xd0000018 # sets', '0xd0000020']], 'does not go on and off'],
+      // The given set-up, changed: the LED's pin is no output.
+      [[['0xd0000018 # sets', '0xd0000028 # flips'], ['    sw t1, 0x38(t0) # OE_SET\n', '']], 'no longer makes its pin an output'],
       // A wait too long for the page: one flip while it watches.
       [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 7000000']], 'The LED changes once, and then not again'],
       [[['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 500']], 'so close together'],
@@ -3638,6 +3640,9 @@ export const ATTEMPTS = {
       [[[FOLLOW, '    bne a2, x0, free\n    sw a1, 0(a3)\nstop:\n    j stop\nfree:\n    sw a1, 0(a4)\n    j stop\n']], 'stops reading the button'],
       [[[FOLLOW, FOLLOW_FIXED], ['0xd0000004 # inputs', '0xd0000014']], 'stopped at a fault'],
       [[['sw a1, 0(a3)', 'sw a1, 0(a4)']], 'never comes on'],
+      // The given set-up, changed: the button's pin pulled down, or no input at all.
+      [[[FOLLOW, FOLLOW_FIXED], ['li t1, 0x48 # IE, PUE', 'li t1, 0x44']], 'its pin is pulled down'],
+      [[[FOLLOW, FOLLOW_FIXED], ['li t1, 0x48 # IE, PUE', 'li t1, 0x08']], 'always reads 0'],
     ],
   },
   'address-translation/real-address': {
@@ -3786,6 +3791,10 @@ export const ATTEMPTS = {
     right: [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']],
       [['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b0(a0) # MTIME\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']]],
     wrong: [
+      // The given set-up, changed: the tick of twice as many cycles.
+      [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n'], ['    li t1, 12\n', '    li t1, 24\n']], 'MTIME counts slower than it should'],
+      // A non-zero high half of MTIMECMP.
+      [[['    sw x0, 0x1bc(a0) # high half\n', '    sw a0, 0x1bc(a0) # high half\n']], 'The high half of MTIMECMP is not 0'],
       // Without the store of 0 in the high half: the page's own words, before the shared hint.
       [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n'], ['    sw x0, 0x1bc(a0) # high half\n', '']], 'Keep the store of `x0` at 0x1bc'],
       [[['    sw a1, 0x28(a0) # flips\n    mret\n', '    sw a1, 0x28(a0) # flips\n    lw a1, 0x1b8(a0)\n    li a2, 250000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
@@ -3836,6 +3845,8 @@ export const ATTEMPTS = {
       T24('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n'),
     ],
     wrong: [
+      // The given set-up, changed: no bit for the press, so the store turns on another pin's level.
+      [[...T24('', ''), ['    li t1, 1 << 30 # pin 15 falls\n', '']], 'no longer lets a press interrupt as it should'],
       // The button's part also turns the LED off, or flips it: a change at the first press, none while paused.
       [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x20(t2)\n'), 'The LED changes at the first press'],
       [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x28(t2)\n'), 'The LED changes at the first press'],
