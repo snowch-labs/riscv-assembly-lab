@@ -116,7 +116,8 @@ test('a hint names its pattern as text', () => {
 
 // A learner may have added a line above.
 test('a hint names an instruction and not the number of a line', () => {
-  for (const chapter of COURSE.chapters) for (const {id, fix} of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
+  // A project's steps too.
+  for (const {key: id, fix} of [...COURSE.chapters.flatMap(chapter => [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)), ...PROJECT_STEPS]) for (const text of [...fix.hints.flatMap(hint => [hint.text, hint.more ?? '']), fix.general]) assert.ok(!/\blines? \d/i.test(text), `${id}: ${text}`);
 });
 
 test('a goal shows what Output should show as a block, and never in a sentence', () => {

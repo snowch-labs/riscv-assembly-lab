@@ -4039,6 +4039,10 @@ export const ATTEMPTS = {
       RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, -1\n    sw t1, 0x1bc(t0)\n    sw t1, 0x1b8(t0) # MTIMECMP\n'),
       RG_ONE_WITH('    csrs mie, t1\n', '    csrw mie, t1\n'),
       RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li t2, 0xd00001b0\n    lw s0, 0(t2)\n'),
+      // -1 in other forms, and a store through the whole address.
+      RG_ONE_WITH('    li t1, -1\n', '    li t1, 0xFFFFFFFF\n'),
+      RG_ONE_WITH('    li t1, -1\n', '    addi t1, x0, -1\n'),
+      RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, -1\n    li t2, 0xd00001b8\n    sw t1, 0(t2)\n'),
     ],
     wrong: [
       [RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'comes again and again'],
@@ -4061,6 +4065,8 @@ export const ATTEMPTS = {
       [RG_ONE_WITH('0x80 # timer, bit 7', '8'), 'the timer\u2019s interrupt never came'],
       // Without -1, MTIMECMP gets 1 << 25: beyond the check's time, but not for ever.
       [RG_ONE_WITH('    li t1, -1\n', ''), 'should store -1 at MTIMECMP'],
+      // -1 put in `t1` first, and `t1` then used for bit 25: MTIMECMP gets 1 << 25.
+      [RG_ONE_WITH('    li t1, -1\n', '').map(([a, b]) => [a, b.startsWith('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25') ? '    li t1, -1\n' + b : b]), 'should store -1 at MTIMECMP'],
     ],
   },
   'projects/reaction-game/measure': {
@@ -4095,6 +4101,8 @@ export const ATTEMPTS = {
     right: [
       RG_EARLY('    beq s0, x0, early\n'),
       RG_EARLY('    beqz s0, early\n'),
+      // The early part first, under a branch over it.
+      [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE + '    mret\n']],
     ],
     wrong: [
       [RG_EARLY('    bne s0, x0, early\n'), 'hold about 300000'],
@@ -4106,6 +4114,8 @@ export const ATTEMPTS = {
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into `early`'],
+      // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '') + '    mret\n']], 'The LED stays on after the press'],
       // The test at the end of the press's part, after `s0` went back to 0.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + RG_MEASURE + '    beq s0, x0, early\n    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'comes after `s0` goes back to 0'],
       [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
@@ -4115,6 +4125,7 @@ export const ATTEMPTS = {
     fault: {phase: 'registers', hint: 'Only one round came'},
     right: [
       RG_FOUR(),
+      RG_FOUR(undefined, RG_MORE).concat([['    li t1, -1\n', '    li t1, 0xFFFFFFFF\n']]),
       RG_FOUR(RG_ROUND.replace('bgeu s1, s2, slower', 'bltu s2, s1, slower')),
       RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    lw t1, 0x1b0(t0)\n    li t2, 500000\n    add t1, t1, t2\n')),
     ],
@@ -4129,7 +4140,8 @@ export const ATTEMPTS = {
       [[RG_MORE, ['    li s0, 0\n    mret\nearly:', RG_ROUND + '    mret\nearly:']], 'pressed before the first light'],
       [[...RG_FOUR(), ['    beq s0, x0, early\n', '']], 'pressed before the first light'],
       [[...RG_FOUR(), ['    li t1, 500000\n', '']], 'The first light should still come at half a second'],
-      // The timer's part stops the timer through `mie`, which step 1 allows. Step 4 needs it on.
+      [[...RG_FOUR(), ['    li t1, -1\n', '']], 'store -1 at MTIMECMP each time it lights the LED'],
+      // The timer's part stops the timer through `mie` in place of -1 at MTIMECMP. Step 4 needs `mie` on.
       [[...RG_FOUR(), ['    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, 0x80\n    csrc mie, t1\n']], 'bit 7 of `mie` is off after the light'],
     ],
   },

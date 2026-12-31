@@ -51,5 +51,7 @@ now get true ones. An early part with no `mret` now gets a hint that it runs on 
 place of MTIME passed, and the check now asks for the load.
 The second review found more untrue hints, now mended. A part with no `mret` that runs on into the next part says
 so. A test of `s0` after it goes back to 0 has words of its own, and so does a start of `s3` that is not 0. So does
-8 in place of 0x80 for `mie` in step 1. A timer's part without -1 at MTIMECMP no longer passes.
+8 in place of 0x80 for `mie` in step 1. The third review found that the source rule for -1 refused right programs, such as 0xFFFFFFFF. So steps 1 to 3 now
+check that MTIMECMP ends at 0xffffffff on the board. Step 4 adds a trial of one press, watched until after the next
+light. A branch over the early part no longer counts as a part without `mret`.
 `tests/attempts.mjs` keeps the main cases for each step.
