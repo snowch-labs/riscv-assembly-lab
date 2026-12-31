@@ -208,6 +208,13 @@ const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[
 // The early part with no `mret`: it runs on into the timer's part below it, which lights the LED at the early press.
 const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: String.raw`\bearly:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
   text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
+// A line straight after `mret`, with no label above it, never runs, as with step 4's lines put below the press's `mret`.
+// The hints on a part with no `mret` would then be untrue, as the part has one.
+const DEAD = ['registers', 'board'].map(phase => ({phase, source: String.raw`\bmret[ \t]*(?:#[^\n]*)?\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]+(?!#)[a-z]`,
+  text: 'A line comes straight after `mret` with no label above it, so it never runs. Move that line above the `mret` of its part.'}));
+// 3 in place of 8 for bit 3 of `mstatus`: `csrsi` sets bits 0 and 1.
+const MIE_VALUE = ['registers', 'board'].map(phase => ({phase, board: {enabled: 0}, source: String.raw`\bcsrsi[ \t]+mstatus[ \t]*,[ \t]*3\b`,
+  text: 'Bit 3 of `mstatus` is still off, as the number 3 sets bits 0 and 1. Bit 3 has the value 8, so `csrsi` needs 8 and not 3.'}));
 // The last part of the handler with no `mret`: it runs on into `setup`, whose `ret` starts the main program again.
 const TAIL = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]+(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*#file setup\.s`,
   text: 'The last part of the handler has no `mret` at its end. So it runs on into `setup` and its `ret` starts the main program again.'}));
@@ -275,8 +282,10 @@ export default {
       {phase: 'registers', source: String.raw`^(?![^]*\bcsrw\s+mtvec\b)`, text: 'The main program sets up nothing yet, so no interrupt comes, and the core sleeps for ever. Put the handler\u2019s address in `mtvec` and 500000 in MTIMECMP. Then turn on bit 7 of `mie` and bit 3 of `mstatus` too.'},
       ...EMPTY('The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end it with `mret` as its last line.'),
       ...SET_UP_FAULT,
+      ...MIE_VALUE,
       ...SET_UP('registers', {timer: true}),
       ...FAULTS_ONE,
+      ...DEAD,
       ...NEVER_ONE,
       {phase: 'registers', ...ONCE},
       ...SET_UP('board', {timer: true}),
@@ -321,6 +330,7 @@ export default {
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...MIE_VALUE,
       ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
@@ -328,6 +338,7 @@ export default {
       ...NO_PINS,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
+      ...DEAD,
       ...TAIL,
       BLINK,
       ...SET_UP('board', {timer: true, pins: true}),
@@ -385,6 +396,7 @@ export default {
       {name: 'twice', button: [...press(0.1), ...press(0.3), ...press(0.8)], expect: {s1: near(300000), s3: 2, board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...MIE_VALUE,
       ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
@@ -392,6 +404,8 @@ export default {
       ...NO_PINS,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
+      {phase: 'registers', wrong: ['s3'], source: String.raw`\bmret[ \t]*\n[ \t]*addi[ \t]+s3\b`, text: 'In the early part, `mret` goes back before the count in `s3` can run. Put `mret` last in that part.'},
+      ...DEAD,
       ...TAIL,
       BLINK,
       ...RUNS_ON,
@@ -408,7 +422,8 @@ export default {
       ...BUTTON('registers'),
       {phase: 'registers', ...ONCE}, {phase: 'board', ...ONCE},
       ...AGAIN,
-      {phase: 'registers', wrong: ['s3'], source: String.raw`\bmret[ \t]*\n[ \t]*addi[ \t]+s3\b`, text: 'In the early part, `mret` goes back before the count in `s3` can run. Put `mret` last in that part.'},
+      // The clear above the test stores another number at INTR1: the early press comes again and again.
+      {phase: 'registers', wrong: ['s3'], board: {pinTraps: {atLeast: 10}, changes: 0}, source: String.raw`0x40028234[^]*?\bsw\s+\w+\s*,\s*0\(\w+\)[^]*?\b(?:beq\s+s0|beqz\s+s0)\b`, text: 'The early press comes again and again, so its bit in INTR1 stays on. Does the clear store bit 30 at INTR1, from `li` with 1 << 30?'},
       {phase: 'registers', wrong: ['s3'], source: String.raw`\bli\s+s3\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s3` should start at 0 in the main program, so that it counts only the early presses.'},
       {phase: 'registers', wrong: ['s3'], source: String.raw`^(?![^]*\baddi\s+s3\s*,\s*s3\s*,\s*1\b)`, text: 'The register `s3` should count the early press. Add 1 to it in the part for a press while `s0` is 0.'},
       WRITES('s3', 'the early presses'),
@@ -453,15 +468,16 @@ export default {
     button: ROUNDS,
     settle: SETTLE,
     expect: {forever: true, s1: near(400000), s2: near(200000), s3: 0, s4: 3, board: {led: false, changes: 6, masked: false, faults: 0}},
-    // Three early presses as well: two before the first light, and one between a fair press and the next light.
+    // Five early presses as well: two before the first light, one between two rounds, and two after the last fair press.
     again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}},
       // One press, and the page watches until after the next light: MTIMECMP should then hold -1 again.
       {name: 'one round', button: [...press(0.8), [S(1.5), false]], expect: {s1: near(300000), s2: near(300000), s3: 0, s4: 1, board: {led: true, changes: 3, cmplow: 0xffffffff}}},
       // A round slower than the best, then another: the next light must come after a slower round too.
       {name: 'slower round', button: [...press(0.9), ...press(1.6), ...press(2.4), ...press(3.0)], expect: {s1: near(100000), s2: near(100000), s3: 0, s4: 4, board: {led: false, changes: 8}}},
-      {name: 'early presses', button: [...press(0.1), ...press(0.3), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4)], expect: {s1: near(400000), s2: near(200000), s3: 3, s4: 3, board: {led: false, changes: 6}}}],
+      {name: 'early presses', button: [...press(0.1), ...press(0.3), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4), ...press(2.55), ...press(2.68)], expect: {s1: near(400000), s2: near(200000), s3: 5, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...MIE_VALUE,
       ...CAUSE_T0,
       ...FAULT_ONCE,
       ...RISE,
@@ -469,6 +485,7 @@ export default {
       ...NO_PINS,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
+      ...DEAD,
       ...TAIL,
       BLINK,
       ...RUNS_ON,
@@ -489,6 +506,8 @@ export default {
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`\bli\s+s4\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s4` should start at 0 in the main program, so that it counts only the rounds.'},
       WRITES('s4', 'the rounds'),
+      // The count between the test of the best time and its label: a slower round is not counted.
+      {phase: 'registers', wrong: ['s4'], source: String.raw`\bb[a-z]+[ \t]+s[12][ \t]*,[ \t]*s[12][ \t]*,[ \t]*(\w+)[ \t]*\n(?:(?![ \t]*\1:)[^\n]*\n)*?[ \t]*addi[ \t]+s4\b`, text: 'The register `s4` should count every fair round, but the test of the best time skips the count after a slower round. Put the count above that test.'},
       {phase: 'registers', wrong: ['s4'], text: 'The register `s4` should hold 3, one for each fair press. Does it start at 0, and does only a fair press add 1?'},
       {phase: 'registers', wrong: ['s1'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold the last reaction, about 400000. Does the next light come 500000 ticks after the press, from the MTIME of the press?'},
