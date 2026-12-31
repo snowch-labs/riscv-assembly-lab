@@ -223,7 +223,7 @@ export default {
   ],
   finished: {
     text: 'Your finished game lights the LED half a second after the start, and again half a second after each press. It measures each reaction in ticks of MTIME, about microseconds, and keeps the best. A press before the light counts as too early.',
-    table: {head: ['Press', 'Light was on', 'In s1', 'Best, in s2'], rows: [['0.8 s', '0.5 s', 'about 300000', 'about 300000'], ['1.5 s', '1.3 s', 'about 200000', 'about 200000'], ['2.4 s', '2.0 s', 'about 400000', 'about 200000']]},
+    table: {head: ['Press', 'Light came on', 'In s1', 'Best, in s2'], rows: [['0.8 s', '0.5 s', 'about 300000', 'about 300000'], ['1.5 s', '1.3 s', 'about 200000', 'about 200000'], ['2.4 s', '2.0 s', 'about 400000', 'about 200000']]},
   },
   steps: [{
     id: 'light',
@@ -250,7 +250,7 @@ export default {
     why: 'The timer\u2019s interrupt comes once, at 500000 ticks, and the handler lights the LED, keeps the time in `s0` and moves MTIMECMP far away.',
     // No press, but a check with the button watches the board until 0.7 s, even when nothing more can come.
     button: [[S(0.7), false]],
-    expect: {forever: true, s0: near(500000), board: {led: true, changes: 1, traps: 1, cmplow: 0xffffffff}},
+    expect: {forever: true, s0: near(500000), board: {led: true, changes: 1, traps: 1, cmplow: 0xffffffff, masked: false}},
     hints: [
       {phase: 'registers', source: String.raw`^(?![^]*\bcsrw\s+mtvec\b)`, text: 'The main program sets up nothing yet, so no interrupt comes, and the core sleeps for ever. Put the handler\u2019s address in `mtvec` and 500000 in MTIMECMP. Then turn on bit 7 of `mie` and bit 3 of `mstatus` too.'},
       ...EMPTY('The handler is still empty, so the first interrupt runs into the next file. Write the handler under the label `handler` and end it with `mret` as its last line.'),
@@ -297,7 +297,7 @@ export default {
     why: 'The press comes as IRQ 21, so `mcause` tells it from the timer, and its part subtracts the time of the light from MTIME.',
     button: ONE,
     settle: SETTLE,
-    expect: {forever: true, s1: near(300000), board: {led: false, changes: 2, cmplow: 0xffffffff}},
+    expect: {forever: true, s1: near(300000), board: {led: false, changes: 2, cmplow: 0xffffffff, masked: false}},
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
@@ -354,7 +354,7 @@ export default {
     why: 'While `s0` is 0 the LED is off, so a press then is early and only counts in `s3` before it goes back.',
     button: EARLY,
     settle: SETTLE,
-    expect: {forever: true, s1: near(300000), s3: 1, board: {led: false, changes: 2, cmplow: 0xffffffff}},
+    expect: {forever: true, s1: near(300000), s3: 1, board: {led: false, changes: 2, cmplow: 0xffffffff, masked: false}},
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}},
       {name: 'after', button: [...press(0.8), ...press(1.2)], expect: {s1: near(300000), s3: 1, board: {led: false, changes: 2}}}],
     hints: [
@@ -417,7 +417,7 @@ export default {
     why: 'Each fair press arms the timer for 500000 ticks later, so the game goes on, and `bgeu` keeps the smallest time in `s2` for you.',
     button: ROUNDS,
     settle: SETTLE,
-    expect: {forever: true, s1: near(400000), s2: near(200000), s3: 0, s4: 3, board: {led: false, changes: 6}},
+    expect: {forever: true, s1: near(400000), s2: near(200000), s3: 0, s4: 3, board: {led: false, changes: 6, masked: false}},
     // Two early presses as well: one before the first light, and one between a fair press and the next light.
     again: [{name: 'best last', button: [...press(1.0), ...press(1.9), ...press(2.55)], expect: {s1: near(150000), s2: near(150000), s3: 0, s4: 3, board: {led: false, changes: 6}}},
       // One press, and the page watches until after the next light: MTIMECMP should then hold -1 again.
@@ -449,9 +449,10 @@ export default {
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME plus 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
       {phase: 'registers', wrong: ['s4'], text: 'The register `s4` should hold 3, one for each fair press. Does it start at 0, and does only a fair press add 1?'},
-      {phase: 'registers', wrong: ['s1'], board: {changes: 6, litShortest: {atLeast: S(0.15)}, litLongest: {atMost: S(0.45)}}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},
+      {phase: 'registers', wrong: ['s1'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The lights came at the right times, but `s1` is not the last reaction. Subtract `s0` from MTIME before `s0` goes back to 0. Does a later line write `s1` again?'},
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold the last reaction, about 400000. Does the next light come 500000 ticks after the press, from the MTIME of the press?'},
       {phase: 'registers', wrong: ['s3'], source: String.raw`\bli\s+s3\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s3` should start at 0 in the main program, so that it counts only the early presses.'},
+      {phase: 'registers', wrong: ['s3'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The register `s3` should still be 0, but a fair press counted as early. Does a branch other than the test of `s0` go to `early` by mistake?'},
       {phase: 'registers', wrong: ['s3'], text: 'The register `s3` should still be 0, as no press came before its light. Does each light come 500000 ticks after the press before it?'},
       {phase: 'registers', wrong: ['s2'], source: String.raw`^(?![^]*\bli\s+s2\s*,\s*-1\b)`, text: 'The register `s2` should hold the best time, about 200000. Let it start at -1, so that the first round is always the best so far.'},
       {phase: 'registers', wrong: ['s2'], source: String.raw`\bbgeu\s+s2\s*,\s*s1\b`, text: 'The register `s2` keeps the slowest time, not the best. Copy `s1` to `s2` only when it is smaller. So the `bgeu` tests `s1` first.'},

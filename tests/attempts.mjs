@@ -4054,6 +4054,8 @@ export const ATTEMPTS = {
       [RG_ONE_WITH('0x18(t0) # OUT_SET', '0x20(t0)'), 'The LED never comes on'],
       [RG_ONE_WITH('    la t0, handler\n    csrw mtvec, t0\n', ''), 'The register `mtvec` holds 0'],
       [RG_ONE_WITH('    mret\n', ''), 'The handler has no `mret`'],
+      // A jump back to `sleep` in place of `mret`: bit 3 of `mstatus` stays off.
+      [RG_ONE_WITH('    mret\n', '    j sleep\n'), 'The handler has no `mret`'],
       [RG_ONE_WITH('li t1, 500000', 'li t1, 50000'), 'about 500000'],
       [[RG_ONE[0]], 'The handler is still empty'],
       // A load from an address that is not a multiple of 4 faults, and its trap comes back to the handler.
@@ -4087,6 +4089,8 @@ export const ATTEMPTS = {
       [RG_TWO(undefined, RG_PINS.replace('    csrs 0xbe0, t1 # meiea\n', '')), 'IRQ 21, the interrupt of IO_BANK0'],
       [RG_TWO(undefined, RG_PINS.replace('    sw t1, 0(t0)\n', '')), 'No bit of pin 15 is on in PROC0_INTE1'],
       [RG_TWO().map(([a, b]) => [a, b.replace('beq t0, t1, light', 'bne t0, t1, light')]), 'went to the press\u2019s part'],
+      // The press's part goes back to `sleep`, not with `mret`: no later interrupt would come.
+      [RG_TWO().map(([a, b]) => [a, b.replace('    mret\nlight:', '    j sleep\nlight:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    li s0, 0\n', '    li s0, 0\n    li s1, 300000\n')), 'pressed at 1.2 seconds'],
       // MTIMECMP gets the 1 that `setup` left in `t1`, so the LED comes on at once.
       [[...RG_TWO(), ['    li t1, 500000\n', '']], 'came on long before half a second'],
@@ -4117,6 +4121,8 @@ export const ATTEMPTS = {
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into `early`'],
+      // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '') + '    mret\n']], 'The LED stays on after the press'],
       // The test at the end of the press's part, after `s0` went back to 0.
@@ -4152,6 +4158,10 @@ export const ATTEMPTS = {
       [RG_FOUR(RG_ROUND.replace('slower:\n    li t2, 500000\n', '    li t2, 500000\nslower:\n')), 'With a round slower than the best'],
       // A wait of 400000: the lights come at other times, and the hint asks about the next light.
       [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 400000\n')), 'Does the next light come 500000 ticks after the press'],
+      // A wait of 550000: six changes and lit spans near a fair game's, but the lights come late.
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 550000\n')), 'Does the next light come 500000 ticks after the press'],
+      // The test of the best time goes to `early`: a slower round counts as early.
+      [RG_FOUR(RG_ROUND.replace('bgeu s1, s2, slower', 'bgeu s1, s2, early')), 'a fair press counted as early'],
       // The lights come on time, but `s0` goes back to 0 before the subtraction.
       [[...RG_FOUR(), ['    sub s1, t1, s0\n', '    li s0, 0\n    sub s1, t1, s0\n']], 'before `s0` goes back to 0'],
       // The timer's part stops the timer through `mie` in place of -1 at MTIMECMP. Step 4 needs `mie` on.
