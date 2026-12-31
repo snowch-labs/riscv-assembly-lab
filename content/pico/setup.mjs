@@ -93,8 +93,8 @@ export const CRASH = {phase: 'crash', text: 'The program stopped at a fault. Cho
 
 // Hints for the set-up of interrupts, from what the model of the board saw. A page puts the ones it needs before its
 // own. `timer` and `pins` say which interrupts the program uses, and `armed` that the program sets MTIMECMP at the start. Each holds for the program that comes to sleep for ever
-// (phase `ended`) and for the one that runs on (phase `board`). The hints of the pins hold only when no press came:
-// a part that stores through a register still holding INTR1's address can turn PROC0_INTE1 off after a press.
+// (phase `ended`) and for the one that runs on (phase `board`). A hint of the pins that asks for no pin's trap holds only
+// when no press came: a part that stores through a register still holding INTR1's address can turn PROC0_INTE1 off after one.
 // `given`: the press's interrupt is set up in the given `setup` (SETUP_PRESS), so its hints name no part of the chip.
 const both = hint => [{...hint, phase: 'ended'}, {...hint, phase: 'board'}];
 // A program whose `setup.s` no longer has the press's lines as given.
