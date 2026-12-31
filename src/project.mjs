@@ -13,7 +13,7 @@ import {modelOf, record as recordRun, summary} from './model.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, steps, memory} = JSON.parse($('lesson-data').textContent), last = steps.length - 1;
+const {key: id, machine, steps, memory} = JSON.parse($('lesson-data').textContent), last = steps.length - 1;
 const code = $('code'), given = code.defaultValue, same = (a, b) => a.trimEnd() === b.trimEnd();
 const items = [...article.querySelectorAll('.project-steps>.step')], titles = items.map(item => item.querySelector('.step-title button')), bodies = items.map(item => item.querySelector('.step-body'));
 
@@ -135,7 +135,8 @@ const quiet = (words, act) => {
 
 function mount() {
   const box = $('fix-feedback');
-  bench = mountWorkbench(article, {registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, threads: () => fix().threads ?? null, closes: true, on: {
+  // A project for the Pico 2 runs on the model of the board. Run presses the button at the times that the step names.
+  bench = mountWorkbench(article, {machine, name: id.split('/').at(-1), presses: () => steps[record.stage].presses, csrs: () => steps[record.stage].csrs ?? [], registers: () => steps[record.stage].registers, memory, vectors: () => fix().vectors ?? [], instructions: () => fix().instructions, threads: () => fix().threads ?? null, closes: true, on: {
     busy() { if (!bench || bench.busy) return; wait.textContent = ''; if (news()) enter(); },
     start() { box.hidden = true; draw(); },
     edited() { save(true); draw(); },

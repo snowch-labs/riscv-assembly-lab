@@ -170,6 +170,7 @@ import statisticsProject from './projects/statistics.mjs';
 import greenhouseProject from './projects/greenhouse.mjs';
 import bikeProject from './projects/bike.mjs';
 import electionProject from './projects/election.mjs';
+import reactionProject from './projects/reaction.mjs';
 import fiveStages from './pipelines/five-stages.mjs';
 import passOn from './pipelines/pass-on.mjs';
 import waitLoad from './pipelines/wait-load.mjs';
@@ -205,7 +206,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject, electionProject],
+  projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject, electionProject, reactionProject],
   chapters: [{
     number: 1,
     folder: 'first-programs',
@@ -451,8 +452,10 @@ const course = {
 // kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 // A project is one program in steps. Each step is a program to write, as a chapter task is: it has a `fix`.
-const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, model, ...fix}) =>
-  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, model, fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
+// A project for the Pico 2 (Part 7) gives each step its `machine`. A step may name the presses that Run makes, and `csrs`.
+const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, model, presses, csrs, ...fix}) =>
+  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, model, ...(project.machine && {machine: project.machine}), ...(presses && {presses}), ...(csrs && {csrs}),
+    fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});
 export function numbered({chapters, projects = [], playground, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {

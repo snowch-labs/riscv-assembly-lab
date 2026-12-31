@@ -315,6 +315,34 @@ const BUTTON_TEST = '    li t1, 0x8000000b # the button\n    beq t0, t1, button\
 // Without the mret that ends the timer's part, which comes first.
 const noMiddle = handler => handler.replace(/    mret\nbutton:/, 'button:');
 const lastMret = (handler, to) => handler.slice(0, handler.lastIndexOf('    mret\n')) + to;
+// The project of Part 7: parts of its program that an attempt changes.
+const RG_SETUP = '    # Set up the timer here\n', RG_HANDLER = '    # Your handler here\n';
+const RG_VECTOR = '    la t0, handler\n    csrw mtvec, t0\n';
+const RG_DUE = '    li t0, 0xd0000000 # SIO\n    sw x0, 0x1bc(t0) # MTIMECMPH\n    li t1, 500000\n    sw t1, 0x1b8(t0) # MTIMECMP\n';
+const RG_ON = bits => `    li t1, ${bits}\n    csrs mie, t1\n    csrsi mstatus, 8 # MIE, bit 3\n`;
+const RG_LIGHT = '    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw s0, 0x1b0(t0) # MTIME\n    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n';
+const RG_ONE = [[RG_SETUP, RG_VECTOR + RG_DUE + RG_ON('0x80 # timer, bit 7')], [RG_HANDLER, RG_LIGHT]];
+const RG_ONE_WITH = (from, to) => RG_ONE.map(([a, b]) => [a, b.replace(from, to)]);
+// Step 2: the pins, and the press's part before `light`.
+const RG_PINS = '    li t0, 0x4002824c # INTE1\n    li t1, 1 << 30 # pin 15 falls\n    sw t1, 0(t0)\n    li t1, 0x00200001 # IRQ 21\n    csrs 0xbe0, t1 # meiea\n';
+const RG_WHICH = '    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, light\n';
+const RG_CLEAR = '    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n';
+const RG_MEASURE = '    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    sub s1, t1, s0\n    li t2, 1 << 25 # pin 25\n    sw t2, 0x20(t0) # OUT_CLR\n    li s0, 0\n';
+const RG_ON1 = RG_ON('0x80 # timer, bit 7');
+const RG_TWO = (press = RG_CLEAR + RG_MEASURE, pins = RG_PINS) => [[RG_ON1, pins + RG_ON('0x880 # timer and pins')], ['handler:\n', 'handler:\n' + RG_WHICH + press + '    mret\nlight:\n']];
+// Step 3: s3, and the early part.
+const RG_S3 = ['    li s1, 0 # reaction, in ticks\n', '    li s1, 0 # reaction, in ticks\n    li s3, 0 # early presses\n'];
+const RG_EARLY = test => [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + test + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']];
+// Step 4: s2 and s4, and the end of a round.
+const RG_MORE = ['    li s1, 0 # reaction, in ticks\n', '    li s1, 0 # reaction, in ticks\n    li s2, -1 # best time\n    li s4, 0 # rounds\n'];
+const RG_ROUND = '    addi s4, s4, 1\n    bgeu s1, s2, slower\n    mv s2, s1\nslower:\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n';
+const RG_FOUR = (round = RG_ROUND, more = RG_MORE) => [more, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n' + round + '    mret\nearly:']];
+// New lines typed at the left edge, as a learner on a phone may type them.
+const RG_FLAT = ([from, to]) => [from, to.replace(/^[ \t]+/gm, '')];
+// The goal does not name the early part's label, so a learner may call it `too_early` or another name.
+const RG_TOO = ([from, to]) => [from, to.replace(/\bearly(?=:|\n)/g, 'too_early')];
+// The goal names the timer's part `light` but a learner may call it `timer` as a lesson of this part does.
+const RG_TIMER = change => [...change, ['beq t0, t1, light', 'beq t0, t1, timer'], ['\nlight:', '\ntimer:']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -4007,6 +4035,217 @@ export const ATTEMPTS = {
       [P24('    li t2, 1000000\n', ''), 'the timer comes just after the press'],
       [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\n    j sleep\ntimer:'), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       [[[T24_YOURS, lastMret(P24_HANDLER, '    j sleep\n')]], 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+    ],
+  },
+  'projects/reaction-game/light': {
+    fault: {phase: 'registers', hint: 'The main program sets up nothing yet'},
+    right: [
+      RG_ONE,
+      RG_ONE_WITH('li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0)', 'li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0)'),
+      RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, -1\n    sw t1, 0x1bc(t0)\n    sw t1, 0x1b8(t0) # MTIMECMP\n'),
+      RG_ONE_WITH('    csrs mie, t1\n', '    csrw mie, t1\n'),
+      RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li t2, 0xd00001b0\n    lw s0, 0(t2)\n'),
+      // -1 in other forms, and a store through the whole address.
+      RG_ONE_WITH('    li t1, -1\n', '    li t1, 0xFFFFFFFF\n'),
+      RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw t2, 0x1b0(t0)\n    addi s0, t2, 0\n'),
+      RG_ONE_WITH('    li t1, -1\n', '    addi t1, x0, -1\n'),
+      RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, -1\n    li t2, 0xd00001b8\n    sw t1, 0(t2)\n'),
+    ],
+    wrong: [
+      [RG_ONE_WITH('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'comes again and again'],
+      [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', ''), 'load it from MTIME'],
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', ''), 'The high half of MTIMECMP holds 0xffffffff'],
+      [RG_ONE_WITH('    csrs mie, t1\n', ''), 'No bit of `mie` is on'],
+      [RG_ONE_WITH('    csrsi mstatus, 8 # MIE, bit 3\n', ''), 'Bit 3 of `mstatus` is off'],
+      [RG_ONE_WITH('0x18(t0) # OUT_SET', '0x20(t0)'), 'The LED never comes on'],
+      [RG_ONE_WITH('    la t0, handler\n    csrw mtvec, t0\n', ''), 'The register `mtvec` holds 0'],
+      [RG_ONE_WITH('    mret\n', ''), 'The handler has no `mret`'],
+      // A jump back to `sleep` in place of `mret`: bit 3 of `mstatus` stays off.
+      [RG_ONE_WITH('    mret\n', '    j sleep\n'), 'The handler has no `mret`'],
+      [RG_ONE_WITH('li t1, 500000', 'li t1, 50000'), 'about 500000'],
+      [[RG_ONE[0]], 'The handler is still empty'],
+      // A load from an address that is not a multiple of 4 faults, and its trap comes back to the handler.
+      [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b2(t0)\n'), 'holds an address, such as SIO'],
+      // A store of the set-up through `t1`, which holds 1 from `setup`: it faults before `csrsi`, again and again.
+      [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
+      // No SIO in `t0` after the handler's address. The store at MTIMECMPH faults once, and the handler puts SIO in `t0` for the return.
+      [RG_ONE_WITH('    li t0, 0xd0000000 # SIO\n    sw x0', '    sw x0'), 'faults once, and its trap runs the handler'],
+      // `t0` in place of `t1` for 500000. The store at MTIMECMP then faults once in the same way.
+      [RG_ONE_WITH('    li t1, 500000\n', '    li t0, 500000\n'), 'faults once, and its trap runs the handler'],
+      // A number written in passes the model's check, but is not the time of the light.
+      [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li s0, 500000\n'), 'not a number written in'],
+      // 8 in place of 0x80: bit 3 of `mie` is on, but not the timer's bit 7.
+      [RG_ONE_WITH('0x80 # timer, bit 7', '8'), 'the timer\u2019s interrupt never came'],
+      // Without -1, MTIMECMP gets 1 << 25: beyond the check's time, but not for ever.
+      [RG_ONE_WITH('    li t1, -1\n', ''), 'should store -1 at MTIMECMP'],
+      // -1 put in `t1` first, and `t1` then used for bit 25: MTIMECMP gets 1 << 25.
+      [RG_ONE_WITH('    li t1, -1\n', '').map(([a, b]) => [a, b.startsWith('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25') ? '    li t1, -1\n' + b : b]), 'should store -1 at MTIMECMP'],
+      // 3 in place of 8 for bit 3 of `mstatus`.
+      [RG_ONE_WITH('csrsi mstatus, 8 # MIE, bit 3', 'csrsi mstatus, 3'), 'needs 8 and not 3'],
+      // The store of -1 below `mret`: it never runs, and the timer comes again and again.
+      [RG_ONE_WITH('    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n', '    mret\n    sw t1, 0x1b8(t0) # MTIMECMP\n'), 'so it never runs'],
+    ],
+  },
+  'projects/reaction-game/measure': {
+    fault: {phase: 'registers', hint: 'Bit 11 of `mie` is off'},
+    right: [
+      RG_TWO(),
+      RG_TWO(RG_CLEAR + RG_MEASURE.replace('sw t2, 0x20(t0) # OUT_CLR', 'sw t2, 0x28(t0)')),
+      RG_TWO(RG_MEASURE + RG_CLEAR),
+    ],
+    wrong: [
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('sub s1, t1, s0', 'sub s1, s0, t1')), 'the wrong way round'],
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sub s1, t1, s0\n', '')), 'subtract `s0` from it'],
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '')), 'store bit 25 at 0x20 past SIO'],
+      [RG_TWO(RG_MEASURE), 'its bit in INTR1 stays on'],
+      // Without the address of INTR1, the clear stores through `t0`, which still holds `mcause`, and faults.
+      [RG_TWO(RG_CLEAR.replace('    li t0, 0x40028234 # INTR1\n', '') + RG_MEASURE), 'put the right address in its register'],
+      [RG_TWO(undefined, RG_PINS.replace('    csrs 0xbe0, t1 # meiea\n', '')), 'IRQ 21, the interrupt of IO_BANK0'],
+      [RG_TWO(undefined, RG_PINS.replace('    sw t1, 0(t0)\n', '')), 'No bit of pin 15 is on in PROC0_INTE1'],
+      [RG_TWO().map(([a, b]) => [a, b.replace('beq t0, t1, light', 'bne t0, t1, light')]), 'went to the press\u2019s part'],
+      // The press's part goes back to `sleep`, not with `mret`: no later interrupt would come.
+      [RG_TWO().map(([a, b]) => [a, b.replace('    mret\nlight:', '    j sleep\nlight:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('    li s0, 0\n', '    li s0, 0\n    li s1, 300000\n')), 'pressed at 1.2 seconds'],
+      // MTIMECMP gets the 1 that `setup` left in `t1`, so the LED comes on at once.
+      [[...RG_TWO(), ['    li t1, 500000\n', '']], 'came on long before half a second'],
+      // The rise of pin 15, bit 31, in PROC0_INTE1: alone, or in INTR1 as well.
+      [RG_TWO(undefined, RG_PINS.replace('1 << 30 # pin 15 falls', '1 << 31')), 'Bit 31 of PROC0_INTE1 is for a rise'],
+      [RG_TWO(RG_CLEAR.replace('1 << 30', '1 << 31') + RG_MEASURE, RG_PINS.replace('1 << 30 # pin 15 falls', '1 << 31')), 'Bit 31 of PROC0_INTE1 is for a rise'],
+      // 30 in place of 1 << 30 in PROC0_INTE1: other pins' bits, and a level that no store to INTR1 clears.
+      [RG_TWO(undefined, RG_PINS.replace('1 << 30 # pin 15 falls', '30')), 'Another pin\u2019s interrupt comes again and again'],
+      [RG_TWO(undefined, RG_PINS.replace('    li t1, 1 << 30 # pin 15 falls\n', '')), 'Another pin\u2019s interrupt comes again and again'],
+      // The set-up stores at MTIMECMP through `t0`, which holds the handler's address: one fault, whose trap runs the press's part.
+      [[...RG_TWO(), ['    li t0, 0xd0000000 # SIO\n    sw x0, 0x1bc(t0)', '    sw x0, 0x1bc(t0)']], 'faults once'],
+      // The timer's part without SIO in `t0`, as step 1 allows: `t0` holds the cause, and the store faults once.
+      [[...RG_TWO(), ['light:\n    li t0, 0xd0000000 # SIO\n', 'light:\n']], 'while `t0` still holds the cause'],
+      // The same with the timer's part first, under `bne t0, t1, press`.
+      [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    li t0, 0xd0000000 # SIO\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'while `t0` still holds the cause'],
+      // A slip in the timer's part, `t0` for `t1`: its store faults once, and the press's part puts SIO in `t0` again.
+      [[...RG_TWO(), ['light:\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25', 'light:\n    li t0, 0xd0000000 # SIO\n    li t0, 1 << 25']], 'of the set-up and of the timer\u2019s part'],
+      // 0x88 in place of 0x880: bit 3 of `mie` on, and bit 11 off.
+      [RG_TWO().map(([from, to]) => [from, to.replace('0x880 # timer and pins', '0x88')]), 'Bit 11 of `mie` is off'],
+      // The timer's part, last in the handler, with no `mret`: it runs on into `setup`.
+      [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'runs on into `setup`'],
+      // The same with the new lines at the left edge.
+      [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']].map(RG_FLAT), 'runs on into `setup`'],
+      // The timer's part first, with no `mret`: each light runs on into the press's part.
+      [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    mret\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'The LED goes off as soon as it lights'],
+      // The last two lines of the timer's part swapped: the store of -1 comes after `mret` and never runs.
+      [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    mret\n    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'so it never runs'],
+      // The label `light` indented as the lines are, and the subtraction turned round: a label is no line that never runs.
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('sub s1, t1, s0', 'sub s1, s0, t1')).map(([a, b]) => [a, b.replace('    mret\nlight:', '    mret\n    light:')]), 'the wrong way round'],
+    ],
+  },
+  'projects/reaction-game/too-early': {
+    fault: {phase: 'registers', hint: 'should count the early press'},
+    right: [
+      RG_EARLY('    beq s0, x0, early\n'),
+      RG_EARLY('    beqz s0, early\n'),
+      RG_EARLY('    beq s0, x0, early\n').map(RG_TOO),
+      RG_TIMER(RG_EARLY('    beq s0, x0, early\n')),
+      // The early part first, under a branch over it.
+      [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE + '    mret\n']],
+    ],
+    wrong: [
+      [RG_EARLY('    bne s0, x0, early\n'), 'hold about 300000'],
+      [RG_EARLY(''), 'Test `s0` after the clear'],
+      [[[RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    beq s0, x0, early\n' + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'works only if a register holds 0'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n', '')]), 'should count the early press'],
+      // The same with the label `early` indented.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n', '').replace('    mret\nearly:', '    mret\n    early:')]), 'should count the early press'],
+      [[...RG_EARLY('    beq s0, x0, early\n'), ['    li t1, 500000\n', '']], 'the press at 0.2 seconds counted as fair'],
+      // The test before the clear: the early press is never cleared, and comes again and again.
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into the timer\u2019s part'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into the early part'],
+      // The same with the new lines at the left edge.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_FLAT), 'runs on into the early part'],
+      // The same two, with `too_early` as the label.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_TOO), 'runs on into the early part'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO), 'runs on into the timer\u2019s part'],
+      // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+      // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE.replace('    sw t2, 0x20(t0) # OUT_CLR\n', '') + '    mret\n']], 'The LED stays on after the press'],
+      // The test at the end of the press's part, after `s0` went back to 0.
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + RG_MEASURE + '    beq s0, x0, early\n    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'comes after `s0` goes back to 0'],
+      [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
+      // `s0` never goes back to 0: a press after the fair one counts as fair too.
+      [[...RG_EARLY('    beq s0, x0, early\n'), ['    li s0, 0\n    mret\nearly:', '    mret\nearly:']], 'Does `s0` go back to 0 at the fair press?'],
+      // The early part puts 1 in `s3` from `s0`, which is 0 there: right for one early press only.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('addi s3, s3, 1', 'addi s3, s0, 1')]), 'With two before the light'],
+      // The test of `s0` goes to `light`: the early press lights the LED, and nothing counts it.
+      [RG_EARLY('    beq s0, x0, light\n'), 'goes to the part `light` at the early press'],
+      // The same two, with `timer` as the label of the timer's part.
+      [RG_TIMER(RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')])), 'runs on into the timer\u2019s part'],
+      [RG_TIMER(RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO)), 'runs on into the timer\u2019s part'],
+      // The count after the `mret` of the early part never runs.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    mret\n    addi s3, s3, 1\n')]), '`mret` goes back before the count'],
+      // The label `early` above the press's `mret`: the early part goes back before its count.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:\n', '    li s0, 0\nearly:\n    mret\n')]), '`mret` goes back before the count'],
+      // The test of `s0` below the subtraction: the press after the fair one writes `s1`.
+      [RG_EARLY('').map(([a, b]) => [a, b.replace('    sub s1, t1, s0\n', '    sub s1, t1, s0\n    beq s0, x0, early\n')]), 'and `s1` changed at that press'],
+      // The clear stores the cause that is still in `t1`: the early press comes again and again.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li t1, 1 << 30 # pin 15 fell\n', '')]), 'Does the clear store bit 30 at INTR1'],
+    ],
+  },
+  'projects/reaction-game/rounds': {
+    fault: {phase: 'registers', hint: 'Only one round came'},
+    right: [
+      RG_FOUR(),
+      RG_FOUR(undefined, RG_MORE).concat([['    li t1, -1\n', '    li t1, 0xFFFFFFFF\n']]),
+      RG_FOUR(RG_ROUND.replace('bgeu s1, s2, slower', 'bltu s2, s1, slower')),
+      RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    lw t1, 0x1b0(t0)\n    li t2, 500000\n    add t1, t1, t2\n')),
+      // The new lines at the left edge.
+      RG_FOUR().map(RG_FLAT),
+    ],
+    wrong: [
+      [RG_FOUR(RG_ROUND.replace('bgeu s1, s2', 'bgeu s2, s1')), 'keeps the slowest time'],
+      // The copy into the best time goes to the wrong register: `s3` or `s4` then holds a time.
+      [RG_FOUR(RG_ROUND.replace('mv s2, s1', 'mv s3, s1')), 'another line writes it too'],
+      [RG_FOUR(RG_ROUND.replace('mv s2, s1', 'mv s4, s1')), 'another line writes it too'],
+      // A signed `bge`: -1 is then the smallest number, and the best time stays -1.
+      [RG_FOUR(RG_ROUND.replace('bgeu s1, s2', 'bge s1, s2')), 'compares numbers with a sign'],
+      // `s3` set from `s4`, not counted: right while each early press follows one more round, as before.
+      [[...RG_FOUR(), ['addi s3, s3, 1', 'addi s3, s4, 1']], 'pressed before the first light'],
+      [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s2, -1', 'li s2, 0')]), 'Let it start at -1'],
+      [RG_FOUR(undefined, [RG_MORE[0], RG_MORE[1].replace('li s4, 0', 'li s4, 1')]), 'should start at 0'],
+      [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), 'should count the rounds'],
+      [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '')), 'Only one round came'],
+      [RG_FOUR(RG_ROUND.replace('    sw t1, 0x1b8(t0) # MTIMECMP\n', '    sw t1, 0x1b8(t2)\n')), 'put the right address in its register'],
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    li t1, 500000\n')), 'from the MTIME of the press'],
+      // Step 4's own presses are all fair. Other presses test what step 3 did: the early part, and `s0` back to 0.
+      [[RG_MORE, ['    li s0, 0\n    mret\nearly:', RG_ROUND + '    mret\nearly:']], 'pressed before the first light'],
+      [[...RG_FOUR(), ['    beq s0, x0, early\n', '']], 'pressed before the first light'],
+      [[...RG_FOUR(), ['    li t1, 500000\n', '']], 'The first light should still come at half a second'],
+      [[...RG_FOUR(), ['    li t1, -1\n', '']], 'store -1 at MTIMECMP each time it lights the LED'],
+      // `s4` counts the lights, not the fair presses: right for three rounds, but not for one.
+      [[...RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), ['    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b0(t0) # MTIME\n    addi s4, s4, 1\n']], 'Does only a fair press add 1 to `s4` there?'],
+      // The label `slower` below the next light's wait: after a slower round, the wait is 1 << 25 ticks.
+      [RG_FOUR(RG_ROUND.replace('slower:\n    li t2, 500000\n', '    li t2, 500000\nslower:\n')), 'With a round slower than the best'],
+      // A wait of 400000: the lights come at other times, and the hint asks about the next light.
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 400000\n')), 'Does the next light come 500000 ticks after the press'],
+      // A wait of 550000: six changes and lit spans near a fair game's, but the lights come late.
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 550000\n')), 'Does the next light come 500000 ticks after the press'],
+      // The test of the best time goes to `early`: a slower round counts as early.
+      [RG_FOUR(RG_ROUND.replace('bgeu s1, s2, slower', 'bgeu s1, s2, early')), 'a fair press counted as early'],
+      // The lights come on time, but `s0` goes back to 0 before the subtraction.
+      [[...RG_FOUR(), ['    sub s1, t1, s0\n', '    li s0, 0\n    sub s1, t1, s0\n']], 'before `s0` goes back to 0'],
+      // The timer's part stops the timer through `mie` in place of -1 at MTIMECMP. Step 4 needs `mie` on.
+      [[...RG_FOUR(), ['    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, 0x80\n    csrc mie, t1\n']], 'bit 7 of `mie` is off after the light'],
+      // The lines of the round below the press's `mret`: they never run.
+      [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']], 'so it never runs'],
+      // The same with the new lines at the left edge.
+      [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']].map(RG_FLAT), 'so it never runs'],
+      // The press's part shares the return of an early part named `too_early` here. Every press then counts as early.
+      [[RG_MORE, ['    beq s0, x0, early\n', '    beq s0, x0, too_early\n'], ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n' + RG_ROUND + 'too_early:']], 'runs on into the early part'],
+      // The count under the test of the best time: a slower round is not counted.
+      [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n    bgeu s1, s2, slower\n', '    bgeu s1, s2, slower\n    addi s4, s4, 1\n')), 'skips the count after a slower round'],
+      // The LED turned off through `t1`, as the timer's part lights it, which is right in step 2. Then `t1` no longer holds MTIME.
+      [[...RG_FOUR(), ['    li t2, 1 << 25 # pin 25\n    sw t2, 0x20(t0) # OUT_CLR\n', '    li t1, 1 << 25 # pin 25\n    sw t1, 0x20(t0) # OUT_CLR\n']], 'let no line between write over the register of MTIME'],
+      [RG_FOUR(RG_ROUND.replace('    li t2, 500000\n', '    li t2, 5000000\n')), 'Store MTIME of the press plus 500000'],
+      // The test of `s0` after the subtraction: an early press after the last fair one writes `s1`.
+      [[...RG_FOUR(), ['    beq s0, x0, early\n    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    sub s1, t1, s0\n', '    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    sub s1, t1, s0\n    beq s0, x0, early\n']], 'pressed before the first light'],
     ],
   },
 };
