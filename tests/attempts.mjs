@@ -3602,7 +3602,7 @@ export const ATTEMPTS = {
     example: {endless: true},
     tries: [{change: [['    li t2, 3', '    li t2, 4']], endless: true}],
     fault: {phase: 'board', hint: 'only sets bits'},
-    right: [[['0xd0000018 # sets', '0xd0000028 # flips']], [['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 1500000']],
+    right: [[['0xd0000018 # sets', '0xd0000028 # flips']], [['0xd0000018 # sets', '0xd0000028'], ['li a2, 3000000', 'li a2, 2600000']],
       // On, a wait, off, a wait: two stores in place of one that flips.
       [['again:\n    sw a1, 0(a0)\n    li a2, 3000000\npause:\n    addi a2, a2, -1\n    bne a2, x0, pause\n    j again\n', 'again:\n    sw a1, 0(a0)\n    li a2, 3000000\non:\n    addi a2, a2, -1\n    bne a2, x0, on\n    sw a1, 8(a0)\n    li a2, 3000000\noff:\n    addi a2, a2, -1\n    bne a2, x0, off\n    j again\n']]],
     wrong: [
