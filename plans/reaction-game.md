@@ -71,4 +71,6 @@ gets its own hint. Step 3 also presses twice early, and a test of `s0` that goes
 The ninth review found lines after a part's return that never run, such as a round's lines below the press's `mret`
 in step 4. They now get a hint that says so. A count of rounds that the test of the best time skips gets one too.
 So does 3 for bit 3 of `mstatus` in place of 8. Step 4 presses early five times.
+The tenth review found that a press's part could turn the LED off through the register of MTIME. Step 4 then waits
+far too long for the next light, and a hint now says that a line wrote over that register.
 `tests/attempts.mjs` keeps the main cases for each step.

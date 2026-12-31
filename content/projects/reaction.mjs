@@ -196,7 +196,7 @@ const CAUSE_T0 = ['registers', 'board'].map(phase => ({phase, board: {faults: {a
 // A store of the set-up that faults once and then goes through: its trap runs the press's part, which loads SIO into
 // `t0`, and `mret` runs the store again. The program then passes by chance, so a step expects no fault at all.
 const FAULT_ONCE = ['registers', 'board'].map(phase => ({phase, board: {faults: {atLeast: 1, atMost: 9}},
-  text: 'A load or store faults once, and its trap runs the handler as if an interrupt came. Does each load and store of the set-up use a register that holds SIO?'}));
+  text: 'A load or store faults once, and its trap runs the handler as if an interrupt came. Does each load and store of the set-up and of the timer\u2019s part use a register that holds SIO?'}));
 // The model cannot tell a time read from MTIME from a number written in, such as 500000. A right program loads `s0`.
 // Without -1, the timer's part may store another number at MTIMECMP, such as 1 << 25. That timer is beyond the check's
 // time, but a real board would light the LED again after half a minute. In steps 1 to 3 the board shows it: MTIMECMP
@@ -432,6 +432,8 @@ export default {
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold about 300000, from the press at 0.8 seconds. Does the fair press still subtract `s0` from MTIME, while the early one leaves it alone?'},
       {phase: 'board', board: {changes: {atMost: 1}}, text: 'The LED did not go on and off once. An early press should not change the LED, and should not stop the timer from lighting it.'},
       {phase: 'again', fails: ['twice'], text: 'Your program is right with one early press. With two before the light, `s3` should be 2. Does the early part add 1 to `s3` itself?'},
+      // The test of `s0` below the subtraction: a press after the fair one writes `s1` before it counts as early.
+      {phase: 'again', fails: ['after'], source: String.raw`\bsub\s+s1\b[^]*?\b(?:beq\s+s0\s*,\s*(?:x0|zero)|beqz\s+s0)\b`, text: 'Your program is right with an early press. The page also pressed after the fair press, and `s1` changed at that press. Test `s0` straight after the clear, before the subtraction.'},
       {phase: 'again', fails: ['after'], text: 'Your program is right with an early press. The page also pressed again after the fair press, while the LED was off. That press should only add 1 to `s3` and change nothing else. Does `s0` go back to 0 at the fair press? Does the early part end with `mret` as its last line?'},
       {phase: 'again', text: 'Your program is right with an early press. Without one, `s3` should stay 0 and `s1` should be about 300000. Does `s3` start at 0, and is a press counted only while `s0` is 0?'},
       ...BUTTON('board'),
@@ -502,6 +504,9 @@ export default {
       ...AGAIN,
       // A timer's part that stopped the timer through bit 7 of `mie` in place of -1 at MTIMECMP: no light can come again.
       {phase: 'registers', wrong: ['s4'], board: {mie: 0x800}, text: 'Only one round came, because bit 7 of `mie` is off after the light. Let the timer\u2019s part store -1 at MTIMECMP instead, and leave `mie` as it is.'},
+      // The next light is due long after the press, as when a line between the load of MTIME and the sum wrote over its
+      // register, such as `li t1, 1 << 25` for the LED. A right game's last light is due at 2.9 s, before 3,000,000 ticks.
+      {phase: 'registers', wrong: ['s4'], board: {cmplow: {atLeast: 3000000, atMost: 0xfffffffe}}, text: 'The next light was due long after the press, so not every round came. Store MTIME of the press plus 500000 at MTIMECMP, and let no line between write over the register of MTIME.'},
       {phase: 'registers', wrong: ['s4'], board: {changes: 2}, text: 'Only one round came: the LED did not light again. After a fair press, store MTIME plus 500000 at MTIMECMP, at 0x1b8 past SIO.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`^(?![^]*\baddi\s+s4\s*,\s*s4\s*,\s*1\b)`, text: 'The register `s4` should count the rounds. Add 1 to it at each fair press.'},
       {phase: 'registers', wrong: ['s4'], source: String.raw`\bli\s+s4\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s4` should start at 0 in the main program, so that it counts only the rounds.'},
