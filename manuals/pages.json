@@ -1,0 +1,105 @@
+{
+ "converted_on": "2026-12-31",
+ "distribution": "Debian 12 (bookworm), amd64",
+ "course": {
+  "name": "RISC-V Assembly",
+  "url": "https://github.com/snowch-labs/riscv-assembly-lab"
+ },
+ "notice_md": {
+  "intro": "The pages in `pages/` are HTML conversions of manual pages from the Linux man-pages project,\nversion 6.03, as Debian 12 (bookworm) ships them in its `manpages-dev` package.\nThe set has manual pages only. Each page is distributed under its own licence, listed below;\nthe course's own files are under the course's MIT licence, which does not cover this folder.\nEach page was converted to HTML on {converted_on}: anchors and links were added; the text is unchanged.\nEach page's notice block gives its copyright lines, its licence and links to its unmodified source.\n"
+ },
+ "pages": [
+  {
+   "name": "write",
+   "section": "2",
+   "binary": "manpages-dev",
+   "source": "manpages",
+   "deb_path": "usr/share/man/man2/write.2.gz",
+   "upstream": [
+    "man2/write.2"
+   ],
+   "licence": {
+    "spdx": "Linux-man-pages-copyleft",
+    "read_from": "the page's SPDX header line; the text is LICENSES/Linux-man-pages-copyleft.txt in the manpages source package",
+    "note": "The page's header names the licence by its SPDX id and holds no licence text. The text, which asks that the copyright notice and the permission notice go with every copy, is reproduced in the notice block and is in licences/.",
+    "evidence": [
+     [
+      "page",
+      "SPDX-License-Identifier: Linux-man-pages-copyleft"
+     ],
+     [
+      "LICENSES/Linux-man-pages-copyleft.txt",
+      "Permission is granted to make and distribute verbatim copies"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true,
+    "inline_licence": true
+   }
+  },
+  {
+   "name": "clone",
+   "section": "2",
+   "binary": "manpages-dev",
+   "source": "manpages",
+   "deb_path": "usr/share/man/man2/clone.2.gz",
+   "upstream": [
+    "man2/clone.2"
+   ],
+   "aliases": [
+    "clone3"
+   ],
+   "licence": {
+    "spdx": "GPL-1.0-or-later",
+    "read_from": "the page's SPDX header line",
+    "note": "The page's header names GPL-1.0-or-later by its SPDX id, as Debian's copyright file does (GPL-1+). The GPL text is in licences/ (Debian's common-licenses/GPL-1), and the page's source is committed in source/ beside it.",
+    "evidence": [
+     [
+      "page",
+      "SPDX-License-Identifier: GPL-1.0-or-later"
+     ],
+     [
+      "LICENSES/GPL-1.0-or-later.txt",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
+   "name": "wait4",
+   "section": "2",
+   "binary": "manpages-dev",
+   "source": "manpages",
+   "deb_path": "usr/share/man/man2/wait4.2.gz",
+   "upstream": [
+    "man2/wait4.2"
+   ],
+   "licence": {
+    "spdx": "Linux-man-pages-copyleft",
+    "read_from": "the page's SPDX header line; the text is LICENSES/Linux-man-pages-copyleft.txt in the manpages source package",
+    "note": "The page's header names the licence by its SPDX id and holds no licence text. The text, which asks that the copyright notice and the permission notice go with every copy, is reproduced in the notice block and is in licences/.",
+    "evidence": [
+     [
+      "page",
+      "SPDX-License-Identifier: Linux-man-pages-copyleft"
+     ],
+     [
+      "LICENSES/Linux-man-pages-copyleft.txt",
+      "Permission is granted to make and distribute verbatim copies"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true,
+    "inline_licence": true
+   },
+   "aliases": [
+    "wait3"
+   ]
+  }
+ ]
+}
