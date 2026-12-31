@@ -20,12 +20,12 @@ the LED, pin 15's pad and the tick), `mtvec`, MTIMECMP, `mie`, `mstatus`, `wfi`,
 | 1 | Light after half a second (`light`) | `mtvec`, MTIMECMP at 500000, `mie` bit 7 and `mstatus`; a handler that lights the LED, keeps MTIME in `s0` and stores -1 at MTIMECMP | The LED came on once, one trap, `s0` about 500000 |
 | 2 | Measure the press (`measure`) | Pin 15's fall as IRQ 21; `mcause` chooses the part; the press clears INTR1, puts MTIME less `s0` in `s1`, turns the LED off | A press at 0.8 s: `s1` about 300000, the LED on and off once. Also a press at 1.2 s |
 | 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press |
-| 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME and 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses, and two early ones |
+| 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME plus 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses, and two early ones |
 
 Each step's Run presses the button at the times of its check, and the panel The board shows the LED, MTIME and the
 button. Make the file for your board gives the UF2 file, so the game can be played on a Pico 2 with a button from
-pin 15 to ground. A real button may bounce, and a bounce counts as an early press: the project says nothing of that,
-as the page's model has no bounce.
+pin 15 to ground. A real button may bounce, and a bounce counts as an early press. The intro says so, as the page's model has no
+bounce.
 
 ## What the page needed
 
@@ -49,4 +49,7 @@ rounds, with `s3` at 2.
 The first review found more. A test of `s0` before the clear, and bit 31 of PROC0_INTE1, got untrue hints, and
 now get true ones. An early part with no `mret` now gets a hint that it runs on into the timer's part. A number written into `s0` in
 place of MTIME passed, and the check now asks for the load.
+The second review found more untrue hints, now mended. A part with no `mret` that runs on into the next part says
+so. A test of `s0` after it goes back to 0 has words of its own, and so does a start of `s3` that is not 0. So does
+8 in place of 0x80 for `mie` in step 1. A timer's part without -1 at MTIMECMP no longer passes.
 `tests/attempts.mjs` keeps the main cases for each step.

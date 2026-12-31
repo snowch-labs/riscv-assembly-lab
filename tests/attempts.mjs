@@ -4057,6 +4057,10 @@ export const ATTEMPTS = {
       [RG_ONE_WITH('    sw x0, 0x1bc(t0) # MTIMECMPH\n', '    sw x0, 0x1bc(t1)\n'), 'faults before `csrsi` turns on interrupts'],
       // A number written in passes the model's check, but is not the time of the light.
       [RG_ONE_WITH('    lw s0, 0x1b0(t0) # MTIME\n', '    li s0, 500000\n'), 'not a number written in'],
+      // 8 in place of 0x80: bit 3 of `mie` is on, but not the timer's bit 7.
+      [RG_ONE_WITH('0x80 # timer, bit 7', '8'), 'the timer\u2019s interrupt never came'],
+      // Without -1, MTIMECMP gets 1 << 25: beyond the check's time, but not for ever.
+      [RG_ONE_WITH('    li t1, -1\n', ''), 'should store -1 at MTIMECMP'],
     ],
   },
   'projects/reaction-game/measure': {
@@ -4082,6 +4086,8 @@ export const ATTEMPTS = {
       // The rise of pin 15, bit 31, in PROC0_INTE1: alone, or in INTR1 as well.
       [RG_TWO(undefined, RG_PINS.replace('1 << 30 # pin 15 falls', '1 << 31')), 'Bit 31 of PROC0_INTE1 is for a rise'],
       [RG_TWO(RG_CLEAR.replace('1 << 30', '1 << 31') + RG_MEASURE, RG_PINS.replace('1 << 30 # pin 15 falls', '1 << 31')), 'Bit 31 of PROC0_INTE1 is for a rise'],
+      // The timer's part, last in the handler, with no `mret`: it runs on into `setup`.
+      [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'runs on into `setup`'],
     ],
   },
   'projects/reaction-game/too-early': {
@@ -4099,6 +4105,10 @@ export const ATTEMPTS = {
       // The test before the clear: the early press is never cleared, and comes again and again.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into `early`'],
+      // The test at the end of the press's part, after `s0` went back to 0.
+      [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + RG_MEASURE + '    beq s0, x0, early\n    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'comes after `s0` goes back to 0'],
+      [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
     ],
   },
   'projects/reaction-game/rounds': {
