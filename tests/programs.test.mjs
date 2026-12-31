@@ -41,7 +41,8 @@ function matches(result, expected) {
   // A register for fractions, as the page writes it.
   for (const [name, value] of Object.entries(expected.floats ?? {})) assert.equal(valueOf(withFloats(result).regs, name), value, name);
   // A crash: Linux ended the program with a signal, or the machine without Linux stopped at a fault.
-  assert.equal(Boolean(result.end.signal) || result.end.fault !== undefined, Boolean(expected.crash), JSON.stringify(result.end));
+  // A board that sleeps until the button is pressed has not ended: `end` is null.
+  assert.equal(Boolean(result.end?.signal) || result.end?.fault !== undefined, Boolean(expected.crash), JSON.stringify(result.end));
   if (expected.out !== undefined) assert.equal(result.out, expected.out);
   // On the model of the Pico 2 a program ends at a loop that does nothing, and `end` says so with `idle`.
   if (expected.status !== undefined) { const {idle, ...end} = result.end; assert.deepEqual(end, {status: expected.status}); }
@@ -53,7 +54,8 @@ async function stepped(engine, most = Infinity) {
   const lines = [];
   for (let state = await engine.step({restart: true}); ; state = await engine.step({})) {
     lines.push(state.ran);
-    if (!state.live || lines.length >= most) return {lines, state};
+    // On the model of the Pico 2, a core that only the button could wake ends the steps, as it waits for the learner.
+    if (!state.live || state.asleep || lines.length >= most) return {lines, state};
     // A loop that goes on to the end of its memory takes some 15000 steps.
     assert.ok(lines.length < 20000, 'too many steps');
   }
@@ -74,12 +76,15 @@ async function check(engine, fix, source, rules, machine) {
 }
 
 test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE is not set, so no program ran'}, async t => {
-  const real = await open(folder), board = pico().over((name, data) => real[name](data));
+  // The presses of the button that Run makes on a page of chapter 24, for the page that is tested.
+  let presses = null;
+  const real = await open(folder), board = pico({presses: () => presses}).over((name, data) => real[name](data));
   // A program for the Pico 2 is built by the runtime and runs on the page's model of the board, as on the page.
   const onBoard = Object.fromEntries(['build', 'run', 'step', 'trials', 'read'].map(name => [name, data => board(name, data)]));
   // RISCV_ONLY=word runs only the pages whose key holds that word, to check a chapter quickly.
   for (const unit of units.filter(({key}) => !process.env.RISCV_ONLY || key.includes(process.env.RISCV_ONLY))) {
     const engine = unit.machine === 'pico2' ? onBoard : real;
+    presses = unit.board?.presses ?? null;
     const known = ATTEMPTS[unit.key];
     assert.ok(known, `${unit.key} has no attempts`);
     if (unit.program) {
@@ -111,8 +116,9 @@ test('every program on the real runtime', {skip: folder ? false : 'RISCV_RELEASE
         if (item.endless) {
           const {end} = await engine.run({limit: 500});
           assert.ok(end.timeout || end.running, JSON.stringify(end));
-          const {lines} = await stepped(engine, 200);
-          assert.equal(lines.length, 200);
+          const {lines, state} = await stepped(engine, 200);
+          // On the model of the Pico 2, core 0 may come to sleep for ever while core 1 runs on.
+          assert.ok(lines.length === 200 || state.asleep, `${lines.length} lines`);
           note(unit.key, 'example', item.name, `never ends | lines stepped ${lines.slice(0, 40).join(' ')}`);
           return;
         }

@@ -297,6 +297,24 @@ const BEAT = (save = ['ra', 'a0', 't0', 't1', 't2'], body = `    la t0, sent
     sd t2, 0(t0)
 `) => ['    # Your handler here\n', `    addi sp, sp, -48\n${save.map((name, i) => `    sd ${name}, ${i * 8}(sp)\n`).join('')}${body}${save.map((name, i) => `    ld ${name}, ${i * 8}(sp)\n`).reverse().join('')}    addi sp, sp, 48\n`];
 
+// The task and the practice of chapter 24: parts of their programs that an attempt changes.
+const T24_YOURS = '    # Your handler here\n';
+const T24_HANDLER = '    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n    xori s0, s0, 1 # flip s0\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\ntimer:\n    li t0, 0xd0000000 # SIO\n    bne s0, x0, later\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\nlater:\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 250000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n';
+const T24 = (from, to) => [[T24_YOURS, T24_HANDLER.replace(from, to)]];
+const P24_HANDLER = '    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\ntimer:\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x20(t0) # OUT_CLR\n    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n';
+const P24 = (from, to) => [[T24_YOURS, P24_HANDLER.replace(from, to)]];
+// The handler with its last `mret`, the timer's, in place of `to`.
+// The cause with its top bit masked off, then compared with 7: right, as in 24.4.
+const MASKED = ['    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    andi t0, t0, 0xff\n    li t1, 7\n    beq t0, t1, timer\n'];
+// The handler with the timer's part first: `bne` to the button's part, or `beq` with the button's cause.
+const timerFirst = (handler, test = '    li t1, 0x80000007 # the timer\n    bne t0, t1, button\n') => {
+  const [head, timer] = handler.split('timer:\n'), button = head.split('    beq t0, t1, timer\n')[1];
+  return '    csrr t0, mcause\n' + test + timer + 'button:\n' + button;
+};
+const BUTTON_TEST = '    li t1, 0x8000000b # the button\n    beq t0, t1, button\n';
+// Without the mret that ends the timer's part, which comes first.
+const noMiddle = handler => handler.replace(/    mret\nbutton:/, 'button:');
+const lastMret = (handler, to) => handler.slice(0, handler.lastIndexOf('    mret\n')) + to;
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -3779,6 +3797,216 @@ export const ATTEMPTS = {
       [[['    # Put 1 in a1 if the entry\n    # has V, W and U, else 0.\n', '    andi a1, a0, 21\n']], 'bits 0, 2 and 4'],
       [[['    # Put 1 in a1 if the entry\n    # has V, W and U, else 0.\n', '    li a1, 1\n']], 'right for this entry only'],
       [[['    # Put 1 in a1 if the entry\n    # has V, W and U, else 0.\n', '    li a1, 0\n    andi t0, a0, 20\n    li t1, 20\n    bne t0, t1, done\n    li a1, 1\ndone:\n']], 'allows nothing'],
+    ],
+  },
+  'pico-interrupts/board-tick': {
+    example: {endless: true},
+    tries: [{change: [['    li t2, 1000 # next flip', '    li t2, 2000 # next flip'], ['    addi t2, t2, 1000', '    addi t2, t2, 2000']], endless: true}],
+    fault: {phase: 'board', hint: 'MTIME stays 0'},
+    right: [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0) # CTRL\n']],
+      [['    li a0, 0x40108000 # TICKS\n', '    li a0, 0x40108000 # TICKS\n    li a1, 1\n    sw a1, 0x3c(a0)\n']],
+      [['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li t0, 0x4010803c\n    li t1, 1\n    sw t1, 0(t0)\n']]],
+    wrong: [
+      [[['    li a2, 1000 # next flip\n', '    li a2, 1000 # next flip\n    li a3, 1\n    sw a3, 0x3c(a0)\n']], 'The program stopped at a fault'],
+      [[['    li a1, 12\n', '    li a1, 24\n'], ['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is slower than it should be'],
+      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    addi a2, a2, 1000', '    addi a2, a2, 500']], 'flips too often'],
+      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 1\n    sw a1, 0x3c(a0)\n'], ['    j again\n', '    j until\n']], 'changes too seldom'],
+      [[['    sw a1, 0x40(a0) # CYCLES\n', '    sw a1, 0x40(a0) # CYCLES\n    li a1, 0\n    sw a1, 0x3c(a0)\n']], 'The tick is still off'],
+      // The store at CTRL before the one at CYCLES, with the same 1: each tick is 1 cycle.
+      [[['    li a1, 12\n', '    li a1, 12\n    li a1, 1\n    sw a1, 0x3c(a0)\n']], 'The tick is faster than it should be'],
+    ],
+  },
+  'pico-interrupts/board-timer': {
+    example: {endless: true},
+    tries: [],
+    fault: {phase: 'board', hint: 'MTIMECMP stays where it is'},
+    right: [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n']],
+      [['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b0(a0) # MTIME\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']]],
+    wrong: [
+      // Without the store of 0 in the high half: 24.2's own words, before the shared hint.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0) # MTIMECMP\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0) # MTIMECMP\n    mret\n'], ['    sw x0, 0x1bc(a0) # MTIMECMPH\n', '']], 'Keep the store of `x0` at 0x1bc'],
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 250000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 1000000\n    add a1, a1, a2\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too seldom'],
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li a1, 500000\n    sw a1, 0x1b8(a0)\n    mret\n']], 'MTIMECMP stays where it is', 'Before `mret` load MTIMECMP'],
+      [[['    sw x0, 0x1bc(a0) # MTIMECMPH\n', '']], 'high half of MTIMECMP'],
+      // A store through the sum, not through `a0`: it faults, and its trap comes back to the handler.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    li a2, 500000\n    add a1, a1, a2\n    sw a1, 0x1b8(a1)\n    mret\n']], 'Does each one go through `a0` there'],
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b8(a0)\n    addi a1, a1, 500\n    sw a1, 0x1b8(a0)\n    mret\n']], 'flips too often'],
+      // The handler waits half a second in a loop of its own.
+      // A word of the program in mtvec, not the handler's address.
+      [[['    la a0, flip\n', '    lw a0, flip\n']], 'The register `mtvec` should hold the address of the handler'],
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    lw a1, 0x1b0(a0)\n    li a2, 500000\n    add a1, a1, a2\nwait:\n    lw a3, 0x1b0(a0)\n    bltu a3, a1, wait\n    mret\n']], 'The handler still runs when the page stops'],
+      // The example's handler pasted under the store at OUT_XOR: two flips in each interrupt.
+      [[['    sw a1, 0x28(a0) # OUT_XOR\n    mret\n', '    sw a1, 0x28(a0) # OUT_XOR\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x28(t0) # OUT_XOR\n    lw t1, 0x1b8(t0) # MTIMECMP\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n']], 'changes the LED twice in one interrupt'],
+    ],
+  },
+  'pico-interrupts/button-interrupt': {
+    example: {},
+    tries: [{change: [['    sw t1, 0(t0)\n    mret\n', '    mret\n']], crash: false}],
+    fault: {phase: 'board', hint: 'flips when the button is let go'},
+    right: [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30 # pin 15 falls\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30 # pin 15 fell\n']],
+      [['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 0x40000000\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, -1\n']]],
+    wrong: [
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30 # pin 15 falls\n']], 'flips more than once for a press'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 0\n']], 'No bit of pin 15 is on'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x18(a0)\n']], 'should flip once at each press'],
+      // Pin 15 low, a level that no store to INTR1 clears.
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 28\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 29\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n']], 'A level bit of PROC0_INTE1'],
+      [[['    li a1, 1 << 31 # pin 15 rises\n', '    li a1, 1 << 30\n'], ['    li a1, 1 << 31 # pin 15 rose\n', '    li a1, 1 << 30\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
+    ],
+  },
+  'pico-interrupts/which-interrupt': {
+    example: {endless: true},
+    tries: [],
+    fault: {phase: 'board', hint: 'takes the timer\u2019s interrupt for the button\u2019s'},
+    right: [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n']],
+      [['    li a1, 7 # the timer\n    beq a0, a1, timer\n', '    bgez a0, timer\n    andi a0, a0, 0xff\n    li a1, 7\n    beq a0, a1, timer\n']]],
+    wrong: [
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x8000000b\n']], 'The timer\u2019s interrupt runs the button\u2019s part'],
+      [[['    li a1, 7 # the timer\n    beq a0, a1, timer\n', '    li a1, 0x80000007 # the timer\n    bne a0, a1, timer\n']], 'The timer\u2019s interrupt runs the button\u2019s part'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007\n'], ['    srli s0, s0, 1 # halve it\n', '    slli s0, s0, 1\n']], 'twice as fast'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x7\n']], 'takes the timer\u2019s interrupt', 'in place of 7'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    mret\ntimer:']], 'its bit in INTR1 stays on'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    srli s0, s0, 1 # halve it\n', '    srli s0, s0, 2\n']], 'more than twice as fast'],
+      // The timer's part stores in the high half of MTIMECMP: the LED flips once.
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x1b8(a0) # MTIMECMP\n', '    sw a1, 0x1bc(a0)\n']], 'The LED flips too seldom before the press'],
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0x28(a0) # OUT_XOR\n', '    sw a1, 0x28(a0) # OUT_XOR\n    sw a1, 0x28(a0)\n']], 'changes the LED twice in one interrupt'],
+      // The press's part without its mret runs on into the timer's, which flips the LED at the press.
+      [[['    li a1, 7 # the timer\n', '    li a1, 0x80000007 # the timer\n'], ['    sw a1, 0(a0)\n    mret\ntimer:', '    sw a1, 0(a0)\ntimer:']], 'The LED changes at the press'],
+    ],
+  },
+  'pico-interrupts/second-core': {
+    example: {endless: true},
+    tries: [],
+    fault: {phase: 'board', hint: 'A 0 there makes core 1 start the sequence again'},
+    right: [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n']],
+      [['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, 0x10000000\n']]],
+    wrong: [
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 2, blinker\n']], 'Core 1 still waits in the boot ROM. Core 0 should send'],
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 0, 1\n']], 'still waits in the boot ROM for the rest'],
+      // No h3.unblock after the store: core 1 sleeps in the boot ROM and never reads the FIFO.
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    slt x0, x0, x1 # h3.unblock\n', '']], 'run an `slt` with x0, x0 and x1 to wake it', 'Hazard3 takes that `slt` as `h3.unblock`'],
+      // A fault of core 0 in fifo.s, before core 1 leaves the boot ROM.
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    sw a0, 0x54(t0) # FIFO_WR\n', '    sw a0, 0x5c(t0)\n']], 'Core 0 stopped at a fault'],
+      // The stack and the address to start at in the wrong order: core 1 faults in SRAM, and its trap goes to `blinker`.
+      [[['    .word 0, 0, 1, 0\n', '    .word 0, 0, 1, blinker\n'], ['    .word 0x20081000, blinker\n', '    .word blinker, 0x20081000\n']], 'Core 1 faulted at an address with no program'],
+    ],
+  },
+  'pico-interrupts/task': {
+    fault: {phase: 'board', hint: 'The handler is still empty'},
+    right: [
+      T24('', ''),
+      // The button's part tests the cause first.
+      T24('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    li t1, 0x8000000b # the button\n    bne t0, t1, timer\n'),
+      [[T24_YOURS, T24_HANDLER.replace(...MASKED)]],
+      [[T24_YOURS, timerFirst(T24_HANDLER)]],
+      [[T24_YOURS, timerFirst(T24_HANDLER, BUTTON_TEST)]],
+      // s0 flipped with a branch in place of xori.
+      T24('    xori s0, s0, 1 # flip s0\n', '    beq s0, x0, set\n    li s0, 0\n    j cleared\nset:\n    li s0, 1\ncleared:\n'),
+      // A part that calls a function of its own, whose `ret` goes back into the handler.
+      [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0x28(t0) # OUT_XOR\n', '    call flip\n') + 'flip:\n    sw t1, 0x28(t0) # OUT_XOR\n    ret\n']],
+      [[T24_YOURS, T24_HANDLER.replace('    sw t1, 0(t0)\n    mret\ntimer:', '    call clear\n    mret\ntimer:') + 'clear:\n    sw t1, 0(t0)\n    ret\n']],
+      // INTR1 as an offset from IO_BANK0, as `setup.s` writes its addresses.
+      T24('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n'),
+    ],
+    wrong: [
+      // The button's part also turns the LED off, or flips it: a change at the first press, none while paused.
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x20(t2)\n'), 'The LED changes at the first press'],
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x28(t2)\n'), 'The LED changes at the first press'],
+      [T24('    bne s0, x0, later\n', '    bne s0, x0, out\n').map(([a, b]) => [a, b.replace('    mret\n', '    mret\nout:\n    mret\n').replace('later:\n', '')]), 'The timer\u2019s interrupt comes again and again'],
+      [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:'), 'its bit in INTR1 stays on'],
+      [T24('li t1, 1 << 30 # pin 15 fell', 'li t1, 1 << 31'), 'which clears the fall of pin 15'],
+      [T24('    bne s0, x0, later\n', ''), 'The LED still blinks after the first press'],
+      [T24('    xori s0, s0, 1 # flip s0\n', '    li s0, 1\n'), 'does not blink again after the second press'],
+      [T24('li t1, 0x80000007', 'li t1, 7'), 'also has its top bit on'],
+      [T24('    li t2, 250000\n', '    li t2, 50000\n'), 'too close together'],
+      [T24('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    li t1, 11 # the button\n    bne t0, t1, timer\n'), 'takes one cause for the other'],
+      // A part that goes back to the sleep without mret.
+      [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\n    j sleep\ntimer:'), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+      [[[T24_YOURS, lastMret(T24_HANDLER, '    j sleep\n')]], 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+      [T24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\ntimer:'), 'The LED changes in the button\u2019s interrupt'],
+      // With the cause masked first, the other mistakes keep their own hints.
+      [[[T24_YOURS, T24_HANDLER.replace(...MASKED).replace('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:')]], 'its bit in INTR1 stays on'],
+      [[[T24_YOURS, T24_HANDLER.replace(...MASKED).replace('    li t2, 250000\n', '    li t2, 50000\n')]], 'too close together'],
+      [T24('    beq t0, t1, timer\n', '    beq t1, t0, timer\n').map(([a, b]) => [a, b.replace('0x80000007', '7')]), 'takes one cause for the other'],
+      [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x18(t0) # OUT_SET\n'), 'The LED changes only once'],
+      [T24('    sw t1, 0x28(t0) # OUT_XOR\n', '    sw t1, 0x28(t0) # OUT_XOR\n    sw t1, 0x28(t0)\n'), 'changes the LED twice in one interrupt'],
+      // No test of the cause: each interrupt runs the button's part, then the timer's.
+      [T24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '').map(([a, b]) => [a, b.replace('    mret\ntimer:\n', '')]), 'The timer\u2019s interrupt also runs the button\u2019s part'],
+      // Every interrupt to the timer's part, with INTR1 as an offset from IO_BANK0.
+      [[[T24_YOURS, T24_HANDLER.replace('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    bltz t0, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
+      // A blink time with one more 0: the LED changes 2 times, not once.
+      [T24('    li t2, 250000\n', '    li t2, 2500000\n'), 'flips too seldom before the first press'],
+      [T24('    li t2, 250000\n', '    li t2, 300000\n'), 'The LED flips too seldom. Each time'],
+      // The button's part flips the LED, or puts it off, when it resumes the blink.
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    bne s0, x0, clr\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x28(t2)\nclr:\n'), 'The LED changes in the button\u2019s interrupt'],
+      [T24('    xori s0, s0, 1 # flip s0\n', '    xori s0, s0, 1 # flip s0\n    bne s0, x0, clr\n    li t2, 0xd0000000\n    li t3, 1 << 25\n    sw t3, 0x20(t2)\nclr:\n'), 'The LED changes in the button\u2019s interrupt'],
+      // The li before the csrr, and with a line between.
+      [T24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
+      [T24('    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    nop\n'), 'takes one cause for the other'],
+      // A branch that sends each interrupt to the other part.
+      [T24('    beq t0, t1, timer\n', '    bne t0, t1, timer\n'), 'The timer\u2019s interrupt runs the button\u2019s part'],
+      [T24('li t1, 0x80000007 # the timer', 'li t1, 0x8000000b'), 'The timer\u2019s interrupt runs the button\u2019s part'],
+      // The same with another name for the timer's part, and with the button tested first and the timer's part inline.
+      [T24('    beq t0, t1, timer\n', '    bne t0, t1, tick\n').map(([a, b]) => [a, b.replace('timer:\n', 'tick:\n')]), 'The timer\u2019s interrupt runs the button\u2019s part'],
+      [T24('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n    xori s0, s0, 1 # flip s0\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\ntimer:\n',
+        '    li t1, 0x8000000b # the button\n    bne t0, t1, button\n').map(([a, b]) => [a, b + 'button:\n    xori s0, s0, 1 # flip s0\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    mret\n']), 'The timer\u2019s interrupt runs the button\u2019s part'],
+      // Without its last mret, the handler runs on into setup.s.
+      [[[T24_YOURS, lastMret(T24_HANDLER, '')]], 'runs on into `setup.s`'],
+      // The timer's part first, without its mret: it runs on into the button's part.
+      [[[T24_YOURS, noMiddle(timerFirst(T24_HANDLER))]], 'runs on into the button\u2019s part'],
+      [[[T24_YOURS, noMiddle(timerFirst(T24_HANDLER, BUTTON_TEST))]], 'runs on into the button\u2019s part'],
+      // The timer's part stores through t0, which still holds mcause.
+      [T24('timer:\n    li t0, 0xd0000000 # SIO\n', 'timer:\n'), 'A load or store faults'],
+      // A branch on the sign between the csrr and the compare writes no register.
+      [T24('    li t1, 0x80000007 # the timer\n', '    bltz t0, irq\nirq:\n    li t1, 7\n'), 'takes one cause for the other'],
+    ],
+  },
+  'pico-interrupts/practice': {
+    fault: {phase: 'board', hint: 'The handler is still empty'},
+    right: [
+      P24('', ''),
+      P24('    sw t1, 0x18(t0) # OUT_SET\n', '    sw t1, 0x28(t0) # OUT_XOR\n'),
+      [[T24_YOURS, P24_HANDLER.replace(...MASKED)]],
+      [[T24_YOURS, timerFirst(P24_HANDLER)]],
+      [[T24_YOURS, P24_HANDLER.replace('    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    call arm\n') + 'arm:\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    ret\n']],
+    ],
+    wrong: [
+      // The LED stays on 1.5 or 2 seconds: the time off between presses does not count.
+      [P24('    li t2, 1000000\n', '    li t2, 1500000\n'), 'stays on too long'],
+      [P24('    li t2, 1000000\n', '    li t2, 10000000\n'), 'the timer is not due yet when the page stops'],
+      [[[T24_YOURS, P24_HANDLER.replace('    beq t0, t1, timer\n', '    bge t0, t1, timer\n').replace('    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028000 # IO_BANK0\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0x234(t0) # INTR1\n')]], 'Does the branch after the test of `mcause` send it'],
+      // The button's part waits for the second in a loop of its own, then puts the LED out.
+      [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234', '    sw t1, 0x1b8(t0) # MTIMECMP\nwait:\n    lw t2, 0x1b0(t0)\n    bltu t2, t1, wait\n    li t1, 1 << 25\n    sw t1, 0x20(t0)\n    li t0, 0x40028234'), 'The handler still runs when the page stops'],
+      [P24('    li t2, 1000000\n', '    li t2, 2000000\n'), 'stays on too long'],
+      [P24('    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', ''), 'its part should put 0xffffffff in MTIMECMP'],
+      [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    mret\ntimer:'), 'its bit in INTR1 stays on'],
+      [P24('    li t2, 1000000\n', '    li t2, 100000\n'), 'goes off too soon'],
+      [P24('    sw t1, 0x20(t0) # OUT_CLR\n', ''), 'never goes off'],
+      [P24('    sw t1, 0x18(t0) # OUT_SET\n', ''), 'does not come on at the press'],
+      [P24('li t1, 0x80000007', 'li t1, 7'), 'takes one cause for the other'],
+      [P24('    beq t0, t1, timer\n', '    bne t0, t1, timer\n'), 'A press never clears its bit in INTR1'],
+      [P24('li t1, 0x80000007 # the timer', 'li t1, 0x8000000b'), 'A press never clears its bit in INTR1'],
+      [P24('    beq t0, t1, timer\n', '    bne t0, t1, off\n').map(([a, b]) => [a, b.replace('timer:\n', 'off:\n')]), 'A press never clears its bit in INTR1'],
+      [[[T24_YOURS, lastMret(P24_HANDLER, '')]], 'runs on into `setup.s`'],
+      [[[T24_YOURS, noMiddle(timerFirst(P24_HANDLER))]], 'runs on into the button\u2019s part'],
+      [P24('    beq t0, t1, timer\n    li t0, 0xd0000000 # SIO\n', '    beq t0, t1, timer\n'), 'A load or store faults'],
+      [P24('timer:\n    li t0, 0xd0000000 # SIO\n', 'timer:\n'), 'A load or store faults'],
+      // The clear first, and OUT_SET through `t0`, which still holds INTR1's address: the store turns PROC0_INTE1 off
+      // after the first press. Then with MTIME after it, through the same register, which faults.
+      [P24('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0xd0000000 # SIO\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0)\n'), 'The LED does not come on at the press'],
+      [P24('    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0) # OUT_SET\n    lw t1, 0x1b0(t0) # MTIME\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n', '    li t0, 0x40028234 # INTR1\n    li t1, 1 << 30 # pin 15 fell\n    sw t1, 0(t0)\n    li t1, 1 << 25 # pin 25\n    sw t1, 0x18(t0)\n    lw t1, 0x1b0(t0)\n    li t2, 1000000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0)\n'), 'A load or store faults'],
+      [P24('    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n', '    li t1, 7 # the timer\n    csrr t0, mcause\n'), 'takes one cause for the other'],
+      [[[T24_YOURS, P24_HANDLER.replace(...MASKED).replace('    sw t1, 0x20(t0) # OUT_CLR\n', '')]], 'never goes off'],
+      [P24('    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n', '    sw t1, 0x1bc(t0)\n    mret\n'), 'It should hold 0'],
+      // The timer's part stores 1 << 25 in MTIMECMP, without its li of -1.
+      [P24('    li t1, -1\n', ''), 'does not end at 0xffffffff'],
+      [P24('    li t1, 0x80000007 # the timer\n    beq t0, t1, timer\n', '    li t1, 11 # the button\n    bne t0, t1, timer\n'), 'takes one cause for the other'],
+      [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\ntimer:'), 'in the same interrupt as the press'],
+      [P24('    li t2, 1000000\n', ''), 'the timer comes just after the press'],
+      [P24('    sw t1, 0(t0)\n    mret\ntimer:', '    sw t1, 0(t0)\n    j sleep\ntimer:'), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
+      [[[T24_YOURS, lastMret(P24_HANDLER, '    j sleep\n')]], 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
     ],
   },
 };

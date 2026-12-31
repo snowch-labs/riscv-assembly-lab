@@ -90,7 +90,7 @@ test('every lesson has all its parts', () => {
     assert.ok(fix.general && fix.pass && fix.hints.length);
     // A program with functions shows both sides of each call, so it may be a little longer. So does a program of several files.
     // A program of threads may have one line more: its `.balign` keeps the data of an atomic instruction aligned.
-    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
+    assert.ok(lesson.program.split('\n').length <= (['functions', 'working-with-c', 'whole-programs', 'caches', 'fractions', 'address-translation'].includes(chapter.folder) ? 26 : chapter.folder === 'bare-metal' ? 28 : chapter.folder === 'interrupts' ? 37 : chapter.folder === 'pico' ? 44 : chapter.folder === 'pico-interrupts' ? 88 : ['vectors', 'threads'].includes(chapter.folder) ? 22 : 21), `${where}: too long`);
     // The example must not be the answer: that can be copied without a thought.
     for (const change of ATTEMPTS[lesson.key].right) assert.notEqual(change.reduce((text, [from, to]) => text.replace(from, () => to), fix.program), lesson.program, `${where}: the example mends it`);
   }

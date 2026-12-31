@@ -102,10 +102,14 @@ test('a jump to itself ends the program, and a fault stops it with its cause', (
   board.run(10);
   assert.deepEqual(board.end, {fault: 7});
   assert.match(board.fault.words, /cannot change flash/);
+  // Step ends the board on the step that runs that loop's jump, as in chapter 23: core 1 waits in the boot ROM, and no press could wake core 0.
+  const stepping = new Board(image([0x00500293, 0x0000006f]));
+  assert.deepEqual([stepping.step(Infinity, true), stepping.step(Infinity, true)], ['ran', 'end']);
+  assert.deepEqual(stepping.end, {idle: true});
   // CPUID reads 0, as on core 0. The flash reads the same through 0x14000000, without the cache.
   assert.deepEqual([board.load(0xd0000000, 4), board.load(0x14000000, 4), board.load(0x10000000, 4)], [0, 0x100002b7, 0x100002b7]);
   // A part that the model leaves out says so. An address with no part of the RP2350 there says nothing of the kind.
-  for (const [address, words] of [[0x40108000, /in a part of the chip that this model/], [0x4030b000, undefined], [0x4300b000, undefined], [0xd000001c, /in SIO, but this model/], [0x400281c0, /^This address is in IO_BANK0, but IO_BANK0 has no register there\.$/],
+  for (const [address, words] of [[0x40100000, /in a part of the chip that this model/], [0x40108000, /in TICKS, but this model/], [0x40108048, /^This address is in TICKS, but TICKS has no register there\.$/], [0x4030b000, undefined], [0x4300b000, undefined], [0xd000001c, /in SIO, but this model/], [0x400281c0, /^This address is in IO_BANK0, but IO_BANK0 has no register there\.$/],
     [0xd0000080, /in SIO, but this model/], [0x4003b324, /^This address is in PADS_BANK0, but PADS_BANK0 has no register there\.$/], [0x40028200, /in IO_BANK0, but this model/], [0xd0020018, /in SIO, but this model/]]) {
     const one = new Board(image([0x0000006f]));
     assert.throws(() => one.device(address, 4, 1), error => (words ? words.test(error.words) : error.words === undefined) && error.cause === 7, address.toString(16));
@@ -200,4 +204,238 @@ stop:
   assert.ok(s1b < s0b && s0a + s1a === -4n && a0b < 0n && a3b > 0n && a5b !== 0n && s0b > 0n);
   for (const [number, value] of Object.entries(want)) assert.equal(results[0].regs[number], value, `x${number}`);
   assert.deepEqual(facts(new Board(image([0x0000006f])), null).led, false);
+});
+
+// Chapter 24: time, traps, the pins' interrupt and core 1. Each program is built by the runtime and run on the model.
+const built = async source => {
+  const engine = await open(folder), reply = await engine.build({source: `.globl _start\n_start:\n${source}`, machine: 'pico2'});
+  assert.ok(reply.ok, reply.out);
+  return reply;
+};
+const TICK = `    li t0, 0x40108000
+    li t1, 12
+    sw t1, 0x40(t0)
+    li t1, 1
+    sw t1, 0x3c(t0)
+`;
+const COUNT = `    li t2, 2000
+again:
+    addi t2, t2, -1
+    bnez t2, again
+    li t0, 0xd0000000
+    lw s0, 0x1b0(t0)
+stop:
+    j stop
+`;
+
+test('the tick: MTIME counts one tick each 12 cycles of clk_ref, and nothing without it', real, async () => {
+  for (const [head, each] of [[TICK, 12 * 4], ['', 0]]) {
+    const {image} = await built(head + COUNT), board = new Board(image);
+    board.run(100000);
+    assert.deepEqual(board.end, {idle: true});
+    // The loop of 2000 rounds takes about 4000 cycles of clk_sys.
+    assert.ok(board.cycles > 4000 && board.cycles < 4100, String(board.cycles));
+    // The tick starts a few cycles in, so MTIME is one tick short at most.
+    if (each) assert.ok(board.mtime >= Math.floor(board.cycles / each) - 1 && board.mtime <= board.cycles / each, String(board.mtime));
+    else assert.equal(board.mtime, 0);
+    assert.equal(board.x[8], each ? board.mtime : 0, 'the program read MTIME');
+  }
+});
+
+const TIMER = `${TICK}    li t0, 0xd0000000
+    sw zero, 0x1bc(t0)
+    li t1, 100
+    sw t1, 0x1b8(t0)
+    la t1, handler
+    csrw mtvec, t1
+    li t1, 0x80
+    csrw mie, t1
+    li s0, 0
+    csrsi mstatus, 8
+sleep:
+    wfi
+    j sleep
+.balign 4
+handler:
+    addi s0, s0, 1
+    csrr s1, mcause
+    csrr s2, mepc
+    csrr s3, mstatus
+    li t0, 0xd0000000
+    lw t1, 0x1b8(t0)
+    addi t1, t1, 100
+    sw t1, 0x1b8(t0)
+    li t2, 3
+    bne s0, t2, back
+    csrw mie, zero
+back:
+    mret
+`;
+
+test('MTIMECMP: the timer\u2019s interrupt traps to mtvec with mcause and mepc, and mret goes back with MIE on', real, async () => {
+  const {image, code} = await built(TIMER), board = new Board(image);
+  board.run(100000);
+  // The third interrupt turns mie off, so the core sleeps for ever after it.
+  assert.deepEqual(board.end, {idle: true});
+  assert.ok(board.cores[0].asleep);
+  const after = code.find(({text}) => text === 'wfi').address + 4;
+  assert.deepEqual([board.x[8], board.x[9] >>> 0, board.x[18] >>> 0, board.x[19]], [3, 0x80000007, after, 0x1880]);
+  assert.equal(board.cores[0].csr.mstatus & 8, 8, 'mret put MPIE back into MIE');
+  assert.ok(board.mtime >= 300 && board.mtime < 310, String(board.mtime));
+  assert.equal(board.cores[0].traps, 3);
+  // Without bit 3 of mstatus the timer still wakes the wfi, but no trap comes.
+  const off = new Board((await built(TIMER.replace('csrsi mstatus, 8', 'nop'))).image);
+  off.run(20000);
+  assert.equal(off.cores[0].traps, 0);
+  assert.ok(off.mtime > 100);
+  // A register that the chip has but the model leaves out stops the model even with a handler: no trap for it.
+  const gap = new Board((await built(TIMER.replace('    addi s0, s0, 1\n', '    addi s0, s0, 1\n    li t0, 0xd0000000\n    lw t1, 0x8(t0)\n'))).image);
+  gap.run(20000);
+  assert.equal(gap.cores[0].traps, 1);
+  assert.deepEqual(gap.end, {fault: 5});
+  assert.match(gap.fault.words, /leaves out the register/);
+});
+
+const PRESS = `    li t0, 0x40038000
+    li t1, 0x48
+    sw t1, 0x40(t0)
+    la t0, press
+    csrw mtvec, t0
+    li t0, 0x4002824c
+    li t1, 1 << 30
+    sw t1, 0(t0)
+    li t1, 0x00200001
+    csrs 0xbe0, t1
+    li t1, 0x800
+    csrs mie, t1
+    li s0, 0
+    csrsi mstatus, 8
+sleep:
+    wfi
+    j sleep
+.balign 4
+press:
+    addi s0, s0, 1
+    csrr s1, mcause
+    li t0, 0x40028234
+    li t1, 1 << 30
+    sw t1, 0(t0)
+    mret
+`;
+
+test('IRQ 21: a fall of pin 15 interrupts through PROC0_INTE1, meiea and mie, and a store to INTR1 clears it', real, async () => {
+  const {image} = await built(PRESS);
+  // Two presses: the handler runs once for each fall, not for the rise.
+  const board = new Board(image);
+  board.waits = true;
+  for (const [cycle, held] of [[5000, true], [10000, false], [15000, true], [20000, false]]) { board.run(100000, undefined, cycle); board.button = held; }
+  board.run(100000, undefined, 30000);
+  assert.equal(board.end, null);
+  assert.deepEqual([board.x[8], board.x[9] >>> 0], [2, 0x8000000b]);
+  assert.deepEqual([board.intr(1) >>> 28 & 0xf, board.cores[0].meiea[1]], [0b1010, 0x20], 'the rise stays caught, only the fall is enabled');
+  // Without the store to INTR1 the interrupt comes again at once.
+  const again = new Board((await built(PRESS.replace('sw t1, 0(t0)\n    mret', 'mret'))).image);
+  again.waits = true;
+  again.run(100000, undefined, 5000); again.button = true;
+  again.run(1000, undefined, 6000);
+  assert.ok(again.x[8] > 100, String(again.x[8]));
+  // With MTIMECMP parked 2^32 ticks ahead, Step waits for the press instead of jumping on to the timer.
+  const parked = new Board((await built(PRESS.replace('    li s0, 0\n', `${TICK}    li t0, 0xd0000000
+    sw zero, 0x1bc(t0)
+    li t1, -1
+    sw t1, 0x1b8(t0)
+    li t1, 0x80
+    csrs mie, t1
+    li s0, 0
+`))).image);
+  let said = 'ran';
+  for (let n = 0; n < 100 && said === 'ran'; n++) said = parked.step(Infinity, true);
+  assert.equal(said, 'asleep');
+  assert.ok(parked.cycles < 1000, String(parked.cycles));
+  parked.button = true;
+  assert.equal(parked.step(Infinity, true), 'ran');
+  assert.equal(parked.cores[0].trap?.cause, 11);
+  // A timer alone with MTIMECMPH left at its reset value: no press can wake core 0, and Step ends the board.
+  const never = new Board((await built(`${TICK}    li t0, 0xd0000000
+    sw zero, 0x1b8(t0)
+    li t1, 0x80
+    csrs mie, t1
+sleep:
+    wfi
+    j sleep
+`)).image);
+  said = 'ran';
+  for (let n = 0; n < 100 && said === 'ran'; n++) said = never.step(Infinity, true);
+  assert.deepEqual([said, never.end], ['end', {idle: true}]);
+  assert.ok(never.cycles < 1000, String(never.cycles));
+});
+
+const CORE1 = `    li s0, 0
+    la s1, words
+next:
+    slli t2, s0, 2
+    add t2, s1, t2
+    lw a0, 0(t2)
+    li t0, 0xd0000000
+    bnez a0, room
+empty:
+    lw t1, 0x50(t0)
+    andi t1, t1, 1
+    beqz t1, room
+    lw t1, 0x58(t0)
+    j empty
+room:
+    lw t1, 0x50(t0)
+    andi t1, t1, 2
+    beqz t1, room
+    sw a0, 0x54(t0)
+    slt x0, x0, x1
+answer:
+    lw t1, 0x50(t0)
+    andi t1, t1, 1
+    beqz t1, answer
+    lw a1, 0x58(t0)
+    addi s0, s0, 1
+    bne a0, a1, wrong
+    li t2, 6
+    bne s0, t2, next
+sleep:
+    wfi
+    j sleep
+wrong:
+    li s0, 0
+    j next
+.balign 4
+core1:
+    csrr s2, mhartid
+    li s3, 0x12345
+stay:
+    j stay
+.section .rodata
+.balign 4
+words:
+    .word 0, 0, 1, core1, 0x20081000, core1
+`;
+
+test('core 1: the boot ROM\u2019s handshake 0, 0, 1, mtvec, sp, entry, each echoed, starts it with its registers', real, async () => {
+  const board = new Board((await built(CORE1)).image);
+  board.run(100000);
+  const one = board.cores[1];
+  assert.equal(one.rom, null);
+  assert.deepEqual([one.x[18], one.x[19], one.x[2] >>> 0, one.csr.mtvec >>> 0 === one.x[8] >>> 0], [1, 0x12345, 0x20081000, true]);
+  assert.equal(board.cores[0].x[8], 6, 'core 0 had each word back');
+  // A 0 for mtvec is a 0 like any other, so the boot ROM starts again, and core 1 stays in it.
+  const zero = new Board((await built(CORE1.replace('.word 0, 0, 1, core1,', '.word 0, 0, 1, 0,'))).image);
+  zero.run(20000);
+  assert.ok(zero.cores[1].rom);
+  assert.notEqual(zero.cores[0].x[8], 6);
+  // Core 1's boot ROM sleeps in h3.block before each read, so with no h3.unblock it never takes a word, and core 0 waits.
+  const asleep = new Board((await built(CORE1.replace('    slt x0, x0, x1\n', ''))).image);
+  asleep.run(20000);
+  assert.deepEqual(asleep.cores[1].rom, {stage: 0, words: []});
+  assert.equal(asleep.cores[0].x[8], 0);
+  // An h3.unblock before the store lets core 1 through only once, before the word is there, so it sleeps again.
+  const early = new Board((await built(CORE1.replace('    sw a0, 0x54(t0)\n    slt x0, x0, x1\n', '    slt x0, x0, x1\n    sw a0, 0x54(t0)\n'))).image);
+  early.run(20000);
+  assert.ok(early.cores[1].rom);
 });

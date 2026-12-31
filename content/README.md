@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. A real board may have 43, because each program has a second file `setup.s` that gets the pins ready, and the phone shows one file at a time. Reacting on a real board may have 87: its programs also set up interrupts and have a handler, and the second core's lesson has a third file `fifo.s`. The phone still shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -275,12 +275,48 @@ as if the program had ended. It counts instructions, not time. Run stops a progr
 | `board` | The lesson shows the panel The board: the LED on pin 25, the last stores to the chip's registers, and a button that makes the UF2 file for a real board. With `{button: true}` it also has a button on pin 15 that the learner holds |
 | `fix.button` | The presses of a check: `[[3000, true], [6000, false]]` holds the button from instruction 3,000 and lets it go at 6,000. An entry of `again` can have its own |
 | `fix.buttonPin` | The pin of the button in the program to mend, when it is not 15 |
-| `fix.maxSteps` | How many instructions a check runs, if not 20,000. A check with presses of the button runs until some time after the last press instead, as long as the time between the last two |
+| `fix.maxSteps` | How many instructions a check runs, if not 20,000. A check with presses of the button runs until `settle` after the last press (or as long as the time between the last two), and stops sooner when it has run `maxSteps` instructions |
 | `expect.forever` | The program should never end, as a blink. A program that comes to its loop at the end then fails, with the phase `ended` |
-| `expect.board` | What the model saw at the end: `led`, `on` (the pins that show 1, as bits), `changes` (how often the LED changed), `gap` (the fewest instructions between two changes), and `follows` (the LED showed the button before each press and after the last). A number may be `{atLeast, atMost}` |
+| `expect.board` | What the model saw at the end: `led`, `on` (the pins that show 1, as bits), `changes` (how often the LED changed), `gap` (the fewest cycles between two changes), and `follows` (the LED showed the button before each press and after the last). A number may be `{atLeast, atMost}` |
 
 The hint phase `board` comes after `registers` and `memory`, when a fact of `expect.board` is wrong. A hint of any
 phase can name `board` facts, such as `{iso25: true}`: `led`, `on`, `changes`, `gap`, `reset` (IO_BANK0 or
 PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`, `iso`, `oe`, `out`, `od`, `ie`,
 `pue`, `pde` and `float` with the pin's number after them. The phase `ended` is for a program with `expect.forever`
 that came to its loop at the end. Chapter 23 is the model.
+
+### Time, interrupts and the second core (chapter 24)
+
+The model also has what the chapter "Reacting on a real board" needs. One instruction is one cycle of `clk_sys`,
+about 48 MHz after the boot ROM, and `clk_ref` is a quarter of that. SIO's MTIME counts the ticks of TICKS'
+RISC-V tick generator once a program starts it; with 12 cycles of `clk_ref` a tick is about a microsecond. It has
+traps as Hazard3 takes them (`mtvec`, `mepc`, `mcause`, `mstatus`, `mret`), the timer's interrupt from each core's
+MTIMECMP, IO_BANK0's interrupts (IRQ 21) through Hazard3's `meiea` and `meipa`, and `wfi`. While no core can do
+anything, the time goes on at once to the next interrupt that can come. Core 1 waits in the boot ROM until core 0
+sends it 0, 0, 1, `mtvec`, the stack and the address to start at through SIO's FIFO, and then the two cores run in
+turn, an instruction each. Core 1 reads each number only after core 0 runs `h3.unblock` (an `slt` with x0, x0 and x1), as on the chip. Run stops after 1,000,000 instructions of both cores, or after 10 seconds of the
+board's time. With `board.presses` it stops 1 second after the last press instead, or when the instructions run out. A trap while `mtvec` is 0 still stops the model, so chapter 23 runs as before.
+
+| Field | What it holds |
+| --- | --- |
+| `board.time` | The panel also says what MTIME holds, and about how long that is |
+| `board.cores` | The panel also says what core 1 does: it waits in the boot ROM, runs (and at which line), sleeps, or stopped |
+| `board.presses` | The presses that Run makes: `[[9600000, true], [19200000, false]]` holds the button from cycle 9,600,000, about 0.2 seconds, and lets it go at 0.4 seconds. Run to a line presses it at the same times. In the program to mend, Run presses as the check does (`fix.button`). Step uses the button of the panel instead; a core that only the button could wake waits for it, and that ends the walk through step 3 |
+| `fix.button` | In chapter 24 the times are cycles, as for `presses`. In chapter 23 cycles and instructions are the same |
+| `fix.settle` | How long a check with presses watches after the last change of the button, in cycles |
+| `csrs` | As in chapter 22, the panel Machine registers. On the board the registers have 32 bits, and `mie` and `mip` show bit 11 too |
+
+More `board` facts for hints and `expect.board`: `ticking` (MTIME counts), `tickOn` (bit 0 of the tick's CTRL),
+`tickCycles` (its CYCLES), `mtime`, `core1` (`'rom'`, `'running'` or `'stopped'`), `mtvec`, `mtvecLow` (its low 2
+bits), `mie`, `enabled` (1 when the program ever set bit 3 of `mstatus`), `masked` (that bit is off again after a
+trap, and a `wfi` came before the `mret`), `handlerSteps` (how many instructions core 0 has run in its handler when
+the check stops), `lost` (a trap came from an address with no program), `cmphigh` and `cmplow` (the halves of MTIMECMP),
+`traps`, `timerTraps` and `pinTraps` (how often the timer's interrupt and a pin's came), `timerMoves`, `timerClears`,
+`pinMoves` and `pinClears` (whether a handler for that cause stored at MTIMECMP, or at INTR), `timerRunsOn` (the
+timer's handler ran all that a press's ran, and more), `faults` and `faultCause` (the traps of exceptions, and the
+last one's cause), `strayRet` (a handler
+ran on into a function and its `ret`, before it set `ra` itself), `twice` (one interrupt changed the LED twice), `pinLed` (the LED changed in a pin's interrupt), `core1Faults` (the traps of core 1's exceptions), `unblocks` (how often core 0 ran an `slt` with x0, x0 and x1, which Hazard3 takes as `h3.unblock`), `timerDue` (the timer is still due), `pinDue` (a pin's interrupt is still on in INTR), `inte15` (a bit of
+pin 15 is on in PROC0_INTE1), `level15` (bit 28 or 29, a level of pin 15, is on there), `meiea21` (IRQ 21 is on in `meiea`),
+`litShortest` and `litLongest` (the shortest and longest time the LED stayed on), and in a check with presses
+`window0`, `window1` and so on: how often the LED changed from one change of the button to the next. `window0` ends
+at the first change, and the last one at the end of `settle`.
