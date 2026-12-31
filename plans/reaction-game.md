@@ -17,10 +17,10 @@ the LED, pin 15's pad and the tick), `mtvec`, MTIMECMP, `mie`, `mstatus`, `wfi`,
 
 | | Step | What the learner adds | Checked |
 |---|---|---|---|
-| 1 | Light after half a second (`light`) | `mtvec`, MTIMECMP at 500000, `mie` bit 7 and `mstatus`; a handler that lights the LED, keeps MTIME in `s0` and stores -1 at MTIMECMP | The LED came on once, one trap, `s0` about 500000 |
+| 1 | Light after half a second (`light`) | `mtvec`, MTIMECMP at 500000, `mie` bit 7 and `mstatus`; a handler that lights the LED, keeps MTIME in `s0` and stores -1 at MTIMECMP | The LED came on once, one trap, `s0` about 500000, MTIMECMP back at 0xffffffff |
 | 2 | Measure the press (`measure`) | Pin 15's fall as IRQ 21; `mcause` chooses the part; the press clears INTR1, puts MTIME less `s0` in `s1`, turns the LED off | A press at 0.8 s: `s1` about 300000, the LED on and off once. Also a press at 1.2 s |
-| 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press |
-| 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME plus 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses, and two early ones |
+| 3 | Too early (`too-early`) | A press while `s0` is 0 only adds 1 to `s3` | A press at 0.2 s and one at 0.8 s: `s3` 1, `s1` about 300000. Also no early press, and a press after the fair one |
+| 4 | Round after round (`rounds`) | After a fair press: `s4` counts, `bgeu` keeps the best in `s2`, MTIMECMP is MTIME plus 500000 | Presses at 0.8, 1.5 and 2.4 s: `s4` 3, `s1` about 400000, `s2` about 200000. Also other presses, two early ones, and one round only |
 
 Each step's Run presses the button at the times of its check, and the panel The board shows the LED, MTIME and the
 button. Make the file for your board gives the UF2 file, so the game can be played on a Pico 2 with a button from
@@ -54,4 +54,7 @@ so. A test of `s0` after it goes back to 0 has words of its own, and so does a s
 8 in place of 0x80 for `mie` in step 1. The third review found that the source rule for -1 refused right programs, such as 0xFFFFFFFF. So steps 1 to 3 now
 check that MTIMECMP ends at 0xffffffff on the board. Step 4 adds a trial of one press, watched until after the next
 light. A branch over the early part no longer counts as a part without `mret`.
+The fourth review found three more. A timer's part with no `mret` above the press's part now says so. Step 4
+tells a wrong count of rounds from a missing -1, and a wrong `s1` with lights on time from a late light. Step 3
+adds a press after the fair one, so `s0` has to go back to 0.
 `tests/attempts.mjs` keeps the main cases for each step.

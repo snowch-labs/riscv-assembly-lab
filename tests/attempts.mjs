@@ -4094,6 +4094,8 @@ export const ATTEMPTS = {
       [RG_TWO(RG_CLEAR.replace('1 << 30', '1 << 31') + RG_MEASURE, RG_PINS.replace('1 << 30 # pin 15 falls', '1 << 31')), 'Bit 31 of PROC0_INTE1 is for a rise'],
       // The timer's part, last in the handler, with no `mret`: it runs on into `setup`.
       [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'runs on into `setup`'],
+      // The timer's part first, with no `mret`: each light runs on into the press's part.
+      [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    mret\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'The LED goes off as soon as it lights'],
     ],
   },
   'projects/reaction-game/too-early': {
@@ -4119,6 +4121,8 @@ export const ATTEMPTS = {
       // The test at the end of the press's part, after `s0` went back to 0.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + RG_MEASURE + '    beq s0, x0, early\n    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'comes after `s0` goes back to 0'],
       [[[RG_S3[0], RG_S3[1].replace('li s3, 0', 'li s3, 1')], RG_EARLY('    beq s0, x0, early\n')[1]], 'should start at 0'],
+      // `s0` never goes back to 0: a press after the fair one counts as fair too.
+      [[...RG_EARLY('    beq s0, x0, early\n'), ['    li s0, 0\n    mret\nearly:', '    mret\nearly:']], 'Does `s0` go back to 0 at the fair press?'],
     ],
   },
   'projects/reaction-game/rounds': {
@@ -4141,6 +4145,10 @@ export const ATTEMPTS = {
       [[...RG_FOUR(), ['    beq s0, x0, early\n', '']], 'pressed before the first light'],
       [[...RG_FOUR(), ['    li t1, 500000\n', '']], 'The first light should still come at half a second'],
       [[...RG_FOUR(), ['    li t1, -1\n', '']], 'store -1 at MTIMECMP each time it lights the LED'],
+      // `s4` counts the lights, not the fair presses: right for three rounds, but not for one.
+      [[...RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n', '')), ['    lw s0, 0x1b0(t0) # MTIME\n', '    lw s0, 0x1b0(t0) # MTIME\n    addi s4, s4, 1\n']], 'Does only a fair press add 1 to `s4` there?'],
+      // The lights come on time, but `s0` goes back to 0 before the subtraction.
+      [[...RG_FOUR(), ['    sub s1, t1, s0\n', '    li s0, 0\n    sub s1, t1, s0\n']], 'before `s0` goes back to 0'],
       // The timer's part stops the timer through `mie` in place of -1 at MTIMECMP. Step 4 needs `mie` on.
       [[...RG_FOUR(), ['    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, 0x80\n    csrc mie, t1\n']], 'bit 7 of `mie` is off after the light'],
     ],
