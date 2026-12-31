@@ -47,8 +47,8 @@ ${SETUP_LED}`,
   see: 'The drive goes away by itself, because the board has started again with your file. The small green LED next to the USB socket comes on and stays on.',
   picture: {svg: BOARD, caption: 'The parts of the Pico 2 that this chapter uses: the USB socket, the LED and the button BOOTSEL.'},
   trouble: [
-    {strong: 'No RP2350 drive.', text: 'Try another cable, because many cables only charge. Hold BOOTSEL before you plug in, not after.'},
-    {strong: 'The drive went away, but the LED stays dark.', text: 'Check that the board is a Pico 2, not a Pico or a Pico 2 W. Those have another chip, or their LED elsewhere.'},
+    {strong: 'No RP2350 drive.', text: 'Try another cable, because many cables only charge. Hold BOOTSEL before you plug in, not after. A drive called RPI-RP2 means an original Pico, which cannot run this file.'},
+    {strong: 'The drive went away, but the LED stays dark.', text: 'Check that the board is a Pico 2, not a Pico 2 W. The LED of a Pico 2 W is joined to its wireless chip, not to pin 25.'},
     {strong: 'To start again.', text: 'Unplug the board, hold BOOTSEL, and plug it in. That always brings back the drive.'},
   ],
 };

@@ -90,7 +90,7 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .chapter-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem;margin:1rem 0}.chapter-boxes p{margin:0;border:1px solid var(--line);border-radius:var(--round-s);padding:.6rem .8rem}.chapter-boxes strong{display:block}
 .ready{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:flex-start;margin:1rem 0}
 .ready-steps{flex:1 1 22rem;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.75rem;min-width:0}
-.ready-step{display:flex;gap:.8rem;border:1px solid var(--line);border-radius:var(--round-s);padding:.7rem .85rem;background:var(--paper)}.ready-step p{margin:.2rem 0}
+.ready-step{display:flex;flex-wrap:wrap;gap:.8rem;border:1px solid var(--line);border-radius:var(--round-s);padding:.7rem .85rem;background:var(--paper)}.ready-step p{margin:.2rem 0}.ready-step>div{flex:1 1 12rem;min-width:0}
 .ready-number{flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;display:flex;align-items:center;justify-content:center}
 .ready-see{border:2px solid var(--done)}
 .ready-picture{flex:0 1 18rem;margin:0;max-width:100%}.ready-picture svg{display:block;max-width:100%;height:auto;color:var(--ink)}.ready-picture figcaption{color:var(--muted);font-size:.9rem}

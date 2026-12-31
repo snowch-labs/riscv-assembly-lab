@@ -99,7 +99,8 @@ const PORT = Number(process.env.PORT ?? 8371);
     if (ENGINE !== 'webkit') {
       const [download] = await Promise.all([page.waitForEvent('download'), page.click('#work-file-export')]);
       const file = await download.path();
-      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file)).work), ['riscv-assembly:playground']);
+      // The board's first lesson is done once it is opened, and the walk through every page above opened it.
+      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file)).work).sort(), ['riscv-assembly:lesson:pico/get-ready', 'riscv-assembly:playground']);
       await page.evaluate(() => localStorage.removeItem('riscv-assembly:playground'));
       await page.reload();
       await page.waitForSelector('[data-playground][data-ready]');
