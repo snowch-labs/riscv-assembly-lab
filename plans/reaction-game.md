@@ -46,4 +46,7 @@ A second run of the script, on chapter 24's last head, found three more gaps. A 
 before `csrsi` had the hint on `mstatus` bit 3, and now has its own. A light long before half a second now says
 so in steps 2 and 3. Step 4 passed with no early part, so it now also presses before the first light and between
 rounds, with `s3` at 2.
+The first review found more. A test of `s0` before the clear, and bit 31 of PROC0_INTE1, got untrue hints, and
+now get true ones. An early part with no `mret` now gets a hint that it runs on into the timer's part. A number written into `s0` in
+place of MTIME passed, and the check now asks for the load.
 `tests/attempts.mjs` keeps the main cases for each step.

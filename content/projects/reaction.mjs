@@ -129,7 +129,7 @@ const EMPTY = text => [
   {phase: 'crash', source: String.raw`handler:\s*#file`, text},
 ];
 // The timer's interrupt went to the press's part: the LED never came on.
-const WRONG_WAY = ['registers', 'board'].map(phase => ({phase, board: {changes: 0, traps: {atLeast: 10}}, source: String.raw`0x18\(`,
+const WRONG_WAY = ['registers', 'board'].map(phase => ({phase, board: {changes: 0, timerTraps: {atLeast: 10}}, source: String.raw`0x18\(`,
   text: 'The LED never comes on, so the timer\u2019s interrupt went to the press\u2019s part. Does the handler test `mcause` for 0x80000007, and go to `light` only then?'}));
 // The LED never came on, and only the press came: the timer was never due.
 const NEVER = ['registers'].map(phase => ({phase, board: {changes: 0, traps: {atMost: 9}},
@@ -161,7 +161,7 @@ const UNSET = {phase: 'registers', wrong: ['s3', 's4'], board: {led: true, chang
 const FAULTS = ['registers', 'board'].flatMap(phase => FAULT.map(item => ({...item, phase})));
 const FAULTS_ONE = ['registers', 'board'].flatMap(phase => [
   {phase, board: {faults: {atLeast: 1}, faultCause: {atLeast: 4, atMost: 7}}, text: 'A load or store faults, and its trap goes to the handler again and again. Does each load and store use a register that holds an address, such as SIO?'},
-  {phase, board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line after `csrw` put the handler\u2019s address in `mtvec` there.'},
+  {phase, board: {faults: {atLeast: 1}}, text: 'An instruction faults, and its trap goes to the handler again and again. Look at each line that runs once `mtvec` holds the handler\u2019s address.'},
 ]);
 // A load or store of the set-up that faults once `mtvec` is set: its trap goes to the handler again and again, and
 // `csrsi` never runs. The hint on bit 3 of `mstatus` would then ask for a line that is there already.
@@ -173,12 +173,22 @@ const SOON = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atLeast: S
 // In step 3 such a light makes the press at 0.2 seconds look fair, and it turns the LED off after 0.2 s at most.
 const SOON_EARLY = {phase: 'registers', wrong: ['s1'], board: {litLongest: {atMost: S(0.25)}},
   text: 'The LED came on long before half a second, so the press at 0.2 seconds counted as fair. Does the main program store 500000 at MTIMECMP, at 0x1b8 past SIO?'};
+// Bit 31 of PROC0_INTE1 is the rise of pin 15, as a program of chapter 24 had it. Then the press is measured when the
+// button is let go, or, with the clear still on bit 30, the rise comes again and again. A right program has no bit 31.
+const RISE = ['registers', 'board'].map(phase => ({phase, source: String.raw`0x4002824c[^\n]*\n(?:[^\n]*\n)?\s*li\s+\w+\s*,\s*(?:1\s*<<\s*31|0x80000000|-2147483648)\b`,
+  text: 'Bit 31 of PROC0_INTE1 is for a rise of pin 15, and bit 30 for a fall. The press is the fall, so use bit 30 in PROC0_INTE1 and in INTR1.'}));
+// The model cannot tell a time read from MTIME from a number written in, such as 500000. A right program loads `s0`.
+const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b))`,
+  text: 'The register `s0` should hold the time read from MTIME at the light, not a number written in. Load it with `lw` from 0x1b0 past SIO.'};
+// The early part with no `mret`: it runs on into the timer's part below it, which lights the LED at the early press.
+const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: String.raw`\bearly:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|beq|bne)\b)[^\n]*\n)*?[ \t]*light:`,
+  text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
 // The LED never came on, though the timer came: the store at OUT_SET did not light it.
 const LED_ON = {phase: 'board', board: {changes: 0}, text: 'The LED never comes on. In the timer\u2019s part, put bit 25 in a register, and store it at 0x18 past SIO, which is OUT_SET.'};
 // The timer should come once only: after it, MTIMECMP holds 0xffffffff.
-const ONCE = {board: {cmplow: {atMost: 0xfffffffe}, traps: {atLeast: 2}}, text: 'The timer\u2019s interrupt comes again and again, because MTIME is still past MTIMECMP after `mret` each time. In the timer\u2019s part, store 0xffffffff at MTIMECMP, from `li` with -1 first.'};
+const ONCE = {board: {cmplow: {atMost: 0xfffffffe}, timerTraps: {atLeast: 2}}, text: 'The timer\u2019s interrupt comes again and again, because MTIME is still past MTIMECMP after `mret` each time. In the timer\u2019s part, store 0xffffffff at MTIMECMP, from `li` with -1 first.'};
 // The timer comes again and again in the last step, where MTIMECMP moves on: the timer's part no longer stores -1 there.
-const ONCE_MORE = ['registers', 'board'].map(phase => ({phase, ...ONCE, board: {traps: {atLeast: 10}}, source: String.raw`^(?![^]*\bli\s+(\w+)\s*,\s*-1\b[^]*\bsw\s+\1\s*,\s*0x1b8\()`}));
+const ONCE_MORE = ['registers', 'board'].map(phase => ({phase, ...ONCE, board: {timerTraps: {atLeast: 10}}, source: String.raw`^(?![^]*\bli\s+(\w+)\s*,\s*-1\b[^]*\bsw\s+\1\s*,\s*0x1b8\()`}));
 
 export default {
   id: 'reaction-game',
@@ -190,7 +200,7 @@ export default {
   intro: [
     'How fast can you react? In this game the LED lights after a wait, and you press the button as soon as you see it. The board measures the time in between.',
     'You build the program in four steps, with what Part 7 taught: the tick, the timer\u2019s interrupt and the button\u2019s. The main program only sets them up and sleeps. The handler does the rest.',
-    'The page runs your program on its model of the board, and presses the button at set times. With Make the file for your board you can play the game on a Pico 2, with a button from pin 15 to ground.',
+    'The page runs your program on its model of the board, and presses the button at set times. With Make the file for your board you can play the game on a Pico 2, with a button from pin 15 to ground. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
   ],
   finished: {
     text: 'Your finished game lights the LED half a second after the start, and again half a second after each press. It measures each reaction in ticks of MTIME, about microseconds, and keeps the best. A press before the light counts as too early.',
@@ -238,6 +248,7 @@ export default {
       ...NO_VECTOR,
       CRASH,
     ],
+    needs: [LOADS],
     general: 'The main program sets up the timer for 500000 ticks. The handler stores bit 25 at OUT_SET and loads MTIME into `s0` then. It stores -1 at MTIMECMP and ends with `mret` as its last line.',
     pass: 'The LED comes on at about half a second, and `s0` holds the time.',
   }, {
@@ -269,6 +280,7 @@ export default {
     again: [{name: 'later', button: press(1.2), expect: {s1: near(700000), board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...RISE,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
       ...SET_UP('board', {timer: true, pins: true}),
@@ -290,6 +302,7 @@ export default {
       ...NO_VECTOR,
       CRASH,
     ],
+    needs: [LOADS],
     general: 'The press comes with 0x8000000b in `mcause` instead. Its part clears bit 30 of INTR1 and puts MTIME less `s0` into `s1` then. It turns the LED off at OUT_CLR and puts 0 in `s0` last.',
     pass: 'The LED went off at the press, and `s1` holds the reaction.',
   }, {
@@ -321,8 +334,10 @@ export default {
     again: [{name: 'fair', button: ONE, expect: {s1: near(300000), s3: 0, board: {led: false, changes: 2}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...RISE,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
+      ...RUNS_ON,
       UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
       ...NEVER,
@@ -342,6 +357,7 @@ export default {
       ...NO_VECTOR,
       CRASH,
     ],
+    needs: [LOADS],
     general: 'After the clear, the press\u2019s part goes to a part `early` while `s0` is 0. There it adds 1 to `s3` and ends with `mret` at once.',
     pass: 'The early press counts in `s3` and the fair one still measures the reaction.',
   }, {
@@ -375,8 +391,10 @@ export default {
       {name: 'early presses', button: [...press(0.2), ...press(0.8), ...press(1.0), ...press(1.5), ...press(2.4)], expect: {s1: near(400000), s2: near(200000), s3: 2, s4: 3, board: {led: false, changes: 6}}}],
     hints: [
       ...SET_UP_FAULT,
+      ...RISE,
       ...SET_UP('registers', {timer: true, pins: true}),
       ...FAULTS,
+      ...RUNS_ON,
       UNSET,
       ...SET_UP('board', {timer: true, pins: true}),
       ...NEVER,
@@ -402,6 +420,7 @@ export default {
       ...NO_VECTOR,
       CRASH,
     ],
+    needs: [LOADS],
     general: 'After each fair press, add 1 to `s4` for the round. Copy `s1` to `s2` if it is smaller, then store MTIME and 500000 at MTIMECMP.',
     pass: 'Your game plays round after round and keeps the best time. Make the file for your board, and try it on a Pico 2.',
   }],
