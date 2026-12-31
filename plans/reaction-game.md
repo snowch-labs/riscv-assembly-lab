@@ -80,4 +80,7 @@ now passes over a label, indented or not.
 The thirteenth review typed the new lines at the left edge, as a learner on a phone may. Then the hints on a
 part with no `mret` and on a line that never runs did not come. Those hints now pass over only a label, a
 directive or a comment.
+The fourteenth review called the early part `too_early` in its programs, as the goal leaves the label open. Then a
+part with no `mret` above it got hints on the registers that were not true. The hints on a part that runs on now
+find the label that the test of `s0` names.
 `tests/attempts.mjs` keeps the main cases for each step.

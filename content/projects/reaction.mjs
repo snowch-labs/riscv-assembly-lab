@@ -208,8 +208,11 @@ const STOP_TEXT = 'The timer\u2019s part should store -1 at MTIMECMP, so that th
 const STOPPED = {phase: 'board', board: {cmplow: {atMost: 0xfffffffe}}, text: STOP_TEXT};
 const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b)|addi[ \t]+s0[ \t]*,[ \t]*(?!x0\b|zero\b)\w+[ \t]*,[ \t]*0\b)`,
   text: 'The register `s0` should hold the time read from MTIME at the light, not a number written in. Load it with `lw` from 0x1b0 past SIO.'};
+// The goal does not name the early part's label, so a learner may call it `too_early` or another name. This finds the
+// label that the test of `s0` goes to, with early as the default. Each source below names it by its first group.
+const EARLY_LABEL = String.raw`^(?=(?:[^]*?\b(?:beq[ \t]+(?:s0[ \t]*,[ \t]*(?:x0|zero)|(?:x0|zero)[ \t]*,[ \t]*s0)|beqz[ \t]+s0)[ \t]*,[ \t]*|[^]*?\n[ \t]*(?=early[ \t]*:))(\w+))[^]*?`;
 // The early part with no `mret`: it runs on into the timer's part below it, which lights the LED at the early press.
-const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: String.raw`\bearly:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
+const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: EARLY_LABEL + String.raw`\b\1:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
   text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
 // A line straight after `mret`, with no label above it, never runs, as with step 4's lines put below the press's `mret`.
 // The hints on a part with no `mret` would then be untrue, as the part has one. A label may stand indented too.
@@ -223,9 +226,9 @@ const MIE_VALUE = ['registers', 'board'].map(phase => ({phase, board: {enabled: 
 // Its last line may also start at the left edge, so only a label, a directive or a comment is passed over.
 const TAIL = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]*(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#|\.|\w+[ \t]*:)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*#file setup\.s`,
   text: 'The last part of the handler has no `mret` at its end. So it runs on into `setup` and its `ret` starts the main program again.'}));
-// The press's part with no `mret` just above `early`: every press then counts as early.
-const INTO_EARLY = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]*(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#|\.|\w+[ \t]*:)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*early:`,
-  text: 'The press\u2019s part has no `mret` at its end. So it runs on into `early` and every press counts as early.'}));
+// The press's part with no `mret` just above the early part: every press then counts as early.
+const INTO_EARLY = ['registers', 'board'].map(phase => ({phase, source: EARLY_LABEL + String.raw`\n[ \t]*(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#|\.|\w+[ \t]*:)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*\1[ \t]*:`,
+  text: 'The press\u2019s part has no `mret` at its end. So it runs on into the early part, and every press counts as early.'}));
 // The test of `s0` after `s0` goes back to 0, so that every press counts as early.
 const LATE_TEST = {phase: 'registers', wrong: ['s3'], source: String.raw`handler:[^]*\bli\s+s0\s*,\s*(?:0|x0|zero)\b[^]*\b(?:beq\s+s0\s*,\s*(?:x0|zero)|beqz\s+s0)\b`,
   text: 'The test of `s0` comes after `s0` goes back to 0, so every press counts as early. Test it straight after the clear.'};
@@ -523,7 +526,7 @@ export default {
       {phase: 'registers', wrong: ['s1'], text: 'The register `s1` should hold the last reaction, about 400000. Does the next light come 500000 ticks after the press, from the MTIME of the press?'},
       {phase: 'registers', wrong: ['s3'], source: String.raw`\bli\s+s3\s*,\s*(?!0\b|x0\b|zero\b)\S`, text: 'The register `s3` should start at 0 in the main program, so that it counts only the early presses.'},
       WRITES('s3', 'the early presses'),
-      {phase: 'registers', wrong: ['s3'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The register `s3` should still be 0, but a fair press counted as early. Does a branch other than the test of `s0` go to `early` by mistake?'},
+      {phase: 'registers', wrong: ['s3'], board: {changes: 6, litShortest: {atLeast: S(0.199), atMost: S(0.201)}, litLongest: {atLeast: S(0.399), atMost: S(0.401)}}, text: 'The register `s3` should still be 0, but a fair press counted as early. Does a branch other than the test of `s0` go to the early part by mistake?'},
       {phase: 'registers', wrong: ['s3'], text: 'The register `s3` should still be 0, as no press came before its light. Does each light come 500000 ticks after the press before it?'},
       {phase: 'registers', wrong: ['s2'], source: String.raw`^(?![^]*\bli\s+s2\s*,\s*-1\b)`, text: 'The register `s2` should hold the best time, about 200000. Let it start at -1, so that the first round is always the best so far.'},
       {phase: 'registers', wrong: ['s2'], source: String.raw`\bbge\s+s1\s*,\s*s2\b`, text: 'The register `s2` still holds -1, because `bge` compares numbers with a sign. Use `bgeu` instead, which sees -1 as the largest number.'},

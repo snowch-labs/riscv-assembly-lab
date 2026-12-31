@@ -339,6 +339,8 @@ const RG_ROUND = '    addi s4, s4, 1\n    bgeu s1, s2, slower\n    mv s2, s1\nsl
 const RG_FOUR = (round = RG_ROUND, more = RG_MORE) => [more, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n' + round + '    mret\nearly:']];
 // New lines typed at the left edge, as a learner on a phone may type them.
 const RG_FLAT = ([from, to]) => [from, to.replace(/^[ \t]+/gm, '')];
+// The goal does not name the early part's label, so a learner may call it `too_early` or another name.
+const RG_TOO = ([from, to]) => [from, to.replace(/\bearly(?=:|\n)/g, 'too_early')];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -4137,6 +4139,7 @@ export const ATTEMPTS = {
     right: [
       RG_EARLY('    beq s0, x0, early\n'),
       RG_EARLY('    beqz s0, early\n'),
+      RG_EARLY('    beq s0, x0, early\n').map(RG_TOO),
       // The early part first, under a branch over it.
       [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE + '    mret\n']],
     ],
@@ -4151,9 +4154,12 @@ export const ATTEMPTS = {
       // The test before the clear: the early press is never cleared, and comes again and again.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
-      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into `early`'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into the early part'],
       // The same with the new lines at the left edge.
-      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_FLAT), 'runs on into `early`'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_FLAT), 'runs on into the early part'],
+      // The same two, with `too_early` as the label.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_TOO), 'runs on into the early part'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO), 'runs on into `light`'],
       // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
@@ -4225,6 +4231,8 @@ export const ATTEMPTS = {
       [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']], 'so it never runs'],
       // The same with the new lines at the left edge.
       [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']].map(RG_FLAT), 'so it never runs'],
+      // The press's part shares the return of an early part named `too_early` here. Every press then counts as early.
+      [[RG_MORE, ['    beq s0, x0, early\n', '    beq s0, x0, too_early\n'], ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n' + RG_ROUND + 'too_early:']], 'runs on into the early part'],
       // The count under the test of the best time: a slower round is not counted.
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n    bgeu s1, s2, slower\n', '    bgeu s1, s2, slower\n    addi s4, s4, 1\n')), 'skips the count after a slower round'],
       // The LED turned off through `t1`, as the timer's part lights it, which is right in step 2. Then `t1` no longer holds MTIME.
