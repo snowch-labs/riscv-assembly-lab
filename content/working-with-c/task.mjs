@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 import {asm, ENDING} from '../system.mjs';
+import {ownComputer} from './own-computer.mjs';
 
-// The lines of both are what clang 18.1.3 wrote with -O2 for the C code in the comment.
+// The lines of both do what the C code in the comment does and keep the calling convention.
+// The page runs no C compiler and does not offer them as a compiler's output (CDG-203).
 export default {
   id: 'task',
   title: 'A function for C code',
-  objective: 'Write a function in assembly that compiled C code calls.',
-  intro: ['The compiled C function `both` calls `count_above` for two lists. You write `count_above` in assembly. It counts how many numbers of a list are larger than a limit.', 'The C code keeps numbers of its own in `s0` and `s1` during each call.'],
+  objective: 'Write a function in assembly that C code calls.',
+  intro: ['The C function `both` calls `count_above` for two lists. You write `count_above` in assembly. It counts how many numbers of a list are larger than a limit.', 'The lines of `both` do what the C code in the comment does and keep the calling convention. The C code keeps numbers of its own in `s0` and `s1` during each call. This page runs no C compiler.', ...ownComputer('both.c')],
   action: 'run',
   registers: ['t1'],
   whole: true,
@@ -39,7 +41,7 @@ count_above:
 
     ret
 
-# Recorded: clang 18.1.3 -O2
+# Does what this C does:
 # long count_above(const long
 #   *p, long n, long limit);
 # long both(const long *a,
@@ -75,11 +77,11 @@ both:
       {name: 'none', set: {first: [1, 2, 3, 4], second: [-1, -2, -3]}, expect: {t1: 0}},
     ],
     hints: [
-      {phase: 'build', source: String.raw`^(?![^]*^count_above:)`, text: 'The compiled code calls a function with the name `count_above` so the label has to keep that name.'},
+      {phase: 'build', source: String.raw`^(?![^]*^count_above:)`, text: 'The function `both` calls a function with the name `count_above` so the label has to keep that name.'},
       {phase: 'endless', text: 'The program goes round and round. Does each round of your loop count `a1` down, and does the loop stop when it reaches 0?'},
       {phase: 'crash', text: 'The program broke off. Does your loop stop after `a1` numbers, and does it go 8 bytes further on in each round?'},
       {phase: 'registers', source: String.raw`count_above:\s*(?:#[^\n]*\s*)*ret\b`, text: 'The function `count_above` is still empty, so `a0` still holds the address of a list. Start with a count of 0 and a loop over the numbers.'},
-      {phase: 'registers', source: String.raw`count_above:(?![^]*\bsd\s+s[^]*both:)[^]*\bs(?:\d|1[01])\b[^]*both:`, text: 'Your function changes an s register and does not put the old number back. The compiled code keeps its own numbers in `s0` and `s1` during the call. Use t registers in your function.'},
+      {phase: 'registers', source: String.raw`count_above:(?![^]*\bsd\s+s[^]*both:)[^]*\bs(?:\d|1[01])\b[^]*both:`, text: 'Your function changes an s register and does not put the old number back. The C function keeps its own numbers in `s0` and `s1` during the call. Use t registers in your function.'},
       {phase: 'registers', regs: {t1: 32}, text: 'The count is one too large for each list. A number that is equal to the limit is not larger than it.'},
       {phase: 'registers', regs: {t1: 11}, text: 'Your function counts the numbers that are smaller than the limit. Does the branch go past the line that counts at the right time?'},
       {phase: 'start', text: 'Nearly. Your function works only if some register holds 0 at the start. Which register does it read before it puts a number there?'},
@@ -100,6 +102,6 @@ done:
     mv a0, t0
 `]],
       why: 'The loop counts the numbers above `a2` in `t0` and the function uses only a registers and t registers.'},
-    pass: 'You wrote a function that compiled C code can call, and it kept the agreement. The page also tried other lists.',
+    pass: 'You wrote a function that C code can call, and it kept the agreement. The page also tried other lists.',
   },
 };
