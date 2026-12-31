@@ -75,4 +75,6 @@ The tenth review found that a press's part could turn the LED off through the re
 far too long for the next light, and a hint now says that a line wrote over that register.
 The eleventh review found that step 1 said "again and again" for a store that faults only once. That happens when
 `t0` still holds the handler's address in the set-up. Step 1 now says that it faults once, as steps 2 to 4 do.
+The twelfth review found that a label indented after `mret` got the hint about a line that never runs. That hint
+now passes over a label, indented or not.
 `tests/attempts.mjs` keeps the main cases for each step.

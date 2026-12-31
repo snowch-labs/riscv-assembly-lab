@@ -212,8 +212,8 @@ const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[
 const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: String.raw`\bearly:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
   text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
 // A line straight after `mret`, with no label above it, never runs, as with step 4's lines put below the press's `mret`.
-// The hints on a part with no `mret` would then be untrue, as the part has one.
-const DEAD = ['registers', 'board'].map(phase => ({phase, source: String.raw`\bmret[ \t]*(?:#[^\n]*)?\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]+(?!#)[a-z]`,
+// The hints on a part with no `mret` would then be untrue, as the part has one. A label may stand indented too.
+const DEAD = ['registers', 'board'].map(phase => ({phase, source: String.raw`\bmret[ \t]*(?:#[^\n]*)?\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]+(?!#|\w+[ \t]*:)[a-z]`,
   text: 'A line comes straight after `mret` with no label above it, so it never runs. Move that line above the `mret` of its part.'}));
 // 3 in place of 8 for bit 3 of `mstatus`: `csrsi` sets bits 0 and 1.
 const MIE_VALUE = ['registers', 'board'].map(phase => ({phase, board: {enabled: 0}, source: String.raw`\bcsrsi[ \t]+mstatus[ \t]*,[ \t]*3\b`,

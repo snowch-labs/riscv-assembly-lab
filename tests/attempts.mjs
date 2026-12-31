@@ -4124,6 +4124,8 @@ export const ATTEMPTS = {
       [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    mret\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'The LED goes off as soon as it lights'],
       // The last two lines of the timer's part swapped: the store of -1 comes after `mret` and never runs.
       [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    mret\n    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'so it never runs'],
+      // The label `light` indented as the lines are, and the subtraction turned round: a label is no line that never runs.
+      [RG_TWO(RG_CLEAR + RG_MEASURE.replace('sub s1, t1, s0', 'sub s1, s0, t1')).map(([a, b]) => [a, b.replace('    mret\nlight:', '    mret\n    light:')]), 'the wrong way round'],
     ],
   },
   'projects/reaction-game/too-early': {
@@ -4139,6 +4141,8 @@ export const ATTEMPTS = {
       [RG_EARLY(''), 'Test `s0` after the clear'],
       [[[RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    beq s0, x0, early\n' + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'works only if a register holds 0'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n', '')]), 'should count the early press'],
+      // The same with the label `early` indented.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n', '').replace('    mret\nearly:', '    mret\n    early:')]), 'should count the early press'],
       [[...RG_EARLY('    beq s0, x0, early\n'), ['    li t1, 500000\n', '']], 'the press at 0.2 seconds counted as fair'],
       // The test before the clear: the early press is never cleared, and comes again and again.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
