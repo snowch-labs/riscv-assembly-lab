@@ -341,6 +341,8 @@ const RG_FOUR = (round = RG_ROUND, more = RG_MORE) => [more, ['    li s0, 0\n   
 const RG_FLAT = ([from, to]) => [from, to.replace(/^[ \t]+/gm, '')];
 // The goal does not name the early part's label, so a learner may call it `too_early` or another name.
 const RG_TOO = ([from, to]) => [from, to.replace(/\bearly(?=:|\n)/g, 'too_early')];
+// The goal names the timer's part `light` but a learner may call it `timer` as a lesson of this part does.
+const RG_TIMER = change => [...change, ['beq t0, t1, light', 'beq t0, t1, timer'], ['\nlight:', '\ntimer:']];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -4140,6 +4142,7 @@ export const ATTEMPTS = {
       RG_EARLY('    beq s0, x0, early\n'),
       RG_EARLY('    beqz s0, early\n'),
       RG_EARLY('    beq s0, x0, early\n').map(RG_TOO),
+      RG_TIMER(RG_EARLY('    beq s0, x0, early\n')),
       // The early part first, under a branch over it.
       [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR + '    bnez s0, fair\nearly:\n    addi s3, s3, 1\n    mret\nfair:\n' + RG_MEASURE + '    mret\n']],
     ],
@@ -4153,13 +4156,13 @@ export const ATTEMPTS = {
       [[...RG_EARLY('    beq s0, x0, early\n'), ['    li t1, 500000\n', '']], 'the press at 0.2 seconds counted as fair'],
       // The test before the clear: the early press is never cleared, and comes again and again.
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
-      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into the timer\u2019s part'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into the early part'],
       // The same with the new lines at the left edge.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_FLAT), 'runs on into the early part'],
       // The same two, with `too_early` as the label.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_TOO), 'runs on into the early part'],
-      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO), 'runs on into `light`'],
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO), 'runs on into the timer\u2019s part'],
       // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
@@ -4173,6 +4176,9 @@ export const ATTEMPTS = {
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('addi s3, s3, 1', 'addi s3, s0, 1')]), 'With two before the light'],
       // The test of `s0` goes to `light`: the early press lights the LED, and nothing counts it.
       [RG_EARLY('    beq s0, x0, light\n'), 'goes to the part `light` at the early press'],
+      // The same two, with `timer` as the label of the timer's part.
+      [RG_TIMER(RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')])), 'runs on into the timer\u2019s part'],
+      [RG_TIMER(RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]).map(RG_TOO)), 'runs on into the timer\u2019s part'],
       // The count after the `mret` of the early part never runs.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    mret\n    addi s3, s3, 1\n')]), '`mret` goes back before the count'],
       // The label `early` above the press's `mret`: the early part goes back before its count.

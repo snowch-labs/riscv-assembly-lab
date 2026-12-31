@@ -83,4 +83,7 @@ directive or a comment.
 The fourteenth review called the early part `too_early` in its programs, as the goal leaves the label open. Then a
 part with no `mret` above it got hints on the registers that were not true. The hints on a part that runs on now
 find the label that the test of `s0` names.
+The fifteenth review called the timer's part `timer` as a lesson of this part does. Then an early part with no
+`mret` got a hint on `s1` that was not true. The hint on an early part that runs on now finds the label that the test
+of 0x80000007 goes to.
 `tests/attempts.mjs` keeps the main cases for each step.

@@ -210,10 +210,15 @@ const LOADS = {source: String.raw`^[ \t]*(?:lw[ \t]+s0[ \t]*,|mv[ \t]+s0[ \t]*,[
   text: 'The register `s0` should hold the time read from MTIME at the light, not a number written in. Load it with `lw` from 0x1b0 past SIO.'};
 // The goal does not name the early part's label, so a learner may call it `too_early` or another name. This finds the
 // label that the test of `s0` goes to, with early as the default. Each source below names it by its first group.
-const EARLY_LABEL = String.raw`^(?=(?:[^]*?\b(?:beq[ \t]+(?:s0[ \t]*,[ \t]*(?:x0|zero)|(?:x0|zero)[ \t]*,[ \t]*s0)|beqz[ \t]+s0)[ \t]*,[ \t]*|[^]*?\n[ \t]*(?=early[ \t]*:))(\w+))[^]*?`;
+const EARLY_FIND = String.raw`(?=(?:[^]*?\b(?:beq[ \t]+(?:s0[ \t]*,[ \t]*(?:x0|zero)|(?:x0|zero)[ \t]*,[ \t]*s0)|beqz[ \t]+s0)[ \t]*,[ \t]*|[^]*?\n[ \t]*(?=early[ \t]*:))(\w+))`;
+const EARLY_LABEL = `^${EARLY_FIND}[^]*?`;
+// The goal names the timer's part `light` but a learner may call it `timer` as in the lesson that step 2's help names.
+// This finds the label that the test of 0x80000007 goes to, with light as the default. Only the hint below uses it.
+const TIMER_FIND = String.raw`(?=(?:[^]*?\b0x80000007[ \t]*\n[ \t]*beq[ \t]+\w+[ \t]*,[ \t]*\w+[ \t]*,[ \t]*|[^]*?\n[ \t]*(?=light[ \t]*:))(\w+))`;
 // The early part with no `mret`: it runs on into the timer's part below it, which lights the LED at the early press.
-const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: EARLY_LABEL + String.raw`\b\1:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*light:`,
-  text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
+// The early part's label is the first group, and the timer's the second.
+const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: `^${EARLY_FIND}${TIMER_FIND}[^]*?` + String.raw`\b\1:[ \t]*\n(?:(?![ \t]*(?:mret|ret|j|jal|b[a-z]*)\b)[^\n]*\n)*?[ \t]*\2[ \t]*:`,
+  text: 'The part for an early press has no `mret` at its end. So it runs on into the timer\u2019s part and lights the LED at the early press.'}));
 // A line straight after `mret`, with no label above it, never runs, as with step 4's lines put below the press's `mret`.
 // The hints on a part with no `mret` would then be untrue, as the part has one. A label may stand indented too.
 // A line of code may also start at the left edge, as a learner on a phone may type it.
