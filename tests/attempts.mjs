@@ -337,6 +337,8 @@ const RG_EARLY = test => [RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', RG_CLEAR
 const RG_MORE = ['    li s1, 0 # reaction, in ticks\n', '    li s1, 0 # reaction, in ticks\n    li s2, -1 # best time\n    li s4, 0 # rounds\n'];
 const RG_ROUND = '    addi s4, s4, 1\n    bgeu s1, s2, slower\n    mv s2, s1\nslower:\n    li t2, 500000\n    add t1, t1, t2\n    sw t1, 0x1b8(t0) # MTIMECMP\n';
 const RG_FOUR = (round = RG_ROUND, more = RG_MORE) => [more, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n' + round + '    mret\nearly:']];
+// New lines typed at the left edge, as a learner on a phone may type them.
+const RG_FLAT = ([from, to]) => [from, to.replace(/^[ \t]+/gm, '')];
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -4120,6 +4122,8 @@ export const ATTEMPTS = {
       [RG_TWO().map(([from, to]) => [from, to.replace('0x880 # timer and pins', '0x88')]), 'Bit 11 of `mie` is off'],
       // The timer's part, last in the handler, with no `mret`: it runs on into `setup`.
       [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']], 'runs on into `setup`'],
+      // The same with the new lines at the left edge.
+      [[...RG_TWO(), ['    sw t1, 0x1b8(t0) # MTIMECMP\n    mret\n#file', '    sw t1, 0x1b8(t0) # MTIMECMP\n#file']].map(RG_FLAT), 'runs on into `setup`'],
       // The timer's part first, with no `mret`: each light runs on into the press's part.
       [[RG_TWO()[0], ['handler:\n', 'handler:\n    csrr t0, mcause\n    li t1, 0x80000007 # the timer\n    bne t0, t1, press\n' + RG_LIGHT.replace('    mret\n', '') + 'press:\n' + RG_CLEAR + RG_MEASURE + '    mret\nlight:\n']], 'The LED goes off as soon as it lights'],
       // The last two lines of the timer's part swapped: the store of -1 comes after `mret` and never runs.
@@ -4148,6 +4152,8 @@ export const ATTEMPTS = {
       [[RG_S3, [RG_CLEAR + RG_MEASURE + '    mret\n', '    beq s0, x0, early\n' + RG_CLEAR + RG_MEASURE + '    mret\nearly:\n    addi s3, s3, 1\n    mret\n']], 'Test `s0` after the clear'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    addi s3, s3, 1\n    mret\n', '    addi s3, s3, 1\n')]), 'runs on into `light`'],
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]), 'runs on into `early`'],
+      // The same with the new lines at the left edge.
+      [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\nearly:')]).map(RG_FLAT), 'runs on into `early`'],
       // The same program as step 2's with `j sleep`: the fair press's part has no `mret`.
       [RG_EARLY('    beq s0, x0, early\n').map(([a, b]) => [a, b.replace('    li s0, 0\n    mret\nearly:', '    li s0, 0\n    j sleep\nearly:')]), 'bit 3 of `mstatus` stays off', 'Only `mret` turns the bit on again'],
       // The branch over the early part is no part without `mret`: a mistake elsewhere gets its own hint.
@@ -4178,6 +4184,8 @@ export const ATTEMPTS = {
       RG_FOUR(undefined, RG_MORE).concat([['    li t1, -1\n', '    li t1, 0xFFFFFFFF\n']]),
       RG_FOUR(RG_ROUND.replace('bgeu s1, s2, slower', 'bltu s2, s1, slower')),
       RG_FOUR(RG_ROUND.replace('    li t2, 500000\n    add t1, t1, t2\n', '    lw t1, 0x1b0(t0)\n    li t2, 500000\n    add t1, t1, t2\n')),
+      // The new lines at the left edge.
+      RG_FOUR().map(RG_FLAT),
     ],
     wrong: [
       [RG_FOUR(RG_ROUND.replace('bgeu s1, s2', 'bgeu s2, s1')), 'keeps the slowest time'],
@@ -4215,6 +4223,8 @@ export const ATTEMPTS = {
       [[...RG_FOUR(), ['    li t1, -1\n    sw t1, 0x1b8(t0) # MTIMECMP\n', '    li t1, 0x80\n    csrc mie, t1\n']], 'bit 7 of `mie` is off after the light'],
       // The lines of the round below the press's `mret`: they never run.
       [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']], 'so it never runs'],
+      // The same with the new lines at the left edge.
+      [[RG_MORE, ['    li s0, 0\n    mret\nearly:', '    li s0, 0\n    mret\n' + RG_ROUND + 'early:']].map(RG_FLAT), 'so it never runs'],
       // The count under the test of the best time: a slower round is not counted.
       [RG_FOUR(RG_ROUND.replace('    addi s4, s4, 1\n    bgeu s1, s2, slower\n', '    bgeu s1, s2, slower\n    addi s4, s4, 1\n')), 'skips the count after a slower round'],
       // The LED turned off through `t1`, as the timer's part lights it, which is right in step 2. Then `t1` no longer holds MTIME.

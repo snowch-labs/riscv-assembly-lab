@@ -77,4 +77,7 @@ The eleventh review found that step 1 said "again and again" for a store that fa
 `t0` still holds the handler's address in the set-up. Step 1 now says that it faults once, as steps 2 to 4 do.
 The twelfth review found that a label indented after `mret` got the hint about a line that never runs. That hint
 now passes over a label, indented or not.
+The thirteenth review typed the new lines at the left edge, as a learner on a phone may. Then the hints on a
+part with no `mret` and on a line that never runs did not come. Those hints now pass over only a label, a
+directive or a comment.
 `tests/attempts.mjs` keeps the main cases for each step.

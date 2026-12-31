@@ -213,16 +213,18 @@ const RUNS_ON = ['registers', 'board', 'again'].map(phase => ({phase, source: St
   text: 'The part for an early press has no `mret` at its end. So it runs on into `light` and lights the LED at the early press.'}));
 // A line straight after `mret`, with no label above it, never runs, as with step 4's lines put below the press's `mret`.
 // The hints on a part with no `mret` would then be untrue, as the part has one. A label may stand indented too.
-const DEAD = ['registers', 'board'].map(phase => ({phase, source: String.raw`\bmret[ \t]*(?:#[^\n]*)?\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]+(?!#|\w+[ \t]*:)[a-z]`,
+// A line of code may also start at the left edge, as a learner on a phone may type it.
+const DEAD = ['registers', 'board'].map(phase => ({phase, source: String.raw`\bmret[ \t]*(?:#[^\n]*)?\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*(?!#|\w+[ \t]*:)[a-z]`,
   text: 'A line comes straight after `mret` with no label above it, so it never runs. Move that line above the `mret` of its part.'}));
 // 3 in place of 8 for bit 3 of `mstatus`: `csrsi` sets bits 0 and 1.
 const MIE_VALUE = ['registers', 'board'].map(phase => ({phase, board: {enabled: 0}, source: String.raw`\bcsrsi[ \t]+mstatus[ \t]*,[ \t]*3\b`,
   text: 'Bit 3 of `mstatus` is still off, as the number 3 sets bits 0 and 1. Bit 3 has the value 8, so `csrsi` needs 8 and not 3.'}));
 // The last part of the handler with no `mret`: it runs on into `setup`, whose `ret` starts the main program again.
-const TAIL = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]+(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*#file setup\.s`,
+// Its last line may also start at the left edge, so only a label, a directive or a comment is passed over.
+const TAIL = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]*(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#|\.|\w+[ \t]*:)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*#file setup\.s`,
   text: 'The last part of the handler has no `mret` at its end. So it runs on into `setup` and its `ret` starts the main program again.'}));
 // The press's part with no `mret` just above `early`: every press then counts as early.
-const INTO_EARLY = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]+(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*early:`,
+const INTO_EARLY = ['registers', 'board'].map(phase => ({phase, source: String.raw`\n[ \t]*(?!mret\b|ret\b|j\b|jal\b|b[a-z]*\s|#|\.|\w+[ \t]*:)\S[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*early:`,
   text: 'The press\u2019s part has no `mret` at its end. So it runs on into `early` and every press counts as early.'}));
 // The test of `s0` after `s0` goes back to 0, so that every press counts as early.
 const LATE_TEST = {phase: 'registers', wrong: ['s3'], source: String.raw`handler:[^]*\bli\s+s0\s*,\s*(?:0|x0|zero)\b[^]*\b(?:beq\s+s0\s*,\s*(?:x0|zero)|beqz\s+s0)\b`,
