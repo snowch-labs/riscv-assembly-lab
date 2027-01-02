@@ -3,7 +3,7 @@
 // the button as fast as they can. The program measures the time in ticks of MTIME, about microseconds. It counts the
 // presses that come too early, and then plays round after round and keeps the best time. One program goes through
 // all the steps: each step begins with the program that passed the step before. The programs run on the page's model
-// of the board (src/pico.mjs), as in chapter 23.
+// of the board (src/pico.mjs), as in chapter 25.
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, FAULT, IRQ, PIN, SETUP} from '../pico/setup.mjs';
 
@@ -329,7 +329,7 @@ export default {
       'The page presses the button at 0.8 seconds. So `s1` should hold about 300000, a reaction of 0.3 seconds.',
     ],
     help: [
-      'The task of chapter 23 has one handler for both interrupts. It reads `mcause` first, and each part ends with `mret` there.',
+      'The task of chapter 25 has one handler for both interrupts. It reads `mcause` first, and each part ends with `mret` there.',
       'The assembler knows `meiea` only by its number. So write `csrs` with 0xbe0 and a register that holds 0x00200001.',
       'The reaction is a subtraction. Use `sub` with MTIME first and `s0` second.',
     ],

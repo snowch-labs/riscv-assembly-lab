@@ -187,7 +187,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  // On a page whose Run presses the button (chapter 23), Run in the program to mend presses it as its check does.
+  // On a page whose Run presses the button (chapter 25), Run in the program to mend presses it as its check does.
   bench = mountWorkbench(article, {machine, name: id.split('/').at(-1), buttonPin: () => fixing() && fix.buttonPin, presses: () => !presses ? null : fixing() ? fix.presses ?? fix.button ?? presses : presses, registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, inspect, vectors: () => fixing() && fix.vectors || vectors || [], csrs: () => fixing() && fix.csrs || csrs || [], traps: Boolean(traps || fix?.traps), threads: () => fixing() ? fix.threads ?? null : threads ?? null, pages: () => (fixing() ? fix.pages : pages) ?? [], focus, fix,
     runTo: () => stopsEarly() ? runTo : null, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },

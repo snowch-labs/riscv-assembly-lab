@@ -250,7 +250,7 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 
 // The panel "The board", for a page whose programs run on the model of the Pico 2 (src/board.mjs fills it in).
 // With `button` the learner can hold the button on pin 15. With `time` it shows MTIME, and with `cores` what core 1 does
-// (chapter 23). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
+// (chapter 25). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
 // With `own` the learner writes the set-up of the LED's pin, and the panel names the step that is missing.
 const boardPanel = board => `<div class="board" data-board${board.own ? ' data-board-own' : ''}><h3 id="board-title">The board</h3>
 <p class="small board-model">A model of the Pico 2 in this page. No board is connected.</p>

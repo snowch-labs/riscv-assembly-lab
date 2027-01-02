@@ -26,7 +26,7 @@ address of each page and in the name of the saved work, and a chapter may move l
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
 numbers come from that. `plan.mjs` must have a chapter with the same folder at the same place, or
 the build stops. The planned chapter on the home page then becomes a link. A lesson's name is used once in the whole course, and the build
-stops if it is used again. The task of every chapter is called `task`. Chapter 23's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs. A chapter may also have `onward`: a heading, a few words and links, for what lies beyond the course, shown at the end of its page.
+stops if it is used again. The task of every chapter is called `task`. Chapter 25's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs. A chapter may also have `onward`: a heading, a few words and links, for what lies beyond the course, shown at the end of its page.
 
 ## How to change the plan
 
@@ -302,7 +302,7 @@ The hint phase `board` comes after `registers` and `memory`, when a fact of `exp
 phase can name `board` facts, such as `{iso25: true}`: `led`, `on`, `changes`, `gap`, `reset` (IO_BANK0 or
 PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`, `iso`, `oe`, `out`, `od`, `ie`,
 `pue`, `pde`, `float` and `pad` (the whole pad register) with the pin's number after them. The phase `ended` is for a program with `expect.forever`
-that came to its loop at the end. Chapter 23 is the model.
+that came to its loop at the end. Chapters 24 and 25 are the model.
 
 ### Time, interrupts and the second core
 

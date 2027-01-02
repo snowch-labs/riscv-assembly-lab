@@ -587,13 +587,13 @@ export class Board {
     while (!this.end && this.steps === before && this.cycles < until) {
       // Core 0 waits for ever, or for the button, while core 1 may run on: a step stops there, and Run shows the rest.
       // It stops there only while something can still happen: core 1 runs, or a press could wake core 0. Otherwise the
-      // board stays as it is for ever, and the step ends it, as in chapter 23.
+      // board stays as it is for ever, and the step ends it, as in chapter 25.
       const stuck = hold && this.stuck();
       if (stuck === 'waits') return 'asleep';
       if (stuck === 'over') { this.end = {idle: true}; break; }
       if (this.busy(zero) || this.busy(this.cores[1])) this.cycle(); else this.wait(until);
     }
-    // The step that leaves the board with nothing more to come ends it at once, as a jump to itself did in chapter 23.
+    // The step that leaves the board with nothing more to come ends it at once, as a jump to itself did in chapter 25.
     if (hold && !this.end && this.stuck() === 'over') this.end = {idle: true};
     return this.end ? 'end' : 'ran';
   }

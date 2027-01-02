@@ -9,7 +9,7 @@
 // million a second. A fall of pin 15 brings IRQ 21 to core 0 (bit 30 of PROC0_INTE1, and IRQ 21 in `meiea`).
 
 // Releases IO_BANK0 (bit 6) and PADS_BANK0 (bit 9) from reset, and waits until both are out of it. The boot ROM has
-// done that already on a boot from flash, so only the set-up of the LED alone, for 23.1 and 23.3, does it again, as the SDK does.
+// done that already on a boot from flash, so only the set-up of the LED alone, for 23.1 and 25.1, does it again, as the SDK does.
 export const RELEASE = `    # Out of reset: IO_BANK0 and
     # PADS_BANK0 (bits 6 and 9)
     li t0, 0x40023000 # clear
@@ -64,11 +64,11 @@ const file = (head, lines) => `#file setup.s
 setup:
 ${lines}    ret
 `;
-// The LED alone, released from reset first: 23.1's file and 23.3.
+// The LED alone, released from reset first: 23.1's file and 25.1.
 export const SETUP_LED = file('gets the LED ready.', RELEASE + LED);
-// The LED and the button: 23.4.
+// The LED and the button: 25.2.
 export const SETUP_BUTTON = file('gets the LED and the\n# button ready.', LED + BUTTON_PAD);
-// The LED and the tick: 23.5 and the second core.
+// The LED and the tick: 25.3 and the second core.
 export const SETUP_TICK = file('gets the LED and the\n# clock of MTIME ready.', LED + TICK);
 // The LED, the button and the tick: the project.
 export const SETUP = file('gets the LED, the button\n# and the clock of MTIME ready.', LED + BUTTON_PAD + TICK);
