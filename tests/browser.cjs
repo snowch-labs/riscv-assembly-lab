@@ -1445,7 +1445,7 @@ const layout = () => {
       assert.match(await page.locator('[data-registers]').innerText(), /0x2004000/);
       await context.close();
     });
-    await check('Chapter 23: the panel The board speaks plainly, shows only where the LED or the button is used, and fits at every width', async () => {
+    await check('Chapter 25: the panel The board speaks plainly, shows only where the LED or the button is used, and fits at every width', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
@@ -1496,7 +1496,7 @@ const layout = () => {
       assert.equal(await page.locator('[data-board-led-words]').innerText(), 'The LED is off: the program switched it off.');
       await context.close();
     });
-    await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {
+    await check('Chapter 25: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {
       const unit = COURSE.chapters.find(({folder}) => folder === 'pico').lessons.find(({id}) => id === 'blinking');
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
@@ -1544,7 +1544,7 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('Chapter 23: See it first gives the finished program as a file before any step, and the page still checks the learner\u2019s own', async () => {
+    await check('Part 8: See it first gives the finished program as a file before any step, and the page still checks the learner\u2019s own', async () => {
       const chapter = COURSE.chapters.find(({folder}) => folder === 'pico'), unit = chapter.lessons.find(({id}) => id === 'blinking');
       // The pages of the board in all three chapters of Part 8.
       const pages = COURSE.chapters.filter(({machine}) => machine === 'pico2').flatMap(one => [...one.lessons.filter(item => !item.ready), one.task, one.practice, one.second].filter(Boolean));
@@ -1640,11 +1640,6 @@ const layout = () => {
             if (shots && colorScheme === 'light' && [390, 1280].includes(width) && address === 'pico-led/pin-function/') await page.locator('[data-board]').screenshot({path: path.join(shots, `panel-24.2-${width}.png`)});
           }
         }
-        // The old addresses of the board's first pages lead to their new places.
-        for (const [from, to] of [['pico/get-ready/', 'pico-start/get-ready/'], ['pico/thirty-two-bits/', 'pico-start/program-lives/'], ['pico/pin-setup/', 'pico-led/']]) {
-          await go(from);
-          await page.waitForURL(url => url.pathname.endsWith(`/${to}`), {timeout: 10000});
-        }
         assert.deepEqual(errors, []);
         await context.close();
       }
@@ -1677,7 +1672,7 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('Chapter 23: the panel shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
+    await check('Chapter 25: the panel shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
@@ -1725,7 +1720,7 @@ const layout = () => {
       assert.match(await page.locator('[data-board-writes]').innerText(), /from core 1/);
       await context.close();
     });
-    await check('Chapter 23: each old address of the board\u2019s pages leads to its new page', async () => {
+    await check('Part 8: each old address of the board\u2019s pages leads to its new page', async () => {
       const {page, context} = await open(plain);
       for (const [from, to] of Object.entries(COURSE.moved)) {
         await page.goto(`${plain}${from}/`);
