@@ -309,9 +309,14 @@ function mount() {
 const canRun = Boolean(await available());
 document.documentElement.classList.toggle('can-run', canRun);
 if (canRun) { mountRunner(); mount(); }
-// "See it first": the page's finished program, as a file for the board. Its build replaces the editor's in the runtime.
+// "See it first": the page's finished program, as a file for the board. On a page of the board the model runs and
+// steps the image of the editor's own last build (pico.mjs), so this build does not touch the workbench. Run and Step
+// wait while the runtime builds it, and it waits while a program of the editor runs.
 const first = $('first-file');
-if (first && canRun) offerFile(first, $('first-file-words'), () => solved(fix), `${id.split('/').at(-1)}-finished`, () => bench?.rebuild());
+if (first && canRun) offerFile(first, $('first-file-words'), () => solved(fix), `${id.split('/').at(-1)}-finished`, {
+  wait: () => bench?.busy ? 'Wait until the program has stopped, then choose Download again.' : '',
+  busy: on => { for (const button of article.querySelectorAll('[data-run], [data-step-button]')) { if (on) { button.dataset.wasDisabled = button.disabled; button.disabled = true; } else { button.disabled = button.dataset.wasDisabled === 'true'; delete button.dataset.wasDisabled; } } },
+});
 const tables = new ResizeObserver(entries => { for (const {target} of entries) fitBox(target, 'Table'); });
 for (const box of document.querySelectorAll('.table-box')) tables.observe(box);
 article.dataset.ready = '';

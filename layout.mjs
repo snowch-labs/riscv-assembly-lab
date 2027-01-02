@@ -265,7 +265,7 @@ const boardCard = (board, file, ready) => board?.see ? `<section class="board-ca
 <p>Your program passed, so it is ready for the board.</p>
 <p><button type="button" class="board-file" data-board-file>Download ${esc(file)}.uf2</button></p>
 <p class="small" data-board-file-words role="status"></p>
-<p class="small">The file is the program that passed. Change it, and choose Run and check again for a new file.</p>
+<p class="small">The file is the program that passed. If you change the program, choose Run and check again for a new file.</p>
 <p>Copy it to the board as in <a href="${ready.href}">${esc(ready.number)}</a>: hold BOOTSEL, plug in, and copy the file onto the drive RP2350.</p>
 <p><strong>You should see:</strong> ${rich(board.see)}</p>
 <p class="small">The course has not tried this file on a real board yet. No board? Then you have finished here, because the board step is extra.</p>

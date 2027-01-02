@@ -29,14 +29,17 @@ export function download(bytes, name) {
 }
 
 // A button that makes the file once, at the first click, and downloads it, with a line that says what happened.
-// `source()` gives the program. `built()` runs after the runtime built it, for a page whose own build that replaced.
-export function offerFile(button, words, source, name, built) {
+// `source()` gives the program. `wait()` gives words if the page cannot build now, and `busy(on)` is told while the
+// runtime builds, for a page whose own buttons must wait.
+export function offerFile(button, words, source, name, {wait, busy} = {}) {
   let bytes = null;
   button.addEventListener('click', async () => {
+    const later = bytes ? '' : wait?.();
+    if (later) { words.textContent = later; return; }
     button.disabled = true;
     words.textContent = bytes ? '' : 'Making the file\u2026';
     try {
-      if (!bytes) { bytes = await boardFile(source()); built?.(); }
+      if (!bytes) { busy?.(true); try { bytes = await boardFile(source()); } finally { busy?.(false); } }
       download(bytes, name);
       words.textContent = `The file ${name}.uf2 is in your downloads.`;
     } catch (error) { words.textContent = error.message; } finally { button.disabled = false; }

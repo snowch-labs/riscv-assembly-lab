@@ -1566,24 +1566,45 @@ const layout = () => {
         assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
         if (shots && [390, 1280].includes(width)) await first.screenshot({path: path.join(shots, `see-first-${width}.png`)});
       }
-      // Before any step: the finished program, as a file for the board.
-      const [download] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-first-file]')]);
+      // Where Step goes, five times from the start, in a page that has made no file.
+      const stepped = async times => { const said = []; for (let i = 0; i < times; i++) { await press(page, 'step-button'); said.push(await page.locator('[data-status]').innerText()); } return said; };
+      await tryOut(page);
+      const alone = await stepped(5);
+      // Before any step: the finished program, as a file for the board. Run and Step wait while the runtime builds it.
+      await go('pico/blinking/');
+      await tryOut(page);
+      const before = await stepped(4);
+      const [download, waited] = await Promise.all([page.waitForEvent('download', {timeout: 120000}),
+        page.evaluate(() => { document.querySelector('[data-first-file]').click(); return [...document.querySelectorAll('[data-run], [data-step-button]')].map(button => button.disabled); })]);
+      assert.ok(waited.length >= 2 && waited.every(Boolean), 'Run and Step wait while the file is made');
       assert.equal(download.suggestedFilename(), 'blinking-finished.uf2');
       const finished = require('node:fs').readFileSync(await download.path());
       assert.equal(finished.length % 512, 0);
       assert.equal(finished.readUInt32LE(0), 0x0A324655);
       assert.equal(await page.locator('[data-first-file-words]').innerText(), 'The file blinking-finished.uf2 is in your downloads.');
-      // Its build went to the runtime too. The page still builds and checks the learner's own program: a wrong one fails,
-      // the answer passes, and the card's file is then the same program as the finished one.
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-run], [data-step-button]')].every(button => !button.disabled));
+      // Step goes on from where it was, as if no file had been made.
+      assert.deepEqual([...before, ...await stepped(1)], alone);
+      // The page still checks the learner's own program: a wrong one fails, and a right one that is not the page's answer
+      // passes. The card's file is then that program, not the finished one.
       await openStep(page, 'fix');
       await press(page, 'run');
       await page.waitForFunction(() => /Not right yet/.test(document.querySelector('[data-fix-feedback]')?.textContent ?? ''), null, {timeout: 120000});
-      await write(page, changed(unit.fix.program, unit.fix.solution.change));
+      await write(page, changed(unit.fix.program, [...unit.fix.solution.change, ['li a2, 3000000', 'li a2, 2600000']]));
       await press(page, 'run');
       await page.waitForSelector('[data-done]:not([hidden])', {timeout: 120000});
-      assert.match(await page.locator('.board-card').innerText(), /The file is the program that passed\. Change it, and choose Run and check again for a new file\./);
+      assert.match(await page.locator('.board-card').innerText(), /The file is the program that passed\. If you change the program, choose Run and check again for a new file\./);
       const [card] = await Promise.all([page.waitForEvent('download'), page.click('.board-card [data-board-file]')]);
-      assert.deepEqual(require('node:fs').readFileSync(await card.path()), finished);
+      const own = require('node:fs').readFileSync(await card.path());
+      assert.equal(own.length, finished.length);
+      assert.notDeepEqual(own, finished);
+      // Every other page's finished file is made too.
+      for (const item of [...chapter.lessons.filter(one => !one.ready), chapter.task, chapter.practice, chapter.second].filter(one => one !== unit && one.board?.see && one.fix?.solution)) {
+        await go(`${item.key}/`);
+        const [made] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-first-file]')]);
+        assert.equal(made.suggestedFilename(), `${item.folder}-finished.uf2`);
+        assert.equal(require('node:fs').readFileSync(await made.path()).readUInt32LE(0), 0x0A324655, item.key);
+      }
       // The chapter's page says once what lies beyond the course, with links to Raspberry Pi's guides.
       await go('pico/');
       const onward = page.locator('.onward');
