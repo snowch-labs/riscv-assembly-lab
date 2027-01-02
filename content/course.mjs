@@ -440,9 +440,20 @@ const course = {
     summary: 'Blink the LED of a Raspberry Pi Pico 2, follow its button, and blink on its timer, with what you know already.',
     lead: 'You already know everything this chapter needs: loops, masks, stores to an address, and interrupts. Here you use them on a Raspberry Pi Pico 2. Each program runs on a model of the board in the page first, then on your board if you have one.',
     boxes: [
-      {head: 'You need', text: 'A Pico 2 (not the Pico 2 W), a USB cable that carries data, and for the button a push button and two wires.'},
+      {head: 'You need', text: 'A Pico 2 (not the Pico 2 W) and a USB cable that carries data. The pages with a button also need a Pico 2 H, which has its pins fitted, a push button and two wires.'},
       {head: 'No board?', text: 'Do every page on the model in the page. The board step is extra, and skipping it costs nothing.'},
     ],
+    // What lies beyond this course, said once: real work on a chip is mostly in C, and needs tools on a computer.
+    onward: {
+      head: 'Where to go next',
+      text: 'Real programs for a chip are mostly written in C, with assembly for small parts. That needs tools on your own computer, which this course does not use.',
+      links: [
+        {href: 'https://www.raspberrypi.com/documentation/microcontrollers/c_sdk.html', text: 'The Pico SDK for C', note: 'Raspberry Pi\u2019s own tools, in VS Code.'},
+        {href: 'https://www.raspberrypi.com/documentation/microcontrollers/micropython.html', text: 'MicroPython', note: 'the gentlest start: one file on the board, then Python.'},
+        {href: 'https://www.raspberrypi.com/documentation/microcontrollers/debug-probe.html', text: 'The Debug Probe', note: 'to stop and step the real chip, with OpenOCD and gdb.'},
+        {href: 'https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html', text: 'The Pico boards', note: 'with the Pico 2 H, whose pins are fitted for wires.'},
+      ],
+    },
     // Its programs are built for the Pico 2 by runtime-riscv (machine: 'pico2'), and run on the page's model (src/pico.mjs).
     machine: 'pico2',
     lessons: [getReady, thirtyTwoBits, blinking, followButton, boardTimer],

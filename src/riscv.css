@@ -85,6 +85,10 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .board-writes .board-part{display:block;font:500 .85rem/1.35 system-ui,sans-serif;color:var(--muted)}
 /* The card after a passed check on a page of the board, and the first page of the board's chapter. */
 .board-card{border:2px solid var(--done);border-radius:var(--round);background:var(--paper);padding:.8rem 1rem;margin:1rem 0 0}.board-card h3{margin-top:0}.board-card p{margin:.45rem 0}
+/* "See it first": a finished program for the board, at the top of a page of the board. */
+.see-first{border:2px solid var(--line);border-radius:var(--round);background:var(--paper);padding:.8rem 1rem;margin:1rem 0}.see-first h2{margin-top:0;font-size:1.15rem}.see-first p{margin:.45rem 0}
+.onward{margin:1.5rem 0 0}.onward ul{padding-left:1.2rem}
+.board-model{margin:.1rem 0 .4rem;color:var(--muted)}
 .board-file{max-width:100%;overflow-wrap:anywhere;padding-inline:.5rem}
 .board-where{display:block;font-weight:600;color:var(--muted)}
 .chapter-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem;margin:1rem 0}.chapter-boxes p{margin:0;border:1px solid var(--line);border-radius:var(--round-s);padding:.6rem .8rem}.chapter-boxes strong{display:block}

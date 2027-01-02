@@ -1544,6 +1544,54 @@ const layout = () => {
         await context.close();
       }
     });
+    await check('Chapter 23: See it first gives the finished program as a file before any step, and the page still checks the learner\u2019s own', async () => {
+      const chapter = COURSE.chapters.find(({folder}) => folder === 'pico'), unit = chapter.lessons.find(({id}) => id === 'blinking');
+      const {page, context, errors, go} = await open(live);
+      // Every page of the board with what to look for and an answer has it, and no other page does.
+      for (const item of [...chapter.lessons.filter(one => !one.ready), chapter.task, chapter.practice, chapter.second]) {
+        await go(`${item.key}/`);
+        assert.equal(await page.locator('.see-first').count(), item.board?.see && item.fix?.solution ? 1 : 0, item.key);
+        if (item.board) assert.equal(await page.locator('.board-model').innerText(), 'A model of the Pico 2 in this page. No board is connected.', item.key);
+      }
+      await go('pico/blinking/');
+      const first = page.locator('.see-first');
+      assert.ok(await first.isVisible());
+      assert.match(await first.innerText(), /You should see: The green LED next to the USB socket blinks about four times a second/);
+      assert.equal(await first.locator('a').getAttribute('href'), '../../pico/get-ready/');
+      for (const width of WIDTHS) {
+        await page.setViewportSize({width, height: height(width)});
+        await first.scrollIntoViewIfNeeded();
+        const {wide, small, twice, unnamed} = await page.evaluate(layout);
+        assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
+        assert.deepEqual(await page.evaluate(contrast), [], `at ${width}`);
+        if (shots && [390, 1280].includes(width)) await first.screenshot({path: path.join(shots, `see-first-${width}.png`)});
+      }
+      // Before any step: the finished program, as a file for the board.
+      const [download] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-first-file]')]);
+      assert.equal(download.suggestedFilename(), 'blinking-finished.uf2');
+      const finished = require('node:fs').readFileSync(await download.path());
+      assert.equal(finished.length % 512, 0);
+      assert.equal(finished.readUInt32LE(0), 0x0A324655);
+      assert.equal(await page.locator('[data-first-file-words]').innerText(), 'The file blinking-finished.uf2 is in your downloads.');
+      // Its build went to the runtime too. The page still builds and checks the learner's own program: a wrong one fails,
+      // the answer passes, and the card's file is then the same program as the finished one.
+      await openStep(page, 'fix');
+      await press(page, 'run');
+      await page.waitForFunction(() => /Not right yet/.test(document.querySelector('[data-fix-feedback]')?.textContent ?? ''), null, {timeout: 120000});
+      await write(page, changed(unit.fix.program, unit.fix.solution.change));
+      await press(page, 'run');
+      await page.waitForSelector('[data-done]:not([hidden])', {timeout: 120000});
+      assert.match(await page.locator('.board-card').innerText(), /The file is the program that passed\. Change it, and choose Run and check again for a new file\./);
+      const [card] = await Promise.all([page.waitForEvent('download'), page.click('.board-card [data-board-file]')]);
+      assert.deepEqual(require('node:fs').readFileSync(await card.path()), finished);
+      // The chapter's page says once what lies beyond the course, with links to Raspberry Pi's guides.
+      await go('pico/');
+      const onward = page.locator('.onward');
+      assert.equal(await onward.locator('h2').innerText(), 'Where to go next');
+      assert.deepEqual(await onward.locator('a').evaluateAll(links => links.map(link => new URL(link.href).host)), Array(4).fill('www.raspberrypi.com'));
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
     await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
       for (const [width, colorScheme] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}, colorScheme});

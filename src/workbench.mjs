@@ -960,5 +960,7 @@ export function mountWorkbench(root, {machine, name, buttonPin = () => 0, presse
     // The program in the editor passed its check: its build is the one for the card's file.
     keepFile() { if (built === joined() && model.image) passedImage = model.image; },
     forget() { kept.clear(); tried.clear(); missed = null; },
+    // Another build went to the runtime, so the program in the editor is built again before it runs.
+    rebuild() { built = null; },
   };
 }

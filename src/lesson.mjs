@@ -6,7 +6,8 @@ import {mountChapterEnd} from './shell/chapter-end.mjs';
 import {available, mountRunner} from './machine.mjs';
 import {advice, buildHint, runTrials, verdict} from './check.mjs';
 import {address} from './programs.mjs';
-import {missed} from './answer.mjs';
+import {missed, solved} from './answer.mjs';
+import {offerFile} from './board-file.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
@@ -308,6 +309,9 @@ function mount() {
 const canRun = Boolean(await available());
 document.documentElement.classList.toggle('can-run', canRun);
 if (canRun) { mountRunner(); mount(); }
+// "See it first": the page's finished program, as a file for the board. Its build replaces the editor's in the runtime.
+const first = $('first-file');
+if (first && canRun) offerFile(first, $('first-file-words'), () => solved(fix), `${id.split('/').at(-1)}-finished`, () => bench?.rebuild());
 const tables = new ResizeObserver(entries => { for (const {target} of entries) fitBox(target, 'Table'); });
 for (const box of document.querySelectorAll('.table-box')) tables.observe(box);
 article.dataset.ready = '';
