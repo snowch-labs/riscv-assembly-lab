@@ -158,6 +158,12 @@ only three pages use. So it gets its own save, separate from the course's:
 
 ## What to check before building
 
+- **"In C" must match the store.** On the RP2350, `gpio_set_function` may also clear the pad's isolation and set input
+  enable (from memory, unverified). If so, it does what lessons 2.2 and 2.3 do together, and 2.2's note needs another
+  call or a plain "this also does 2.3's step". Check in the SDK's source before writing any note.
+- **The C lessons' wait.** The measured C keeps its wait with an empty `__asm__ volatile ("")` line, which no lesson
+  teaches. A `volatile` counter also keeps the wait, but stays on the stack even at `-O2`, which spoils 8.3. Lesson 8.1
+  needs a wait the learner already understands, or one sentence for that line.
 - **The answer files on the board:** 23.3, 23.4, 23.5, the task, both practice pages and the reaction game, each with
   what it should show. The owner drags them on. This checks that the model matches the chip.
 - **BOOTSEL as the button:** it shares a pin with the flash chip, so the code that reads it runs from SRAM. It needs to
@@ -169,7 +175,7 @@ only three pages use. So it gets its own save, separate from the course's:
 
 1. Chapter 23 now, in one PR: See it first on each board page, the panel's line, the card's sentence, "You need"
    with the Pico 2 H for the button's pages, and "Where to go next".
-2. A mock of three pages of the part, for the owner: the part's outline page, one lesson of chapter 2, and one lesson of
+2. A mock of three pages of the part, for the owner (made 2027-01-02: https://claude.ai/artifact/CodfY7UNhGn9qAjTUZk6ci): the part's outline page, one lesson of chapter 2, and one lesson of
    chapter 8. The plan was approved on 2027-01-02.
 3. One chapter per PR, with the same reviews and rc.6 checks, and old addresses kept.
 4. The C chapter last, after the pin of runtime-linux and the offline save.
