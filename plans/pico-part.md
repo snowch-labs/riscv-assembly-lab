@@ -1,7 +1,8 @@
 # A part of its own for the Pico 2: plan
 
-Private: this file names lessons of the old course and pages as they are now. Status: **a plan for the owner to approve**,
-from the owner's review on 2027-01-02. Nothing here is built yet. It follows [real-board.md](real-board.md) (chapter 23,
+Private: this file names lessons of the old course and pages as they are now. Status: **approved by the owner on
+2027-01-02** (the four decisions at the end), with one more rule: do not progress too quickly. A mock of a few pages is
+next. Nothing here is built yet. It follows [real-board.md](real-board.md) (chapter 23,
 PRs 103 and 106), and it changes that chapter's place and outline.
 
 ## Why
@@ -54,16 +55,44 @@ part, with the reaction game. On 2026-12-31 the owner asked to keep the board in
 needs the owner's approval. Chapter numbers below are working names. The old addresses of chapter 23's pages keep
 leading to their new places, as in PR 103.
 
-| Chapter | Lessons | Old lessons it covers (issue 71) |
-| --- | --- | --- |
-| **Meet the chip** | 23.1 as now; the memory map (flash at 0x10000000, SRAM at 0x20000000, the boot ROM, the chip's parts); how the chip starts (boot ROM, the image in flash, UF2); 32-bit registers as a short note, in place of today's 23.2; code copied from flash to SRAM at the start | board-led, rv32-sum (the sum of 4-byte elements), chapter 21's owed part loaded at one address and copied to another |
-| **Pins** | resets; a pin's function (IO_BANK0); its pad (isolation, input enable, pull-up and pull-down, a free pin); SIO's output and output enable; the SET, CLR and XOR aliases; the blink; the button (optional page); a function for any pin, with `sll` | gpio-blink, button-polling, peripheral-call |
-| **Time and interrupts** | a count-down wait compared with the timer; MTIME; the timer's interrupt; Hazard3's interrupt controller (`meiea`); a pin's interrupt and a button that bounces (optional); task "A blink you can pause", with the LED off while paused | timer-blink, button-irq, combined-events |
-| **Two cores** | starting core 1 through the FIFO; two cores and one LED; spinlocks, and a counter that both cores update; a signal when core 1 is done | multicore-counter |
-| **From assembly to C** | three lessons in the page, below | none: new |
-| **Project** | the reaction game (PR 100), moved here | as now |
+### Pacing
 
-The learner writes, in Pins, what `setup.s` does today. After that chapter, later pages may give `setup.s` again,
+The owner's rule: do not progress too quickly. Chapter 23 today puts a pin's function, its pad, its isolation and its
+output enable into one given file, and then asks for a blink on the next page. That is the pace to avoid. So:
+
+- **One new idea per lesson.** A lesson changes one thing about the program of the lesson before, and names it.
+- **The board shows each step.** Every lesson in the chapters on pins ends in something the learner can see on the
+  board, or a plain "nothing yet, and why": the LED stays dark until the last step that lights it, and the panel says
+  which step is still missing.
+- **Nothing is used before it is taught.** No given `setup.s` with lines the learner has not met. Where a page still
+  gives set-up, each line is one the learner wrote in an earlier lesson.
+- **A short "You know already" box** at the start of each chapter, with links to the earlier chapters it builds on
+  (memory and stores in chapter 4, traps in 21, timers and interrupts in 22).
+- **Four or five lessons a chapter at most, then the chapter's task and practice.** More chapters, each shorter, rather
+  than long ones.
+- **Optional pages are marked,** and no later page depends on them.
+
+### The outline
+
+Chapter numbers are working names. Each chapter has a task and a "More practice" page, as everywhere in the course.
+
+| Chapter | Lessons, one idea each | Old lessons it covers (issue 71) |
+| --- | --- | --- |
+| **1. Meet the Pico 2** | 1. Get your Pico 2 ready (23.1 as now). 2. Where your program lives: the program counter is in flash at 0x10000000, a store to SRAM at 0x20000000 works, a store to flash does not. 3. Registers of 32 bits (today's 23.2, shortened). 4. The chip's parts at their addresses: a load from one shows that it answers. | board-led, rv32-sum (with 4-byte elements loaded and added) |
+| **2. Light the LED yourself** | 1. A part held in reset: release IO_BANK0 and the pads. The LED stays dark, and the panel says why. 2. Choose what drives the pin: function 5, SIO. 3. Unlock the pad: clear its isolation. 4. Turn the output on: output enable, then the output bit. The LED lights, with the learner's own set-up. 5. Set, clear and flip one bit without touching the others: the SET, CLR and XOR aliases. | part of gpio-blink |
+| **3. Blink** | 1. A wait that counts down, and why its length is in instructions. 2. On, wait, off, wait. 3. One flip in place of two stores (XOR). 4. A function for any pin, built with `sll` from the pin's number (in another file). | gpio-blink, peripheral-call (part) |
+| **4. Read a button** (optional: a Pico 2 H and a button, or BOOTSEL if it proves possible) | 1. A pad as an input: input enable. 2. A pull-up, and a free pin that may read 0 or 1. 3. Held reads 0. 4. Follow the button (today's 23.4). | button-polling |
+| **5. The chip's clock** | 1. Instructions are not time: the same wait at two lengths. 2. MTIME, the clock that counts on its own, and its tick. 3. Wait until MTIME reaches a time. | part of timer-blink |
+| **6. Interrupts on the chip** | 1. The timer's interrupt, as on `virt` in chapter 22, now on the chip (today's 23.5). 2. The chip's interrupt controller, `meiea`, for its other parts. 3. A pin's interrupt, and a button that bounces (optional). Task: "A blink you can pause", with the LED off while paused. | timer-blink, button-irq, combined-events |
+| **7. Two cores** | 1. Core 1 sleeps until core 0 starts it, through the FIFO. 2. Two cores and one LED. 3. A spinlock. 4. A counter that both cores update, and a signal when core 1 is done. | multicore-counter |
+| **8. From assembly to C** | 1. The blink in C. 2. `volatile` and the chip's registers. 3. `-O0` against `-O2`. (Below.) | none: new |
+| **Project** | The reaction game (PR 100), moved here from Part 7. | as now |
+| **Where to go next** | One page, no program. | none |
+
+Chapter 21's owed topic, a part loaded at one address and copied to another, fits chapter 1 or chapter 8. It is left for
+the chapter's own plan.
+
+The learner writes, in chapter 2, what `setup.s` does today. After that chapter, later pages may give `setup.s` again,
 because the learner knows what is in it.
 
 Bare-board inputs that may give lessons with no wiring, each to check against the RP2350 datasheet first: the BOOTSEL
@@ -140,11 +169,15 @@ only three pages use. So it gets its own save, separate from the course's:
 
 1. Chapter 23 now, in one PR: See it first on each board page, the panel's line, the card's sentence, "You need"
    with the Pico 2 H for the button's pages, and "Where to go next".
-2. The owner approves this plan, and a mock of two or three pages of the part.
+2. A mock of three pages of the part, for the owner: the part's outline page, one lesson of chapter 2, and one lesson of
+   chapter 8. The plan was approved on 2027-01-02.
 3. One chapter per PR, with the same reviews and rc.6 checks, and old addresses kept.
 4. The C chapter last, after the pin of runtime-linux and the offline save.
 
-## Decisions for the owner
+## Decisions
+
+Approved by the owner on 2027-01-02:
+
 
 1. The part of its own, with chapter 23 moved out of Part 7.
 2. The scope rule: a Pico 2 on its cable, and the button's pages optional.
