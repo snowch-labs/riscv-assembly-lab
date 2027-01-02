@@ -6,11 +6,15 @@ const HOSTED = 'https://snowch-labs.github.io/runtime-linux/v0.2.0-rc.5/', CACHE
 const [stepsFile, outFile] = process.argv.slice(2);
 const types = {'.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm'};
 let fetched = 0, bytes = 0;
+// Only plain names of the runtime's own files are fetched: no `..`, no scheme, no query.
+const SAFE = /^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 function get(name) {
-  const file = path.join(CACHE, name);
+  if (!SAFE.test(name) || name.split('/').includes('..')) return null;
+  const file = path.resolve(CACHE, name), url = new URL(name, HOSTED);
+  if (!file.startsWith(CACHE + path.sep) || !url.href.startsWith(HOSTED)) return null;
   if (!fs.existsSync(file)) {
     fs.mkdirSync(path.dirname(file), {recursive: true});
-    try { execFileSync('curl', ['-sf', '--retry', '3', '-o', file, HOSTED + name]); } catch { return null; }
+    try { execFileSync('curl', ['-sf', '--retry', '3', '-o', file, url.href]); } catch { return null; }
     fetched += 1; bytes += fs.statSync(file).size;
   }
   return file;
