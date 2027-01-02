@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-// The project of Part 7. A reaction game on the Pico 2: the LED lights after half a second, and the player presses
+// The project of Part 8. A reaction game on the Pico 2: the LED lights after half a second, and the player presses
 // the button as fast as they can. The program measures the time in ticks of MTIME, about microseconds. It counts the
 // presses that come too early, and then plays round after round and keeps the best time. One program goes through
 // all the steps: each step begins with the program that passed the step before. The programs run on the page's model
-// of the board (src/pico.mjs), as in chapter 23.
+// of the board (src/pico.mjs), as in chapter 25.
 import {asm} from '../system.mjs';
 import {BUTTON, CRASH, FAULT, IRQ, PIN, SETUP} from '../pico/setup.mjs';
 
@@ -250,14 +250,14 @@ const ONCE_MORE = ['registers', 'board'].map(phase => ({phase, ...ONCE, board: {
 
 export default {
   id: 'reaction-game',
-  part: 6,
+  part: 7,
   title: 'A reaction game',
   objective: 'Build a reaction game for the Pico 2 from the timer\u2019s interrupt and the button\u2019s.',
   machine: 'pico2',
   board: {time: true, button: true, see: 'With a push button from GP15 to GND, the green LED lights after a wait. Press the button as soon as you see it, and the next round begins.'},
   intro: [
     'How fast can you react? In this game the LED lights after a wait, and you press the button as soon as you see it. The board measures the time in between.',
-    'You build the program in four steps, with what Part 7 taught: the timer\u2019s interrupt, and one handler for two causes. The given `setup` starts the clock of MTIME. The main program sets up the interrupts and sleeps, and the handler does the rest.',
+    'You build the program in four steps, with what chapters 22 and 25 taught: the timer\u2019s interrupt, and one handler for two causes. The given `setup` starts the clock of MTIME. The main program sets up the interrupts and sleeps, and the handler does the rest.',
     'The page runs your program on its model of the board, and presses the button at set times. Once the project is done, you can play the game on a Pico 2, with a button from GP15 to GND. On a real board only the LED shows, so the times stay in the registers. A real button may bounce, and a bounce counts as an early press.',
   ],
   finished: {
@@ -329,7 +329,7 @@ export default {
       'The page presses the button at 0.8 seconds. So `s1` should hold about 300000, a reaction of 0.3 seconds.',
     ],
     help: [
-      'The task of chapter 23 has one handler for both interrupts. It reads `mcause` first, and each part ends with `mret` there.',
+      'The task of chapter 25 has one handler for both interrupts. It reads `mcause` first, and each part ends with `mret` there.',
       'The assembler knows `meiea` only by its number. So write `csrs` with 0xbe0 and a register that holds 0x00200001.',
       'The reaction is a subtraction. Use `sub` with MTIME first and `s0` second.',
     ],

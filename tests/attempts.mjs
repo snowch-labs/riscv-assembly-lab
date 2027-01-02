@@ -17,6 +17,7 @@
 // because each chapter has a `task`. A challenge of the playground goes by its name.
 import practice from '../content/first-programs/practice.mjs';
 import {EXIT, WRITE} from '../content/system.mjs';
+import {FUNCTION, OUTPUT, PAD, RELEASE} from '../content/pico-led/steps.mjs';
 
 // Chapters 17 and 18: right answers that get words of their own.
 const PLAIN_FREE = [['    sd t4, 0(t3)\n', '    sd t4, 0(t3)\n    sd x0, 0(t0)\n']];
@@ -343,6 +344,10 @@ const RG_TOO = ([from, to]) => [from, to.replace(/\bearly(?=:|\n)/g, 'too_early'
 const RG_TIMER = change => [...change, ['beq t0, t1, light', 'beq t0, t1, timer'], ['\nlight:', '\ntimer:']];
 // The loop of lesson 23.4 to mend, and the lines that mend it.
 const FOLLOW = '    bne a2, x0, loop\n    sw a1, 0(a3)\n    j loop\n', FOLLOW_FIXED = '    bne a2, x0, free\n    sw a1, 0(a3)\n    j loop\nfree:\n    sw a1, 0(a4)\n    j loop\n';
+// Chapter 24's task: the set-up with the copies that set and clear bits, and the same with the lessons' loads and stores.
+const SETUP_OWN = '    li t0, 0x40023000 # RESET clr\n    li t1, 0x240 # bits 6, 9\n    sw t1, 0(t0)\n    li t0, 0x40020000 # RESETS\nwait:\n    lw t2, 8(t0) # RESET_DONE\n    and t2, t2, t1\n    bne t2, t1, wait\n    li t0, 0x40028000 # IO_BANK0\n    li t1, 5 # SIO\n    sw t1, 0xcc(t0) # GPIO25_CTRL\n    li t0, 0x4003b000 # PADS clr\n    li t1, 0x100 # ISO\n    sw t1, 0x68(t0) # GPIO25\n    li t0, 0xd0000000 # SIO\n    li t1, 1 << 25\n    sw t1, 0x38(t0) # GPIO_OE_SET\n';
+const LESSON_STEPS = [RELEASE, FUNCTION, PAD, OUTPUT].join('');
+
 export const ATTEMPTS = {
   'first-programs/first-program': {
     example: {out: HI, status: 0},
@@ -3584,18 +3589,128 @@ export const ATTEMPTS = {
       [[['    # Your handler here\n', '    sd ra, 0(sp)\n']], 'move `sp` down before it stores'],
     ],
   },
-  'pico/thirty-two-bits': {
-    example: {regs: {t2: -294967296}, status: 0, board: {led: false}},
-    tries: [{change: [['li t0, 2000000000\n    li t1, 2000000000', 'li t0, 1000000000\n    li t1, 1000000000']], regs: {t2: 2000000000}, status: 0}],
-    fault: {phase: 'registers', hint: 'same low 32 bits'},
-    right: [[['    mul a3, a0, a1', '    mulhu a3, a0, a1']]],
+  'pico-start/program-lives': {
+    example: {regs: {t0: 0x10000000, t1: 0x10001014, t2: 7, t3: 0x20082000}, status: 0, board: {led: false}},
+    tries: [{change: [['    lw t2, 0(t1)\n', '    lw t2, 0(t1)\n    addi t2, t2, 1\n    sw t2, 0(t1)\n']], crash: true}],
+    fault: {phase: 'crash', crash: true, hint: 'in flash with the program'},
+    right: [[['    la t0, total\n', '    li t0, 0x20000000 # SRAM\n    sw x0, 0(t0)\n']],
+      // Another word of SRAM, and the stack.
+      [['    la t0, total\n', '    li t0, 0x20001000\n    sw x0, 0(t0)\n']],
+      [['    la t0, total\n', '    addi sp, sp, -4\n    mv t0, sp\n    sw x0, 0(t0)\n']]],
     wrong: [
-      [[['    mul a3, a0, a1', '    li a3, 13']], 'only for the numbers as given'],
-      [[['    mul a3, a0, a1', '    mulh a3, a0, a1']], 'reads it as negative'],
-      [[['    mul a3, a0, a1', '    mulhsu a3, a0, a1']], 'reads it as negative'],
-      [[['    mul a2, a0, a1', '    mulhu a2, a0, a1']], 'should hold the low 32 bits'],
-      [[['    mul a3, a0, a1', '    mulhu a3, a1, a1']], 'the high 32 bits'],
-      [[['stop:\n    j stop\n', '']], 'Keep the loop at `stop`'],
+      [[['    la t0, total\n', '    li t0, 0x20000000 # SRAM\n']], 'left-over bytes'],
+      [[['    la t0, total\n', '    li t0, 0x10000000\n    sw x0, 0(t0)\n']], 'A load or a store stops the program'],
+      [[['    la t0, total\n    li t1, 3 # rounds\nmore:\n    lw t2, 0(t0)\n    addi t2, t2, 5\n    sw t2, 0(t0)\n    addi t1, t1, -1\n    bne t1, x0, more\n    lw a0, 0(t0)\n', '    li a0, 15\n']], 'only for 3 rounds'],
+      [[['    lw a0, 0(t0)\n', '    li t0, 0x20000000\n    lw a0, 0(t0)\n'], ['    la t0, total\n', '    li t0, 0x20000100\n    sw x0, 0(t0)\n']], 'should hold the total'],
+    ],
+  },
+  'pico-start/chip-parts': {
+    example: {regs: {t1: 0, t2: 0x0d5df93f}, status: 0},
+    tries: [{change: [['    lw t2, 0(t0) # RESET\n', '    lw t2, 0(t0) # RESET\n    lw t1, 8(t0)\n']], regs: {t2: 0x0d5df93f}, status: 0}],
+    fault: {phase: 'registers', hint: 'keeps bits 0 and 3'},
+    right: [[['    andi a0, a2, 9\n', '    srli a0, a2, 9\n    andi a0, a0, 1\n']],
+      [['    andi a0, a2, 9\n', '    bexti a0, a2, 9\n']],
+      [['    andi a0, a2, 9\n', '    andi a0, a2, 0x200\n    srli a0, a0, 9\n']]],
+    wrong: [
+      [[['    andi a0, a2, 9\n', '    andi a0, a2, 0x200\n']], 'holds 0x200 when the bit is 1'],
+      [[['    andi a0, a2, 9\n', '    li a0, 0\n']], 'right only for the number'],
+      [[['    andi a0, a2, 9\n', '    srli a0, a2, 9\n']], 'bit 9 of `a2` and nothing else'],
+      [[['    andi a0, a2, 9\n', '    srli a0, a2, 6\n    andi a0, a0, 1\n']], 'right only for the number'],
+    ],
+  },
+  'pico-start/task': {
+    fault: {phase: 'registers', hint: 'wrong at the end'},
+    right: [[['    # Your code here\n', '    sw x0, 0(t2)\n    mv t3, t1\nnext:\n    beq t3, x0, done\n    andi t4, t3, 1\n    srli t3, t3, 1\n    beq t4, x0, next\n    lw t5, 0(t2)\n    addi t5, t5, 1\n    sw t5, 0(t2)\n    j next\ndone:\n']],
+      // A count in a register first, stored once at the end.
+      [['    # Your code here\n', '    mv t3, t1\n    li t4, 0\nnext:\n    beq t3, x0, done\n    andi t5, t3, 1\n    add t4, t4, t5\n    srli t3, t3, 1\n    j next\ndone:\n    sw t4, 0(t2)\n']],
+      [['    # Your code here\n', '    cpop t3, t1\n    sw t3, 0(t2)\n']]],
+    wrong: [
+      [[['    # Your code here\n', '    li t3, 20\n    sw t3, 0(t2)\n']], 'not for other numbers'],
+      [[['    # Your code here\n', '    mv t3, t1\n    li t4, 0\nnext:\n    beq t3, x0, done\n    andi t5, t3, 1\n    add t4, t4, t5\n    srai t3, t3, 1\n    j next\ndone:\n    sw t4, 0(t2)\n']], 'with bit 31 on'],
+      [[['    # Your code here\n', '    li t4, 0\nnext:\n    beq t1, x0, done\n    andi t5, t1, 1\n    add t4, t4, t5\n    srli t1, t1, 1\n    j next\ndone:\n    sw t4, 0(t2)\n']], 'has changed'],
+      [[['    # Your code here\n', '    mv t3, t1\nnext:\n    beq t3, x0, done\n    andi t4, t3, 1\n    srli t3, t3, 1\n    beq t4, x0, next\n    lw t5, 0(t2)\n    addi t5, t5, 1\n    sw t5, 0(t2)\n    j next\ndone:\n']], 'store 0 where'],
+    ],
+  },
+  'pico-start/practice': {
+    fault: {phase: 'crash', crash: true, hint: 'Copy the list to SRAM first'},
+    right: [[['    la t0, prices\n    li t1, 4\nraise:\n', '    la t0, prices\n    li t3, 0x20000000 # SRAM\n    li t1, 4\ncopy:\n    lw t2, 0(t0)\n    sw t2, 0(t3)\n    addi t0, t0, 4\n    addi t3, t3, 4\n    addi t1, t1, -1\n    bne t1, x0, copy\n    li t0, 0x20000000\n    li t1, 4\nraise:\n'], ['    la t0, prices\n    li t1, 4\n    li a0, 0\n', '    li t0, 0x20000000\n    li t1, 4\n    li a0, 0\n']]],
+    wrong: [
+      [[['    li a0, 0\nsum:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bne t1, x0, sum\n', '    li a0, 946\n'], ['    sw t2, 0(t0)\n', '']], 'right only for these prices'],
+    ],
+  },
+  'pico-led/out-of-reset': {
+    example: {regs: {a0: 0x1f, t1: 0x240}, status: 0, board: {led: false}},
+    tries: [{change: [['wait:\n    lw t2, 8(t0) # RESET_DONE\n    and t2, t2, t1\n    bne t2, t1, wait\n', '']], regs: {a0: 0x1f}, status: 0}],
+    fault: {phase: 'crash', crash: true, hint: 'before the part is ready'},
+    right: [[['    sw a3, 0(a1) # let go\n', '    sw a3, 0(a1) # let go\nready:\n    lw a3, 8(a1) # RESET_DONE\n    and a3, a3, a2\n    bne a3, a2, ready\n']],
+      [['    sw a3, 0(a1) # let go\n', '    sw a3, 0(a1) # let go\nready:\n    lw a5, 8(a1)\n    andi a5, a5, 0x240\n    bne a5, a2, ready\n']]],
+    wrong: [
+      [[['    sw a3, 0(a1) # let go\n', '    sw a3, 0(a1) # let go\nready:\n    lw a3, 0(a1) # RESET\n    and a3, a3, a2\n    bne a3, x0, ready\n']], 'cleared at once'],
+      [[['    sw a3, 0(a1) # let go\n', '    sw a3, 0(a1) # let go\nready:\n    lw a3, 8(a1)\n    and a3, a3, a2\n    bne a3, x0, ready\n']], 'ends before both parts are ready'],
+      [[['    sw a3, 0(a1) # let go\n', '    sw a3, 0(a1) # let go\nready:\n    lw a3, 8(a1)\n    bne a3, a2, ready\n']], 'The loop never ends'],
+    ],
+  },
+  'pico-led/pin-function': {
+    example: {regs: {a0: 5}, status: 0, board: {led: false}},
+    tries: [{change: [['    li t1, 5 # SIO\n', '    li t1, 4 # SIO\n']], regs: {a0: 4}, status: 0, board: {led: false}}],
+    fault: {phase: 'board', hint: 'which only reads'},
+    right: [[['    sw a2, 0(a1)\n', '    sw a2, 4(a1)\n']], [['0x400280c8 # pin 25', '0x400280cc']]],
+    wrong: [
+      [[['    sw a2, 0(a1)\n', '    sw a2, 8(a1)\n']], 'still has function 31'],
+      [[['    li a2, 5 # SIO\n', '    li a2, 6\n'], ['    sw a2, 0(a1)\n', '    sw a2, 4(a1)\n']], 'another function than 5'],
+    ],
+  },
+  'pico-led/pad-iso': {
+    example: {regs: {a0: 0x16}, status: 0, board: {led: false}},
+    tries: [{change: [['    not t2, t2\n', '']], regs: {a0: 0x100}, status: 0, board: {led: false}}],
+    fault: {phase: 'board', hint: 'sets bit 8'},
+    right: [[['    or a3, a3, a2\n', '    not a2, a2\n    and a3, a3, a2\n']], [['    or a3, a3, a2\n', '    xor a3, a3, a2\n']], [['    or a3, a3, a2\n', '    andi a3, a3, -257\n']]],
+    wrong: [
+      [[['    or a3, a3, a2\n', '    and a3, a3, a2\n']], 'still cut off'],
+      [[['    or a3, a3, a2\n', '    li a3, 0\n']], 'changed other bits'],
+    ],
+  },
+  'pico-led/output-on': {
+    example: {status: 0, board: {led: true, changes: 1}},
+    tries: [{change: [['    sw t1, 0x10(t0) # GPIO_OUT\n    sw t1, 0x30(t0) # GPIO_OE\n', '    sw t1, 0x30(t0) # GPIO_OE\n    sw t1, 0x10(t0) # GPIO_OUT\n']], status: 0, board: {led: true, changes: 1}}],
+    fault: {phase: 'board', hint: 'bits 0, 3 and 4'},
+    right: [[['    li a2, 25 # pin 25\n', '    li a2, 1 << 25 # pin 25\n']], [['    li a2, 25 # pin 25\n', '    li a2, 0x2000000\n']]],
+    wrong: [
+      [[['    li a2, 25 # pin 25\n', '    li a2, 1 << 24\n']], 'not an output'],
+      [[['    li a2, 25 # pin 25\n', '    li a2, 1 << 25\n'], ['    li a3, 1 << 25\n', '    li a3, 1 << 24\n']], 'it drives 0'],
+    ],
+  },
+  'pico-led/set-clear-flip': {
+    example: {status: 0, board: {led: false, changes: 2}},
+    tries: [{change: [['    sw t2, 0x10(t0) # GPIO_OUT\n', '    sw t2, 0x10(t0) # GPIO_OUT\n    sw t1, 0x20(t0)\n']], status: 0, board: {led: false, changes: 2}}],
+    fault: {phase: 'board', hint: 'cleared bit 25'},
+    right: [[['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a3, 0x18(a1) # sets\n']], [['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a3, 0x28(a1)\n']]],
+    wrong: [
+      [[['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a3, 0x20(a1)\n']], 'bit 16 of GPIO_OUT is 0'],
+      [[['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a2, 0x10(a1)\n']], 'bit 16 of GPIO_OUT is 0'],
+    ],
+  },
+  'pico-led/task': {
+    fault: {phase: 'board', hint: 'still has function 31'},
+    right: [[['    # Your code here\n', SETUP_OWN]],
+      // With loads and stores, as in the lessons.
+      [['    # Your code here\n', LESSON_STEPS]]],
+    wrong: [
+      // No release: the board as the boot ROM leaves it passes, but not the one held in reset.
+      [[['    # Your code here\n', '    li t0, 0x40028000' + SETUP_OWN.split('    li t0, 0x40028000')[1]]], 'held in reset'],
+      [[['    # Your code here\n', SETUP_OWN.replace('    sw t1, 0xcc(t0) # GPIO25_CTRL\n', '')]], 'still has function 31'],
+      [[['    # Your code here\n', SETUP_OWN.replace('0x4003b000 # PADS clr', '0x40038000 # PADS')]], 'still cut off'],
+      [[['    # Your code here\n', SETUP_OWN.replace('    li t0, 0x4003b000 # PADS clr\n    li t1, 0x100 # ISO\n    sw t1, 0x68(t0) # GPIO25\n', '    li t0, 0x40038000\n    sw x0, 0x68(t0)\n')]], 'changed the pad'],
+      [[['    # Your code here\n', SETUP_OWN.replace('0x4003b000 # PADS clr', '0x4003a000')]], 'still cut off'],
+      [[['    # Your code here\n', SETUP_OWN.replace('0x38(t0) # GPIO_OE_SET', '0x18(t0)')]], 'not an output'],
+    ],
+  },
+  'pico-led/practice': {
+    fault: {phase: 'board', hint: 'writes bit 25 as 1'},
+    right: [[['    sw a2, 0x30(a1) # GPIO_OE\n', '    sw a2, 0x40(a1) # OE_CLR\n']], [['    sw a2, 0x30(a1) # GPIO_OE\n', '    sw a2, 0x48(a1)\n']]],
+    wrong: [
+      [[['    sw a2, 0x30(a1) # GPIO_OE\n', '    sw a2, 0x20(a1)\n']], 'output bit is 0'],
+      [[['    sw a2, 0x30(a1) # GPIO_OE\n', '    sw a2, 0x38(a1)\n']], 'still an output'],
     ],
   },
   'pico/blinking': {

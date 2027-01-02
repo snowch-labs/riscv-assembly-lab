@@ -63,7 +63,8 @@ export function trials(fix) {
   const list = [{...base, ...button}, {...base, start: 1000, ...button}], memory = Object.keys(fix.expect.memory ?? {}).map(label => ({label, length: Math.max(...[fix, ...fix.again ?? []].map(({expect}) => inMemory(expect.memory[label]).length))}));
   for (const again of fix.again ?? []) {
     const {register, from, to, set, address} = again;
-    if (!register) { list.push({...base, ...button, ...(again.button && {button: again.button}), ...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address})}); continue; }
+    // On the model of the Pico 2, `held` starts the board with IO_BANK0 and PADS_BANK0 held in reset, as after the power comes on.
+    if (!register) { list.push({...base, ...button, ...(again.button && {button: again.button}), ...(set && {set: Object.entries(set).map(([label, numbers]) => ({label, bytes: inMemory(numbers)}))}), ...(address && {address}), ...(again.held && {held: true})}); continue; }
     const change = {register, from, to};
     // Twice, for a program that puts the number there twice. Each change is made once. The button stays as the page has it.
     list.push({changes: [change, change], ...button});

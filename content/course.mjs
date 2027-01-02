@@ -67,8 +67,18 @@ import nextTick from './interrupts/next-tick.mjs';
 import saveRegisters from './interrupts/save-registers.mjs';
 import tickCounter from './interrupts/task.mjs';
 import resultsOnABeat from './interrupts/practice.mjs';
-import getReady from './pico/get-ready.mjs';
-import thirtyTwoBits from './pico/thirty-two-bits.mjs';
+import getReady from './pico-start/get-ready.mjs';
+import programLives from './pico-start/program-lives.mjs';
+import chipParts from './pico-start/chip-parts.mjs';
+import sleepingParts from './pico-start/task.mjs';
+import copyToSram from './pico-start/practice.mjs';
+import outOfReset from './pico-led/out-of-reset.mjs';
+import pinFunction from './pico-led/pin-function.mjs';
+import padIso from './pico-led/pad-iso.mjs';
+import outputOn from './pico-led/output-on.mjs';
+import setClearFlip from './pico-led/set-clear-flip.mjs';
+import ownSetup from './pico-led/task.mjs';
+import cutOffAgain from './pico-led/practice.mjs';
 import blinking from './pico/blinking.mjs';
 import followButton from './pico/follow-button.mjs';
 import boardTimer from './pico/board-timer.mjs';
@@ -202,14 +212,17 @@ const course = {
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
   projects: [multiplyProject, processorProject, statisticsProject, greenhouseProject, bikeProject, electionProject, reactionProject],
   // Addresses of pages that are gone, and the page each one leads to now. build.mjs writes a page at each that links
-  // on and refreshes. Chapter 23 took in the pages of a second chapter on the board.
+  // on and refreshes. Chapter 23 took in the pages of a second chapter on the board. Part 8 then gave the board
+  // chapters of their own: its first page moved to the chapter Meet the Pico 2, and the set-up of the LED to the next one.
   moved: {
-    'pico/light-on': 'pico/get-ready',
-    'pico/pin-setup': 'pico/thirty-two-bits',
+    'pico/light-on': 'pico-start/get-ready',
+    'pico/get-ready': 'pico-start/get-ready',
+    'pico/thirty-two-bits': 'pico-start/program-lives',
+    'pico/pin-setup': 'pico-led',
     'pico/blink': 'pico/blinking',
     'pico/button': 'pico/follow-button',
     'pico/task': 'pico/follow-button',
-    'pico/any-pin': 'pico/thirty-two-bits',
+    'pico/any-pin': 'pico-led',
     'pico-interrupts': 'pico',
     'pico-interrupts/board-tick': 'pico/board-timer',
     'pico-interrupts/board-timer': 'pico/board-timer',
@@ -435,12 +448,40 @@ const course = {
     practice: resultsOnABeat,
   }, {
     number: 23,
+    folder: 'pico-start',
+    title: 'Meet the Pico 2',
+    summary: 'Put a first file on a Raspberry Pi Pico 2, and find its program, its memory and its parts by their addresses.',
+    lead: 'The Pico 2 is a small board with a chip of two RISC-V cores, and nothing under your program. Here you put a first file on it, and see where your program, its data and the parts of the chip are.',
+    boxes: [
+      {head: 'You need', text: 'A Pico 2 (not the Pico 2 W) and a USB cable that carries data. Nothing else: no soldering, and nothing to install.'},
+      {head: 'No board?', text: 'Do every page on the model in the page. The board step is extra, and skipping it costs nothing.'},
+    ],
+    // Its programs are built for the Pico 2 by runtime-riscv (machine: 'pico2'), and run on the page's model (src/pico.mjs).
+    machine: 'pico2',
+    lessons: [getReady, programLives, chipParts],
+    task: sleepingParts,
+    practice: copyToSram,
+  }, {
+    number: 24,
+    folder: 'pico-led',
+    title: 'Light the LED yourself',
+    summary: 'Get a pin of the chip ready one step at a time, until the LED comes on with your own set-up.',
+    lead: 'A pin of the chip does nothing until a program gets it ready, in four steps. Here you write each step yourself, one lesson at a time, and the panel says which step is still missing.',
+    boxes: [
+      {head: 'What you know already', text: 'Loads and stores at an address, from chapter 4, and masks that test, set and clear bits, from chapter 2. Chapter 23 showed where the chip\u2019s parts are.'},
+    ],
+    machine: 'pico2',
+    lessons: [outOfReset, pinFunction, padIso, outputOn, setClearFlip],
+    task: ownSetup,
+    practice: cutOffAgain,
+  }, {
+    number: 25,
     folder: 'pico',
     title: 'Your programs on a real board',
-    summary: 'Blink the LED of a Raspberry Pi Pico 2, follow its button, and blink on its timer, with what you know already.',
-    lead: 'You already know everything this chapter needs: loops, masks, stores to an address, and interrupts. Here you use them on a Raspberry Pi Pico 2. Each program runs on a model of the board in the page first, then on your board if you have one.',
+    summary: 'Blink the LED of a Raspberry Pi Pico 2, follow a button, and blink on its timer.',
+    lead: 'You can get the LED ready yourself now. Here a given `setup.s` does that for you, and a little more, so that each page can blink, read a button or use the chip\u2019s timer. Each program runs on the model first, then on your board if you have one.',
     boxes: [
-      {head: 'You need', text: 'A Pico 2 (not the Pico 2 W) and a USB cable that carries data. For the pages with a button, the board needs its pins fitted, as on a Pico 2 H. You also need a push button and two wires.'},
+      {head: 'You need', text: 'The Pico 2 of chapter 23. For the pages with a button, the board needs its pins fitted, as on a Pico 2 H. You also need a push button and two wires.'},
       {head: 'No board?', text: 'Do every page on the model in the page. The board step is extra, and skipping it costs nothing.'},
     ],
     // What lies beyond this course, said once: real work on a chip is mostly in C, and needs tools on a computer.
@@ -456,7 +497,7 @@ const course = {
     },
     // Its programs are built for the Pico 2 by runtime-riscv (machine: 'pico2'), and run on the page's model (src/pico.mjs).
     machine: 'pico2',
-    lessons: [getReady, thirtyTwoBits, blinking, followButton, boardTimer],
+    lessons: [blinking, followButton, boardTimer],
     task: blinkYouCanPause,
     practice: lightForASecond,
     second: secondCore,
@@ -469,7 +510,7 @@ const course = {
 // kind in the whole course. The pages of a chapter also differ in their names.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 // A project is one program in steps. Each step is a program to write, as a chapter task is: it has a `fix`.
-// A project for the Pico 2 (Part 7) gives each step its `machine`. A step may name the presses that Run makes, and `csrs`.
+// A project for the Pico 2 (Part 8) gives each step its `machine`. A step may name the presses that Run makes, and `csrs`.
 const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, registers, help, outline, answer, why, model, presses, csrs, ...fix}) =>
   ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, registers, help, outline, model, ...(project.machine && {machine: project.machine}), ...(presses && {presses}), ...(csrs && {csrs}),
     fix: {...fix, registers, whole: true, solution: {change: [[fix.program, answer]], why}}}))});

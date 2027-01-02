@@ -1445,7 +1445,7 @@ const layout = () => {
       assert.match(await page.locator('[data-registers]').innerText(), /0x2004000/);
       await context.close();
     });
-    await check('Chapter 23: the panel The board speaks plainly, shows only where the LED or the button is used, and fits at every width', async () => {
+    await check('Chapter 25: the panel The board speaks plainly, shows only where the LED or the button is used, and fits at every width', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
@@ -1474,7 +1474,7 @@ const layout = () => {
         if (await board.count()) assert.doesNotMatch(await board.innerText(), /IO_BANK0|PADS|ISO|SIO|GPIO|function is not/, unit.key);
       }
       // A page that uses neither the LED nor the button has no panel and no file.
-      await go('pico/thirty-two-bits/');
+      await go('pico-start/program-lives/');
       assert.equal(await page.locator('[data-board], [data-board-file]').count(), 0);
       // Held, the button reads 0, and the LED is on.
       await go('pico/follow-button/');
@@ -1496,7 +1496,7 @@ const layout = () => {
       assert.equal(await page.locator('[data-board-led-words]').innerText(), 'The LED is off: the program switched it off.');
       await context.close();
     });
-    await check('Chapter 23: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {
+    await check('Chapter 25: the card Try it on your Pico 2 comes once the fix passes, with one file and what to look for, and fits at every width', async () => {
       const unit = COURSE.chapters.find(({folder}) => folder === 'pico').lessons.find(({id}) => id === 'blinking');
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
@@ -1544,11 +1544,13 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('Chapter 23: See it first gives the finished program as a file before any step, and the page still checks the learner\u2019s own', async () => {
+    await check('Part 8: See it first gives the finished program as a file before any step, and the page still checks the learner\u2019s own', async () => {
       const chapter = COURSE.chapters.find(({folder}) => folder === 'pico'), unit = chapter.lessons.find(({id}) => id === 'blinking');
+      // The pages of the board in all three chapters of Part 8.
+      const pages = COURSE.chapters.filter(({machine}) => machine === 'pico2').flatMap(one => [...one.lessons.filter(item => !item.ready), one.task, one.practice, one.second].filter(Boolean));
       const {page, context, errors, go} = await open(live);
       // Every page of the board with what to look for and an answer has it, and no other page does.
-      for (const item of [...chapter.lessons.filter(one => !one.ready), chapter.task, chapter.practice, chapter.second]) {
+      for (const item of pages) {
         await go(`${item.key}/`);
         assert.equal(await page.locator('.see-first').count(), item.board?.see && item.fix?.solution ? 1 : 0, item.key);
         if (item.board) assert.equal(await page.locator('.board-model').innerText(), 'A model of the Pico 2 in this page. No board is connected.', item.key);
@@ -1557,7 +1559,7 @@ const layout = () => {
       const first = page.locator('.see-first');
       assert.ok(await first.isVisible());
       assert.match(await first.innerText(), /You should see: The green LED next to the USB socket blinks about four times a second/);
-      assert.equal(await first.locator('a').getAttribute('href'), '../../pico/get-ready/');
+      assert.equal(await first.locator('a').getAttribute('href'), '../../pico-start/get-ready/');
       for (const width of WIDTHS) {
         await page.setViewportSize({width, height: height(width)});
         await first.scrollIntoViewIfNeeded();
@@ -1599,7 +1601,7 @@ const layout = () => {
       assert.equal(own.length, finished.length);
       assert.notDeepEqual(own, finished);
       // Every other page's finished file is made too.
-      for (const item of [...chapter.lessons.filter(one => !one.ready), chapter.task, chapter.practice, chapter.second].filter(one => one !== unit && one.board?.see && one.fix?.solution)) {
+      for (const item of pages.filter(one => one !== unit && one.board?.see && one.fix?.solution)) {
         await go(`${item.key}/`);
         const [made] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.click('[data-first-file]')]);
         assert.equal(made.suggestedFilename(), `${item.folder}-finished.uf2`);
@@ -1613,10 +1615,39 @@ const layout = () => {
       assert.deepEqual(errors, []);
       await context.close();
     });
+    await check('Chapter 24: the panel names the step of the set-up that is still missing, until the LED lights, at every width', async () => {
+      // After each lesson's Run: the words for the LED. Each lesson adds one step, so each names the next one.
+      const said = {
+        'pico-led/out-of-reset/': 'The LED is off: pin 25 has the function 31, not 5 for SIO.',
+        'pico-led/pin-function/': 'The LED is off: the pad of pin 25 is still cut off by ISO.',
+        'pico-led/pad-iso/': 'The LED is off: pin 25 is not an output, because its bit in GPIO_OE is 0.',
+        'pico-led/output-on/': 'The LED is on.',
+        'pico-led/set-clear-flip/': 'The LED is off: the program switched it off.',
+      };
+      for (const colorScheme of ['light', 'dark']) {
+        const {page, context, errors, go} = await open(live, {colorScheme});
+        for (const width of colorScheme === 'light' ? WIDTHS : [390]) {
+          await page.setViewportSize({width, height: height(width)});
+          for (const [address, words] of Object.entries(said)) {
+            await go(address);
+            if (!await page.locator('[data-run]').isVisible()) await openStep(page, 'run');
+            await press(page, 'run');
+            await page.waitForFunction(() => !/Nothing has run yet/.test(document.querySelector('[data-board-led-words]').textContent));
+            assert.equal(await page.locator('[data-board-led-words]').innerText(), words, `${address} at ${width}`);
+            const {wide, small, twice, unnamed} = await page.evaluate(layout);
+            assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `${address} at ${width}`);
+            assert.deepEqual(await page.evaluate(contrast), [], `${address} at ${width}`);
+            if (shots && colorScheme === 'light' && [390, 1280].includes(width) && address === 'pico-led/pin-function/') await page.locator('[data-board]').screenshot({path: path.join(shots, `panel-24.2-${width}.png`)});
+          }
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    });
     await check('Chapter 23: the first lesson has no program to change, and its page builds the file that lights the LED', async () => {
       for (const [width, colorScheme] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
         const {page, context, errors, go} = await open(live, {viewport: {width, height: height(width)}, colorScheme});
-        await go('pico/get-ready/');
+        await go('pico-start/get-ready/');
         assert.equal(await page.locator('[data-run], [data-step-button], [data-code], [data-choices]').count(), 0);
         const {wide, small, twice, unnamed} = await page.evaluate(layout);
         assert.deepEqual([wide <= 0, small, twice, unnamed], [true, [], [], 0], `at ${width}`);
@@ -1629,8 +1660,8 @@ const layout = () => {
         assert.equal(bytes.readUInt32LE(512 + 28), 0xe48bff5a, 'for the RISC-V cores of an RP2350');
         assert.equal(await page.locator('[data-board-file-words]').innerText(), 'The file light-on.uf2 is in your downloads.');
         // The lesson is done once it is opened: there is nothing on the page to check.
-        await go('pico/');
-        assert.equal(await page.locator('[data-lesson="pico/get-ready"] [data-state]').innerText(), 'Done');
+        await go('pico-start/');
+        assert.equal(await page.locator('[data-lesson="pico-start/get-ready"] [data-state]').innerText(), 'Done');
         assert.deepEqual(errors, []);
         await context.close();
       }
@@ -1641,7 +1672,7 @@ const layout = () => {
         await context.close();
       }
     });
-    await check('Chapter 23: the panel shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
+    await check('Chapter 25: the panel shows the time, core 1 and Run\u2019s presses, Step waits for the button, and it fits at every width', async () => {
       for (const colorScheme of ['light', 'dark']) {
         const {page, context, errors, go} = await open(live, {colorScheme});
         for (const width of WIDTHS) {
@@ -1689,7 +1720,7 @@ const layout = () => {
       assert.match(await page.locator('[data-board-writes]').innerText(), /from core 1/);
       await context.close();
     });
-    await check('Chapter 23: each old address of the board\u2019s pages leads to its new page', async () => {
+    await check('Part 8: each old address of the board\u2019s pages leads to its new page', async () => {
       const {page, context} = await open(plain);
       for (const [from, to] of Object.entries(COURSE.moved)) {
         await page.goto(`${plain}${from}/`);

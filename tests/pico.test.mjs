@@ -33,7 +33,7 @@ test('a pin drives the LED once it is out of reset, with the function SIO, no IS
   assert.throws(() => board.device(0x400280cc, 4, 5), /held in reset/);
   board.device(0x40023000, 4, 0x240);
   assert.equal(board.load(0x40020008, 4) & 0x240, 0, 'not done at once');
-  board.steps += 3;
+  board.steps += 10;
   assert.equal(board.load(0x40020008, 4) & 0x240, 0x240, 'RESET_DONE');
   board.device(0x400280cc, 4, 5);
   assert.equal(led(), false, 'the pad is cut off');
@@ -50,7 +50,7 @@ test('a pin drives the LED once it is out of reset, with the function SIO, no IS
 test('each piece of the set-up alone keeps the LED off, and CTRL keeps only the RP2350\u2019s bits', () => {
   const ready = ({func = 5, iso = false, oe = true, out = true} = {}) => {
     const board = new Board(image([0x0000006f]));
-    board.device(0x40023000, 4, 0x240); board.steps += 3;
+    board.device(0x40023000, 4, 0x240); board.steps += 10;
     board.device(0x400280cc, 4, func);
     if (!iso) board.device(0x4003b068, 4, ISO);
     if (oe) board.device(0xd0000038, 4, 1 << 25);
@@ -67,7 +67,7 @@ test('each piece of the set-up alone keeps the LED off, and CTRL keeps only the 
 
 test('pin 15 reads its button through the pad: no input without IE, 1 with the pull-up, 0 while held', () => {
   const board = new Board(image([0x0000006f]));
-  board.device(0x40023000, 4, 0x240); board.steps += 3;
+  board.device(0x40023000, 4, 0x240); board.steps += 10;
   board.device(0x4003b040, 4, ISO);
   assert.equal(board.gpioIn() >>> 15 & 1, 0, 'no IE');
   board.device(0x40038040, 4, IE | PUE);
@@ -84,7 +84,7 @@ test('pin 15 reads its button through the pad: no input without IE, 1 with the p
 
 test('a page can wire the button to another pin', () => {
   const board = new Board(image([0x0000006f]), {buttonPin: 14, button: true});
-  board.device(0x40023000, 4, 0x240); board.steps += 3;
+  board.device(0x40023000, 4, 0x240); board.steps += 10;
   board.device(0x4003803c, 4, IE | PUE);
   board.device(0x40038040, 4, IE | PUE);
   assert.deepEqual([board.gpioIn() >>> 14 & 1, board.gpioIn() >>> 15 & 1], [0, 1]);
@@ -454,4 +454,25 @@ test('core 1: the boot ROM\u2019s handshake 0, 0, 1, mtvec, sp, entry, each echo
   const early = new Board((await built(CORE1.replace('    sw a0, 0x54(t0)\n    slt x0, x0, x1\n', '    slt x0, x0, x1\n    sw a0, 0x54(t0)\n'))).image);
   early.run(20000);
   assert.ok(early.cores[1].rom);
+});
+
+test('a board held in reset, as after the power comes on: its pins work only once a program lets both parts go', async () => {
+  const {whyDark} = await import('../src/board.mjs');
+  const board = new Board(image([0x0000006f]));
+  board.hold();
+  assert.equal(board.load(0x40020000, 4) & 0x240, 0x240, 'RESET holds both');
+  assert.throws(() => board.device(0x400280cc, 4, 5), /held in reset/);
+  assert.equal(whyDark(board.pin(25), 0, true), 'IO_BANK0 or PADS_BANK0 is still held in reset');
+  assert.equal(whyDark(board.pin(25), 0), 'the set-up has not got it ready yet');
+  board.device(0x40023000, 4, 0x240); board.steps += 10;
+  assert.equal(whyDark(board.pin(25), 0, true), 'pin 25 has the function 31, not 5 for SIO');
+  board.device(0x400280cc, 4, 5);
+  assert.equal(whyDark(board.pin(25), 0, true), 'the pad of pin 25 is still cut off by ISO');
+  board.device(0x4003b068, 4, ISO);
+  assert.equal(whyDark(board.pin(25), 0, true), 'pin 25 is not an output, because its bit in GPIO_OE is 0');
+  board.device(0xd0000038, 4, 1 << 25);
+  assert.equal(whyDark(board.pin(25), 0, true), 'the program hasn\u2019t switched it on yet');
+  // A check item with `held` starts its board so.
+  const done = trial(image([0x0000006f]), {held: true});
+  assert.equal(done.board.reset, true);
 });

@@ -9,7 +9,7 @@
 // million a second. A fall of pin 15 brings IRQ 21 to core 0 (bit 30 of PROC0_INTE1, and IRQ 21 in `meiea`).
 
 // Releases IO_BANK0 (bit 6) and PADS_BANK0 (bit 9) from reset, and waits until both are out of it. The boot ROM has
-// done that already on a boot from flash, so only the set-up of the LED alone, for 23.1 and 23.3, does it again, as the SDK does.
+// done that already on a boot from flash, so only the set-up of the LED alone, for 23.1 and 25.1, does it again, as the SDK does.
 export const RELEASE = `    # Out of reset: IO_BANK0 and
     # PADS_BANK0 (bits 6 and 9)
     li t0, 0x40023000 # clear
@@ -64,11 +64,11 @@ const file = (head, lines) => `#file setup.s
 setup:
 ${lines}    ret
 `;
-// The LED alone, released from reset first: 23.1's file and 23.3.
+// The LED alone, released from reset first: 23.1's file and 25.1.
 export const SETUP_LED = file('gets the LED ready.', RELEASE + LED);
-// The LED and the button: 23.4.
+// The LED and the button: 25.2.
 export const SETUP_BUTTON = file('gets the LED and the\n# button ready.', LED + BUTTON_PAD);
-// The LED and the tick: 23.5 and the second core.
+// The LED and the tick: 25.3 and the second core.
 export const SETUP_TICK = file('gets the LED and the\n# clock of MTIME ready.', LED + TICK);
 // The LED, the button and the tick: the project.
 export const SETUP = file('gets the LED, the button\n# and the clock of MTIME ready.', LED + BUTTON_PAD + TICK);
@@ -90,6 +90,13 @@ export const BUTTON = phase => [
   {phase, board: {float15: true}, text: `Nothing pulls the button\u2019s pin up, so on a board the free button could read 0 or 1. ${KEEP}`},
 ];
 export const CRASH = {phase: 'crash', text: 'The program stopped at a fault. Choose Run: the page marks the line, and says what is at its address.'};
+// The last hints of a page whose program ends in its loop at `stop`: one that never comes there, and one that counts on
+// a register that holds 0 at the start. A page puts its own hints before them.
+export const ENDS = [
+  {phase: 'endless', text: 'The program never comes to its loop at `stop` at the end. Keep the two lines of that loop last, and look for a loop that never ends.'},
+  {phase: 'start', text: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On a board, a register may hold any number when a program starts.'},
+  CRASH,
+];
 
 // Hints for the set-up of interrupts, from what the model of the board saw. A page puts the ones it needs before its
 // own. `timer` and `pins` say which interrupts the program uses, and `armed` that the program sets MTIMECMP at the start. Each holds for the program that comes to sleep for ever

@@ -26,7 +26,7 @@ address of each page and in the name of the saved work, and a chapter may move l
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
 numbers come from that. `plan.mjs` must have a chapter with the same folder at the same place, or
 the build stops. The planned chapter on the home page then becomes a link. A lesson's name is used once in the whole course, and the build
-stops if it is used again. The task of every chapter is called `task`. Chapter 23's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs. A chapter may also have `onward`: a heading, a few words and links, for what lies beyond the course, shown at the end of its page.
+stops if it is used again. The task of every chapter is called `task`. Chapter 25's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs. A chapter may also have `onward`: a heading, a few words and links, for what lies beyond the course, shown at the end of its page.
 
 ## How to change the plan
 
@@ -50,7 +50,7 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    Text names another lesson as `lesson {add}` and the build puts its number there. To
    move a lesson, move it in `course.mjs`.
 3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. Your programs on a real board may have 87, because each program has a second file `setup.s` that gets the chip ready, and some set up interrupts and have a handler. The phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
+   phone shows all of it. In the chapters Functions, Working with C and From files to a program it may have 25 lines, because it shows both sides of a call. In Caches it may have 25 lines too, because it needs data and a loop. So may Numbers with a fraction, for a function and its caller. So may Every program has its own memory, for a program that makes a copy of itself and waits for it. Vectors may have 21 lines, for a whole loop over a list in memory. So may Sharing memory, because its data start with a `.balign` line that an atomic instruction needs. Starting from nothing may have 27, because each program has its own linker script, with `ENTRY`, beside the code and the three lines that turn the machine off. Your programs on a real board may have 87, because each program has a second file `setup.s` that gets the chip ready, and some set up interrupts and have a handler. Light the LED yourself may have 59, because its `setup.s` holds the steps that the learner wrote in the lessons before. The phone shows one file at a time. Timers and interrupts may have 36, because a program also sets up the timer and has its handler beside the code. The new idea is on one line.
 4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
    before the run. Each wrong choice is something that people really believe. Say what
    in `mistake`. Two choices are often a coin toss, so look for a third.
@@ -124,7 +124,7 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 - `model` names the rules of the model processor for a step, as in a lesson, and the step shows the Model panel. Only for the project of Part 4.
 - A step may name `threads`, `orders` and `needs`, as a program to fix does ("Threads" below). The page then has a Step button and a box of registers for each thread. All steps of a project have the same threads, or none. `projects/election.mjs` is the model.
 - `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say. It may be a list of them.
-- A project for the Pico 2 (Part 7) has `machine: 'pico2'` and a `board` as a lesson has, and runs on the model of the board. A step may name `presses`, the presses of the button that Run makes, and `csrs`, as a lesson does. A register in `expect` may be `{atLeast, atMost}`, for a time that the board measured.
+- A project for the Pico 2 (Part 8) has `machine: 'pico2'` and a `board` as a lesson has, and runs on the model of the board. A step may name `presses`, the presses of the button that Run makes, and `csrs`, as a lesson does. A register in `expect` may be `{atLeast, atMost}`, for a time that the board measured.
 - A step uses only what its part and the parts before have taught.
 - `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
   at a time, and read the hint that each program gets. It must be true.
@@ -264,10 +264,20 @@ traps, and Linux ends the program, but the emulator runs it. So the data of a pr
 
 ## Programs for a real board
 
-The chapter "Your programs on a real board" has `machine: 'pico2'` in `course.mjs`. Its programs are for the
-RISC-V cores of a Raspberry Pi Pico 2. The chapter teaches no new assembly: the set-up of the chip is a given
-function `setup` in a second file, which a program calls first and leaves as it is (`content/pico/setup.mjs`).
-Its hints and the panel name no part of the chip that `setup` gets ready. The runtime builds them, but cannot run them, so the page runs what it built on a model of
+Part 8, "A real computer: the Pico 2", has three chapters with `machine: 'pico2'` in `course.mjs`. Their programs are
+for the RISC-V cores of a Raspberry Pi Pico 2. The rule of the part: a Pico 2 on its USB cable, and nothing else, and
+every page also works on the model in the page alone. Pages that need wires say so.
+
+- **Meet the Pico 2** (`pico-start`): the first file on the board (23.1), where the program and its data are (flash
+  and SRAM), and the chip's parts at their addresses. Its programs need no set-up.
+- **Light the LED yourself** (`pico-led`): the four steps that get pin 25 ready, one a lesson, and the copies of
+  registers that set, clear and flip bits. Each lesson's `setup.s` holds the steps of the lessons before it, as the
+  learner wrote them (`content/pico-led/steps.mjs`), so every line there is one the learner has met. Its panel names
+  the first step that is missing (`board.own`).
+- **Your programs on a real board** (`pico`): blink, a button, the timer, interrupts and the second core. The set-up
+  of the chip is a given function `setup` in a second file, which a program calls first and leaves as it is
+  (`content/pico/setup.mjs`). The learner wrote its part for the LED in the chapter before. Its hints and the panel
+  name no part of the chip that `setup` gets ready. The runtime builds them, but cannot run them, so the page runs what it built on a model of
 the board, `src/pico.mjs`. The model has registers of 32 bits, flash and SRAM, and the parts of the RP2350 that
 switch a pin. A program ends in a loop that jumps to itself, such as `stop: j stop`, and the model stops there
 as if the program had ended. It counts instructions, not time. Run stops a program that goes on for ever after
@@ -279,6 +289,8 @@ shows needs.
 | --- | --- |
 | `ready` | A lesson with no guess and no fix, such as 23.1: steps to put a file on the board (`steps`, `see`, `trouble`, `picture`), and `program`, which the page builds into the file `file`.uf2. It counts as done once it is opened |
 | `board` | Only for a page whose program uses the LED or the button. The page shows the panel The board: the LED, and the last stores to the board, by address. With `{button: true}` it also has a button on pin 15 that the learner holds |
+| `board.own` | The learner writes the set-up of the LED's pin. The panel then says which step is missing, as "pin 25 is not an output", where it otherwise only says that the set-up has not got the LED ready |
+| `again` with `held` | A check that starts the board with IO_BANK0 and PADS_BANK0 held in reset, as after the power comes on, so that a program must let them go itself. The board as the boot ROM leaves it has them out of reset |
 | `board.see` | What a real board shows with the program that passed. Once the check passes, the card "Try it on your Pico 2" offers the file and says this. A page that also has `fix.solution` shows "See it first" at its top: the page builds the finished program (the fix with its answer, which the page holds already) into a file for the board, before any step. The model runs and steps the editor's own last build, so this build changes nothing the page has run. Run and Step wait while it builds |
 | `fix.button` | The presses of a check: `[[3000, true], [6000, false]]` holds the button from instruction 3,000 and lets it go at 6,000. An entry of `again` can have its own |
 | `fix.buttonPin` | The pin of the button in the program to mend, when it is not 15 |
@@ -289,8 +301,8 @@ shows needs.
 The hint phase `board` comes after `registers` and `memory`, when a fact of `expect.board` is wrong. A hint of any
 phase can name `board` facts, such as `{iso25: true}`: `led`, `on`, `changes`, `gap`, `reset` (IO_BANK0 or
 PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`, `iso`, `oe`, `out`, `od`, `ie`,
-`pue`, `pde` and `float` with the pin's number after them. The phase `ended` is for a program with `expect.forever`
-that came to its loop at the end. Chapter 23 is the model.
+`pue`, `pde`, `float` and `pad` (the whole pad register) with the pin's number after them. The phase `ended` is for a program with `expect.forever`
+that came to its loop at the end. Chapters 24 and 25 are the model.
 
 ### Time, interrupts and the second core
 
