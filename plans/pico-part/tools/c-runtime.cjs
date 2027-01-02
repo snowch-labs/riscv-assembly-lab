@@ -2,7 +2,7 @@
 // and runs shell steps in its Linux guest. node run.cjs STEPS.json OUT.json
 const fs = require('fs'), http = require('http'), path = require('path'), {execFileSync} = require('child_process');
 const {chromium} = require('playwright');
-const HOSTED = 'https://snowch-labs.github.io/runtime-linux/v0.2.0-rc.5/', CACHE = path.join(__dirname, 'cache');
+const HOSTED = 'https://snowch-labs.github.io/runtime-linux/v0.2.0-rc.5/', CACHE = path.resolve(process.env.CACHE ?? '.work/cf-cache');
 const [stepsFile, outFile] = process.argv.slice(2);
 const types = {'.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm'};
 let fetched = 0, bytes = 0;
