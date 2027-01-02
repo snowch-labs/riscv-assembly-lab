@@ -3635,7 +3635,7 @@ export const ATTEMPTS = {
     fault: {phase: 'crash', crash: true, hint: 'Copy the list to SRAM first'},
     right: [[['    la t0, prices\n    li t1, 4\nraise:\n', '    la t0, prices\n    li t3, 0x20000000 # SRAM\n    li t1, 4\ncopy:\n    lw t2, 0(t0)\n    sw t2, 0(t3)\n    addi t0, t0, 4\n    addi t3, t3, 4\n    addi t1, t1, -1\n    bne t1, x0, copy\n    li t0, 0x20000000\n    li t1, 4\nraise:\n'], ['    la t0, prices\n    li t1, 4\n    li a0, 0\n', '    li t0, 0x20000000\n    li t1, 4\n    li a0, 0\n']]],
     wrong: [
-      [[['    li a0, 0\nsum:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bne t1, x0, sum\n', '    li a0, 513\n'], ['    sw t2, 0(t0)\n', '']], 'right only for these prices'],
+      [[['    li a0, 0\nsum:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bne t1, x0, sum\n', '    li a0, 946\n'], ['    sw t2, 0(t0)\n', '']], 'right only for these prices'],
     ],
   },
   'pico-led/out-of-reset': {
@@ -3682,7 +3682,7 @@ export const ATTEMPTS = {
   },
   'pico-led/set-clear-flip': {
     example: {status: 0, board: {led: false, changes: 2}},
-    tries: [{change: [['    sw t2, 0x10(t0) # GPIO_OUT\n', '    sw t2, 0x18(t0) # GPIO_OUT\n']], status: 0, board: {led: true, changes: 1}}],
+    tries: [{change: [['    sw t2, 0x10(t0) # GPIO_OUT\n', '    sw t2, 0x10(t0) # GPIO_OUT\n    sw t1, 0x20(t0)\n']], status: 0, board: {led: false, changes: 2}}],
     fault: {phase: 'board', hint: 'cleared bit 25'},
     right: [[['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a3, 0x18(a1) # sets\n']], [['    sw a3, 0x10(a1) # GPIO_OUT\n', '    sw a3, 0x28(a1)\n']]],
     wrong: [

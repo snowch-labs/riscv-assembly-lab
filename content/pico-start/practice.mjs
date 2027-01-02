@@ -14,8 +14,8 @@ export default {
   hex: true,
   fix: {
     goal: [
-      'The list `prices` has 4 words, in flash. The program should raise each price by 10, and then put the sum of the raised prices in `a0` at the end.',
-      'It stops at its first store. Copy the list to SRAM from 0x20000000, raise the prices there, and add them up from there. The page also tries other prices.',
+      'The list `prices` has 4 words, in flash. The program should double each price, and then put the sum of the doubled prices in `a0` at the end.',
+      'It stops at its first store. Copy the list to SRAM from 0x20000000, double the prices there, and add them up from there. The page also tries other prices.',
     ],
     program: asm`
 .data
@@ -28,7 +28,7 @@ _start:
     li t1, 4
 raise:
     lw t2, 0(t0)
-    addi t2, t2, 10
+    slli t2, t2, 1
     sw t2, 0(t0)
     addi t0, t0, 4
     addi t1, t1, -1
@@ -45,12 +45,12 @@ sum:
 stop:
     j stop
 `,
-    expect: {a0: 513},
-    again: [{name: 'first', register: 't2', from: 120, to: 1000, expect: {a0: 1393}}],
+    expect: {a0: 946},
+    again: [{name: 'first', register: 't2', from: 120, to: 1000, expect: {a0: 2706}}],
     hints: [
-      {phase: 'crash', source: String.raw`^(?![^]*0x2000)`, text: 'The store in the first loop stops the program, because `prices` is in flash. Copy the list to SRAM first, and raise the prices there.'},
+      {phase: 'crash', source: String.raw`^(?![^]*0x2000)`, text: 'The store in the first loop stops the program, because `prices` is in flash. Copy the list to SRAM first, and double the prices there.'},
       {phase: 'crash', text: 'A load or a store stops the program. Does each store go to an address in SRAM, from 0x20000000?'},
-      {phase: 'registers', wrong: ['a0'], text: 'The sum is wrong. Does the second loop add up the raised prices in SRAM, and not the old ones in flash?'},
+      {phase: 'registers', wrong: ['a0'], text: 'The sum is wrong. Does the second loop add up the doubled prices in SRAM, and not the old ones in flash?'},
       {phase: 'again', text: 'The sum is right only for these prices. Load each price from the list, and copy it to SRAM.'},
       ...ENDS,
     ],
@@ -68,7 +68,7 @@ copy:
     li t0, 0x20000000
     li t1, 4
 raise:
-`], ['    la t0, prices\n    li t1, 4\n    li a0, 0\n', '    li t0, 0x20000000\n    li t1, 4\n    li a0, 0\n']], why: 'The first loop copies the list to SRAM, so the stores that raise the prices and the loads that add them work on the copy.'},
-    pass: 'The list is copied to SRAM, and the prices are raised there. The page also tried another first price.',
+`], ['    la t0, prices\n    li t1, 4\n    li a0, 0\n', '    li t0, 0x20000000\n    li t1, 4\n    li a0, 0\n']], why: 'The first loop copies the list to SRAM, so the stores that double the prices and the loads that add them work on the copy.'},
+    pass: 'The list is copied to SRAM, and the prices are doubled there. The page also tried another first price.',
   },
 };

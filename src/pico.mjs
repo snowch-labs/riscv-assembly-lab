@@ -841,7 +841,7 @@ export function facts(board, events, windows = []) {
   for (const n of [14, 15, 16, 25]) {
     const pin = board.pin(n);
     Object.assign(all, {[`sio${n}`]: pin.func === SIO_FUNCTION, [`func${n}`]: pin.func, [`iso${n}`]: pin.iso, [`oe${n}`]: pin.oe, [`out${n}`]: pin.out, [`od${n}`]: pin.od,
-      [`ie${n}`]: pin.ie, [`pue${n}`]: pin.pue, [`pde${n}`]: pin.pde, [`float${n}`]: pin.float});
+      [`ie${n}`]: pin.ie, [`pue${n}`]: pin.pue, [`pde${n}`]: pin.pde, [`float${n}`]: pin.float, [`pad${n}`]: board.pads[n]});
   }
   if (events) all.follows = events.every(Boolean);
   // The time, core 1, and the changes of the LED between the changes of the button: window0, window1 and so on.

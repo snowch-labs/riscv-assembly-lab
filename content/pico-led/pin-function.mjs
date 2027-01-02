@@ -32,8 +32,8 @@ ${setup(RELEASE)}`,
   hex: true,
   board: {own: true},
   question: {
-    file: 'main.s', line: 8, until: 'end',
-    text: 'Line 8 gives pin 25 to SIO. What does the LED do when the program is at its loop?',
+    file: 'main.s', line: 7, until: 'end',
+    text: 'Line 7 gives pin 25 to SIO. What does the LED do when the program is at its loop?',
     choices: [
       {value: 'A', label: 'It stays off', right: true,
         head: 'You chose A. Your guess is right.',
@@ -50,10 +50,10 @@ ${setup(RELEASE)}`,
     none: {head: 'The LED stays off, as in A.', text: 'Pin 25 has its function now, but two steps are still missing.'},
   },
   run: 'Choose Run. Then read what the panel says about the LED.',
-  follow: 'Choose Step until line 8 has run. The panel lists the store, and what the LED still needs.',
+  follow: 'Choose Step until line 7 has run. The panel lists the store, and what the LED still needs.',
   why: [
     'IO_BANK0 has 8 bytes for each pin: GPIO_STATUS, which only reads, and then GPIO_CTRL. So pin 25\u2019s CTRL is 25 \u00d7 8 + 4 = 204 bytes past IO_BANK0, 0xcc.',
-    'Line 8 stores 5 in its low 5 bits. Line 9 loads it back, so `a0` holds 5. SIO may drive pin 25 now.',
+    'Line 7 stores 5 in its low 5 bits. Line 8 loads it back, so `a0` holds 5. SIO may drive pin 25 now.',
     'The LED stays off, because the pin\u2019s pad is still cut off from the chip. That is the next lesson.',
     {table: {head: ['Function', 'The part that drives the pin'], rows: [
       ['1 to 4', 'SPI, the serial port, I2C and PWM'],
@@ -61,7 +61,7 @@ ${setup(RELEASE)}`,
       ['31', 'None: the pin is joined to no part. So a reset leaves it'],
     ]}},
   ],
-  tries: ['Change the 5 on line 7 to 4, and run again. What does the panel say about pin 25 now?'],
+  tries: ['Change the 5 on line 6 to 4, and run again. What does the panel say about pin 25 now?'],
   takeaway: 'The low 5 bits of a pin\u2019s GPIO_CTRL choose the part that drives it. Pin n\u2019s CTRL is 8n + 4 bytes past IO_BANK0, and 5 is SIO.',
   fix: {
     goal: [

@@ -61,6 +61,7 @@ stop:
     {head: 'Registers, not memory'},
     'A load from a part gives what the part holds now, and a store there makes the part do something. That is how a program without an operating system works the chip.',
     'The model in the page has only the parts that this course uses. A load from another part stops the page, and says so.',
+    'Nothing shows on the board here, because no pin is ready yet. The next chapter uses these parts to light the LED.',
   ],
   tries: ['Load from 0x40020008 into `t1` too, after line 7. That is RESET_DONE: a bit of 1 says that its part is out of reset and ready.'],
   takeaway: 'Each part of the chip has registers at its own addresses, and a load there reads the part. A bit of 1 in RESET holds its part in reset.',

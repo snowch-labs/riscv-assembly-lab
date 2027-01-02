@@ -41,16 +41,16 @@ setup:
 
     ret
 `,
-    expect: {board: {led: true, pde25: true}},
-    again: [{name: 'held', held: true, expect: {board: {led: true, pde25: true}}}],
+    expect: {board: {led: true, pad25: 0x16}},
+    again: [{name: 'held', held: true, expect: {board: {led: true, pad25: 0x16}}}],
     hints: [
       {phase: 'board', board: {func25: 31}, text: 'Pin 25 still has function 31, so no part drives it. Store 5 at GPIO25_CTRL, 0xcc past IO_BANK0.'},
       {phase: 'board', board: {iso25: true}, text: 'The pad of pin 25 is still cut off. Store 0x100 at the copy of its register that clears bits, 0x3000 past it.'},
-      {phase: 'board', board: {iso25: false, pde25: false}, text: 'ISO is off, but the store changed the pad\u2019s other bits too. Clear bit 8 alone, with the copy of the pad register that clears bits.'},
       {phase: 'board', board: {oe25: false}, text: 'Pin 25 is not an output. Store its mask at GPIO_OE_SET, 0x38 past SIO, which keeps the other pins as they are.'},
+      {phase: 'board', board: {iso25: false, oe25: true}, text: 'ISO is off, but the store changed the pad\u2019s other bits too. Clear bit 8 alone, with the copy of the pad register that clears bits.'},
       {phase: 'board', text: 'The LED stays off. Go through the four steps of the goal in `setup` one by one, and step through it.'},
       {phase: 'again', fails: ['held'], text: 'When the board starts with both parts held in reset, the LED stays off or the page stops. Let both go in `setup` first, and wait until RESET_DONE shows them ready.'},
-      {phase: 'endless', text: 'The program never comes to its loop at `stop` at the end. Does the wait for RESET_DONE compare only bits 6 and 9 with 0x240?'},
+      {phase: 'endless', source: String.raw`\b8\(`, text: 'The program never comes to its loop at `stop` at the end. Does the wait for RESET_DONE compare only bits 6 and 9 with 0x240?'},
       {phase: 'crash', text: 'A load or a store stops the program. Is each address that `setup` stores to one of the four parts, at the offset the lessons gave?'},
       ...ENDS,
     ],

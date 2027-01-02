@@ -301,7 +301,7 @@ shows needs.
 The hint phase `board` comes after `registers` and `memory`, when a fact of `expect.board` is wrong. A hint of any
 phase can name `board` facts, such as `{iso25: true}`: `led`, `on`, `changes`, `gap`, `reset` (IO_BANK0 or
 PADS_BANK0 is still held in reset), and for pins 14, 15, 16 and 25 `sio`, `func`, `iso`, `oe`, `out`, `od`, `ie`,
-`pue`, `pde` and `float` with the pin's number after them. The phase `ended` is for a program with `expect.forever`
+`pue`, `pde`, `float` and `pad` (the whole pad register) with the pin's number after them. The phase `ended` is for a program with `expect.forever`
 that came to its loop at the end. Chapter 23 is the model.
 
 ### Time, interrupts and the second core
