@@ -90,6 +90,13 @@ export const BUTTON = phase => [
   {phase, board: {float15: true}, text: `Nothing pulls the button\u2019s pin up, so on a board the free button could read 0 or 1. ${KEEP}`},
 ];
 export const CRASH = {phase: 'crash', text: 'The program stopped at a fault. Choose Run: the page marks the line, and says what is at its address.'};
+// The last hints of a page whose program ends in its loop at `stop`: one that never comes there, and one that counts on
+// a register that holds 0 at the start. A page puts its own hints before them.
+export const ENDS = [
+  {phase: 'endless', text: 'The program never comes to its loop at `stop` at the end. Keep the two lines of that loop last, and look for a loop that never ends.'},
+  {phase: 'start', text: 'Nearly. Your program works only if a register holds 0 before you put anything in it. On a board, a register may hold any number when a program starts.'},
+  CRASH,
+];
 
 // Hints for the set-up of interrupts, from what the model of the board saw. A page puts the ones it needs before its
 // own. `timer` and `pins` say which interrupts the program uses, and `armed` that the program sets MTIMECMP at the start. Each holds for the program that comes to sleep for ever

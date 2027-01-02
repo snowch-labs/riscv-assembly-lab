@@ -37,9 +37,13 @@ export const PLAN = [
     {folder: 'system-calls', title: 'How Linux runs a program', summary: 'Ask Linux to do work, and see what happens when a program breaks a rule.'},
     {folder: 'address-translation', title: 'Every program has its own memory', summary: 'Turn a program\'s address into a real one, and see how Linux switches programs.'},
   ]},
-  {title: 'Without an operating system', summary: 'Start a machine from nothing, and control lights and buttons.', optional: true, chapters: [
+  {title: 'Without an operating system', summary: 'Start a machine from nothing, and let a timer interrupt it.', optional: true, chapters: [
     {folder: 'bare-metal', title: 'Starting from nothing', summary: 'Write a program that starts without Linux, and send text from the machine to your screen.'},
     {folder: 'interrupts', title: 'Timers and interrupts', summary: 'Let a timer interrupt your program, and continue where the program stopped.'},
-    {folder: 'pico', title: 'Your programs on a real board', summary: 'Blink the LED of a Raspberry Pi Pico 2, follow its button, and blink on its timer, with what you know already.'},
+  ]},
+  {title: 'A real computer: the Pico 2', summary: 'Get a real chip ready one part at a time, and light, blink and time it.', optional: true, chapters: [
+    {folder: 'pico-start', title: 'Meet the Pico 2', summary: 'Put a first file on a Raspberry Pi Pico 2, and find its program, its memory and its parts by their addresses.'},
+    {folder: 'pico-led', title: 'Light the LED yourself', summary: 'Get a pin of the chip ready one step at a time, until the LED comes on with your own set-up.'},
+    {folder: 'pico', title: 'Your programs on a real board', summary: 'Blink the LED of a Raspberry Pi Pico 2, follow a button, and blink on its timer.'},
   ]},
 ];

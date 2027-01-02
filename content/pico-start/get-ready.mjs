@@ -2,7 +2,7 @@
 // The first page of the chapter: no assembly, no guess and no fix. A check that the board and the cable work, with a file that the page
 // builds from this program: it lights the LED, and stays in its loop.
 import {asm} from '../system.mjs';
-import {SETUP_LED} from './setup.mjs';
+import {SETUP_LED} from '../pico/setup.mjs';
 
 // A Pico 2 from above, with its USB socket at the top: the LED beside the socket, and the white BOOTSEL button below
 // it. The pins stand along both long sides.

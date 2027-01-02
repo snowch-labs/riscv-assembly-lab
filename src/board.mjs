@@ -43,9 +43,16 @@ export function coreWords(board) {
 }
 // Why the LED is dark, in plain words. The given `setup` gets the pin ready: a pin that is not ready means that the set-up
 // did not run as given (reset, the function, the pad, the output). Otherwise the LED's output bit is 0: not yet set, or
-// cleared again, as `changes` (the LED's changes so far) tells.
-export function whyDark(pin, changes = 0) {
-  if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready yet';
+// cleared again, as `changes` (the LED's changes so far) tells. Where the learner writes the set-up (`own`, chapter
+// "Light the LED yourself"), the words name the first step that is missing, in the order of the chapter.
+export function whyDark(pin, changes = 0, own = false) {
+  if (own) {
+    if (pin.reset) return 'IO_BANK0 or PADS_BANK0 is still held in reset';
+    if (pin.func !== 5) return `pin 25 has the function ${pin.func}, not 5 for SIO`;
+    if (pin.iso) return 'the pad of pin 25 is still cut off by ISO';
+    if (pin.od) return 'the pad of pin 25 has its output turned off by OD';
+    if (!pin.oe) return 'pin 25 is not an output, because its bit in GPIO_OE is 0';
+  } else if (pin.reset || pin.func !== 5 || pin.iso || pin.od || !pin.oe) return 'the set-up has not got it ready yet';
   return changes ? 'the program switched it off' : 'the program hasn\u2019t switched it on yet';
 }
 
@@ -56,6 +63,7 @@ export function mountBoard(box, {image, name = 'program'}) {
   const ui = {time: part('time'), core1: part('core1'), led: part('led'), words: part('led-words'), button: part('button'), reads: part('reads'), count: part('count'), writes: part('writes'),
     file: document.querySelector('[data-board-file]'), note: document.querySelector('[data-board-file-words]')};
   let held = false, last = null;
+  const own = box.hasAttribute('data-board-own');
   if (ui.button) ui.button.addEventListener('click', () => {
     held = !held;
     ui.button.setAttribute('aria-pressed', String(held));
@@ -77,7 +85,7 @@ export function mountBoard(box, {image, name = 'program'}) {
     last = state;
     const board = state?.board, on = Boolean(board?.led);
     ui.led.classList.toggle('is-on', on);
-    ui.words.textContent = !board ? 'The LED is off. Nothing has run yet.' : on ? 'The LED is on.' : `The LED is off: ${whyDark(board.led25, board.changes)}.`;
+    ui.words.textContent = !board ? 'The LED is off. Nothing has run yet.' : on ? 'The LED is on.' : `The LED is off: ${whyDark(board.led25, board.changes, own)}.`;
     // A pin that nothing pulls floats: on a board it may read either number. The model reads 0.
     const input = board?.input;
     if (ui.reads) ui.reads.textContent = !board ? 'The button reads 1 while it is free, and 0 while you hold it.' : input.ie && !input.iso && input.float && !board.button

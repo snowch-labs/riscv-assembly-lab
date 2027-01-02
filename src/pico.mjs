@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// A model of a Raspberry Pi Pico 2 that runs in the page (Part 7, chapter "Your programs on a real board"). The runtime builds a
+// A model of a Raspberry Pi Pico 2 that runs in the page (Part 8, "A real computer: the Pico 2"). The runtime builds a
 // program for the board's RISC-V cores (`machine: 'pico2'`) and gives back its bytes, but it cannot run them.
 // So this file runs those bytes: an RV32 processor with the instructions that the assembler makes for the board
 // (RV32IMC with Zcb, Zba, Zbb and Zbs, and the machine registers that a program reads), the flash and the SRAM, and
@@ -49,8 +49,9 @@ const FIFO_DEPTH = 4;
 const H3_UNBLOCK = 0x00102033;
 // Where core 1 goes if its program returns: into the boot ROM, which the model does not run.
 const ROM_DEAD = 0x7ffc;
-// After the board starts, the reset of a part is released a few instructions after the store.
-const RESET_TIME = 3;
+// After the board starts, a part comes out of reset some instructions after the store that lets it go: RESET shows the
+// store at once, and RESET_DONE the part once it is ready. The chip takes a few cycles of its slower clocks for that.
+const RESET_TIME = 10;
 
 // Words for an address in a part of the chip that the model leaves out.
 const MISSING = 'This address is in a part of the chip that this model of the board leaves out, so the page stops here.';
@@ -176,6 +177,9 @@ export class Board {
   }
   get button() { return this.held; }
   set button(pressed) { if (pressed !== this.held) { this.held = pressed; this.fresh = true; } }
+  // IO_BANK0 and PADS_BANK0 held in reset, as after the power comes on and before the boot ROM lets them go: a check
+  // that the program lets them go itself.
+  hold() { this.reset |= BANK | PADS; this.ctrl.fill(CTRL_RESET); this.pads.fill(PAD_RESET); this.lit = this.led(); }
   // Whether a part is out of reset.
   ready(bit) { return !(this.reset & bit) && this.steps >= (this.releasedAt.get(bit) ?? 0); }
   // How a pin is set up, from what the program wrote.
@@ -891,6 +895,7 @@ function state(board, lines, extra = {}) {
 // step and some more, and `board.follows` says whether the LED showed the button each time.
 export function trial(image, item, maxSteps = RUN_STEPS) {
   const board = new Board(image, {seed: item.seed ?? 1, start: item.start ?? 0, ...(item.buttonPin && {buttonPin: item.buttonPin})});
+  if (item.held) board.hold();
   const buttons = item.button ?? [], events = [], windows = [];
   // As the runtime does: the first time a register holds `from`, `to` goes in. Each change is made once, in turn.
   const changes = (item.changes ?? []).map(({register, from, to}) => ({number: register ? REGISTER[register] : null, from: Number(from) | 0, to: Number(to) | 0}));

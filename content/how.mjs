@@ -17,7 +17,7 @@ export const HOW = {
       text: 'Your program is the first thing that runs. It sends each letter to the screen itself, and a timer can interrupt it. These chapters are optional.'},
   ]},
   desk: {title: 'Optional: a real board', list: [
-    {name: 'Raspberry Pi Pico 2', chapter: 'pico', boxes: [{yours: 'Your program'}, 'Two RISC-V processors', ['Memory', 'Light', 'Button']],
+    {name: 'Raspberry Pi Pico 2', chapter: 'pico-start', boxes: [{yours: 'Your program'}, 'Two RISC-V processors', ['Memory', 'Light', 'Button']],
       text: 'Blink a light and read a button. One optional chapter can use this board, and every page also works without it.'},
   ]},
   see: 'You see the output, the registers and the memory',
