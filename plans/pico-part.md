@@ -158,9 +158,12 @@ only three pages use. So it gets its own save, separate from the course's:
 
 ## What to check before building
 
-- **"In C" must match the store.** On the RP2350, `gpio_set_function` may also clear the pad's isolation and set input
-  enable (from memory, unverified). If so, it does what lessons 2.2 and 2.3 do together, and 2.2's note needs another
-  call or a plain "this also does 2.3's step". Check in the SDK's source before writing any note.
+- **"In C" must match the store.** Checked on 2027-01-02 in pico-sdk 079c6f3 (`hardware_gpio`):
+  `gpio_set_function` sets the pad's input enable, clears its output disable, writes the function and then clears the
+  pad's isolation. So it does lessons 2.2 and 2.3 in one call, and its note goes on 2.3, saying so. On the RISC-V cores
+  (no GPIO coprocessor), `gpio_put` is a store to SIO's SET or CLR register, `gpio_xor_mask` a store to SIO's flip
+  register at 0xd0000028, `gpio_get` a load of SIO's input register, and `gpio_set_dir` a store to the SET or CLR
+  register of output enable. `gpio_pull_up` sets the pad's pulls.
 - **The C lessons' wait.** The measured C keeps its wait with an empty `__asm__ volatile ("")` line, which no lesson
   teaches. A `volatile` counter also keeps the wait, but stays on the stack even at `-O2`, which spoils 8.3. Lesson 8.1
   needs a wait the learner already understands, or one sentence for that line.
