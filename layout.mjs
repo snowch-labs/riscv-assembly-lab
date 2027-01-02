@@ -204,7 +204,17 @@ export const chapterPage = (course, chapter) => page(course, {title: `Chapter ${
 <h1>Chapter ${chapter.number}: ${esc(chapter.title)}</h1>
 <p class="lead">${rich(chapter.lead)}</p>
 ${chapter.boxes ? `<div class="chapter-boxes">\n${chapter.boxes.map(box => `<p><strong>${esc(box.head)}</strong> ${rich(box.text)}</p>`).join('\n')}\n</div>\n` : ''}<p class="notice no-runtime">Programs cannot run here yet. You can read the lessons.</p>
-${list(chapter, '')}`});
+${list(chapter, '')}${chapter.onward ? onward(chapter.onward) : ''}`});
+
+// What lies beyond the course, on a chapter's page: a few words and links to the real tools.
+const onward = ({head, text, links}) => `<section class="onward" aria-labelledby="onward-title">
+<h2 id="onward-title">${esc(head)}</h2>
+<p>${rich(text)}</p>
+<ul>
+${links.map(link => `<li><a href="${esc(link.href)}">${esc(link.text)}</a>: ${rich(link.note)}</li>`).join('\n')}
+</ul>
+</section>
+`;
 
 // The editor's name: a program of several files has the name of each file on its tab.
 const caption = source => split(source) ? '<label for="program" class="visually-hidden">The file in the chosen tab</label>' : '<label for="program">program.s</label>';
@@ -242,6 +252,7 @@ ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n
 // With `button` the learner can hold the button on pin 15. With `time` it shows MTIME, and with `cores` what core 1 does
 // (chapter 23). `presses` are the presses of the button that Run makes: [[cycle, pressed], ...].
 const boardPanel = board => `<div class="board" data-board><h3 id="board-title">The board</h3>
+<p class="small board-model">A model of the Pico 2 in this page. No board is connected.</p>
 <p class="board-led"><span class="led" data-board-led aria-hidden="true"></span><span data-board-led-words></span></p>
 ${board.time ? '<p class="small" data-board-time></p>\n' : ''}${board.cores ? '<p class="small" data-board-core1></p>\n' : ''}${board.button ? '<p class="board-button"><button type="button" class="hold-button" data-board-button aria-pressed="false">Hold the button</button> <span data-board-reads></span></p>\n' : ''}<p class="small" data-board-count hidden></p>
 <div class="rounds board-writes" data-board-writes hidden></div></div>
@@ -254,9 +265,22 @@ const boardCard = (board, file, ready) => board?.see ? `<section class="board-ca
 <p>Your program passed, so it is ready for the board.</p>
 <p><button type="button" class="board-file" data-board-file>Download ${esc(file)}.uf2</button></p>
 <p class="small" data-board-file-words role="status"></p>
+<p class="small">The file is the program that passed. If you change the program, choose Run and check again for a new file.</p>
 <p>Copy it to the board as in <a href="${ready.href}">${esc(ready.number)}</a>: hold BOOTSEL, plug in, and copy the file onto the drive RP2350.</p>
 <p><strong>You should see:</strong> ${rich(board.see)}</p>
 <p class="small">The course has not tried this file on a real board yet. No board? Then you have finished here, because the board step is extra.</p>
+</section>
+` : '';
+// "See it first", at the top of a page of the board: the page's finished program as a file for the board, before the
+// learner writes it. The page builds it from the fix's answer, which the page already holds for the learner who asks
+// for it. Only a page with `board.see` and an answer has it.
+const seeFirst = (unit, ready) => unit.board?.see && unit.fix?.solution ? `<section class="see-first needs-runtime" aria-labelledby="see-first-title">
+<h2 id="see-first-title">See it first</h2>
+<p>On a Pico 2, see what this page builds before you write it. This file holds a finished program for the page.</p>
+<p><button type="button" class="board-file" data-first-file>Download ${esc(unit.folder)}-finished.uf2</button></p>
+<p class="small" data-first-file-words role="status"></p>
+<p>Copy it to the board as in <a href="${ready.href}">${esc(ready.number)}</a>. <strong>You should see:</strong> ${rich(unit.board.see)}</p>
+<p class="small">No board? Then skip this, because every step of the page runs on the model.</p>
 </section>
 ` : '';
 // The page that shows how to get a file onto the board, for the card's link, from the root of the site.
@@ -386,7 +410,7 @@ ${done}
 <div class="intro">
 ${blocks(unit.intro)}
 </div>
-${form}
+${ready ? seeFirst(unit, {...ready, href: `../../${ready.href}`}) : ''}${form}
 ${toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>

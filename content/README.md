@@ -26,7 +26,7 @@ address of each page and in the name of the saved work, and a chapter may move l
 its list, with `number`, `folder`, `title`, `summary` and `lead`. The pages, the links and the
 numbers come from that. `plan.mjs` must have a chapter with the same folder at the same place, or
 the build stops. The planned chapter on the home page then becomes a link. A lesson's name is used once in the whole course, and the build
-stops if it is used again. The task of every chapter is called `task`. Chapter 23's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs.
+stops if it is used again. The task of every chapter is called `task`. Chapter 23's is `pause`, because its folder once had another task under that name, and work saved for that one must not load into this one. A page that goes away gets an entry in `moved` in `course.mjs`, so that its old address leads to the new page. A chapter may have `boxes`, short notes under its lead, such as what it needs. A chapter may also have `onward`: a heading, a few words and links, for what lies beyond the course, shown at the end of its page.
 
 ## How to change the plan
 
@@ -279,7 +279,7 @@ shows needs.
 | --- | --- |
 | `ready` | A lesson with no guess and no fix, such as 23.1: steps to put a file on the board (`steps`, `see`, `trouble`, `picture`), and `program`, which the page builds into the file `file`.uf2. It counts as done once it is opened |
 | `board` | Only for a page whose program uses the LED or the button. The page shows the panel The board: the LED, and the last stores to the board, by address. With `{button: true}` it also has a button on pin 15 that the learner holds |
-| `board.see` | What a real board shows with the program that passed. Once the check passes, the card "Try it on your Pico 2" offers the file and says this |
+| `board.see` | What a real board shows with the program that passed. Once the check passes, the card "Try it on your Pico 2" offers the file and says this. A page that also has `fix.solution` shows "See it first" at its top: the page builds the finished program (the fix with its answer, which the page holds already) into a file for the board, before any step. The model runs and steps the editor's own last build, so this build changes nothing the page has run. Run and Step wait while it builds |
 | `fix.button` | The presses of a check: `[[3000, true], [6000, false]]` holds the button from instruction 3,000 and lets it go at 6,000. An entry of `again` can have its own |
 | `fix.buttonPin` | The pin of the button in the program to mend, when it is not 15 |
 | `fix.maxSteps` | How many instructions a check runs, if not 20,000. A check with presses of the button runs until `settle` after the last press (or as long as the time between the last two), and stops sooner when it has run `maxSteps` instructions |
