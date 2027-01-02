@@ -18,7 +18,7 @@ export const PLAN = [
   ]},
   {title: 'Functions and whole programs', summary: 'Write functions, join files, and finish a project of your own.', chapters: [
     {folder: 'functions', title: 'Functions', summary: 'Call a function with values, and return to the right place.'},
-    {folder: 'working-with-c', title: 'Working with C', summary: 'Let C and assembly call each other, and explain what a C compiler writes.'},
+    {folder: 'working-with-c', title: 'Working with C', summary: 'Let C and assembly call each other, by the rules that C code keeps.'},
     {folder: 'whole-programs', title: 'From files to a program', summary: 'Join several files into one program, fix a missing name, and finish a project.'},
   ]},
   {title: 'How a processor gets fast', summary: 'See why the same program can run quickly or slowly.', optional: true, chapters: [

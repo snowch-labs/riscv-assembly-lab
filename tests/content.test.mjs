@@ -316,3 +316,15 @@ test('a check that was stopped says so, wherever it stopped', async () => {
   assert.equal(verdict(fix, fix.program, [...Array(all - 1).fill(done), stopped]).phase, 'stopped');
   assert.equal(verdict(fix, fix.program, Array(all - 3).fill(done)).phase, 'stopped');
 });
+
+test('chapter 9 shows no recorded compiler output and says it runs no C compiler (CDG-203)', () => {
+  const chapter = COURSE.chapters.find(item => item.folder === 'working-with-c');
+  const pages = [...chapter.lessons, chapter.task, chapter.practice];
+  assert.equal(pages.length, 5);
+  for (const page of pages) {
+    const words = JSON.stringify(page);
+    assert.doesNotMatch(words, /Recorded|clang 18|compiled/i, `${page.key}: the page offers the lines as a compiler's output`);
+    assert.ok(words.includes('This page runs no C compiler.'), `${page.key}: the page does not say it runs no C compiler`);
+  }
+  for (const [name, source] of files.filter(([name]) => name.startsWith('working-with-c'))) assert.doesNotMatch(source, /Recorded|clang 18|compiled/i, name);
+});
